@@ -16,4 +16,6 @@ To use this repository, follow these steps:
     create a new remote repository in your github account at the address: 
     https://github.com/[USERNAME]/fieldtrip
 
-4)  
+4)  Open the GitHub desktop app and clone the FieldTrip branch to your local hard-drive
+    
+5)  clone RainnieLabInVivo
