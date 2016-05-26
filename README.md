@@ -5,17 +5,29 @@ To use this repository, follow these steps:
     according to Matlab's instructions here:
     http://www.mathworks.com/help/matlab/matlab_prog/set-up-git-source-control.html
 
-2)  On Mac or Windows, (also) install GitHub's desktop GUI from 
-    https://desktop.github.com/
-    and follow these guides:  
-    https://help.github.com/desktop/guides/
-
-3)  Fork the main FieldTrip - Go with your web browser to
+2)  Fork the main FieldTrip to your GitHub account by going to
     https://github.com/fieldtrip/fieldtrip 
-    and click on FORK, on the right-hand side, towards the top. This will 
-    create a new remote repository in your github account at the address: 
+    and clicking on FORK, on the right-hand side towards the top. This will 
+    create a new remote repository at the address: 
     https://github.com/[USERNAME]/fieldtrip
 
-4)  Open the GitHub desktop app and clone the FieldTrip branch to your local hard-drive
+3)  On Mac or PC, follow this guide to install and set up GitHub's desktop app
+    https://help.github.com/desktop/guides/getting-started
     
-5)  clone RainnieLabInVivo
+4)  If it wasn't automatically detected during setup, use the plus sign in the 
+    top left corner to clone your FieldTrip fork to your local hard-drive (this
+    will automatically set up the ORIGIN and UPSTREAM repositories)
+    
+5)  Open GitBash (PC) or Terminal (Mac) and run the following commands to clone 
+    this private repository to the GitHub folder on your local hard-drive
+
+cd Documents/GitHub
+git clone https://gitlab.com/TEMadsen/RainnieLabInVivo.git 
+
+6)  In the GitHub desktop app, find the option to search for local git repos, 
+    and add this one, allowing all subsequent work with both repos to be 
+    managed through the GUI.
+
+7)  For more info, check out these resources
+    https://help.github.com/articles/good-resources-for-learning-git-and-github/
+
