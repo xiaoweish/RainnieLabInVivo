@@ -1,11 +1,19 @@
-% Git global setup
+To use this repository, follow these steps:
 
-git config --global user.name "[your name]"
-git config --global user.email "[your email]"
+1)  On a Windows PC, install command line git from 
+    https://git-for-windows.github.io/ 
+    according to Matlab's instructions here:
+    http://www.mathworks.com/help/matlab/matlab_prog/set-up-git-source-control.html
 
-% clone the repository
+2)  On Mac or Windows, (also) install GitHub's desktop GUI from 
+    https://desktop.github.com/
+    and follow these guides:  
+    https://help.github.com/desktop/guides/
 
-git clone git@gitlab.com:TEMadsen/RainnieLabInVivo.git
-cd RainnieLabInVivo
+3)  Fork the main FieldTrip - Go with your web browser to
+    https://github.com/fieldtrip/fieldtrip 
+    and click on FORK, on the right-hand side, towards the top. This will 
+    create a new remote repository in your github account at the address: 
+    https://github.com/[USERNAME]/fieldtrip
 
-% https://help.github.com/articles/generating-an-ssh-key/
+4)  
