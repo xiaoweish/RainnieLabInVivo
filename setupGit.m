@@ -1,24 +1,29 @@
-%% initial set-up for Git
-% (1) install git according to Matlab's instructions:
-% http://www.mathworks.com/help/matlab/matlab_prog/set-up-git-source-control.html
+% initial set-up for Git
 
-% (2) do the first time set-up according to GitHub's instructions:
-% https://help.github.com/articles/set-up-git/
+%% (1) install git according to Matlab's instructions:
+disp('<a href = "http://www.mathworks.com/help/matlab/matlab_prog/set-up-git-source-control.html">Set up git source control (Matlab)</a>')
+
+%% (2) do the first time set-up according to GitHub's instructions:
+disp('<a href = "https://help.github.com/articles/set-up-git/">Set up git (GitHub)</a>')
 
 % for example, establish your identity
 !git config --global user.name "Teresa Madsen"
 !git config --global user.email braingirl@gmail.com
 
-% (3) Fork the main FieldTrip - Go with your web browser to
-% https://github.com/fieldtrip/fieldtrip and click on the right-hand side,
-% towards the top, on fork. This will create a new remote repository in
-% your github account at the address:
+%% (3) Set up FieldTrip
+disp('<a href = "http://www.fieldtriptoolbox.org/development/git">FieldTrip development with git</a>')
+
+% Fork and clone FieldTrip - Go with your web browser to
+disp('<a href = "https://github.com/fieldtrip/fieldtrip">fieldtrip on GitHub</a>')
+% and click on the right-hand side, towards the top, on fork. This will
+% create a new remote repository in your github account at the address:
 % https://github.com/USERNAME/fieldtrip.
 
-% move into your gitSandbox folder:
-cd 'C:\Users\tmadsen\Documents\GitHub'
+% move into your git folder:
+cd([fileparts(userpath) filesep 'GitHub'])
 
 % Clone your remote repository here:
+disp('     running "git clone https://github.com/TEMadsen/fieldtrip.git"')
 !git clone https://github.com/TEMadsen/fieldtrip.git
 
 % move into the newly created directory:
@@ -27,4 +32,27 @@ cd fieldtrip
 % To synchronize with the official fieldtrip repository on github, you
 % should also add it as a remote. Best practice is to call it the upstream
 % repository. You add it with:
+disp('     running "git remote add upstream https://github.com/fieldtrip/fieldtrip.git"')
 !git remote add upstream https://github.com/fieldtrip/fieldtrip.git
+
+% verify configuration
+disp('     running "git remote -v"')
+!git remote -v
+
+%% (4) Clone our private repository to your local hard-drive
+
+% move into your git folder:
+cd([fileparts(userpath) filesep 'GitHub'])
+
+% Clone your remote repository here:
+disp('     running "git clone https://gitlab.com/TEMadsen/RainnieLabInVivo.git"')
+!git clone https://gitlab.com/TEMadsen/RainnieLabInVivo.git
+
+% move into the newly created directory:
+cd RainnieLabInVivo
+
+% verify configuration
+disp('     running "git remote -v"')
+!git remote -v
+
+disp('          DONE SETTING UP BOTH REPOS!')
