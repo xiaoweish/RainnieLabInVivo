@@ -7,8 +7,15 @@ disp('<a href = "http://www.mathworks.com/help/matlab/matlab_prog/set-up-git-sou
 disp('<a href = "https://help.github.com/articles/set-up-git/">Set up git (GitHub)</a>')
 
 % for example, establish your identity
+%% Teresa / Windows
 !git config --global user.name "Teresa Madsen"
 !git config --global user.email braingirl@gmail.com
+!git config --global credential.helper wincred
+
+%% Jeffrey / Mac
+!git config --global user.name "Chia-Chun Hsu"
+!git config --global user.email hurdleman@gmail.com
+!git config --global credential.helper osxkeychain
 
 %% (3) Set up FieldTrip
 disp('<a href = "http://www.fieldtriptoolbox.org/development/git">FieldTrip development with git</a>')
@@ -23,10 +30,15 @@ disp('<a href = "https://github.com/fieldtrip/fieldtrip">fieldtrip on GitHub</a>
 cd([fileparts(userpath) filesep 'GitHub'])
 
 % Clone your remote repository here:
+%% Teresa
 disp('     running "git clone https://github.com/TEMadsen/fieldtrip.git"')
 !git clone https://github.com/TEMadsen/fieldtrip.git
 
-% move into the newly created directory:
+%% Jeffrey
+disp('     running "git clone https://github.com/hurdleman/fieldtrip.git"')
+!git clone https://github.com/hurdleman/fieldtrip.git
+
+%% move into the newly created directory:
 cd fieldtrip
 
 % To synchronize with the official fieldtrip repository on github, you
@@ -44,7 +56,7 @@ disp('     running "git remote -v"')
 % move into your git folder:
 cd([fileparts(userpath) filesep 'GitHub'])
 
-% Clone your remote repository here:
+% Clone our lab repository here:
 disp('     running "git clone https://gitlab.com/TEMadsen/RainnieLabInVivo.git"')
 !git clone https://gitlab.com/TEMadsen/RainnieLabInVivo.git
 
