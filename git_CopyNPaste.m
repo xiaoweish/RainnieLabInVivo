@@ -34,7 +34,7 @@ maintainGit
 % are synced with personal fork of FieldTrip on GitHub)
 
 % Stages the file in preparation for versioning
-!git add [file]  
+!git add [filename or . for all unstaged files]  
 
 % Record file snapshots permanently in version history with log entry - see 
 % http://www.fieldtriptoolbox.org/development/guidelines/code#svn_log_messages
