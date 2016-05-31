@@ -1,7 +1,8 @@
 %% git commands to run in Matlab!  for more info, read:  
 % http://www.fieldtriptoolbox.org/development/git
 
-%% initial git setup for a new computer (open to read instructions)
+%% initial git setup for a new computer 
+% open to read instructions & change to your name, etc.
 
 setupGit
 
