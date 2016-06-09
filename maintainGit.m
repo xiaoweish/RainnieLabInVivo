@@ -3,7 +3,7 @@
 %% update FieldTrip
 
 % change directory to local copy of FieldTrip
-disp('          UPDATING FIELDTRIP')
+fprintf('\n          UPDATING FIELDTRIP\n')
 cd([fileparts(userpath) filesep 'GitHub' filesep 'fieldtrip'])
 
 % Switch to master branch and update the working directory
@@ -15,8 +15,8 @@ disp('     running "git pull upstream master"')
 !git pull upstream master  
 
 % update personal forked copy on GitHub (aka remote repository)
-disp('     running "git push origin master"')
-!git push origin master  
+disp('     running "git push origin"')
+!git push origin  
 
 % remind yourself if you had any works in progress
 disp('     running "git branch"')
@@ -27,16 +27,20 @@ disp('     running "git status"')
 %% update private repo
 
 % change directory back to general code folder
-disp('          UPDATING RAINNIELABINVIVO')
+fprintf('\n          UPDATING RAINNIELABINVIVO\n')
 cd([fileparts(userpath) filesep 'GitHub' filesep 'RainnieLabInVivo'])
 
 % Switch to master branch and update the working directory
 disp('     running "git checkout master"')
 !git checkout master
 
-% update local master branch to the version on GitLab
-disp('     running "git pull origin master"')
-!git pull origin master  
+% update local repo with changes made to the version on GitLab
+disp('     running "git pull origin"')
+!git pull origin  
+
+% send local changes to GitLab
+disp('     running "git push origin"')
+!git push origin
 
 % remind yourself if you had any works in progress
 disp('     running "git branch"')

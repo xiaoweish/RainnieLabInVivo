@@ -17,7 +17,27 @@ disp('<a href = "https://help.github.com/articles/set-up-git/">Set up git (GitHu
 !git config --global user.email hurdleman@gmail.com
 !git config --global credential.helper osxkeychain
 
-%% (3) Set up FieldTrip
+%% (3) install MATLAB-git wrapper
+% move into your git folder:
+cd([fileparts(userpath) filesep 'GitHub'])
+
+% Clone your remote repository here:
+%% Teresa
+disp('     running "git clone https://github.com/TEMadsen/MATLAB-git.git"')
+!git clone https://github.com/TEMadsen/MATLAB-git.git
+
+%% move into the newly created directory:
+cd MATLAB-git
+
+% connect with upstream repository. You add it with:
+disp('     running "git remote add upstream https://github.com/manur/MATLAB-git.git"')
+!git remote add upstream https://github.com/manur/MATLAB-git.git
+
+% verify configuration
+disp('     running "git remote -v"')
+!git remote -v
+
+%% (4) Set up FieldTrip
 disp('<a href = "http://www.fieldtriptoolbox.org/development/git">FieldTrip development with git</a>')
 
 % Fork and clone FieldTrip - Go with your web browser to
@@ -51,7 +71,7 @@ disp('     running "git remote add upstream https://github.com/fieldtrip/fieldtr
 disp('     running "git remote -v"')
 !git remote -v
 
-%% (4) Clone our private repository to your local hard-drive
+%% (5) Clone our private repository to your local hard-drive
 
 % move into your git folder:
 cd([fileparts(userpath) filesep 'GitHub'])
@@ -67,4 +87,13 @@ cd RainnieLabInVivo
 disp('     running "git remote -v"')
 !git remote -v
 
-disp('          DONE SETTING UP BOTH REPOS!')
+%% edit the Matlab search path
+
+restoredefaultpath
+addpath([fileparts(userpath) filesep 'GitHub' filesep 'RainnieLabInVivo'], ...
+  [fileparts(userpath) filesep 'GitHub' filesep 'fieldtrip'], ...
+  [fileparts(userpath) filesep 'GitHub' filesep 'MATLAB-git'])
+savepath([fileparts(userpath) filesep 'MATLAB' filesep 'pathdef.m'])
+
+disp('          DONE SETTING UP 3 REPOS!')
+
