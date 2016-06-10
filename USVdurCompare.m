@@ -1,7 +1,7 @@
 % import USV call duration histogram data from XLSX files, plot mean +/-
 % 95% confidence interval for each group, test for statistical differences
 
-clearvars all; close all; clc;  % clean slate
+clearvars; close all; clc;  % clean slate
 
 %% Import control USV duration data from spreadsheet
 % Script for importing data from the following spreadsheet:
