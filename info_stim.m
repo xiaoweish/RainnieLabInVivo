@@ -38,24 +38,3 @@ nexfile{4,9} = 'C:\Users\drlab\Documents\TempAnalysisData\278_130503_0019.plx';
 nexfile{4,9} = 'C:\Users\drlab\Documents\TempAnalysisData\278_130503_0020.plx';
 % 4v5(g), alternating btwn 2 & 130 Hz @ 0.3 mA
 nexfile{4,9} = 'C:\Users\drlab\Documents\TempAnalysisData\278_130503_0021stimLFPs.nex';
-
-%% update FieldTrip
-
-% change directory to local copy of FieldTrip
-cd 'S:\Teresa\Analyses\code\gitSandbox\fieldtrip'
-
-% Switch to master branch and update the working directory
-!git checkout master
-
-% update local master branch to the latest official version of FieldTrip
-!git pull upstream master  
-
-% update personal forked copy on GitHub (aka remote repository)
-!git push origin master  
-
-% remind yourself if you had any works in progress
-disp('Available branches (* indicates currently active branch):');
-!git branch
-
-% change directory back to general code folder
-cd 'S:\Teresa\Analyses\code'

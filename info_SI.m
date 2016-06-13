@@ -68,24 +68,3 @@ nexfile{1,4} = 'S:\Teresa\PlexonData Backup\333\social interaction\333_150415_00
 nexfile{2,4} = 'S:\Teresa\PlexonData Backup\334\social interaction\334_150415_0006_social4-aligned.nex';
 nexfile{3,4} = 'S:\Teresa\PlexonData Backup\335\social interaction\335_150416_0004_social4-aligned.nex';
 nexfile{4,4} = 'S:\Teresa\PlexonData Backup\336\social interaction\336_150416_0005_social4-aligned.nex';
-
-%% update FieldTrip
-
-% change directory to local copy of FieldTrip
-cd 'S:\Teresa\Analyses\code\gitSandbox\fieldtrip'
-
-% Switch to master branch and update the working directory
-!git checkout master
-
-% update local master branch to the latest official version of FieldTrip
-!git pull upstream master  
-
-% update personal forked copy on GitHub (aka remote repository)
-!git push origin master  
-
-% remind yourself if you had any works in progress
-disp('Available branches (* indicates currently active branch):');
-!git branch
-
-% change directory back to general code folder
-cd 'S:\Teresa\Analyses\code'

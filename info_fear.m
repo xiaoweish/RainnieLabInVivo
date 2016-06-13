@@ -127,34 +127,3 @@ nexfile{4,3} = 'S:\Teresa\PlexonData Backup\204\204_100317_0131-aligned.nex';
 nexfile{5,3} = 'S:\Teresa\PlexonData Backup\205\205_100315_0124-aligned.nex';
 nexfile{6,3} = 'S:\Teresa\PlexonData Backup\210\210_100615_0068-aligned.nex';
 nexfile{8,3} = 'S:\Teresa\PlexonData Backup\212\212_100608_0053-aligned.nex';
-
-%% update FieldTrip
-
-% change directory to local copy of FieldTrip
-cd 'C:\Users\tmadsen\gitSandbox\fieldtrip'
-
-% Switch to master branch and update the working directory
-!git checkout master
-
-% update local master branch to the latest official version of FieldTrip
-!git pull upstream master  
-
-% update personal forked copy on GitHub (aka remote repository)
-!git push origin master  
-
-% remind yourself if you had any works in progress
-disp('Available branches (* indicates currently active branch):');
-!git branch
-
-% change directory back to general code folder
-cd 'C:\Users\tmadsen\gitSandbox\RainnieLabInVivo'
-
-% Switch to master branch and update the working directory
-!git checkout master
-
-% update personal repo on GitLab (aka remote repository)
-!git push origin master  
-
-% remind yourself if you had any works in progress
-disp('Available branches (* indicates currently active branch):');
-!git branch
