@@ -1,6 +1,8 @@
 %% info needed for analyzing fear data, including all rats filenames
 %#ok<*SNASGU> just provides background info for other analysis protocols
 
+ft_defaults   % puts the right folders in the path, etc.
+
 datafolder = 'S:\Teresa\Analyses\TempData\';
 
 % put new figures in a folder named by date, in the format 'yyyy-mm-dd' 
@@ -9,6 +11,36 @@ figurefolder = ['S:\Teresa\Figures\TempFigures\' ...
 if ~exist(figurefolder,'dir')
   mkdir(figurefolder)
 end
+
+cfg = [];
+
+% array & target info
+cfg.atlascoord = [2.7, 0.50, -5.00; ...     % AP/ML/DV relative to bregma
+                 -3.0, 5.20, -8.50];        % dim 1/2/3 for below
+cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
+cfg.angledim  = [2; 2];   % ML
+cfg.elecspac  = [0.25; 0.25];  
+cfg.rowsep    = [0.25; 0.25];    
+
+% mPFC if implanted on right, BLA if implanted on left
+lftchs = {'AD01','AD05'; ...
+          'AD02','AD06'; ...
+          'AD03','AD07'; ...
+          'AD04','AD08'};
+
+% BLA if implanted on right, mPFC if implanted on left
+rtchs = {'AD09','AD13'; ...
+         'AD10','AD14'; ...
+         'AD11','AD15'; ...
+         'AD12','AD16'};
+       
+cfg.label = {lftchs; rtchs};
+cfg.bregma = [2.5, 1.5; ... % bregma was measured & cfg.atlascoord targets
+              2.5, 1.5];    % between the 2nd & 3rd AP, 1st & 2nd ML wires
+cfg.shorter = 0;  % all wires the same length
+       
+% calculate sensor positions & define layout
+[sens,layout] = MWAlayout(cfg);
 
 % each row # here corresponds to cell row (1st dim) in other variables
 ratnums = [200; 202; 203; 204; 205; 210; 211; 212];
@@ -36,12 +68,6 @@ intervals = {'Before'; 'During'; 'After'};
 % each row # here corresponds to the numerical code that will represent
 % which region's data is being used for phase or amplitude source data
 regions = {'mPFC'; 'BLA'};
-
-% mPFC if implanted on right, BLA if implanted on left
-lftchs = {'AD01','AD02','AD03','AD04','AD05','AD06','AD07','AD08'};
-
-% BLA if implanted on right, mPFC if implanted on left
-rtchs = {'AD09','AD10','AD11','AD12','AD13','AD14','AD15','AD16'};
 
 % initialize variables
 goodchs = cell(size(ratT,1),1);  % cell array of strings can't be contained within one cell of a table
