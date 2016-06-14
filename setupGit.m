@@ -3,7 +3,18 @@
 %% (1) install git according to Matlab's instructions:
 disp('<a href = "http://www.mathworks.com/help/matlab/matlab_prog/set-up-git-source-control.html">Set up git source control (Matlab)</a>')
 
-%% (2) do the first time set-up according to GitHub's instructions:
+%% (2) copy files from S:\Teresa\Software\Git\userdir\ 
+%       into C:\Users\[YOUR USER NAME]\
+serverdir = ['S:' filesep 'Teresa' filesep 'Software' filesep 'Git' ...
+  filesep 'userdir' filesep];
+
+userdir = fileparts(userpath);
+userdir = userdir(1:(end-9));
+
+copyfile([serverdir '.gitattributes'], userdir)
+copyfile([serverdir '.gitignore'], userdir)
+
+%% (3) do the first time set-up according to GitHub's instructions:
 disp('<a href = "https://help.github.com/articles/set-up-git/">Set up git (GitHub)</a>')
 
 % for example, establish your identity
@@ -17,9 +28,13 @@ disp('<a href = "https://help.github.com/articles/set-up-git/">Set up git (GitHu
 !git config --global user.email hurdleman@gmail.com
 !git config --global credential.helper osxkeychain
 
-%% (3) install MATLAB-git wrapper
-% move into your git folder:
-cd([fileparts(userpath) filesep 'GitHub'])
+%% (4) install MATLAB-git wrapper
+% move into your git folder (creating it if it doesn't exist yet):
+gitdir = [fileparts(userpath) filesep 'GitHub'];
+if ~exist(gitdir,'dir')
+  mkdir(gitdir)
+end
+cd(gitdir)
 
 % Clone your remote repository here:
 %% Teresa
@@ -37,7 +52,7 @@ disp('     running "git remote add upstream https://github.com/manur/MATLAB-git.
 disp('     running "git remote -v"')
 !git remote -v
 
-%% (4) Set up FieldTrip
+%% (5) Set up FieldTrip
 disp('<a href = "http://www.fieldtriptoolbox.org/development/git">FieldTrip development with git</a>')
 
 % Fork and clone FieldTrip - Go with your web browser to
@@ -71,7 +86,7 @@ disp('     running "git remote add upstream https://github.com/fieldtrip/fieldtr
 disp('     running "git remote -v"')
 !git remote -v
 
-%% (5) Clone our private repository to your local hard-drive
+%% (6) Clone our private repository to your local hard-drive
 
 % move into your git folder:
 cd([fileparts(userpath) filesep 'GitHub'])
@@ -96,4 +111,3 @@ addpath([fileparts(userpath) filesep 'GitHub' filesep 'RainnieLabInVivo'], ...
 savepath([fileparts(userpath) filesep 'MATLAB' filesep 'pathdef.m'])
 
 disp('          DONE SETTING UP 3 REPOS!')
-
