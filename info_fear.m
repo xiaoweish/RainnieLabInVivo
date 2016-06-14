@@ -12,37 +12,35 @@ if ~exist(figurefolder,'dir')
   mkdir(figurefolder)
 end
 
-cfg = [];
+%% define MWA configuration(s)
+
+cfg = [];   % all arrays were configured & implanted the same for this expt
 
 % array & target info
-cfg.atlascoord = [2.7, 0.50, -5.00; ...     % AP/ML/DV relative to bregma
-                 -3.0, 5.20, -8.50];        % dim 1/2/3 for below
+cfg.atlascoord = [2.7, 0.50, -5.00; ... 	% AP/ML/DV relative to bregma
+                 -3.0, 5.20, -8.50];      % dim 1/2/3 for below
 cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
-cfg.angledim  = [2; 2];   % ML
-cfg.elecspac  = [0.25; 0.25];  
-cfg.rowsep    = [0.25; 0.25];    
+cfg.angledim  = [2; 2];   % both probes angled along ML dim
+cfg.elecspac  = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
+                0.25, 0.25];      % in mm
 
-% mPFC if implanted on right, BLA if implanted on left
-lftchs = {'AD01','AD05'; ...
-          'AD02','AD06'; ...
-          'AD03','AD07'; ...
-          'AD04','AD08'};
+lftchs = {'AD01','AD05'; ...  % mPFC array configuration, where increasing
+          'AD02','AD06'; ...  % rows indicate electrodes ordered A -> P, 
+          'AD03','AD07'; ...  % and increasing columns indicate those 
+          'AD04','AD08'};     % ordered L -> R
 
-% BLA if implanted on right, mPFC if implanted on left
-rtchs = {'AD09','AD13'; ...
-         'AD10','AD14'; ...
-         'AD11','AD15'; ...
-         'AD12','AD16'};
+rtchs = {'AD09','AD13'; ...   % BLA array configuration, where increasing
+         'AD10','AD14'; ...   % rows indicate electrodes ordered A -> P, 
+         'AD11','AD15'; ...   % and increasing columns indicate those 
+         'AD12','AD16'};      % ordered L -> R
        
-cfg.label = {lftchs; rtchs};
-cfg.bregma = [2.5, 1.5; ... % bregma was measured & cfg.atlascoord targets
-              2.5, 1.5];    % between the 2nd & 3rd AP, 1st & 2nd ML wires
-cfg.shorter = 0;  % all wires the same length
+cfg.label = {lftchs; rtchs}; 	% 2 cell arrays nested in another cell array
+cfg.side = {'Right';'Right'};   % which side of the brain each probe was on
        
 % calculate sensor positions & define layout
 [sens,layout] = MWAlayout(cfg);
 
-% each row # here corresponds to cell row (1st dim) in other variables
+%% each row # here corresponds to cell row (1st dim) in other variables
 ratnums = [200; 202; 203; 204; 205; 210; 211; 212];
 excluded = logical([0; 1; 0; 0; 0; 0; 1; 1]);   % see notes for why
 side = {'Right';'Right';'Right';'Right';'Right';'Right';'Right';'Right'};
@@ -83,7 +81,7 @@ notes{2,3} = 'failed extinction';
 notes{7,2} = 'lost headcap before recall';
 notes{8,2} = 'failed to consolidate & express fear learning, but seems to show delta??';
 
-% channels to use for each rat, defaults to 'AD*' if empty
+%% channels to use for each rat, defaults to 'AD*' if empty
 goodchs{1} = {'AD*','-AD01',...
   '-AD09','-AD13','-AD14','-AD15','-AD16'};  % all AD channels except...
 ratT.chmPFC(1) = {'AD05'};

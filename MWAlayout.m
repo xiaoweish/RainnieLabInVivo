@@ -16,7 +16,7 @@ function [sens,layout] = MWAlayout(cfg)
 %                       approach is from medial or posterior.
 %     cfg.angledim    = Nx1 array containing 1 or 2 for each probe, 
 %                       indicating that the angle is applied to the AP or
-%                       ML dimension
+%                       ML dimension, Nx2 character array also acceptable
 %     cfg.elecspac    = Nx2 array of the spacing (in mm) between electrodes
 %                       in the AP & ML dimensions, for each probe
 %     cfg.label       = Nx1 cell array where the cell corresponding to each
@@ -26,17 +26,27 @@ function [sens,layout] = MWAlayout(cfg)
 %                       looking down at the rat's head from behind, as
 %                       during surgery (i.e., rows are A -> P, columns are
 %                       L -> R)
-%     cfg.bregma      = Nx2 array containing the row & column values (.5 if
-%                       between 2 electrodes) corresponding to the cell(s)
-%                       in cfg.label that represent the longest electrode
-%                       pair or probe center which targets cfg.atlascoord
-%     cfg.shorter     = 0 if all wires within each probe are the same
-%                       length, or an Nx1 cell array where the cell
+%     cfg.side        = Nx1 cell array of strings indicating which side of 
+%                       the brain each probe was on
+%     cfg.shorter     = optional Nx1 cell array where the cell
 %                       corresponding to each probe contains a numerical
-%                       array of values representing how much shorter
-%                       (negative if longer) each wire is compared to the
-%                       longest one used for measuring bregma, these should
-%                       be arranged in the same way as cfg.label
+%                       array of values representing how much shorter (in
+%                       mm, negative if longer) each wire is compared to
+%                       the longest one used for measuring bregma.  These
+%                       should be arranged in the same way as cfg.label.
+%                       If this field is missing or empty, the default
+%                       assumption is that all wires within each probe are
+%                       the same length.
+%     cfg.bregma      = optional Nx2 array containing the row & column
+%                       indices (.5 if between 2 electrodes) corresponding
+%                       to the cell(s) in cfg.label that represent the
+%                       longest electrode pair which was used to measure
+%                       bregma and targets cfg.atlascoord.  If this field
+%                       is missing or empty, the default assumption is that
+%                       bregma is approximated to the center of the probe,
+%                       so the probe is centered around the target
+%                       coordinates, as is generally done when all wires
+%                       are the same length.
 %
 %   OUTPUTS
 % sens    = FieldTrip structure that represents a sensor array, customized
@@ -62,18 +72,116 @@ function [sens,layout] = MWAlayout(cfg)
 %                     the head, nose, ears, sulci or other anatomical
 %                     features
 
-%% < FT_DATATYPE_SENS> (3D stereotaxic coordinates - atlas, not angled)
+%% check inputs
+
+if ~isstruct(cfg) || any(~isfield(cfg, ...
+    {'atlascoord','angle','angledim','elecspac','label','side'}))
+  error('See Help for required input structure')
+end
+
+[N, ~] = structfun(@size,cfg);
+
+if all(N == N(1))
+  N = N(1);
+else
+  error('All fields of cfg should have one row per probe')
+end
+
+if ~isfield(cfg,'shorter') || isempty(cfg.shorter) || isempty(cfg.shorter{1})
+  cfg.shorter = cell(size(cfg.label));
+  for n = 1:N
+    cfg.shorter{n} = zeros(size(cfg.label{n}));
+  end
+end
+
+if ~isfield(cfg,'bregma') || isempty(cfg.bregma)
+  cfg.bregma = zeros(N,2);
+  for n = 1:N
+    cfg.bregma(n,:) = size(cfg.label{n})/2 + 0.5;
+    if cfg.shorter{n}(floor(cfg.bregma(n,1)),floor(cfg.bregma(n,2))) ~= 0 ...
+        || cfg.shorter{n}(floor(cfg.bregma(n,1)),ceil(cfg.bregma(n,2))) ~= 0 ...
+        || cfg.shorter{n}(ceil(cfg.bregma(n,1)),floor(cfg.bregma(n,2))) ~= 0 ...
+        || cfg.shorter{n}(ceil(cfg.bregma(n,1)),ceil(cfg.bregma(n,2))) ~= 0
+      warning(['default assumption that probe was centered on bregma ' ...
+      'does not make sense when wires in this area are not the longest'])
+    end
+  end
+end
+
+%% begin creating sens output
 
 % Mx1 cell-array with channel labels
-sens.label    = [label1(:); label2(:)];
-% Nx3 matrix with electrode positions
-sens.elecpos  = [];
+sens.label = cfg.label{1}(:);
+
+for n = 2:N
+  sens.label = [sens.label; cfg.label{n}(:)];
+end
+
+% Mx3 matrix with electrode positions
+sens.elecpos  = zeros(numel(sens.label),3);
+
+%% estimate stereotaxic coordinates of each electrode in each probe
+
+for n = 1:N
+  [~,chndx] = ismember(sens.label,cfg.label{n});
+  [R,C] = ind2sub(size(cfg.label{n}),chndx);
+  
+  % each AP row's distance from bregma (1st row is most anterior/+)
+  Rdist = (cfg.bregma(n,1) - R)*cfg.elecspac(n,1);  
+  
+  % each ML column's distance from bregma
+  switch lower(cfg.side{n}(1))
+    case 'r'  % right (1st column is most medial/-)
+      Cdist = (C - cfg.bregma(n,2))*cfg.elecspac(n,2);  
+    case 'l'  % left (1st column is most lateral/+)
+      Cdist = (cfg.bregma(n,2) - C)*cfg.elecspac(n,2);  
+    otherwise
+      error('cfg.side must indicate right or left for each probe')
+  end
+  
+  switch cfg.angledim(n,:)
+    case {1, 'AP'}  
+      for ch = find(chndx ~= 0)'
+        % AP
+        sens.elecpos(ch,1) = cfg.atlascoord(n,1) + ...
+          Rdist(ch)*cosd(cfg.angle(n)) - ...
+          cfg.shorter{n}(R(ch),C(ch))*sind(cfg.angle(n));
+        % ML (not angled)
+        sens.elecpos(ch,2) = cfg.atlascoord(n,2) + Cdist(ch);
+        % DV
+        sens.elecpos(ch,3) = cfg.atlascoord(n,3) + ...
+          cfg.shorter{n}(R(ch),C(ch))*cosd(cfg.angle(n)) + ...
+          Rdist(ch)*sind(cfg.angle(n));
+      end
+    case {2, 'ML'}
+      for ch = find(chndx ~= 0)'
+        % AP (not angled)
+        sens.elecpos(ch,1) = cfg.atlascoord(n,1) + Rdist(ch);
+        % ML
+        sens.elecpos(ch,2) = cfg.atlascoord(n,2) + ...
+          Cdist(ch)*cosd(cfg.angle(n)) - ...
+          cfg.shorter{n}(R(ch),C(ch))*sind(cfg.angle(n));
+        % DV
+        sens.elecpos(ch,3) = cfg.atlascoord(n,3) + ...
+          cfg.shorter{n}(R(ch),C(ch))*cosd(cfg.angle(n)) + ...
+          Cdist(ch)*sind(cfg.angle(n));
+      end
+    otherwise
+      error('angledim must be either 1 (AP) or 2 (ML)')
+  end
+end
+
+%%%%%%%%%% COORDS STILL NEED TO BE VERIFIED %%%%%%%%%
+
+%% <FT_DATATYPE_SENS> (3D stereotaxic coordinates - atlas, not angled)
+
 % Mx3 matrix with channel positions (often the same as electrode positions)
 sens.chanpos  = sens.elecpos;
-% MxN matrix to combine electrodes into channels
-sens.tra      = [];
+% MxM matrix to combine electrodes into channels
+sens.tra      = diag(ones(1,numel(sens.label)));
 
-sens = ft_datatype_sens(sens);
+sens = ft_datatype_sens(sens);  % error check
+
 %% < FT_PREPARE_LAYOUT> (2D approximation for plotting)
 
 end
