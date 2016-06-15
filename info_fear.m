@@ -3,11 +3,11 @@
 
 ft_defaults   % puts the right folders in the path, etc.
 
-datafolder = 'S:\Teresa\Analyses\TempData\';
+datafolder    = 'S:\Teresa\Analyses\TempData\';
+configfolder  = 'S:\Teresa\Analyses\MWAconfigs\';
 
 % put new figures in a folder named by date, in the format 'yyyy-mm-dd' 
-figurefolder = ['S:\Teresa\Figures\TempFigures\' ...
-  datestr(now,29) '\']; 
+figurefolder  = ['S:\Teresa\Figures\TempFigures\' datestr(now,29) '\']; 
 if ~exist(figurefolder,'dir')
   mkdir(figurefolder)
 end
@@ -35,7 +35,9 @@ rtchs = {'AD09','AD13'; ...   % BLA array configuration, where increasing
          'AD12','AD16'};      % ordered L -> R
        
 cfg.label = {lftchs; rtchs}; 	% 2 cell arrays nested in another cell array
-cfg.side = {'Right';'Right'};   % which side of the brain each probe was on
+cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
+cfg.MWA = 'oldoldfear';       % name for this microwire array configuration
+cfg.outputloc = configfolder; % where to save sens & layout files
        
 % calculate sensor positions & define layout
 [sens,layout] = MWAlayout(cfg);

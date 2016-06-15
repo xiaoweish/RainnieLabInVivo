@@ -47,6 +47,11 @@ function [sens,layout] = MWAlayout(cfg)
 %                       so the probe is centered around the target
 %                       coordinates, as is generally done when all wires
 %                       are the same length.
+%     cfg.MWA         = optional string that names this microwire array 
+%                       configuration, to be used for output files
+%                       sens_[MWA].mat and layout_[MWA].mat
+%     cfg.outputloc   = optional string containing the full path to a
+%                       folder where the output files should be stored
 %
 %   OUTPUTS
 % sens    = FieldTrip structure that represents a sensor array, customized
@@ -79,12 +84,10 @@ if ~isstruct(cfg) || any(~isfield(cfg, ...
   error('See Help for required input structure')
 end
 
-[N, ~] = structfun(@size,cfg);
+[N, Dims] = size(cfg.atlascoord);
 
-if all(N == N(1))
-  N = N(1);
-else
-  error('All fields of cfg should have one row per probe')
+if Dims ~= 3
+  error('All 3 stereotaxic coordinates required for each probe')
 end
 
 if ~isfield(cfg,'shorter') || isempty(cfg.shorter) || isempty(cfg.shorter{1})
@@ -106,6 +109,15 @@ if ~isfield(cfg,'bregma') || isempty(cfg.bregma)
       'does not make sense when wires in this area are not the longest'])
     end
   end
+end
+
+saveoutput = true;  % default
+
+if isempty(cfg.MWA) || ~ischar(cfg.MWA)
+  saveoutput = false;
+  warning('outputs will not be saved')
+elseif isempty(cfg.outputloc) || ~ischar(cfg.outputloc)
+  cfg.outputloc = [fileparts(userpath) filesep 'MATLAB' filesep];
 end
 
 %% begin creating sens output
@@ -171,18 +183,40 @@ for n = 1:N
   end
 end
 
-%%%%%%%%%% COORDS STILL NEED TO BE VERIFIED %%%%%%%%%
+%% complete the metadata and check that it matches FieldTrip's expectation
 
-%% <FT_DATATYPE_SENS> (3D stereotaxic coordinates - atlas, not angled)
-
-% Mx3 matrix with channel positions (often the same as electrode positions)
+% Mx3 matrix with channel positions (the same as electrode positions)
 sens.chanpos  = sens.elecpos;
 % MxM matrix to combine electrodes into channels
 sens.tra      = diag(ones(1,numel(sens.label)));
 
+sens.type       = 'plexon';
+sens.unit       = 'mm';
+sens.chantype 	= cellstr(repmat('LFP',size(sens.label)));
+sens.chanunit 	= cellstr(repmat('uV',size(sens.label)));
+
+clear ft_datatype_sens  % clears persistent variables so it will recheck
 sens = ft_datatype_sens(sens);  % error check
 
+%% save sens
+
+if saveoutput
+  cfg.elecfile = [cfg.outputloc 'sens_' cfg.MWA '.mat'];
+  disp(['Saving "sens" to ' cfg.elecfile]);
+  save(cfg.elecfile,'sens');
+  cfg.output = [cfg.outputloc 'layout_' cfg.MWA '.mat'];
+end
+
 %% < FT_PREPARE_LAYOUT> (2D approximation for plotting)
+
+cfg.projection  = 'orthographic';
+
+layout = ft_prepare_layout(cfg);
+
+ft_plot_lay(layout)   
+
+% This looks terrible.  Redo as a simple grid, maybe using all unique
+% values of X and Y coordinates.
 
 end
 
