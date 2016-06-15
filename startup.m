@@ -2,7 +2,7 @@
 
 %% ask to check git status
 
-button = questdlg('Check git status before quitting?', 'Check git?', ...
+button = questdlg('Update Git repositories now?', 'Check git?', ...
   'Yes','No', 'Yes');
 
 switch button
