@@ -36,11 +36,10 @@ rtchs = {'AD09','AD13'; ...   % BLA array configuration, where increasing
        
 cfg.label = {lftchs; rtchs}; 	% 2 cell arrays nested in another cell array
 cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
-cfg.MWA = 'oldoldfear';       % name for this microwire array configuration
-cfg.outputloc = configfolder; % where to save sens & layout files
+MWA = 'oldoldfear';       % name for this microwire array configuration
        
 % calculate sensor positions & define layout
-[sens,layout] = MWAlayout(cfg);
+[sens,layout] = MWAlayout(cfg,MWA,configfolder);
 
 %% each row # here corresponds to cell row (1st dim) in other variables
 ratnums = [200; 202; 203; 204; 205; 210; 211; 212];
