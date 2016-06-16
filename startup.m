@@ -1,5 +1,7 @@
 % This file will be executed every time Matlab starts up
 
+dbstop if error
+
 %% ask to check git status
 
 button = questdlg('Update Git repositories now?', 'Check git?', ...
