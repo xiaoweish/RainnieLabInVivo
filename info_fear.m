@@ -12,34 +12,38 @@ if ~exist(figurefolder,'dir')
   mkdir(figurefolder)
 end
 
-%% define MWA configuration(s)
+%% load or define MWA configuration(s)
 
-cfg = [];   % all arrays were configured & implanted the same for this expt
-
-% array & target info
-cfg.atlascoord = [2.7, 0.50, -5.00; ... 	% AP/ML/DV relative to bregma
-                 -3.0, 5.20, -8.50];      % dim 1/2/3 for below
-cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
-cfg.angledim  = [2; 2];   % both probes angled along ML dim
-cfg.elecspac  = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
-                0.25, 0.25];      % in mm
-
-lftchs = {'AD01','AD05'; ...  % mPFC array configuration, where increasing
-          'AD02','AD06'; ...  % rows indicate electrodes ordered A -> P, 
-          'AD03','AD07'; ...  % and increasing columns indicate those 
-          'AD04','AD08'};     % ordered L -> R
-
-rtchs = {'AD09','AD13'; ...   % BLA array configuration, where increasing
-         'AD10','AD14'; ...   % rows indicate electrodes ordered A -> P, 
-         'AD11','AD15'; ...   % and increasing columns indicate those 
-         'AD12','AD16'};      % ordered L -> R
-       
-cfg.label = {lftchs; rtchs}; 	% 2 cell arrays nested in another cell array
-cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
 MWA = 'oldoldfear';       % name for this microwire array configuration
-       
-% calculate sensor positions & define layout
-[sens,layout] = MWAlayout(cfg,MWA,configfolder);
+
+load([configfolder 'elec_' MWA '.mat']);
+load([configfolder 'layout_' MWA '.mat']);
+
+% cfg = [];   % all arrays were configured & implanted the same for this expt
+% 
+% % array & target info
+% cfg.atlascoord = [2.7, 0.50, -5.00; ... 	% AP/ML/DV relative to bregma
+%                  -3.0, 5.20, -8.50];      % dim 1/2/3 for below
+% cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
+% cfg.angledim  = [2; 2];   % both probes angled along ML dim
+% cfg.elecspac  = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
+%                 0.25, 0.25];      % in mm
+% 
+% lftchs = {'AD01','AD05'; ...  % mPFC array configuration, where increasing
+%           'AD02','AD06'; ...  % rows indicate electrodes ordered A -> P, 
+%           'AD03','AD07'; ...  % and increasing columns indicate those 
+%           'AD04','AD08'};     % ordered L -> R
+% 
+% rtchs = {'AD09','AD13'; ...   % BLA array configuration, where increasing
+%          'AD10','AD14'; ...   % rows indicate electrodes ordered A -> P, 
+%          'AD11','AD15'; ...   % and increasing columns indicate those 
+%          'AD12','AD16'};      % ordered L -> R
+%        
+% cfg.label = {lftchs; rtchs}; 	% 2 cell arrays nested in another cell array
+% cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
+%        
+% % calculate sensor positions & define layout
+% [elec,layout] = MWAlayout(cfg,MWA,configfolder);
 
 %% each row # here corresponds to cell row (1st dim) in other variables
 ratnums = [200; 202; 203; 204; 205; 210; 211; 212];

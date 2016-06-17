@@ -144,10 +144,12 @@ end
 elec.elecpos  = zeros(numel(elec.label),3);
 
 %% estimate stereotaxic coordinates of each electrode in each probe
-% and remember range and std of each dimension for each probe and overall
+% and remember min/max of each dimension for each probe
 
-r = zeros(N+1,3);
-s = zeros(N+1,3);
+realmin = zeros(N,3);
+realmax = zeros(N,3);
+imin = zeros(N,3);
+imax = zeros(N,3);
 
 for n = 1:N
   [~,chndx] = ismember(elec.label,cfg.label{n});
@@ -196,12 +198,13 @@ for n = 1:N
     otherwise
       error('angledim must be either 1 (AP) or 2 (ML)')
   end
-  r(n,:) = range(elec.elecpos(chndx ~= 0,:));
-  s(n,:) = std(elec.elecpos(chndx ~= 0,:));
+  [realmin(n,:), imin(n,:)] = min(elec.elecpos(chndx ~= 0,:));
+  [realmax(n,:), imax(n,:)] = max(elec.elecpos(chndx ~= 0,:));
+  for d = 1:3   % for each dimension
+    imin(n,d) = find(elec.elecpos(:,d) == realmin(n,d),1,'first');
+    imax(n,d) = find(elec.elecpos(:,d) == realmax(n,d),1,'first');
+  end
 end
-
-r(N+1,:) = range(elec.elecpos);
-s(N+1,:) = std(elec.elecpos);
 
 %% complete the metadata and check that it matches FieldTrip's expectation
 
@@ -229,13 +232,14 @@ end
 
 simple = elec;
 simple.unit = 'arbitrary';
+uv = cell(1,3);
 
-for d = 1:3
-[uv{d}, ~, simple.elecpos(:,d)] = unique(elec.elecpos(:,d));
+for d = 1:3   % for each dimension
+  [uv{d}, ~, simple.elecpos(:,d)] = unique(elec.elecpos(:,d));
 end
 
 sr = range(simple.elecpos);     % simple ranges for each dimension
-[~, ~, priority] = unique(sr); 	% top priority is highest number
+[~, ~, priority] = unique(sr); 	% top priority is highest value
 priority = priority';
 dimord = zeros(1,3);
 switch max(priority)
@@ -243,15 +247,15 @@ switch max(priority)
     dimord = [find(priority == 3) find(priority == 2) find(priority == 1)];
   case 2  % 2 dimensions have the same number of unique values
     if mode(priority) == 2  % there are 2 high priority dimensions
-        dimord = [find(priority == 2,1,'first') ...
-          find(priority == 2,1,'last') find(priority == 1)];
-    else  % there are 2 low priority dimensions      
-        dimr = zeros(1,3);
-        for dim = find(priority == 1)
-          dimr(dim) = mean(r(1:N,dim));
-        end
-        dimord = [find(priority == 2) find(dimr == max(dimr)) ...
-          find(dimr ~= max(dimr) & priority == 1)];
+      dimord = [find(priority == 2,1,'first') ...
+        find(priority == 2,1,'last') find(priority == 1)];
+    else  % there are 2 low priority dimensions
+      dimr = zeros(1,3);
+      for dim = find(priority == 1)
+        dimr(dim) = mean(realmax(:,dim) - realmin(:,dim));
+      end
+      dimord = [find(priority == 2) find(dimr == max(dimr)) ...
+        find(dimr ~= max(dimr) & priority == 1)];
     end
 end
 
@@ -261,37 +265,56 @@ end
 
 if dimord(1) == 3       % if X is DV, trade with Y
   dimord(1) = dimord(2);
-  dimord(2) = 3; 
+  dimord(2) = 3;
 elseif dimord(2) == 2 	% if Y is ML, trade with X
   dimord(2) = dimord(1);
-  dimord(1) = 2;  
+  dimord(1) = 2;
 end
 
 simple.elecpos = simple.elecpos(:,dimord);  % reorder dimensions
 simple.chanpos = simple.elecpos;
+imin = imin(:,dimord);
+imax = imax(:,dimord);
 
-%% create image for background of layout
+%% scale simplified electrode positions to +/- 0.5
+% and draw outline and mask at +/- 0.05 around
 
-figure; scatter(simple.elecpos(:,1),simple.elecpos(:,2));
-axis([0.5 max(simple.elecpos(:,1))+0.5 0.5 max(simple.elecpos(:,2))+0.5])
-xlabel(dims{dimord(1)}); ylabel(dims{dimord(2)});
-ax = gca;
-ax.XTick = 1:numel(uv{dimord(1)});
-ax.YTick = 1:numel(uv{dimord(2)});
-ax.XTickLabel = num2str(uv{dimord(1)}(:));
-ax.YTickLabel = num2str(uv{dimord(2)}(:));
-% need to add save figure
+%%% This works as is, but I may not need to scale the numbers at all.  It
+%%% might be possible to just go with 1 as the mindist and manlay.pos =
+%%% simple.elecpos(:,1:2), which means I can skip straight from elec to
+%%% manlay without simple in between.
 
-%% prepare and save layout
+dmeans = mean(simple.elecpos(:,1:2));
+dranges = range(simple.elecpos(:,1:2));
+
+manlay.pos = (simple.elecpos(:,1:2) ...
+  - repmat(dmeans,numel(simple.label),1)) ...
+  ./ repmat(dranges,numel(simple.label),1);
+
+minXdist = min(diff(unique(manlay.pos(:,1))));
+minYdist = min(diff(unique(manlay.pos(:,2))));
+
+for n = 1:N
+  manlay.mask{n} = [manlay.pos(imin(n,1),1)-minXdist/2 manlay.pos(imin(n,2),2)-minYdist/2; ...
+    manlay.pos(imin(n,1),1)-minXdist/2 manlay.pos(imax(n,2),2)+minYdist/2; ...
+    manlay.pos(imax(n,1),1)+minXdist/2 manlay.pos(imax(n,2),2)+minYdist/2; ...
+    manlay.pos(imax(n,1),1)+minXdist/2 manlay.pos(imin(n,2),2)-minYdist/2; ...
+    manlay.pos(imin(n,1),1)-minXdist/2 manlay.pos(imin(n,2),2)-minYdist/2];
+end
+
+manlay.outline = manlay.mask;
+manlay.label = elec.label;
+manlay.width = repmat(minXdist*0.8,size(elec.label));
+manlay.height = repmat(minYdist*0.6,size(elec.label));
+
+%% check and save layout
 
 cfg = [];
-% cfg.elec        = simple;
-cfg.projection  = 'orthographic';
 cfg.skipscale   = 'yes';
 cfg.skipcomnt   = 'yes';
-cfg.image       = [outputloc MWA '.png'];   % not working yet
 cfg.feedback    = 'yes';
 cfg.style       = '2d';
+cfg.layout      = manlay;
 
 if exist('layoutfile','var')
   cfg.output = layoutfile;
