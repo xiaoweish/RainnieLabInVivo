@@ -129,8 +129,6 @@ else
   layoutfile 	= [outputloc 'layout_' MWA '.mat'];
 end
 
-dims = {'AP','ML','DV'};
-
 %% begin creating elec output
 
 % Mx1 cell-array with channel labels
@@ -146,10 +144,10 @@ elec.elecpos  = zeros(numel(elec.label),3);
 %% estimate stereotaxic coordinates of each electrode in each probe
 % and remember min/max of each dimension for each probe
 
-realmin = zeros(N,3);
-realmax = zeros(N,3);
-imin = zeros(N,3);
-imax = zeros(N,3);
+realmin = zeros(N,3);   % actual minimum value for each dimension
+realmax = zeros(N,3);   % actual maximum value for each dimension
+imin = zeros(N,3);      % index of the minimum value for each dimension
+imax = zeros(N,3);      % index of the maximum value for each dimension
 
 for n = 1:N
   [~,chndx] = ismember(elec.label,cfg.label{n});
@@ -198,8 +196,8 @@ for n = 1:N
     otherwise
       error('angledim must be either 1 (AP) or 2 (ML)')
   end
-  [realmin(n,:), imin(n,:)] = min(elec.elecpos(chndx ~= 0,:));
-  [realmax(n,:), imax(n,:)] = max(elec.elecpos(chndx ~= 0,:));
+  realmin(n,:) = min(elec.elecpos(chndx ~= 0,:));
+  realmax(n,:) = max(elec.elecpos(chndx ~= 0,:));
   for d = 1:3   % for each dimension
     imin(n,d) = find(elec.elecpos(:,d) == realmin(n,d),1,'first');
     imax(n,d) = find(elec.elecpos(:,d) == realmax(n,d),1,'first');
@@ -228,20 +226,23 @@ if exist('elecfile','var')
   save(elecfile,'elec');
 end
 
-%% simplify elec for plotting
+%% manually create layout for plotting
 
-simple = elec;
-simple.unit = 'arbitrary';
-uv = cell(1,3);
+manlay.label = elec.label;
+manlay.width = repmat(0.8,size(elec.label));
+manlay.height = repmat(0.6,size(elec.label));
 
-for d = 1:3   % for each dimension
-  [uv{d}, ~, simple.elecpos(:,d)] = unique(elec.elecpos(:,d));
+elecpos = elec.elecpos;   % start with the real position values
+uv = cell(1,3);           % will hold unique values along each dimension
+
+for d = 1:3  % simplify to 1 arbitrary unit per unique value along each dim
+  [uv{d}, ~, elecpos(:,d)] = unique(elec.elecpos(:,d));
 end
 
-sr = range(simple.elecpos);     % simple ranges for each dimension
-[~, ~, priority] = unique(sr); 	% top priority is highest value
-priority = priority';
-dimord = zeros(1,3);
+sr = range(elecpos);            % simple ranges for each dimension
+[~, ~, priority] = unique(sr); 	% largest priority is dim w/ largest range
+priority = priority';           % makes the for loops work correctly
+dimord = zeros(1,3);            % dimension order
 switch max(priority)
   case 3  % each dimension has a different number of unique values
     dimord = [find(priority == 3) find(priority == 2) find(priority == 1)];
@@ -271,41 +272,22 @@ elseif dimord(2) == 2 	% if Y is ML, trade with X
   dimord(1) = 2;
 end
 
-simple.elecpos = simple.elecpos(:,dimord);  % reorder dimensions
-simple.chanpos = simple.elecpos;
-imin = imin(:,dimord);
-imax = imax(:,dimord);
+elecpos = elecpos(:,dimord);  % reorder dimensions
+manlay.pos = elecpos(:,1:2);  % keep only the 1st 2 for plotting
+imin = imin(:,dimord);  % keep track of which electrodes in each reordered 
+imax = imax(:,dimord);  % dimension are the min and max, respectively
 
-%% scale simplified electrode positions to +/- 0.5
-% and draw outline and mask at +/- 0.05 around
-
-%%% This works as is, but I may not need to scale the numbers at all.  It
-%%% might be possible to just go with 1 as the mindist and manlay.pos =
-%%% simple.elecpos(:,1:2), which means I can skip straight from elec to
-%%% manlay without simple in between.
-
-dmeans = mean(simple.elecpos(:,1:2));
-dranges = range(simple.elecpos(:,1:2));
-
-manlay.pos = (simple.elecpos(:,1:2) ...
-  - repmat(dmeans,numel(simple.label),1)) ...
-  ./ repmat(dranges,numel(simple.label),1);
-
-minXdist = min(diff(unique(manlay.pos(:,1))));
-minYdist = min(diff(unique(manlay.pos(:,2))));
+%% draw outline and mask at +/- 0.5 around each array
 
 for n = 1:N
-  manlay.mask{n} = [manlay.pos(imin(n,1),1)-minXdist/2 manlay.pos(imin(n,2),2)-minYdist/2; ...
-    manlay.pos(imin(n,1),1)-minXdist/2 manlay.pos(imax(n,2),2)+minYdist/2; ...
-    manlay.pos(imax(n,1),1)+minXdist/2 manlay.pos(imax(n,2),2)+minYdist/2; ...
-    manlay.pos(imax(n,1),1)+minXdist/2 manlay.pos(imin(n,2),2)-minYdist/2; ...
-    manlay.pos(imin(n,1),1)-minXdist/2 manlay.pos(imin(n,2),2)-minYdist/2];
+  manlay.mask{n} = [manlay.pos(imin(n,1),1)-1/2 manlay.pos(imin(n,2),2)-1/2; ...
+    manlay.pos(imin(n,1),1)-1/2 manlay.pos(imax(n,2),2)+1/2; ...
+    manlay.pos(imax(n,1),1)+1/2 manlay.pos(imax(n,2),2)+1/2; ...
+    manlay.pos(imax(n,1),1)+1/2 manlay.pos(imin(n,2),2)-1/2; ...
+    manlay.pos(imin(n,1),1)-1/2 manlay.pos(imin(n,2),2)-1/2];
 end
 
 manlay.outline = manlay.mask;
-manlay.label = elec.label;
-manlay.width = repmat(minXdist*0.8,size(elec.label));
-manlay.height = repmat(minYdist*0.6,size(elec.label));
 
 %% check and save layout
 
