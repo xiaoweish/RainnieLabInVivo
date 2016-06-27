@@ -7,6 +7,8 @@
 setupGit
 
 %% daily startup:  run this section before starting analysis
+% added to startup.m & finish.m so it should ask to do it automatically
+% every time Matlab is opened or closed
 
 maintainGit
 
@@ -15,7 +17,7 @@ maintainGit
 % and follow: http://www.fieldtriptoolbox.org/development/guidelines/code
 
 % create & switch into specified branch:
-!git checkout -b [branch-name]   
+git checkout -b [branch-name]   
 % replace [branch-name] with bug#### if working on a bugfix, or for an
 % enhancement, use a short description of the proposed feature
 
@@ -23,10 +25,10 @@ maintainGit
 % changes that have been made to official FieldTrip
 
 % Switches to the specified branch and updates the working directory
-!git checkout [branch-name]  
+git checkout [branch-name]  
 
 % Combines the master branch’s history into the current branch
-!git merge master  
+git merge master  
 
 %% at the end of every day that you've made changes to FieldTrip code, 
 % commit changes (records file snapshots permanently in version history)
@@ -34,14 +36,14 @@ maintainGit
 % are synced with personal fork of FieldTrip on GitHub)
 
 % Stages the file in preparation for versioning
-!git add [filename or . for all unstaged files]  
+git add [filename or . for all unstaged files]  
 
 % Record file snapshots permanently in version history with log entry - see 
 % http://www.fieldtriptoolbox.org/development/guidelines/code#svn_log_messages
-!git commit -m "[descriptive message]"   
+git commit -m "[descriptive message]"   
 
 % Upload all local branch commits to GitHub
-!git push origin [branch-name]  
+git push origin [branch-name]  
 
 %% when ready to share with FieldTrip developers, submit a pull request at 
 % https://github.com/fieldtrip/fieldtrip and note that any further commits
@@ -53,35 +55,35 @@ maintainGit
 % FieldTrip, delete the branch
 
 % delete bugfix/enhancement branch
-!git branch -D [branch-name]  
+git branch -D [branch-name]  
 
 % save deletion to remote repository
-!git push origin :[branch-name]   
+git push origin :[branch-name]   
 
 %% review changes
 
 % Lists all new or modified files to be committed
-!git status  
+git status  
 
 % Shows file differences not yet staged
-!git diff    
+git diff    
 
 %% undo stuff
 
 % Unstages the file, but preserve its contents
-!git reset [file]  
+git reset [file]  
 
 % Undoes all commits after [commit], preserving changes locally
-!git reset [commit]  
+git reset [commit]  
 
 % Discards all history and changes back to the specified commit
-!git reset --hard [commit]   
+git reset --hard [commit]   
 
 % Deletes the file from the working directory and stages the deletion
-!git rm [file]   
+git rm [file]   
 
 % Removes the file from version control but preserves the file locally
-!git rm --cached [file]  
+git rm --cached [file]  
 
 % Changes the file name and prepares it for commit
-!git mv [file-original] [file-renamed]   
+git mv [file-original] [file-renamed]   
