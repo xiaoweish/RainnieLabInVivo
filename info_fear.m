@@ -45,7 +45,9 @@ load([configfolder 'layout_' MWA '.mat']);
 % % calculate sensor positions & define layout
 % [elec,layout] = MWAlayout(cfg,MWA,configfolder);
 
-%% each row # here corresponds to cell row (1st dim) in other variables
+%% experiment metadata
+
+% each row # here corresponds to cell row (1st dim) in other variables
 ratnums = [200; 202; 203; 204; 205; 210; 211; 212];
 excluded = logical([0; 1; 0; 0; 0; 0; 1; 1]);   % see notes for why
 side = {'Right';'Right';'Right';'Right';'Right';'Right';'Right';'Right'};
