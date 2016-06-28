@@ -1,8 +1,6 @@
 %% info needed for analyzing fear data, including all rats filenames
 %#ok<*SNASGU> just provides background info for other analysis protocols
 
-ft_defaults   % puts the right folders in the path, etc.
-
 datafolder    = 'S:\Teresa\Analyses\TempData\';
 configfolder  = 'S:\Teresa\Analyses\MWAconfigs\';
 
@@ -12,12 +10,9 @@ if ~exist(figurefolder,'dir')
   mkdir(figurefolder)
 end
 
-%% load or define MWA configuration(s)
+%% define MWA configuration(s)
 
-MWA = 'oldoldfear';       % name for this microwire array configuration
-
-load([configfolder 'elec_' MWA '.mat']);
-load([configfolder 'layout_' MWA '.mat']);
+MWA = 'OldBatchOldFear';       % name for this microwire array configuration
 
 % cfg = [];   % all arrays were configured & implanted the same for this expt
 % 
@@ -43,7 +38,7 @@ load([configfolder 'layout_' MWA '.mat']);
 % cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
 %        
 % % calculate sensor positions & define layout
-% [elec,layout] = MWAlayout(cfg,MWA,configfolder);
+% MWAlayout(cfg,[MWA '_Right'],configfolder);
 
 %% experiment metadata
 

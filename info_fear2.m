@@ -1,14 +1,56 @@
-%% info needed for analyzing fear data, including all rats filenames
+%% info needed for analyzing 2nd batch of old fear rats' data
 %#ok<*SNASGU> just provides background info for other analysis protocols
 
-datafolder = 'S:\Teresa\Analyses\TempData\';
+datafolder    = 'S:\Teresa\Analyses\TempData\';
+configfolder  = 'S:\Teresa\Analyses\MWAconfigs\';
 
 % put new figures in a folder named by date, in the format 'yyyy-mm-dd' 
-figurefolder = ['C:\Users\tmadsen\Pictures\TempFigures\' ...
-  datestr(now,29) '\']; 
+figurefolder  = ['S:\Teresa\Figures\TempFigures\' datestr(now,29) '\']; 
 if ~exist(figurefolder,'dir')
   mkdir(figurefolder)
 end
+
+%% define MWA configuration(s)
+
+MWA = 'NewBatchOldFear';  % append suffix _Left or _Right for filenames
+
+cfg = [];
+
+% array & target info
+cfg.atlascoord = [2.7, 0.50, -6.00; ... 	% AP/ML/DV relative to bregma
+                 -3.0, 4.80, -8.60];      % dim 1/2/3 for below
+cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
+cfg.angledim  = [2; 2];   % both probes angled along ML dim
+cfg.elecspac  = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
+                0.25, 0.25];      % in mm
+
+lftchs = {'AD01','AD05'; ...  % farthest left array configuration, where
+          'AD02','AD06'; ...  % increasing rows indicate electrodes 
+          'AD03','AD07'; ...  % ordered A -> P, and increasing columns 
+          'AD04','AD08'};     % indicate those ordered L -> R
+
+rtchs = {'AD09','AD13'; ...   % farthest right array configuration, where
+         'AD10','AD14'; ...   % increasing rows indicate electrodes 
+         'AD11','AD15'; ...   % ordered A -> P, and increasing columns 
+         'AD12','AD16'};      % indicate those ordered L -> R
+
+%% for rats implanted on right side of brain
+
+cfg.label = {lftchs; rtchs}; 	% 2 cell arrays nested in another cell array
+cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
+       
+% calculate sensor positions & define layout
+MWAlayout(cfg,[MWA '_Right'],configfolder);
+
+%% for rats implanted on left side of brain
+
+cfg.label = {rtchs; lftchs}; 	% 2 cell arrays nested in another cell array
+cfg.side = {'Left';'Left'};   % which side of the brain each probe was on
+       
+% calculate sensor positions & define layout
+MWAlayout(cfg,[MWA '_Left'],configfolder);
+
+%% experiment metadata
 
 % each row # here corresponds to cell row (1st dim) in other variables
 ratnums = [338; 339; 341; 342; 343];
@@ -37,12 +79,6 @@ intervals = {'Before'; 'During'; 'After'};
 % which region's data is being used for phase or amplitude source data
 regions = {'mPFC'; 'BLA'};
 
-% mPFC if implanted on right, BLA if implanted on left
-lftchs = {'AD01','AD02','AD03','AD04','AD05','AD06','AD07','AD08'};
-
-% BLA if implanted on right, mPFC if implanted on left
-rtchs = {'AD09','AD10','AD11','AD12','AD13','AD14','AD15','AD16'};
-
 % initialize variables
 goodchs = cell(size(ratT,1),1);  % cell array of strings can't be contained within one cell of a table
 notes = cell(size(ratT,1),numel(phases));
@@ -54,7 +90,7 @@ notes{1,1} = 'only has array in the BLA';
 notes{3,3} = 'video recording of ext2 is lost';
 notes{4,3} = 'lost headcap before extinction';
 
-% channels to use for each rat, defaults to 'AD*' if empty
+%% channels to use for each rat, defaults to 'AD*' if empty
 goodchs{1} = {'AD*','-AD01','-AD02','-AD03','-AD04','-AD05','-AD08',...  % all AD channels except...
   '-AD09','-AD10','-AD11','-AD12','-AD13','-AD14','-AD15','-AD16'};   % including these so test of correct # of channels will work
 ratT.chmPFC(1) = {'none'};
