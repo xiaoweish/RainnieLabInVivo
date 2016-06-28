@@ -1,6 +1,6 @@
-% This file will be executed every time Matlab starts up
+%% This file will be executed every time Matlab starts up
 
-dbstop if error
+dbstop if error   % preferred debugging option
 
 %% ask to check git status
 
@@ -13,6 +13,10 @@ switch button
   case 'No'
     warning('git status unknown')
 end
+
+%% prepare for FieldTrip analyses
+
+ft_defaults   % puts the right folders in the path, etc.
 
 %% ask to load workspace variables
 
@@ -32,3 +36,4 @@ switch button
   case 'No'
     clearvars   % gets rid of any leftover variables from this script
 end
+
