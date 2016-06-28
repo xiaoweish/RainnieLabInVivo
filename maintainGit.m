@@ -6,21 +6,19 @@
 fprintf('\n          UPDATING FIELDTRIP\n')
 cd([fileparts(userpath) filesep 'GitHub' filesep 'fieldtrip'])
 
-% Switch to master branch and update the working directory
-disp('     running "git checkout master"')
-git checkout master
-
 % update local master branch to the latest official version of FieldTrip
-disp('     running "git pull upstream master"')
-git pull upstream master  
+disp('     running "git pull upstream master -v"')
+git pull upstream master -v
 
 % update personal forked copy on GitHub (aka remote repository)
-disp('     running "git push origin"')
-git push origin  
+disp('     running "git push origin --all -v"')
+git push origin --all -v 
 
-% remind yourself if you had any works in progress
-disp('     running "git branch"')
-git branch
+% list all local & remote branches
+disp('     running "git branch -a -v"')
+git branch -a -v
+
+% check status of current branch
 disp('     running "git status"')
 git status
 
@@ -30,20 +28,18 @@ git status
 fprintf('\n          UPDATING RAINNIELABINVIVO\n')
 cd([fileparts(userpath) filesep 'GitHub' filesep 'RainnieLabInVivo'])
 
-% Switch to master branch and update the working directory
-disp('     running "git checkout master"')
-git checkout master
+% send changes on all local branches to GitLab
+disp('     running "git push origin --all -v"')
+git push origin --all -v 
 
-% update local repo with changes made to the version on GitLab
-disp('     running "git pull origin"')
-git pull origin  
+% update local repo master branch with changes made to the version on GitLab
+disp('     running "git pull origin master -v"')
+git pull origin master -v 
 
-% send local changes to GitLab
-disp('     running "git push origin"')
-git push origin
+% list all local & remote branches
+disp('     running "git branch -a -v"')
+git branch -a -v
 
-% remind yourself if you had any works in progress
-disp('     running "git branch"')
-git branch
+% check status of current branch
 disp('     running "git status"')
 git status
