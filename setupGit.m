@@ -1,4 +1,7 @@
-% initial set-up for Git
+%% initial set-up for Git
+% Remember not to remove the ! from each !git command because git won't
+% work without it until the MATLAB-git wrapper is installed and added to
+% the Matlab path.
 
 %% (1) install git according to Matlab's instructions:
 disp('<a href = "http://www.mathworks.com/help/matlab/matlab_prog/set-up-git-source-control.html">Set up git source control (Matlab)</a>')

@@ -36,4 +36,3 @@ switch button
   case 'No'
     clearvars   % gets rid of any leftover variables from this script
 end
-
