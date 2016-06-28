@@ -1,14 +1,84 @@
 %% info needed for analyzing fear data, including all rats filenames
 %#ok<*SNASGU> just provides background info for other analysis protocols
 
-datafolder = 'S:\Teresa\Analyses\TempData\';
+datafolder    = 'S:\Teresa\Analyses\TempData\';
+configfolder  = 'S:\Teresa\Analyses\MWAconfigs\';
 
 % put new figures in a folder named by date, in the format 'yyyy-mm-dd' 
-figurefolder = ['C:\Users\tmadsen\Pictures\TempFigures\' ...
-  datestr(now,29) '\']; 
+figurefolder  = ['S:\Teresa\Figures\TempFigures\' datestr(now,29) '\']; 
 if ~exist(figurefolder,'dir')
   mkdir(figurefolder)
 end
+
+%% define MWA configuration(s)
+% comment out all but the next line after the elec & layout files are saved
+
+MWA = 'Diff4Fear';  % append suffix _Left or _Right for filenames
+
+cfg = [];
+
+% array & target info
+cfg.atlascoord = [3.2, 0.40, -5.50; ... 	% AP/ML/DV relative to bregma
+                 -3.6, 4.80, -9.00];      % dim 1/2/3 for below
+cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
+cfg.angledim  = [2; 2];   % both probes angled along ML dim
+cfg.elecspac  = [0.25, 0.375; ... 	% in AP dim, then ML dim, for each probe
+                 0.25, 0.375];      % in mm
+
+lftchs = {'AD24','AD31'; ...  % farthest left array configuration, where
+          'AD22','AD29'; ...  % increasing rows indicate electrodes 
+          'AD20','AD27'; ...  % ordered A -> P, and increasing columns 
+          'AD18','AD25'; ...  % indicate those ordered L -> R
+          'AD23','AD32'; ...  
+          'AD21','AD30'; ...  % mPFC if implanted on right, 
+          'AD19','AD28'; ...  % BLA/CA3 if implanted on left
+          'AD17','AD26'};     
+
+rtchs  = {'AD15','AD08'; ...  % farthest right array configuration, where
+          'AD13','AD06'; ...  % increasing rows indicate electrodes 
+          'AD11','AD04'; ...  % ordered A -> P, and increasing columns 
+          'AD09','AD02'; ...  % indicate those ordered L -> R
+          'AD16','AD07'; ...  
+          'AD14','AD05'; ...  % BLA/CA3 if implanted on right, 
+          'AD12','AD03'; ...  % mPFC if implanted on left
+          'AD10','AD01'};
+
+cfg.shorter = {[1.5, 1.5; ...  % mPFC array
+                1.0, 1.0; ...
+                0.5, 0.5; ...  % how much shorter each wire is than the 
+                0.0, 0.0; ...  % longest used for measuring bregma  
+                1.5, 1.5; ...  
+                1.0, 1.0; ...  % in same arrangement as labels
+                0.5, 0.5; ...  
+                0.0, 0.0]; ...
+               [0.0, 0.0; ...  % BLA array
+                0.5, 0.5; ...  
+                1.0, 1.0; ...  % how much shorter each wire is than the   
+                0.0, 0.0; ...  % longest used for measuring bregma    
+                0.5, 0.5; ...  
+                1.0, 1.0; ...  % in same arrangement as labels  
+                1.5, 1.5; ...  
+                2.0, 2.0]};
+cfg.bregmaPt = [4, 1.5; ... 	% in row #, then column #
+                4, 1.5];      % for each array
+        
+%% for rats implanted on right side of brain
+
+cfg.label = {lftchs; rtchs}; 	% 2 cell arrays nested in another cell array
+cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
+       
+% calculate sensor positions & define layout
+MWAlayout(cfg,[MWA '_Right'],configfolder);
+
+%% for rats implanted on left side of brain
+
+cfg.label = {rtchs; lftchs}; 	% 2 cell arrays nested in another cell array
+cfg.side = {'Left';'Left'};   % which side of the brain each probe was on
+       
+% calculate sensor positions & define layout
+MWAlayout(cfg,[MWA '_Left'],configfolder);
+
+%% experiment metadata
 
 % each row # here corresponds to cell row (1st dim) in other variables
 ratnums = [349];
@@ -39,14 +109,6 @@ intervals = {'Before'; 'During'; 'After'};  % (6th column of trl & 3rd column of
 % which region's data is being used for phase or amplitude source data
 regions = {'PrL'; 'IL'; 'BLA'; 'CA3'};
 
-% mPFC if implanted on right, BLA/CA3 if implanted on left
-lftchs = {'AD01','AD02','AD03','AD04','AD05','AD06','AD07','AD08',...
-  'AD09','AD10','AD11','AD12','AD13','AD14','AD15','AD16'};
-
-% BLA/CA3 if implanted on right, mPFC if implanted on left
-rtchs = {'AD17','AD18','AD19','AD20','AD21','AD22','AD23','AD24',...
-  'AD25','AD26','AD27','AD28','AD29','AD30','AD31','AD32'};
-
 % initialize variables
 goodchs = cell(size(ratT,1),1);  % cell array of strings can't be contained within one cell of a table
 notes = cell(size(ratT,1),numel(phases));
@@ -57,7 +119,7 @@ bestchs = table({},{},{},{},'VariableNames',regions); % best channels to use for
 % any extra comments about each rat/session
 notes{1,1} = '';
 
-% channels to use for each rat, defaults to 'AD*' if empty
+%% channels to use for each rat, defaults to 'AD*' if empty
 goodchs{1} = {'AD*','-AD02', '-AD03', '-AD04', '-AD05', '-AD06', ...
   '-AD08', '-AD09', '-AD10', '-AD11', '-AD12', '-AD15', '-AD16', ...
   '-AD17', '-AD18', '-AD19', '-AD20', '-AD21', '-AD22', '-AD28', ...
