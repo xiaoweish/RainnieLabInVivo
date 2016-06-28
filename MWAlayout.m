@@ -144,6 +144,7 @@ elec.elecpos  = zeros(numel(elec.label),3);
 %% estimate stereotaxic coordinates of each electrode in each probe
 % and remember min/max of each dimension for each probe
 
+medmult = ones(N,1);    % medial coordinate multiplier (-1 for left side)
 realmin = zeros(N,3);   % actual minimum value for each dimension
 realmax = zeros(N,3);   % actual maximum value for each dimension
 imin = zeros(N,3);      % index of the minimum value for each dimension
@@ -162,6 +163,7 @@ for n = 1:N
       Cdist = (C - cfg.bregmaPt(n,2))*cfg.elecspac(n,2);
     case 'l'  % left (1st column is most lateral/+)
       Cdist = (cfg.bregmaPt(n,2) - C)*cfg.elecspac(n,2);
+      medmult(n) = -1;
     otherwise
       error('cfg.side must indicate right or left for each probe')
   end
@@ -174,7 +176,7 @@ for n = 1:N
           Rdist(ch)*cosd(cfg.angle(n)) - ...
           cfg.shorter{n}(R(ch),C(ch))*sind(cfg.angle(n));
         % ML (not angled)
-        elec.elecpos(ch,2) = cfg.atlascoord(n,2) + Cdist(ch);
+        elec.elecpos(ch,2) = medmult(n)*(cfg.atlascoord(n,2) + Cdist(ch));
         % DV
         elec.elecpos(ch,3) = cfg.atlascoord(n,3) + ...
           cfg.shorter{n}(R(ch),C(ch))*cosd(cfg.angle(n)) + ...
@@ -185,9 +187,9 @@ for n = 1:N
         % AP (not angled)
         elec.elecpos(ch,1) = cfg.atlascoord(n,1) + Rdist(ch);
         % ML
-        elec.elecpos(ch,2) = cfg.atlascoord(n,2) + ...
+        elec.elecpos(ch,2) = medmult(n)*(cfg.atlascoord(n,2) + ...
           Cdist(ch)*cosd(cfg.angle(n)) - ...
-          cfg.shorter{n}(R(ch),C(ch))*sind(cfg.angle(n));
+          cfg.shorter{n}(R(ch),C(ch))*sind(cfg.angle(n)));
         % DV
         elec.elecpos(ch,3) = cfg.atlascoord(n,3) + ...
           cfg.shorter{n}(R(ch),C(ch))*cosd(cfg.angle(n)) + ...
@@ -196,6 +198,7 @@ for n = 1:N
     otherwise
       error('angledim must be either 1 (AP) or 2 (ML)')
   end
+  
   realmin(n,:) = min(elec.elecpos(chndx ~= 0,:));
   realmax(n,:) = max(elec.elecpos(chndx ~= 0,:));
   for d = 1:3   % for each dimension
@@ -215,6 +218,8 @@ elec.type       = 'plexon';
 elec.unit       = 'mm';
 elec.chantype 	= cellstr(repmat('LFP',size(elec.label)));
 elec.chanunit 	= cellstr(repmat('uV',size(elec.label)));
+
+elec.dims = {'AP','ML','DV'};  % not part of FieldTrip's expected structure
 
 clear ft_datatype_sens  % clears persistent variables so it will recheck
 elec = ft_datatype_sens(elec);  % error check
@@ -239,30 +244,42 @@ for d = 1:3  % simplify to 1 arbitrary unit per unique value along each dim
   [uv{d}, ~, elecpos(:,d)] = unique(elec.elecpos(:,d));
 end
 
-sr = range(elecpos);            % simple ranges for each dimension
-[~, ~, priority] = unique(sr); 	% largest priority is dim w/ largest range
-priority = priority';           % makes the for loops work correctly
-dimord = zeros(1,3);            % dimension order
-switch max(priority)
-  case 3  % each dimension has a different number of unique values
-    dimord = [find(priority == 3) find(priority == 2) find(priority == 1)];
-  case 2  % 2 dimensions have the same number of unique values
-    if mode(priority) == 2  % there are 2 high priority dimensions
-      dimord = [find(priority == 2,1,'first') ...
-        find(priority == 2,1,'last') find(priority == 1)];
-    else  % there are 2 low priority dimensions
-      dimr = zeros(1,3);
-      for dim = find(priority == 1)
-        dimr(dim) = mean(realmax(:,dim) - realmin(:,dim));
+[~, ~, rnv] = unique(max(elecpos)); 	% rank dims by # of unique values
+worstnv = rnv == 1;                   % worst by # of unique values
+if sum(worstnv) == 1  % only 1 dim is worst by nv & should be discarded
+  dimord = [find(~worstnv)' find(worstnv)];  % order of 1st 2 doesn't matter
+else                  % there's more than 1 dim that could be discarded
+  [~, ~, rs] = unique(mean(realmax - realmin));   % rank by mean array size
+  worsts = (rs == min(rs(worstnv))) & worstnv;  % worst size w/in worstnv
+  if sum(worsts) == 1   % only 1 dim is worst by both nv & mean array size
+    dimord = [find(~worsts)' find(worsts)];
+  else % not possible to differentiate between worstnv by mean array size
+    [~, ~, rr] = unique(max(realmax) - min(realmin));  % rank by full range
+    worstr = (rr == min(rr(worsts))) & worsts; 	% worst range w/in worsts
+    if sum(worstr) == 1   % only 1 dim is worst by all 3 measures
+      dimord = [find(~worstr)' find(worstr)];
+    else % not possible to differentiate between worsts by full range
+      button = questdlg('Which dimension should be ignored for 2D plots?', ...
+        'Input Required', 'AP','ML','DV', 'AP');
+      switch button
+        case 'AP'
+          dimord = [2 3 1];   % X = ML, Y = DV
+        case 'ML'
+          dimord = [1 3 2];   % X = AP, Y = DV
+        case 'DV'
+          dimord = [2 1 3];   % X = ML, Y = AP
+        otherwise
+          error('unable to determine which dimension to discard for 2D plots')
       end
-      dimord = [find(priority == 2) find(dimr == max(dimr)) ...
-        find(dimr ~= max(dimr) & priority == 1)];
     end
+  end
 end
 
 if numel(dimord) ~= 3 || ~ismember(dimord,perms([1 2 3]),'rows')
   error('something went wrong with the automatic selection of dimensions')
 end
+
+dimord = dimord(1:2); 	% keep only the 1st 2 for plotting
 
 if dimord(1) == 3       % if X is DV, trade with Y
   dimord(1) = dimord(2);
@@ -272,9 +289,9 @@ elseif dimord(2) == 2 	% if Y is ML, trade with X
   dimord(1) = 2;
 end
 
-elecpos = elecpos(:,dimord);  % reorder dimensions
-manlay.pos = elecpos(:,1:2);  % keep only the 1st 2 for plotting
-imin = imin(:,dimord);  % keep track of which electrodes in each reordered 
+manlay.pos = elecpos(:,dimord);   % reorder dimensions in layout
+manlay.dims = elec.dims(dimord); 	% save dimension labels
+imin = imin(:,dimord);  % keep track of which electrodes in each reordered
 imax = imax(:,dimord);  % dimension are the min and max, respectively
 
 %% draw outline and mask at +/- 0.5 around each array

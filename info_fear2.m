@@ -11,44 +11,45 @@ if ~exist(figurefolder,'dir')
 end
 
 %% define MWA configuration(s)
+% comment out all but the next line after the elec & layout files are saved
 
 MWA = 'NewBatchOldFear';  % append suffix _Left or _Right for filenames
 
-cfg = [];
-
-% array & target info
-cfg.atlascoord = [2.7, 0.50, -6.00; ... 	% AP/ML/DV relative to bregma
-                 -3.0, 4.80, -8.60];      % dim 1/2/3 for below
-cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
-cfg.angledim  = [2; 2];   % both probes angled along ML dim
-cfg.elecspac  = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
-                0.25, 0.25];      % in mm
-
-lftchs = {'AD01','AD05'; ...  % farthest left array configuration, where
-          'AD02','AD06'; ...  % increasing rows indicate electrodes 
-          'AD03','AD07'; ...  % ordered A -> P, and increasing columns 
-          'AD04','AD08'};     % indicate those ordered L -> R
-
-rtchs = {'AD09','AD13'; ...   % farthest right array configuration, where
-         'AD10','AD14'; ...   % increasing rows indicate electrodes 
-         'AD11','AD15'; ...   % ordered A -> P, and increasing columns 
-         'AD12','AD16'};      % indicate those ordered L -> R
-
-%% for rats implanted on right side of brain
-
-cfg.label = {lftchs; rtchs}; 	% 2 cell arrays nested in another cell array
-cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
-       
-% calculate sensor positions & define layout
-MWAlayout(cfg,[MWA '_Right'],configfolder);
-
-%% for rats implanted on left side of brain
-
-cfg.label = {rtchs; lftchs}; 	% 2 cell arrays nested in another cell array
-cfg.side = {'Left';'Left'};   % which side of the brain each probe was on
-       
-% calculate sensor positions & define layout
-MWAlayout(cfg,[MWA '_Left'],configfolder);
+% cfg = [];
+% 
+% % array & target info
+% cfg.atlascoord = [2.7, 0.50, -6.00; ... 	% AP/ML/DV relative to bregma
+%                  -3.0, 4.80, -8.60];      % dim 1/2/3 for below
+% cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
+% cfg.angledim  = [2; 2];   % both probes angled along ML dim
+% cfg.elecspac  = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
+%                 0.25, 0.25];      % in mm
+% 
+% lftchs = {'AD01','AD05'; ...  % farthest left array configuration, where
+%           'AD02','AD06'; ...  % increasing rows indicate electrodes 
+%           'AD03','AD07'; ...  % ordered A -> P, and increasing columns 
+%           'AD04','AD08'};     % indicate those ordered L -> R
+% 
+% rtchs = {'AD09','AD13'; ...   % farthest right array configuration, where
+%          'AD10','AD14'; ...   % increasing rows indicate electrodes 
+%          'AD11','AD15'; ...   % ordered A -> P, and increasing columns 
+%          'AD12','AD16'};      % indicate those ordered L -> R
+% 
+% %% for rats implanted on right side of brain
+% 
+% cfg.label = {lftchs; rtchs}; 	% 2 cell arrays nested in another cell array
+% cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
+%        
+% % calculate sensor positions & define layout
+% MWAlayout(cfg,[MWA '_Right'],configfolder);
+% 
+% %% for rats implanted on left side of brain
+% 
+% cfg.label = {rtchs; lftchs}; 	% 2 cell arrays nested in another cell array
+% cfg.side = {'Left';'Left'};   % which side of the brain each probe was on
+%        
+% % calculate sensor positions & define layout
+% MWAlayout(cfg,[MWA '_Left'],configfolder);
 
 %% experiment metadata
 
