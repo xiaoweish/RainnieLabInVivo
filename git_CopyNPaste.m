@@ -77,7 +77,7 @@ git status
 % Shows file differences not yet staged
 git diff    
 
-% review all commits made in the last month
+% review all commits made in the last month (better with color in GitBash)
 git log --all --oneline --graph --decorate --since="1 month ago"
 
 %% undo stuff
