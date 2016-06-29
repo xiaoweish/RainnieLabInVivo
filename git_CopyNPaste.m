@@ -38,8 +38,17 @@ git merge master
 % Stages the file in preparation for versioning
 git add [filename or . for all unstaged files]  
 
-% Record file snapshots permanently in version history with log entry - see 
+% Record file snapshots permanently in version history with log entry - see
 % http://www.fieldtriptoolbox.org/development/guidelines/code#svn_log_messages
+% Paraphrase:  Log entries should describe the change to the file or files,
+% explaining what part of the code is changed and why. Start your log
+% message with a single descriptive word (e.g., “bugfix”, “enhancement”,
+% “documentation”, “restructuring”) and a hyphen to separate it from the
+% actual description. 
+% Paraphrased from http://chris.beams.io/posts/git-commit/:  If you need
+% more than 50-69 characters, use a subject line followed by an extra line
+% of space, then a longer description, wrapping those lines manually at no
+% more than 72 characters.
 git commit -m "[descriptive message]"   
 
 % Upload all local branch commits to GitHub
@@ -67,6 +76,9 @@ git status
 
 % Shows file differences not yet staged
 git diff    
+
+% review all commits made in the last month
+git log --all --oneline --graph --decorate --since="1 month ago"
 
 %% undo stuff
 
