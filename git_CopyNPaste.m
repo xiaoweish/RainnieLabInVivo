@@ -60,8 +60,8 @@ git push origin [branch-name]
 % forget to make a new branch if you want to edit something without sharing
 % with the FieldTrip developers yet
 
-%% after changes have been incorporated in the official version of 
-% FieldTrip, delete the branch
+%% after changes have been incorporated in official version of FieldTrip 
+% (or merged into master RainnieLabInVivo repo), delete the branch
 
 % delete bugfix/enhancement branch
 git branch -D [branch-name]  
