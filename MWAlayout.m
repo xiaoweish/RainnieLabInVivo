@@ -131,6 +131,8 @@ end
 
 %% begin creating elec output
 
+elec.dims = {'AP','ML','DV'};  % not part of FieldTrip's expected structure
+
 % Mx1 cell-array with channel labels
 elec.label = cfg.label{1}(:);
 
@@ -219,8 +221,6 @@ elec.unit       = 'mm';
 elec.chantype 	= cellstr(repmat('LFP',size(elec.label)));
 elec.chanunit 	= cellstr(repmat('uV',size(elec.label)));
 
-elec.dims = {'AP','ML','DV'};  % not part of FieldTrip's expected structure
-
 clear ft_datatype_sens  % clears persistent variables so it will recheck
 elec = ft_datatype_sens(elec);  % error check
 
@@ -231,33 +231,36 @@ if exist('elecfile','var')
   save(elecfile,'elec');
 end
 
-%% manually create layout for plotting
+%% create simplified coordinates & choose dimensions for plotting
 
-manlay.label = elec.label;
-manlay.width = repmat(0.8,size(elec.label));
-manlay.height = repmat(0.6,size(elec.label));
-
-elecpos = elec.elecpos;   % start with the real position values
-uv = cell(1,3);           % will hold unique values along each dimension
+elecpos = elec.elecpos;           % start with the real position values
 
 for d = 1:3  % simplify to 1 arbitrary unit per unique value along each dim
-  [uv{d}, ~, elecpos(:,d)] = unique(elec.elecpos(:,d));
+  [~, ~, elecpos(:,d)] = unique(elec.elecpos(:,d));
 end
 
-[~, ~, rnv] = unique(max(elecpos)); 	% rank dims by # of unique values
-worstnv = rnv == 1;                   % worst by # of unique values
-if sum(worstnv) == 1  % only 1 dim is worst by nv & should be discarded
-  dimord = [find(~worstnv)' find(worstnv)];  % order of 1st 2 doesn't matter
-else                  % there's more than 1 dim that could be discarded
-  [~, ~, rs] = unique(mean(realmax - realmin));   % rank by mean array size
-  worsts = (rs == min(rs(worstnv))) & worstnv;  % worst size w/in worstnv
-  if sum(worsts) == 1   % only 1 dim is worst by both nv & mean array size
-    dimord = [find(~worsts)' find(worsts)];
-  else % not possible to differentiate between worstnv by mean array size
-    [~, ~, rr] = unique(max(realmax) - min(realmin));  % rank by full range
-    worstr = (rr == min(rr(worsts))) & worsts; 	% worst range w/in worsts
-    if sum(worstr) == 1   % only 1 dim is worst by all 3 measures
-      dimord = [find(~worstr)' find(worstr)];
+arrayconfig = zeros(N,3);   % # of wire positions & depths for each array
+wiredist = zeros(N,3);    % distance btwn wire pos & depths for each array
+
+for n = 1:N
+  arrayconfig(n,:) = [size(cfg.label{n}) numel(unique(cfg.shorter{n}))];
+  wiredist(n,:) = [cfg.elecspac(n,:) min(diff(unique(cfg.shorter{n})))];
+end
+
+[~, ~, rnw] = unique(mean(arrayconfig)); 	% rank dims by mean # of wires
+worstnw = rnw == 1;                       % worst by mean # of wires
+if sum(worstnw) == 1    % only 1 dim is worst by nw & should be discarded
+  dimord = [find(~worstnw)' find(worstnw)]; % order of 1st 2 doesn't matter
+else                    % there's more than 1 dim that could be discarded
+  [~, ~, ras] = unique(mean(realmax - realmin));  % rank by mean array size
+  worstas = (ras == min(ras(worstnw))) & worstnw; % worst size w/in worstnw
+  if sum(worstas) == 1  % only 1 dim is worst by both nw & mean array size
+    dimord = [find(~worstas)' find(worstas)];
+  else  % not possible to differentiate between worstnw by mean array size
+    [~, ~, rwd] = unique(mean(wiredist));   % rank by mean wire distance
+    worstwd = (rwd == min(rwd(worstas))) & worstas; % worst range w/in worstas
+    if sum(worstwd) == 1   % only 1 dim is worst by all 3 measures
+      dimord = [find(~worstwd)' find(worstwd)];
     else % not possible to differentiate between worsts by full range
       button = questdlg('Which dimension should be ignored for 2D plots?', ...
         'Input Required', 'AP','ML','DV', 'AP');
@@ -289,13 +292,70 @@ elseif dimord(2) == 2 	% if Y is ML, trade with X
   dimord(1) = 2;
 end
 
+%% verify true coordinates by plotting in three 2D axes
+
+% normalize each dim to 0-1 scale of proximity from viewpoint in standard
+% brain slice views (for conversion to point sizes)
+APdepth = (max(elecpos(:,1)) - elecpos(:,1))./max(elecpos(:,1));
+MLdepth = (elecpos(:,2)-1)./max(elecpos(:,2));
+DVdepth = (elecpos(:,3)-1)./max(elecpos(:,3));
+
+colors = jet(numel(elec.label));
+[~, co] = sort(elec.label);
+
+maxrange = max(max(realmax) - min(realmin));
+midrange = mean([min(realmin); max(realmax)]);
+ranges = [midrange - maxrange/2; midrange + maxrange/2];
+
+figure; 
+subplot(1,3,1); 
+scatter(elec.elecpos(:,2), elec.elecpos(:,3), ...   % real X & Y values
+  (APdepth.*12 + 3).^2, ...  % simplified Z used for size
+  colors(co,:));  % a unique color for every electrode (ordered by ch #)
+xlabel('ML'); xlim(ranges(:,2));
+ylabel('DV'); ylim(ranges(:,3));
+axis square; 
+title('Coronal (from behind the rat)');
+
+subplot(1,3,2); 
+scatter(elec.elecpos(:,2), elec.elecpos(:,1), ...   % real X & Y values
+  (DVdepth.*12 + 3).^2, ...  % simplified Z used for size
+  colors(co,:));  % a unique color for every electrode (ordered by ch #)
+xlabel('ML'); xlim(ranges(:,2));
+ylabel('AP'); ylim(ranges(:,1));
+axis square; 
+title('Horizontal (from above the rat)');
+
+subplot(1,3,3); 
+scatter(elec.elecpos(:,1), elec.elecpos(:,3), ...   % real X & Y values
+  (MLdepth.*12 + 3).^2, ...  % simplified Z used for size
+  colors(co,:));  % a unique color for every electrode (ordered by ch #)
+xlabel('AP'); xlim(ranges(:,1));
+ylabel('DV'); ylim(ranges(:,3));
+axis square; 
+title('Sagittal (from the rat''s right side)');
+
+if all(dimord == [2 3])
+    subplot(1,3,1); 
+elseif all(dimord == [2 1])
+    subplot(1,3,2); 
+elseif all(dimord == [1 3])
+    subplot(1,3,3); 
+end
+legend('selected layout')
+
+%% manually create layout for plotting
+
+manlay.label = elec.label;
+manlay.width = repmat(0.8,size(elec.label));
+manlay.height = repmat(0.6,size(elec.label));
 manlay.pos = elecpos(:,dimord);   % reorder dimensions in layout
 manlay.dims = elec.dims(dimord); 	% save dimension labels
-imin = imin(:,dimord);  % keep track of which electrodes in each reordered
+
+imin = imin(:,dimord);  % keep track of which electrodes in each reordered-
 imax = imax(:,dimord);  % dimension are the min and max, respectively
 
-%% draw outline and mask at +/- 0.5 around each array
-
+% draw outline and mask at +/- 0.5 around each array
 for n = 1:N
   manlay.mask{n} = [manlay.pos(imin(n,1),1)-1/2 manlay.pos(imin(n,2),2)-1/2; ...
     manlay.pos(imin(n,1),1)-1/2 manlay.pos(imax(n,2),2)+1/2; ...

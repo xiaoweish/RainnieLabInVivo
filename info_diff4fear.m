@@ -45,22 +45,22 @@ rtchs  = {'AD15','AD08'; ...  % farthest right array configuration, where
 
 cfg.shorter = {[1.5, 1.5; ...  % mPFC array
                 1.0, 1.0; ...
-                0.5, 0.5; ...  % how much shorter each wire is than the 
-                0.0, 0.0; ...  % longest used for measuring bregma  
+                0.5, 0.5; ...  % how much shorter (in mm) each wire is than 
+                0.0, 0.0; ...  % the longest used for measuring bregma  
                 1.5, 1.5; ...  
                 1.0, 1.0; ...  % in same arrangement as labels
                 0.5, 0.5; ...  
                 0.0, 0.0]; ...
                [0.0, 0.0; ...  % BLA array
                 0.5, 0.5; ...  
-                1.0, 1.0; ...  % how much shorter each wire is than the   
-                0.0, 0.0; ...  % longest used for measuring bregma    
+                1.0, 1.0; ...  % how much shorter (in mm) each wire is than   
+                0.0, 0.0; ...  % the longest used for measuring bregma    
                 0.5, 0.5; ...  
                 1.0, 1.0; ...  % in same arrangement as labels  
                 1.5, 1.5; ...  
                 2.0, 2.0]};
-cfg.bregmaPt = [4, 1.5; ... 	% in row #, then column #
-                4, 1.5];      % for each array
+cfg.bregmaPt = [4, 1.5; ... 	% in row #, then column # for each array
+                4, 1.5];      % 1.5 means centered btwn columns 1 & 2
         
 %% for rats implanted on right side of brain
 
