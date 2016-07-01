@@ -1,9 +1,7 @@
 %% Load all data into FieldTrip format & mark artifacts
 
-close all; clearvars; clc;      % clean slate
-
-ft_defaults                     % set FieldTrip defaults
-info_fear                      % load all background info (filenames, etc)
+close all; clearvars; clc;  % clean slate
+info_fear                   % load all background info (filenames, etc)
 
 %% full loop
 
