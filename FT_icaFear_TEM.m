@@ -8,25 +8,47 @@ info_fear                   % load all background info (filenames, etc)
 for r = 1:size(ratT,1)
   for p = 1:numel(phases)
     if ~isempty(nexfile{r,p})
-      %% define input filenames, etc.
+      %% define input & output filenames
       
-      % Raw continuous LFP data with t=0 at 1st tone onset, only NaNs
-      % removed
-      inputfile{1} = [datafolder 'RawLFPContData_'...
+      % Raw LFP data divided into long, non-overlapping tone-trig trials
+      inputfile = [datafolder 'RawLFPTrialData_'...
         int2str(ratT.ratnums(r)) phases{p} '.mat'];
       
-      % Raw LFP data divided into long, non-overlapping tone-triggered
-      % trials
-      inputfile{2} = [datafolder 'RawLFPTrialData_'...
+      % initial ICA components
+      outputfile = [datafolder 'ICAcomp_'...
         int2str(ratT.ratnums(r)) phases{p} '.mat'];
       
       %% perform ica decomposition
       
+      cfg = [];
       
+      cfg.inputfile   = inputfile;
+      cfg.outputfile  = outputfile;
+      
+      if exist(cfg.outputfile,'file')
+        disp(['loading ICA components from file: ' cfg.outputfile])
+        load(cfg.outputfile)
+      else
+        [comp] = ft_componentanalysis(cfg);
+      end
       
       %% visualize results
       
+      figure;
+      cfg = [];
+      cfg.component = 1:numel(comp.label);
+      cfg.layout    = [configfolder 'layout_' MWA '_' ratT.side{r} '.mat'];
       
+      ft_topoplotIC(cfg, comp)
+      
+      figure;
+      cfg.viewmode  = 'component';
+      cfg = ft_databrowser(cfg, comp);
+      
+      keyboard
+      %% reject artifactual components?
+      
+%       ft_rejectcomponent
       
     end
   end
