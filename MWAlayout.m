@@ -129,6 +129,11 @@ else
   layoutfile 	= [outputloc 'layout_' MWA '.mat'];
 end
 
+%% check for existing elecfile
+
+if exist('elecfile','var') && exist(elecfile,'file')
+  load(elecfile)
+else
 %% begin creating elec output
 
 elec.dims = {'AP','ML','DV'};  % not part of FieldTrip's expected structure
@@ -144,13 +149,8 @@ end
 elec.elecpos  = zeros(numel(elec.label),3);
 
 %% estimate stereotaxic coordinates of each electrode in each probe
-% and remember min/max of each dimension for each probe
 
 medmult = ones(N,1);    % medial coordinate multiplier (-1 for left side)
-realmin = zeros(N,3);   % actual minimum value for each dimension
-realmax = zeros(N,3);   % actual maximum value for each dimension
-imin = zeros(N,3);      % index of the minimum value for each dimension
-imax = zeros(N,3);      % index of the maximum value for each dimension
 
 for n = 1:N
   [~,chndx] = ismember(elec.label,cfg.label{n});
@@ -200,13 +200,6 @@ for n = 1:N
     otherwise
       error('angledim must be either 1 (AP) or 2 (ML)')
   end
-  
-  realmin(n,:) = min(elec.elecpos(chndx ~= 0,:));
-  realmax(n,:) = max(elec.elecpos(chndx ~= 0,:));
-  for d = 1:3   % for each dimension
-    imin(n,d) = find(elec.elecpos(:,d) == realmin(n,d),1,'first');
-    imax(n,d) = find(elec.elecpos(:,d) == realmax(n,d),1,'first');
-  end
 end
 
 %% complete the metadata and check that it matches FieldTrip's expectation
@@ -230,6 +223,24 @@ if exist('elecfile','var')
   disp(['Saving "elec" to ' elecfile]);
   save(elecfile,'elec');
 end
+end
+
+%% remember min/max of each dimension for each probe
+
+realmin = zeros(N,3);   % actual minimum value for each dimension
+realmax = zeros(N,3);   % actual maximum value for each dimension
+imin = zeros(N,3);      % index of the minimum value for each dimension
+imax = zeros(N,3);      % index of the maximum value for each dimension
+
+for n = 1:N
+  [~,chndx] = ismember(elec.label,cfg.label{n});
+  realmin(n,:) = min(elec.elecpos(chndx ~= 0,:));
+  realmax(n,:) = max(elec.elecpos(chndx ~= 0,:));
+  for d = 1:3   % for each dimension
+    imin(n,d) = find(elec.elecpos(:,d) == realmin(n,d),1,'first');
+    imax(n,d) = find(elec.elecpos(:,d) == realmax(n,d),1,'first');
+  end
+end
 
 %% create simplified coordinates & choose dimensions for plotting
 
@@ -243,8 +254,13 @@ arrayconfig = zeros(N,3);   % # of wire positions & depths for each array
 wiredist = zeros(N,3);    % distance btwn wire pos & depths for each array
 
 for n = 1:N
-  arrayconfig(n,:) = [size(cfg.label{n}) numel(unique(cfg.shorter{n}))];
-  wiredist(n,:) = [cfg.elecspac(n,:) min(diff(unique(cfg.shorter{n})))];
+  lengths = unique(cfg.shorter{n});
+  arrayconfig(n,:) = [size(cfg.label{n}) numel(lengths)];
+  if numel(lengths) == 1
+    wiredist(n,:) = [cfg.elecspac(n,:) 0];
+  else
+    wiredist(n,:) = [cfg.elecspac(n,:) min(diff(lengths))];
+  end
 end
 
 [~, ~, rnw] = unique(mean(arrayconfig)); 	% rank dims by mean # of wires
@@ -375,11 +391,13 @@ cfg.feedback    = 'yes';
 cfg.style       = '2d';
 cfg.layout      = manlay;
 
-if exist('layoutfile','var')
-  cfg.output = layoutfile;
-end
-
+% this function's built-in output option saves the layout as an ascii .lay
+% file, not a .mat file with the one variable "layout" as desired
 layout = ft_prepare_layout(cfg);
+
+if exist('layoutfile','var')
+  save(layoutfile,'layout');
+end
 
 end
 
