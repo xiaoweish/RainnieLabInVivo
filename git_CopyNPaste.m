@@ -99,3 +99,14 @@ git rm --cached [file]
 
 % Changes the file name and prepares it for commit
 git mv [file-original] [file-renamed]   
+
+%% to fix a repository that is broken by a computer crash
+% http://stackoverflow.com/questions/15317072/git-repository-broken-after-computer-died
+% try 
+git reflog
+git fsck
+
+% easiest solution may be to back up the repo by renaming the folder, then
+% reclone it from the server (run the relevant cell in setupGit.m) and copy
+% the edited files (NOT the .git folder) back in, then commit all changes
+% and push
