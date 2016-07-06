@@ -391,13 +391,11 @@ cfg.feedback    = 'yes';
 cfg.style       = '2d';
 cfg.layout      = manlay;
 
-% this function's built-in output option saves the layout as an ascii .lay
-% file, not a .mat file with the one variable "layout" as desired
-layout = ft_prepare_layout(cfg);
-
 if exist('layoutfile','var')
-  save(layoutfile,'layout');
+  cfg.output = layoutfile;
 end
+
+layout = ft_prepare_layout(cfg);
 
 end
 
