@@ -12,8 +12,18 @@ end
 
 %% define MWA configuration(s)
 
-MWA = 'OldBatchOldFear';       % name for this microwire array configuration
+MWA = 'OldBatchOldFear';      % name for this microwire array configuration
 
+lftchs = {'AD01','AD05'; ...  % mPFC array configuration, where increasing
+          'AD02','AD06'; ...  % rows indicate electrodes ordered A -> P, 
+          'AD03','AD07'; ...  % and increasing columns indicate those 
+          'AD04','AD08'};     % ordered L -> R
+
+rtchs = {'AD09','AD13'; ...   % BLA array configuration, where increasing
+         'AD10','AD14'; ...   % rows indicate electrodes ordered A -> P, 
+         'AD11','AD15'; ...   % and increasing columns indicate those 
+         'AD12','AD16'};      % ordered L -> R
+ 
 % cfg = [];   % all arrays were configured & implanted the same for this expt
 % 
 % % array & target info
@@ -23,17 +33,7 @@ MWA = 'OldBatchOldFear';       % name for this microwire array configuration
 % cfg.angledim  = [2; 2];   % both probes angled along ML dim
 % cfg.elecspac  = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
 %                 0.25, 0.25];      % in mm
-% 
-% lftchs = {'AD01','AD05'; ...  % mPFC array configuration, where increasing
-%           'AD02','AD06'; ...  % rows indicate electrodes ordered A -> P, 
-%           'AD03','AD07'; ...  % and increasing columns indicate those 
-%           'AD04','AD08'};     % ordered L -> R
-% 
-% rtchs = {'AD09','AD13'; ...   % BLA array configuration, where increasing
-%          'AD10','AD14'; ...   % rows indicate electrodes ordered A -> P, 
-%          'AD11','AD15'; ...   % and increasing columns indicate those 
-%          'AD12','AD16'};      % ordered L -> R
-%        
+%    
 % cfg.label = {lftchs; rtchs}; 	% 2 cell arrays nested in another cell array
 % cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
 %        
