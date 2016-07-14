@@ -5,6 +5,7 @@
 
 %% (1) install git according to Matlab's instructions:
 disp('<a href = "http://www.mathworks.com/help/matlab/matlab_prog/set-up-git-source-control.html">Set up git source control (Matlab)</a>')
+disp('Restart Matlab after installing Git!')
 
 %% (2) copy files from S:\Teresa\Software\Git\userdir\ 
 %       into C:\Users\[YOUR USER NAME]\
@@ -14,8 +15,19 @@ serverdir = ['S:' filesep 'Teresa' filesep 'Software' filesep 'Git' ...
 userdir = fileparts(userpath);
 userdir = userdir(1:(end-9));
 
-copyfile([serverdir '.gitattributes'], userdir)
-copyfile([serverdir '.gitignore'], userdir)
+[status,message] = copyfile([serverdir '.gitattributes'], userdir);
+if status
+  disp('Successfully copied ''.gitattributes''')
+else
+  error(message)
+end
+
+[status,message] = copyfile([serverdir '.gitignore'], userdir);
+if status
+  disp('Successfully copied ''.gitignore''')
+else
+  error(message)
+end
 
 %% (3) do the first time set-up according to GitHub's instructions:
 disp('<a href = "https://help.github.com/articles/set-up-git/">Set up git (GitHub)</a>')
@@ -59,7 +71,7 @@ disp('     running "git remote -v"')
 disp('<a href = "http://www.fieldtriptoolbox.org/development/git">FieldTrip development with git</a>')
 
 % Fork and clone FieldTrip - Go with your web browser to
-disp('<a href = "https://github.com/fieldtrip/fieldtrip">fieldtrip on GitHub</a>')
+disp('<a href = "https://github.com/fieldtrip/fieldtrip">FieldTrip on GitHub</a>')
 % and click on the right-hand side, towards the top, on fork. This will
 % create a new remote repository in your github account at the address:
 % https://github.com/USERNAME/fieldtrip.
