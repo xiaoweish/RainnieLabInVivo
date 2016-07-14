@@ -15,8 +15,19 @@ serverdir = ['S:' filesep 'Teresa' filesep 'Software' filesep 'Git' ...
 userdir = fileparts(userpath);
 userdir = userdir(1:(end-9));
 
-copyfile([serverdir '.gitattributes'], userdir)
-copyfile([serverdir '.gitignore'], userdir)
+[status,message] = copyfile([serverdir '.gitattributes'], userdir);
+if status
+  disp('Successfully copied ''.gitattributes''')
+else
+  error(message)
+end
+
+[status,message] = copyfile([serverdir '.gitignore'], userdir);
+if status
+  disp('Successfully copied ''.gitignore''')
+else
+  error(message)
+end
 
 %% (3) do the first time set-up according to GitHub's instructions:
 disp('<a href = "https://help.github.com/articles/set-up-git/">Set up git (GitHub)</a>')
