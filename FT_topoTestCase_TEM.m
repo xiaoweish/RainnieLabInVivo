@@ -163,4 +163,12 @@ print('-f1',[figurefolder int2str(ratT.ratnums(r)) ...
 
 %% visualize the topography
 
+%%% STOP MESSING AROUND WITH THE STANDARD VISUALIZATION AND DO THIS!!!!
+
+ft_multiplotTFR
+
+ft_topoplotTFR
+
+
+
 
