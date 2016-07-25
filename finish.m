@@ -9,12 +9,13 @@ switch button
   case 'Yes'
     maintainGit
     fprintf(['\nIf last message displayed was anything but\n' ...
-      '"nothing to commit, working directory clean"\n' ...
+      '"nothing to commit, working tree clean"\n' ...
       'please CANCEL next dialog box.\n']);
   case 'No'
     warning('git status unknown')
   case 'Cancel'
     quit cancel   % don't exit Matlab
+    return        % don't ask to save workspace variables
 end
 
 %% ask to save workspace variables
