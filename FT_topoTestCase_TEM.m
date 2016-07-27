@@ -1,9 +1,10 @@
 %% time-freq analysis of 200's 1st recall trial (raw) w/ topographic plot
 
-info_fear                   % load all background info (filenames, etc)
+info_fear               % load all background info (filenames, etc)
 
-foi = 1.2.^(0:25);          % freqs from 1-95 Hz progressing up by 20% each
-tapsmofrq = foi/10;             % smooth each band by +/- 10%
+foi = 2.^(0:(1/4):7);   % 1/4-powers of 2 from 1-128 Hz
+tapsmofrq = diff(foi);  % smooth each band by diff from next higher
+foi = foi(1:end-1);     % trim highest freq to have same numel as tapsmofrq
 for f = find(tapsmofrq < 0.5)   % don't care about narrower bands than this
   tapsmofrq(f) = 0.5;           % keeps time windows under 4 seconds
 end
@@ -14,9 +15,6 @@ endtim = 4;
 overlap = 0.5;  % time windows overlap by at least 50%
 toi = linspace(begtim, endtim, round((endtim-begtim) ./ ...
   (overlap * min(t_ftimwin))) + 1);
-
-errcnt = 0;   % error count
-errloc = [];  % error location (r,p,t)
 
 r = 1;  % Rat #200
 p = 2;  % Recall
@@ -48,7 +46,11 @@ cfg.pad         = 'nextpow2';
 cfg.outputfile  = [datafolder 'SpecCoherograms_' ...
   int2str(ratT.ratnums(r)) phases{p} int2str(t) 'raw.mat'];
 
-freq = ft_freqanalysis(cfg,data);
+if exist(cfg.outputfile,'file')
+  load(cfg.outputfile);
+else
+  freq = ft_freqanalysis(cfg,data);
+end
 
 %% calculate coherence
 
@@ -76,7 +78,7 @@ end
 
 h = 0.6/(numel(freq.label));
 w = 0.8/(numel(freq.label));
-% maxpow = 0;
+maxpow = 0;
 
 cfg                 = [];
 cfg.ylim            = [foi(1)-tapsmofrq(1) 20];
