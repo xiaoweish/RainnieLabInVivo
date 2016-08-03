@@ -128,6 +128,10 @@ for r = 1:size(ratT,1)
           %
           % TO DO: check how this change impacts timestamps, as nex.ts data
           % is now ignored
+          %
+          % Timestamps seem to be off by ~54 ms after the merge, so it's
+          % better to import the individual files from NEX and use
+          % ft_append_data to merge them here.
           
           %% add elec positions
           
@@ -208,6 +212,12 @@ for r = 1:size(ratT,1)
           % adjusts end of last trial to end of continous data
           ttrl(end,2) = otrl(end,2);
           
+          if r == 1 && p == 1   % headstage came unplugged after 2nd shock
+            ttrl(12,2) = ttrl(12,1) + 90000;    % [-60 30]
+            ttrl(13,1) = ttrl(13,1) - 178000;   % [-238 90]
+            ttrl(13,3) = ttrl(13,3) - 178000;   % adjust offset by same amt
+          end
+          
           %% arrange continuous raw data into long, tone-triggered trials
           
           cfg             = [];
@@ -264,5 +274,5 @@ for r = 1:size(ratT,1)
     end
     
     clearvars data2merge
-  end
-% end
+%   end
+end

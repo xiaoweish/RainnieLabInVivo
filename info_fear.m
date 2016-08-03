@@ -127,7 +127,9 @@ ratT.finalch(8) = true;
 
 %% filenames and invalidated trials
 % Habituation & Acquisition (fear conditioning)
-nexfile{1,1} = 'S:\Teresa\PlexonData Backup\200\200_091003_0000-1mrg-aligned.nex';
+nexfile{1,1} = 'S:\Teresa\PlexonData Backup\200\200_091003_0000-1mrg-aligned.nex';  
+% Timestamps are off after the merge. Use '200_091003_0000-alignedLFPs.nex'
+% & '200_091003_0001-aligned.nex' instead.
 nexfile{2,1} = 'S:\Teresa\PlexonData Backup\202\202_091005_0002-aligned.nex';
 nexfile{3,1} = 'S:\Teresa\PlexonData Backup\203\203_091204_0001-alignedLFPs.nex';
 nexfile{4,1} = 'S:\Teresa\PlexonData Backup\204\204_100313_0119-aligned.nex';

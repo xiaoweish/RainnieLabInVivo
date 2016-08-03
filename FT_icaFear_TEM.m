@@ -12,7 +12,7 @@ t_ftimwin = 2./tapsmofrq;       % for 3 tapers (K=3), T=2/W
 
 %% full loop
 
-for r = 1:size(ratT,1)
+for r = 3:size(ratT,1)
   %% define input & output filenames
   
   % Raw LFP data divided into long, non-overlapping tone-triggered
