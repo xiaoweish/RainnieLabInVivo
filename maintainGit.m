@@ -6,6 +6,10 @@
 fprintf('\n          UPDATING FIELDTRIP\n')
 cd([fileparts(userpath) filesep 'GitHub' filesep 'fieldtrip'])
 
+% update local repo with all remote changes, pruning deleted branches
+disp('     running "git fetch --all --prune -v"')
+git fetch --all --prune -v
+
 % update local master branch with changes made on another computer
 disp('     running "git pull origin master:master -v"')
 git pull origin master:master -v 
@@ -36,6 +40,10 @@ git status
 fprintf('\n          UPDATING RAINNIELABINVIVO\n')
 cd([fileparts(userpath) filesep 'GitHub' filesep 'RainnieLabInVivo'])
 
+% update local repo with all remote changes, pruning deleted branches
+disp('     running "git fetch --all --prune -v"')
+git fetch --all --prune -v
+
 % update local master branch with changes made on another computer
 disp('     running "git pull origin master:master -v"')
 git pull origin master:master -v 
@@ -44,9 +52,9 @@ git pull origin master:master -v
 disp('     running "git merge master -v"')
 git merge master -v
 
-% send changes on all local branches to GitLab
-disp('     running "git push origin --all -v"')
-git push origin --all -v 
+% send changes on current branch to GitLab
+disp('     running "git push origin -v"')
+git push origin -v 
 
 % list all local & remote branches
 disp('     running "git branch -a -v"')
