@@ -22,7 +22,7 @@ git pull upstream master:master -v
 disp('     running "git merge master -v"')
 git merge master -v
 
-% update personal forked copy on GitHub (aka remote repository)
+% update all branches of personal forked copy on GitHub (aka remote repo)
 disp('     running "git push origin --all -v"')
 git push origin --all -v 
 
@@ -52,7 +52,8 @@ git pull origin master:master -v
 disp('     running "git merge master -v"')
 git merge master -v
 
-% send changes on current branch to GitLab
+% send changes on current branch to GitLab (don't push all because master
+% branch is protected - repo owner should push to it manually)
 disp('     running "git push origin -v"')
 git push origin -v 
 
