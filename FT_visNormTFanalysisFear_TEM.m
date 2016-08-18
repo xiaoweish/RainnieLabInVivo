@@ -2,7 +2,6 @@
 
 close all; clearvars; clc;    % clean slate
 
-ft_defaults                   % set FieldTrip defaults
 info_fear                     % load all background info (filenames, etc)
 
 foi = 1.05.^(0:95);         % freqs from 1-103 Hz progressing up by 5% each

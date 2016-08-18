@@ -60,8 +60,8 @@ git push origin [branch-name]
 % forget to make a new branch if you want to edit something without sharing
 % with the FieldTrip developers yet
 
-%% after changes have been incorporated in the official version of 
-% FieldTrip, delete the branch
+%% after changes have been incorporated in official version of FieldTrip 
+% (or merged into master RainnieLabInVivo repo), delete the branch
 
 % delete bugfix/enhancement branch
 git branch -D [branch-name]  
@@ -99,3 +99,14 @@ git rm --cached [file]
 
 % Changes the file name and prepares it for commit
 git mv [file-original] [file-renamed]   
+
+%% to fix a repository that is broken by a computer crash
+% http://stackoverflow.com/questions/15317072/git-repository-broken-after-computer-died
+% try 
+git reflog
+git fsck
+
+% easiest solution may be to back up the repo by renaming the folder, then
+% reclone it from the server (run the relevant cell in setupGit.m) and copy
+% the edited files (NOT the .git folder) back in, then commit all changes
+% and push
