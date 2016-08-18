@@ -45,8 +45,8 @@ disp('     running "git merge master -v"')
 git merge master -v
 
 % send changes on all local branches to GitLab
-disp('     running "git push origin --all -v"')
-git push origin --all -v 
+disp('     running "git push origin -v"')
+git push origin -v
 
 % list all local & remote branches
 disp('     running "git branch -a -v"')
