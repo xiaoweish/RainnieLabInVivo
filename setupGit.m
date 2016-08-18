@@ -9,9 +9,15 @@ disp('Restart Matlab after installing Git!')
 
 %% (2) copy files from S:\Teresa\Software\Git\userdir\ 
 %       into C:\Users\[YOUR USER NAME]\
-serverdir = ['S:' filesep 'Teresa' filesep 'Software' filesep 'Git' ...
-  filesep 'userdir' filesep];
 
+if ispc
+    serverdir = ['S:' filesep 'Teresa' filesep 'Software' filesep 'Git' ...
+        filesep 'userdir' filesep];
+elseif ismac
+    serverdir = ['/Volumes/yerkes2/DRLab/Teresa' filesep 'Software' filesep 'Git' ...
+        filesep 'userdir' filesep];
+end
+    
 userdir = fileparts(userpath);
 userdir = userdir(1:(end-9));
 
