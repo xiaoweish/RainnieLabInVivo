@@ -1,11 +1,12 @@
 %% info needed for analyzing fear data, including all rats filenames
 %#ok<*SNASGU> just provides background info for other analysis protocols
 
-datafolder    = 'S:\Teresa\Analyses\TempData\';
-configfolder  = 'S:\Teresa\Analyses\MWAconfigs\';
+datafolder    = [tserver 'Analyses' filesep 'TempData' filesep];
+configfolder  = [tserver 'Analyses' filesep 'MWAconfigs' filesep];
 
 % put new figures in a folder named by date, in the format 'yyyy-mm-dd' 
-figurefolder  = ['S:\Teresa\Figures\TempFigures\' datestr(now,29) '\']; 
+figurefolder  = [tserver 'Figures' filesep 'TempFigures' filesep ...
+  datestr(now,29) filesep]; 
 if ~exist(figurefolder,'dir')
   mkdir(figurefolder)
 end
@@ -84,8 +85,8 @@ notes{7,2} = 'lost headcap before recall';
 notes{8,2} = 'failed to consolidate & express fear learning, but seems to show delta??';
 
 %% channels to use for each rat, defaults to 'AD*' if empty
-goodchs{1} = {'AD*','-AD01',...
-  '-AD09','-AD13','-AD14','-AD15','-AD16'};  % all AD channels except...
+goodchs{1} = {'AD*','-AD01',...  % all AD channels except...
+  '-AD09','-AD13','-AD14','-AD15','-AD16'};
 ratT.chmPFC(1) = {'AD05'};
 ratT.chBLA(1) = {'AD11'};
 ratT.finalch(1) = true;
@@ -127,32 +128,54 @@ ratT.finalch(8) = true;
 
 %% filenames and invalidated trials
 % Habituation & Acquisition (fear conditioning)
-nexfile{1,1} = {'S:\Teresa\PlexonData Backup\200\200_091003_0000-alignedLFPs.nex'; ...
-  'S:\Teresa\PlexonData Backup\200\200_091003_0001-aligned.nex'};  
+nexfile{1,1} = {[tserver 'PlexonData Backup' filesep '200' filesep ...
+  '200_091003_0000-alignedLFPs.nex']; [tserver 'PlexonData Backup' ...
+  filesep '200' filesep '200_091003_0001-aligned.nex']};  
 % Can't use PlxUtil or NeuroExplorer merged files because either FieldTrip
 % crashes or the timestamps are off after the merge.
-nexfile{2,1} = 'S:\Teresa\PlexonData Backup\202\202_091005_0002-aligned.nex';
-nexfile{3,1} = 'S:\Teresa\PlexonData Backup\203\203_091204_0001-alignedLFPs.nex';
-nexfile{4,1} = 'S:\Teresa\PlexonData Backup\204\204_100313_0119-aligned.nex';
-nexfile{5,1} = 'S:\Teresa\PlexonData Backup\205\205_100311_0110-alignedLFPs.nex';
-nexfile{6,1} = 'S:\Teresa\PlexonData Backup\210\210_100611_0060-alignedLFPs.nex';
-nexfile{7,1} = 'S:\Teresa\PlexonData Backup\211\211_100514_0000-aligned.nex';
-nexfile{8,1} = 'S:\Teresa\PlexonData Backup\212\212_100604_0044-alignedLFPs.nex';
+nexfile{2,1} = [tserver 'PlexonData Backup' filesep '202' filesep ...
+  '202_091005_0002-aligned.nex'];
+nexfile{3,1} = [tserver 'PlexonData Backup' filesep '203' filesep ...
+  '203_091204_0001-alignedLFPs.nex'];
+nexfile{4,1} = [tserver 'PlexonData Backup' filesep '204' filesep ...
+  '204_100313_0119-aligned.nex'];
+nexfile{5,1} = [tserver 'PlexonData Backup' filesep '205' filesep ...
+  '205_100311_0110-alignedLFPs.nex'];
+nexfile{6,1} = [tserver 'PlexonData Backup' filesep '210' filesep ...
+  '210_100611_0060-alignedLFPs.nex'];
+nexfile{7,1} = [tserver 'PlexonData Backup' filesep '211' filesep ...
+  '211_100514_0000-aligned.nex'];
+nexfile{8,1} = [tserver 'PlexonData Backup' filesep '212' filesep ...
+  '212_100604_0044-alignedLFPs.nex'];
 
 % Recall (extinction 1)
-nexfile{1,2} = 'S:\Teresa\PlexonData Backup\200\200_091006_0001-aligned.nex';
-nexfile{2,2} = 'S:\Teresa\PlexonData Backup\202\202_091008_0000-aligned.nex';
-nexfile{3,2} = 'S:\Teresa\PlexonData Backup\203\203_091207_0000-aligned.nex';
-nexfile{4,2} = 'S:\Teresa\PlexonData Backup\204\204_100316_0127-aligned.nex';
-nexfile{5,2} = 'S:\Teresa\PlexonData Backup\205\205_100314_0121-aligned.nex';
-nexfile{6,2} = 'S:\Teresa\PlexonData Backup\210\210_100614_0066-aligned.nex';
-nexfile{8,2} = 'S:\Teresa\PlexonData Backup\212\212_100607_0049-aligned.nex';
+nexfile{1,2} = [tserver 'PlexonData Backup' filesep '200' filesep ...
+  '200_091006_0001-aligned.nex'];
+nexfile{2,2} = [tserver 'PlexonData Backup' filesep '202' filesep ...
+  '202_091008_0000-aligned.nex'];
+nexfile{3,2} = [tserver 'PlexonData Backup' filesep '203' filesep ...
+  '203_091207_0000-aligned.nex'];
+nexfile{4,2} = [tserver 'PlexonData Backup' filesep '204' filesep ...
+  '204_100316_0127-aligned.nex'];
+nexfile{5,2} = [tserver 'PlexonData Backup' filesep '205' filesep ...
+  '205_100314_0121-aligned.nex'];
+nexfile{6,2} = [tserver 'PlexonData Backup' filesep '210' filesep ...
+  '210_100614_0066-aligned.nex'];
+nexfile{8,2} = [tserver 'PlexonData Backup' filesep '212' filesep ...
+  '212_100607_0049-aligned.nex'];
 
 % Extinction (extinction 2)
-nexfile{1,3} = 'S:\Teresa\PlexonData Backup\200\200_091007_0000-aligned.nex';
-nexfile{2,3} = 'S:\Teresa\PlexonData Backup\202\202_091009_0000-aligned.nex';
-nexfile{3,3} = 'S:\Teresa\PlexonData Backup\203\203_091208_0000-aligned.nex';
-nexfile{4,3} = 'S:\Teresa\PlexonData Backup\204\204_100317_0131-aligned.nex';
-nexfile{5,3} = 'S:\Teresa\PlexonData Backup\205\205_100315_0124-aligned.nex';
-nexfile{6,3} = 'S:\Teresa\PlexonData Backup\210\210_100615_0068-aligned.nex';
-nexfile{8,3} = 'S:\Teresa\PlexonData Backup\212\212_100608_0053-aligned.nex';
+nexfile{1,3} = [tserver 'PlexonData Backup' filesep '200' filesep ...
+  '200_091007_0000-aligned.nex'];
+nexfile{2,3} = [tserver 'PlexonData Backup' filesep '202' filesep ...
+  '202_091009_0000-aligned.nex'];
+nexfile{3,3} = [tserver 'PlexonData Backup' filesep '203' filesep ...
+  '203_091208_0000-aligned.nex'];
+nexfile{4,3} = [tserver 'PlexonData Backup' filesep '204' filesep ...
+  '204_100317_0131-aligned.nex'];
+nexfile{5,3} = [tserver 'PlexonData Backup' filesep '205' filesep ...
+  '205_100315_0124-aligned.nex'];
+nexfile{6,3} = [tserver 'PlexonData Backup' filesep '210' filesep ...
+  '210_100615_0068-aligned.nex'];
+nexfile{8,3} = [tserver 'PlexonData Backup' filesep '212' filesep ...
+  '212_100608_0053-aligned.nex'];
