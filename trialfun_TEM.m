@@ -3,17 +3,37 @@ function [trl, event] = trialfun_TEM(cfg)
 % TRIALFUN_TEM determines trials/segments in the data that are
 % interesting for analysis, using the general event structure returned
 % by read_event. This function is independent of the dataformat.
-%   - modified from ft_trialfun_general by Teresa Madsen 2016
+%   Modified from ft_trialfun_general by Teresa Madsen 2016. Custom
+%   features include:
+%   - New option cfg.trialdef.eventtype = 'manual' interprets numbers in
+%     cfg.trialdef.eventvalue as timestamps, rather than looking for them
+%     in the file.
+%   - New option cfg.trialdef.minsep checks for events that are too close
+%     together in time (e.g., multiple events detected for a single tone).
+%     Only the first one will have a trial created around it, and warnings
+%     are given for any subsequent events within the minsep time window.
+%   - New option cfg.trialdef.expandtrials expands all trials to fill all
+%     time in the file, i.e., the first trial begins at the first data
+%     sample, and all other trials end one sample before the beginning of
+%     the next trial or at the last data sample. Warnings are given if this
+%     actually decreases the size of any trial (e.g., insufficent data at
+%     beginning or end of file, or ITI < poststim + prestim).
+%   - When none of the selected events have associated "values" -
+%     automatically adds original trial numbers as last column of "trl"
+%     (saved in output of ft_preprocessing as data.trialinfo).
 %
 % The trialdef structure can contain the following specifications
-%   cfg.trialdef.eventtype  = 'string'
+%   cfg.trialdef.eventtype  = 'string' (can be 'manual')
 %   cfg.trialdef.eventvalue = number, string, or list of numbers or strings
-%   cfg.trialdef.prestim    = latency in seconds (optional)
-%   cfg.trialdef.poststim   = latency in seconds (optional)
+%   cfg.trialdef.minsep     = minimum separation between events in seconds
+%   cfg.trialdef.prestim    = time to include before event in seconds
+%   cfg.trialdef.poststim   = time to include after event in seconds
 %
 % If you want to read all data from a continous file in segments, specify
-%    cfg.trialdef.triallength = duration in seconds (can be Inf)
-%    cfg.trialdef.ntrials     = number of trials
+%   cfg.trialdef.expandtrials = true;   % still requires above specs
+%     OR (to ignore events)
+%   cfg.trialdef.triallength = duration in seconds (can be Inf)
+%   cfg.trialdef.ntrials     = number of trials
 %
 % If you specify
 %   cfg.trialdef.eventtype  = '?'
@@ -52,32 +72,32 @@ if ~isfield(cfg, 'trialdef')
   cfg.trialdef = [];
 end
 if isfield(cfg.trialdef, 'eventvalue') && isempty(cfg.trialdef.eventvalue)
-  cfg.trialdef = rmfield(cfg.trialdef, 'eventvalue'); 
+  cfg.trialdef = rmfield(cfg.trialdef, 'eventvalue');
 end
 if isfield(cfg.trialdef, 'prestim')    && isempty(cfg.trialdef.prestim)
-  cfg.trialdef = rmfield(cfg.trialdef, 'prestim'); 
+  cfg.trialdef = rmfield(cfg.trialdef, 'prestim');
 end
 if isfield(cfg.trialdef, 'poststim')   && isempty(cfg.trialdef.poststim)
-  cfg.trialdef = rmfield(cfg.trialdef, 'poststim'); 
+  cfg.trialdef = rmfield(cfg.trialdef, 'poststim');
 end
 if isfield(cfg.trialdef,'triallength') && isempty(cfg.trialdef.triallength)
-  cfg.trialdef = rmfield(cfg.trialdef, 'triallength'); 
+  cfg.trialdef = rmfield(cfg.trialdef, 'triallength');
 end
 if isfield(cfg.trialdef, 'ntrials')    && isempty(cfg.trialdef.ntrials)
-  cfg.trialdef = rmfield(cfg.trialdef, 'ntrials'); 
+  cfg.trialdef = rmfield(cfg.trialdef, 'ntrials');
 end
 
 if isfield(cfg.trialdef, 'triallength')
   % reading all segments from a continuous file is incompatible with any
   % other option
   if isfield(cfg.trialdef, 'eventvalue')
-    cfg.trialdef = rmfield(cfg.trialdef, 'eventvalue'); 
+    cfg.trialdef = rmfield(cfg.trialdef, 'eventvalue');
   end
   if isfield(cfg.trialdef, 'prestim')
-    cfg.trialdef = rmfield(cfg.trialdef, 'prestim'   ); 
+    cfg.trialdef = rmfield(cfg.trialdef, 'prestim'   );
   end
   if isfield(cfg.trialdef, 'poststim')
-    cfg.trialdef = rmfield(cfg.trialdef, 'poststim'  ); 
+    cfg.trialdef = rmfield(cfg.trialdef, 'poststim'  );
   end
   if ~isfield(cfg.trialdef, 'ntrials')
     if isinf(cfg.trialdef.triallength)
@@ -100,9 +120,32 @@ hdr = ft_read_header(cfg.headerfile, 'headerformat', cfg.headerformat);
 if isfield(cfg, 'event')
   fprintf('using the events from the configuration structure\n');
   event = cfg.event;
+elseif isfield(cfg.trialdef, 'eventtype') ...
+    && strcmpi(cfg.trialdef.eventtype, 'manual')
+  if ~isfield(cfg.trialdef,'eventTS') || isempty(cfg.trialdef.eventTS)
+    error(['When eventtype = manual, ' ...
+      'eventTS must be timestamps in LFP sample numbers.'])
+  else
+    event = struct('sample',{},'value',{},'timestamp',{}, ...
+      'type',{},'duration',{},'offset',{});
+    for sev = 1:numel(cfg.trialdef.eventTS) % each single event occurrence
+      event(end+1).sample = cfg.trialdef.eventTS(sev);
+      event(end).value = [];
+      
+      % watch out for hard-coded ratio here: the next line converts
+      % from 1 kHz LFP timestamps to 40 kHz spike/event timestamps
+      event(end).timestamp = cfg.trialdef.eventTS(sev)*40;
+      
+      event(end).type = 'manual';
+      event(end).duration = 1;
+      event(end).offset = 0;
+    end
+  end
 else
   fprintf('reading the events from ''%s''\n', cfg.headerfile);
-  event = ft_read_event(cfg.headerfile, 'headerformat', cfg.headerformat, 'eventformat', cfg.eventformat, 'dataformat', cfg.dataformat);
+  % next line only reads STROBED events, need to edit FT functions
+  event = ft_read_event(cfg.headerfile,'headerformat',cfg.headerformat, ...
+    'eventformat', cfg.eventformat, 'dataformat', cfg.dataformat);
 end
 
 % for the following, the trials do not depend on the events in the data
@@ -132,10 +175,13 @@ trl = [];
 val = [];
 if isfield(cfg.trialdef, 'eventtype')
   if strcmp(cfg.trialdef.eventtype, '?')
-    % no trials should be added, show event information using subfunction and exit
+    % no trials should be added, show event info using subfunction and exit
     show_event(event);
     return
-  elseif strcmp(cfg.trialdef.eventtype, 'gui') || (isfield(cfg.trialdef, 'eventvalue') && length(cfg.trialdef.eventvalue)==1 && strcmp(cfg.trialdef.eventvalue, 'gui'))
+  elseif strcmp(cfg.trialdef.eventtype, 'gui') || ...
+      (isfield(cfg.trialdef, 'eventvalue') && ...
+      length(cfg.trialdef.eventvalue)==1 && ...
+      strcmp(cfg.trialdef.eventvalue, 'gui'))
     cfg.trialdef = select_event(event, cfg.trialdef);
     usegui = 1;
   else
@@ -153,7 +199,8 @@ if isfield(cfg.trialdef, 'eventtype') && ~isempty(cfg.trialdef.eventtype)
   for i=1:numel(event)
     sel(i) = sel(i) && ismatch(event(i).type, cfg.trialdef.eventtype);
   end
-elseif ~isfield(cfg.trialdef, 'eventtype') || isempty(cfg.trialdef.eventtype)
+elseif ~isfield(cfg.trialdef, 'eventtype') || ...
+    isempty(cfg.trialdef.eventtype)
   % search for trial events
   for i=1:numel(event)
     sel(i) = sel(i) && ismatch(event(i).type, 'trial');
@@ -170,18 +217,31 @@ end
 % convert from boolean vector into a list of indices
 sel = find(sel);
 
+% check for events that are too close together
+if isfield(cfg.trialdef, 'minsep') && cfg.trialdef.minsep > 0
+  sep = [inf diff(event(sel).timestamp)];
+  badevt = find(sep < cfg.trialdef.minsep);
+  if ~isempty(badevt)
+    warning(['removing event #(s)' num2str(badevt) ...
+      ' because it was too close to the previous'])
+    sel(badevt) = [];
+  end
+end
+
 if usegui
   % Checks whether offset and duration are defined for all the selected
   % events and/or prestim/poststim are defined in trialdef.
   if (any(cellfun('isempty', {event(sel).offset})) || ...
       any(cellfun('isempty', {event(sel).duration}))) && ...
-      ~(isfield(cfg.trialdef, 'prestim') && isfield(cfg.trialdef, 'poststim'))
+      ~(isfield(cfg.trialdef, 'prestim') && ...
+      isfield(cfg.trialdef, 'poststim'))
     
     % If at least some of offset/duration values and prestim/poststim
     % values are missing tries to ask the user for prestim/poststim
-    answer = inputdlg({'Prestimulus latency (sec)','Poststimulus latency (sec)'}, 'Enter borders');
+    answer = inputdlg({'Prestimulus latency (sec)',...
+      'Poststimulus latency (sec)'}, 'Enter borders');
     if isempty(answer) || any(cellfun('isempty', answer))
-      error('The information in the data and cfg is insufficient to define trials.');
+      error('The info in data and cfg is insufficient to define trials.');
     else
       cfg.trialdef.prestim=str2double(answer{1});
       cfg.trialdef.poststim=str2double(answer{2});
@@ -212,38 +272,80 @@ for i=sel
     % also shift the begin sample with the specified amount
     trlbeg = event(i).sample + trloff;
   end
-  % determine the number of samples that has to be read (excluding the begin sample)
+  % determine the number of samples that has to be read (excluding the
+  % begin sample)
   if ~isfield(cfg.trialdef, 'poststim')
     trldur = max(event(i).duration - 1, 0);
   else
-    % this will not work if prestim was not defined, the code will then crash
-    trldur = round((cfg.trialdef.poststim+cfg.trialdef.prestim)*hdr.Fs) - 1;
+    % this will not work if prestim was not defined, the code will then
+    % crash
+    trldur = round((cfg.trialdef.poststim+cfg.trialdef.prestim)*hdr.Fs)-1;
   end
   trlend = trlbeg + trldur;
+  % limit to available data
+  if trlbeg < 1   % before beginning of file
+    change = 1 - trlbeg;  % # of samples to shift 1st trlbeg to 1st sample
+    warning(['Trial truncated by ' num2str(change/hdr.Fs) ...
+      ' seconds to beginning of file.  Event #' num2str(i)])
+    trlbeg = 1;   % equivalent to trlbeg + change
+    trloff = trloff + change;   % shift offset from event by same amount
+  end
+  if trlend > hdr.nSamples * hdr.nTrials  % after end of file
+    change = trlend - hdr.nSamples * hdr.nTrials;
+    warning(['Trial truncated by ' num2str(change/hdr.Fs) ...
+      ' seconds to end of file.  Event #' num2str(i)])
+    trlend = hdr.nSamples * hdr.nTrials;
+  end
   % add the beginsample, endsample and offset of this trial to the list
-  % if all samples are in the dataset
-  if trlbeg>0 && trlend<=hdr.nSamples*hdr.nTrials,
-    trl = [trl; [trlbeg trlend trloff]];
-    if isnumeric(event(i).value),
-      val = [val; event(i).value];
-    elseif ischar(event(i).value) && numel(event(i).value)>1 && (event(i).value(1)=='S'|| event(i).value(1)=='R')
-      % on brainvision these are called 'S  1' for stimuli or 'R  1' for responses
-      val = [val; str2double(event(i).value(2:end))];
-    else
-      val = [val; nan];
-    end
+  trl = [trl; [trlbeg trlend trloff]]; %#ok<*AGROW> easier as i is not trl#
+  if isnumeric(event(i).value),
+    val = [val; event(i).value];
+  elseif ischar(event(i).value) && numel(event(i).value)>1 && ...
+      (event(i).value(1)=='S'|| event(i).value(1)=='R')
+    % on brainvision these are called 'S  1' for stimuli or 'R  1' for
+    % responses
+    val = [val; str2double(event(i).value(2:end))];
+  else
+    val = [val; nan];
   end
 end
+
+% expand trials to cover all available data, if requested
+if isfield(cfg.trialdef, 'expandtrials') && cfg.trialdef.expandtrials
+  % start first trial on 1st sample in file, adjust offset to event
+  change = 1 - trl(1,1);  % # of samples to shift 1st trlbeg to 1st sample
+  trl(1,1) = 1;   % equivalent to trl(1,1) + change
+  trl(1,3) = trl(1,3) + change;   % shift trloff by same amount
+  
+  % end each trial except the last 1 sample before beginning of the next
+  for tr = 1:(size(trl,1)-1)
+    if trl(tr,2) > trl(tr+1,1)-1
+      warning(['Trial #' num2str(tr) ...
+        ' truncated by beginning of next trial - check minsep'])
+    end
+    trl(tr,2) = trl(tr+1,1)-1;
+  end
+  
+  % end last trial on last sample of file
+  trl(end,2) = hdr.nSamples * hdr.nTrials;
+end
+
+trlnum = 1:size(trl,1);      % original trial numbers
 
 % append the vector with values
 if ~isempty(val) && ~all(isnan(val)) && size(trl,1)==size(val,1)
   trl = [trl val];
+  disp('Last column of trl contains event values')
+else
+  trl = [trl trlnum'];
+  disp('Last column of trl contains trial numbers')
 end
 
 if usegui && ~isempty(trl)
   % This complicated line just computes the trigger times in seconds and
   % converts them to a cell array of strings to use in the GUI
-  eventstrings = cellfun(@num2str, mat2cell((trl(:, 1)- trl(:, 3))./hdr.Fs , ones(1, size(trl, 1))), 'UniformOutput', 0);
+  eventstrings = cellfun(@num2str, mat2cell((trl(:,1)-trl(:,3))./hdr.Fs, ...
+    ones(1, size(trl, 1))), 'UniformOutput', 0);
   
   % Let us start with handling at least the completely unsegmented case
   % semi-automatically. The more complicated cases are better left
@@ -259,9 +361,9 @@ if usegui && ~isempty(trl)
   trl=trl(indx, :);
 end
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % SUBFUNCTION that shows event table
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 function show_event(event)
 if isempty(event)
   fprintf('no events were found in the datafile\n');
@@ -276,11 +378,15 @@ else
   for i=1:Neventtype
     sel = find(strcmp(eventtype{i}, {event.type}));
     try
-      eventvalue = unique({event(sel).value});            % cell-array with string value
-      eventvalue = sprintf('''%s'' ', eventvalue{:});     % translate into a single string
+      % cell-array with string value
+      eventvalue = unique({event(sel).value});
+      % translate into a single string
+      eventvalue = sprintf('''%s'' ', eventvalue{:});
     catch
-      eventvalue = unique(cell2mat({event(sel).value}));  % array with numeric values or empty
-      eventvalue = num2str(eventvalue);                   % translate into a single string
+      % array with numeric values or empty
+      eventvalue = unique(cell2mat({event(sel).value}));
+      % translate into a single string
+      eventvalue = num2str(eventvalue);
     end
     fprintf('event type: ''%s'' ', eventtype{i});
     fprintf('with event values: %s', eventvalue);
@@ -288,9 +394,9 @@ else
   end
 end
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % SUBFUNCTION that allows the user to select an event using gui
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 function trialdef = select_event(event, trialdef)
 if isempty(event)
   fprintf('no events were found in the datafile\n');
@@ -317,9 +423,9 @@ else
       [event(sel(emptyval)).value]=deal(Inf);
       eventvalue = unique([event(sel).value]);
     else
-      if ~isempty(find(strcmp('Inf', {event(sel).value})))
+      if any(strcmp('Inf', {event(sel).value}))
         % It's a very unlikely scenario but ...
-        warning('Event value''Inf'' cannot be handled by GUI selection. Mistakes are possible.')
+        warning('Event value ''Inf'' cannot be handled by GUI selection.')
       end
       [event(sel(emptyval)).value]=deal('Inf');
       eventvalue = unique({event(sel).value});
@@ -329,16 +435,19 @@ else
     end
     for j=1:length(eventvalue)
       if (isnumeric(eventvalue(j)) && eventvalue(j)~=Inf) || ...
-          (iscell(eventvalue(j)) && ischar(eventvalue{j}) && ~strcmp(eventvalue{j}, 'Inf'))
+          (iscell(eventvalue(j)) && ischar(eventvalue{j}) && ...
+          ~strcmp(eventvalue{j}, 'Inf'))
         settings = [settings; [eventtype(i), eventvalue(j)]];
       else
         settings = [settings; [eventtype(i), {[]}]];
       end
       
       if isa(eventvalue, 'numeric')
-        strsettings = [strsettings; {['Type: ' eventtype{i} ' ; Value: ' num2str(eventvalue(j))]}];
+        strsettings = [strsettings; {['Type: ' eventtype{i} ...
+          ' ; Value: ' num2str(eventvalue(j))]}];
       else
-        strsettings = [strsettings; {['Type: ' eventtype{i} ' ; Value: ' eventvalue{j}]}];
+        strsettings = [strsettings; {['Type: ' eventtype{i} ...
+          ' ; Value: ' eventvalue{j}]}];
       end
     end
   end
@@ -347,7 +456,8 @@ else
     return
   end
   
-  [selection, ok] = listdlg('ListString',strsettings, 'SelectionMode', 'multiple', 'Name', 'Select event', 'ListSize', [300 300]);
+  [selection, ok] = listdlg('ListString',strsettings, 'SelectionMode', ...
+    'multiple', 'Name', 'Select event', 'ListSize', [300 300]);
   
   if ok
     trialdef.eventtype  = settings(selection,1);
@@ -355,9 +465,10 @@ else
   end
 end
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% SUBFUNCTION returns true if x is a member of array y, regardless of the class of x and y
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% SUBFUNCTION returns true if x is a member of array y, regardless of the
+% class of x and y
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 function s = ismatch(x, y)
 if isempty(x) || isempty(y)
   s = false;

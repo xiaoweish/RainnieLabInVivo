@@ -71,13 +71,13 @@ intervals = {'Before'; 'During'; 'After'};
 regions = {'mPFC'; 'BLA'};
 
 % initialize variables
-goodchs = cell(size(ratT,1),1);  % cell array of strings can't be contained within one cell of a table
+goodchs = cell(size(ratT,1),1);  % cellstr can't fit in 1 cell of a table
 notes = cell(size(ratT,1),numel(phases));
 toneTS = cell(size(ratT,1),numel(phases));
 nexfile = cell(size(ratT,1),numel(phases));
 
 % any extra comments about each rat
-notes{1,3} = 'tone timestamps for his Extinction are in "toneTS{1,3}"';
+notes{1,3} = 'tone timestamps for 200''s Extinction are in "toneTS{1,3}"';
 toneTS{1,3} = [486759 863759 1204759 1420759 1628759 1976759 2142759 ...
   2350759 2673759 2906759 3088759 3459759 3731760 3981760 4294760];
 notes{2,3} = 'failed extinction';
@@ -131,8 +131,9 @@ ratT.finalch(8) = true;
 nexfile{1,1} = {[tserver 'PlexonData Backup' filesep '200' filesep ...
   '200_091003_0000-alignedLFPs.nex']; [tserver 'PlexonData Backup' ...
   filesep '200' filesep '200_091003_0001-aligned.nex']};  
-% Can't use PlxUtil or NeuroExplorer merged files because either FieldTrip
+% Can't use PlexUtil or NeuroExplorer merged files because either FieldTrip
 % crashes or the timestamps are off after the merge.
+% FT_preprocFear_new_TEM.m can handle this cellstr.
 nexfile{2,1} = [tserver 'PlexonData Backup' filesep '202' filesep ...
   '202_091005_0002-aligned.nex'];
 nexfile{3,1} = [tserver 'PlexonData Backup' filesep '203' filesep ...
