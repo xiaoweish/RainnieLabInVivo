@@ -64,3 +64,21 @@ git branch -a -v
 % check status of current branch
 disp('     running "git status"')
 git status
+
+%% update the Matlab search path in case new subfolders have been added
+
+restoredefaultpath
+
+% add RainnieLabInVivo with all subfolders (including .git), others without
+addpath(genpath([fileparts(userpath) filesep 'GitHub' filesep ...
+  'RainnieLabInVivo']), [fileparts(userpath) filesep 'GitHub' filesep ...
+  'fieldtrip'], [fileparts(userpath) filesep 'GitHub' filesep ...
+  'MATLAB-git'])
+
+% then remove .git and its subfolders
+rmpath(genpath([fileparts(userpath) filesep 'GitHub' filesep ...
+  'RainnieLabInVivo' filesep '.git']))
+
+savepath([fileparts(userpath) filesep 'MATLAB' filesep 'pathdef.m'])
+
+disp('Matlab search path updated')
