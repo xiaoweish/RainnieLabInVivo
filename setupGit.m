@@ -13,18 +13,18 @@ disp('Restart Matlab after installing Git!')
 serverdir = [tserver 'Software' filesep 'Git' filesep 'userdir' filesep];
     
 userdir = fileparts(userpath);
-userdir = userdir(1:(end-9));
+userdir = userdir(1:(end-9));   % removes 'Documents'
 
 [status,message] = copyfile([serverdir '.gitattributes'], userdir);
 if status
-  disp('Successfully copied ''.gitattributes''')
+  disp(['Successfully copied ''.gitattributes'' to ' userdir])
 else
   error(message)
 end
 
 [status,message] = copyfile([serverdir '.gitignore'], userdir);
 if status
-  disp('Successfully copied ''.gitignore''')
+  disp(['Successfully copied ''.gitignore'' to ' userdir])
 else
   error(message)
 end
@@ -117,7 +117,16 @@ cd RainnieLabInVivo
 disp('     running "git remote -v"')
 !git remote -v
 
-%% edit the Matlab search path
+%% (7) Make sure the latest version of this setup file is on the server
+
+[status,message] = copyfile('setupGit.m', serverdir(1:end-8));
+if status
+  disp(['Successfully copied ''setupGit.m'' to ' serverdir(1:end-8)])
+else
+  error(message)
+end
+
+%% (8) Edit the Matlab search path
 
 restoredefaultpath
 addpath([fileparts(userpath) filesep 'GitHub' filesep 'RainnieLabInVivo'], ...
