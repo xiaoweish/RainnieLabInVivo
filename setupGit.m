@@ -129,9 +129,17 @@ end
 %% (8) Edit the Matlab search path
 
 restoredefaultpath
-addpath([fileparts(userpath) filesep 'GitHub' filesep 'RainnieLabInVivo'], ...
-  [fileparts(userpath) filesep 'GitHub' filesep 'fieldtrip'], ...
-  [fileparts(userpath) filesep 'GitHub' filesep 'MATLAB-git'])
+
+% add RainnieLabInVivo with all subfolders (including .git), others without
+addpath(genpath([fileparts(userpath) filesep 'GitHub' filesep ...
+  'RainnieLabInVivo']), [fileparts(userpath) filesep 'GitHub' filesep ...
+  'fieldtrip'], [fileparts(userpath) filesep 'GitHub' filesep ...
+  'MATLAB-git'])
+
+% then remove .git and its subfolders
+rmpath(genpath([fileparts(userpath) filesep 'GitHub' filesep ...
+  'RainnieLabInVivo' filesep '.git']))
+
 savepath([fileparts(userpath) filesep 'MATLAB' filesep 'pathdef.m'])
 
 disp('          DONE SETTING UP 3 REPOS!')
