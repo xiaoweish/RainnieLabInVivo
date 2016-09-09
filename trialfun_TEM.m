@@ -219,11 +219,12 @@ sel = find(sel);
 
 % check for events that are too close together
 if isfield(cfg.trialdef, 'minsep') && cfg.trialdef.minsep > 0
-  sep = [inf diff(event(sel).timestamp)];
-  badevt = find(sep < cfg.trialdef.minsep);
+  minsep = cfg.trialdef.minsep * hdr.Fs * hdr.TimeStampPerSample;
+  sep = [inf diff([event(sel).timestamp])];
+  badevt = find(sep < minsep);
   if ~isempty(badevt)
-    warning(['removing event #(s)' num2str(badevt) ...
-      ' because it was too close to the previous'])
+    warning(['removing event(s) #' num2str(badevt) ...
+      ' because too close to previous'])
     sel(badevt) = [];
   end
 end
@@ -285,15 +286,15 @@ for i=sel
   % limit to available data
   if trlbeg < 1   % before beginning of file
     change = 1 - trlbeg;  % # of samples to shift 1st trlbeg to 1st sample
-    warning(['Trial truncated by ' num2str(change/hdr.Fs) ...
-      ' seconds to beginning of file.  Event #' num2str(i)])
+    warning(['Trial #' num2str(find(sel == i)) ' truncated by ' ...
+      num2str(change/hdr.Fs) ' seconds to beginning of file'])
     trlbeg = 1;   % equivalent to trlbeg + change
     trloff = trloff + change;   % shift offset from event by same amount
   end
   if trlend > hdr.nSamples * hdr.nTrials  % after end of file
     change = trlend - hdr.nSamples * hdr.nTrials;
-    warning(['Trial truncated by ' num2str(change/hdr.Fs) ...
-      ' seconds to end of file.  Event #' num2str(i)])
+    warning(['Trial #' num2str(find(sel == i)) ' truncated by ' ...
+      num2str(change/hdr.Fs) ' seconds to end of file'])
     trlend = hdr.nSamples * hdr.nTrials;
   end
   % add the beginsample, endsample and offset of this trial to the list
@@ -467,18 +468,18 @@ end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % SUBFUNCTION returns true if x is a member of array y, regardless of the
-% class of x and y
+% class of x and y.  If ischar, comparison ignores trailing white spaces.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 function s = ismatch(x, y)
 if isempty(x) || isempty(y)
   s = false;
 elseif ischar(x) && ischar(y)
-  s = strcmp(x, y);
+  s = strcmp(deblank(x), deblank(y));  
 elseif isnumeric(x) && isnumeric(y)
   s = ismember(x, y);
 elseif ischar(x) && iscell(y)
   y = y(strcmp(class(x), cellfun(@class, y, 'UniformOutput', false)));
-  s = ismember(x, y);
+  s = ismember(deblank(x), deblank(y));
 elseif isnumeric(x) && iscell(y) && all(cellfun(@isnumeric, y))
   s = false;
   for i=1:numel(y)
@@ -487,4 +488,3 @@ elseif isnumeric(x) && iscell(y) && all(cellfun(@isnumeric, y))
 else
   s = false;
 end
-

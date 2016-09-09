@@ -81,13 +81,42 @@ for r = 1:size(ratT,1)
             
             %% mark NaNs as artifacts
             
-            cfg                         = [];
-            cfg.artfctdef.nan.channel   = 'AD*';
+            artifact.nan = [];
             
-            % I need to replace this function with a simple 'find'
-            [~, artifact.nan] = artifact_nan_TEM(cfg,data);
-            
-            %% remove NaNs from data
+            for tr = 1:numel(data.trial)
+              % identify whether there are any NaNs at each timepoint
+              tnan = any(isnan(data.trial{tr}));  
+              
+              if any(tnan)  
+                % determine the file sample #s for this trial
+                trsamp = data.sampleinfo(tr,1):data.sampleinfo(tr,2);
+                
+                while any(tnan)
+                  % start from the end so sample #s don't shift
+                  endnan = find(tnan,1,'last');
+                  tnan = tnan(1:endnan);  % remove any non-NaNs after this
+                  
+                  % find last non-NaN before the NaNs
+                  beforenan = find(~tnan,1,'last');
+                  
+                  if isempty(beforenan)   % if no more non-NaNs
+                    begnan = 1;
+                    tnan = false;   % while loop ends
+                  else  % still more to remove - while loop continues
+                    begnan = beforenan + 1;
+                    tnan = tnan(1:beforenan);  % remove the identified NaNs
+                  end
+                  
+                  % identify file sample #s that correspond to beginning
+                  % and end of this chunk of NaNs and append to
+                  % artifact.nan
+                  artifact.nan = [artifact.nan; ...
+                    trsamp(begnan) trsamp(endnan)];
+                end   % while any(tnan)
+              end   % if any(tnan)  
+            end   % for tr = 1:numel(data.trial)
+                        
+            %% remove NaNs from data & save 1st FT file
             
             cfg                         = [];
             cfg.artfctdef.nan.artifact  = artifact.nan;
@@ -102,7 +131,11 @@ for r = 1:size(ratT,1)
           %% tone-triggered trials saved
           if bestfile == 1
             if ~all(data.trialinfo(:,end) == p)
-              data.trialinfo(:,end+1) = p;
+              data.trialinfo(:,end+1) = p;  % add the phase #
+            end
+            if fn > 1   % if this isn't the first file in this phase
+              data.trialinfo(:,end-1) = data.trialinfo(:,end-1) + ...
+                data2merge{end}.trialinfo(end,end-1);   % adjust trial #s
             end
             data2merge{next} = data;
             next = next + 1;  % next recording will be saved in next cell
