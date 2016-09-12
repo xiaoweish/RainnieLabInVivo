@@ -85,9 +85,9 @@ for r = 1:size(ratT,1)
             
             for tr = 1:numel(data.trial)
               % identify whether there are any NaNs at each timepoint
-              tnan = any(isnan(data.trial{tr}));  
+              tnan = any(isnan(data.trial{tr}));
               
-              if any(tnan)  
+              if any(tnan)
                 % determine the file sample #s for this trial
                 trsamp = data.sampleinfo(tr,1):data.sampleinfo(tr,2);
                 
@@ -113,9 +113,9 @@ for r = 1:size(ratT,1)
                   artifact.nan = [artifact.nan; ...
                     trsamp(begnan) trsamp(endnan)];
                 end   % while any(tnan)
-              end   % if any(tnan)  
+              end   % if any(tnan)
             end   % for tr = 1:numel(data.trial)
-                        
+            
             %% remove NaNs from data & save 1st FT file
             
             cfg                         = [];
@@ -134,8 +134,10 @@ for r = 1:size(ratT,1)
               data.trialinfo(:,end+1) = p;  % add the phase #
             end
             if fn > 1   % if this isn't the first file in this phase
-              data.trialinfo(:,end-1) = data.trialinfo(:,end-1) + ...
-                data2merge{end}.trialinfo(end,end-1);   % adjust trial #s
+              if p == data2merge{end}.trialinfo(end,end) % and trials were included from the previous file
+                data.trialinfo(:,end-1) = data.trialinfo(:,end-1) + ...
+                  data2merge{end}.trialinfo(end,end-1);   % adjust trial #s
+              end
             end
             data2merge{next} = data;
             next = next + 1;  % next recording will be saved in next cell
