@@ -79,6 +79,9 @@ addpath(genpath([fileparts(userpath) filesep 'GitHub' filesep ...
 rmpath(genpath([fileparts(userpath) filesep 'GitHub' filesep ...
   'RainnieLabInVivo' filesep '.git']))
 
+% and let FieldTrip set up its custom path
+ft_defaults
+
 savepath([fileparts(userpath) filesep 'MATLAB' filesep 'pathdef.m'])
 
 disp('Matlab search path updated')
