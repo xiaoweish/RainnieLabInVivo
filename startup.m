@@ -1,6 +1,9 @@
 %% This file will be executed every time Matlab starts up
 
-dbstop if error   % preferred debugging option
+dbstop if error   % preferred debugging options
+warning('on') %#ok<WNON>
+warning('off','verbose')
+warning('on','backtrace')
 
 %% ask to check git status
 
@@ -12,11 +15,8 @@ switch button
     maintainGit
   case 'No'
     warning('git status unknown')
+    ft_defaults   % included in maintainGit
 end
-
-%% prepare for FieldTrip analyses
-
-ft_defaults   % puts the right folders in the path, etc.
 
 %% ask to load workspace variables
 
