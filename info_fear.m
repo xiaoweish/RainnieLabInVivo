@@ -84,9 +84,10 @@ notes{2,3} = 'failed extinction';
 notes{7,2} = 'lost headcap before recall';
 notes{8,2} = 'failed to consolidate & express fear learning, but seems to show delta??';
 
-%% channels to use for each rat, defaults to 'AD*' if empty
-goodchs{1} = {'AD*','-AD01',...  % all AD channels except...
-  '-AD09','-AD13','-AD14','-AD15','-AD16'};
+%% channels to use (or exclude if prefaced by '-') for each rat
+% defaults to 'AD*' if empty
+goodchs{1} = {'AD*','-AD01',...
+  '-AD13','-AD14','-AD15','-AD16'};
 ratT.chmPFC(1) = {'AD05'};
 ratT.chBLA(1) = {'AD11'};
 ratT.finalch(1) = true;
