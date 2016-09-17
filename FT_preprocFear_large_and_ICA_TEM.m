@@ -9,7 +9,7 @@ info_fear                   % load all background info (filenames, etc)
 
 %% full loop
 
-for r = 1:size(ratT,1)
+for r = 2:size(ratT,1)
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
   inputfile = [datafolder 'RawLFPTrialData_' ...
@@ -64,15 +64,33 @@ for r = 1:size(ratT,1)
     end
   end
   
-  %% reject bad channels based on extreme kurtosis and/or variance
-  % 1/var > 2e-4    OR    var > 4e4     OR      kurtosis > 10
-  % other metrics could be swayed by just 1 or 2 weird samples
+  %% set threshold for clipping artifacts & identify channels with more
+  
+  diff1 = [abs(diff([data1.trial{shocktr}]')); ...
+    zeros(1,numel(data1.label))];
+%   diff2 = [zeros(1,16); abs(diff(diff1))];
+  time = [data1.time{shocktr}];
+%   plot(time(1:end-1),diff1,'.')
+  figure; hold all;
+  for ch = 1:numel(data1.label)
+    scatter(time(29.5 < time & time < 32), ...
+      diff1(29.5 < time & time < 32,ch), 'DisplayName',data1.label{ch})
+  end
+  ylim([0 20])
+  legend;
+  keyboard
+  % What value is just larger than the majority of the worst clipping
+  % artifacts during and after shocks?  Set amplthreshold in the section
+  % that runs ft_artifact_clip
+  
+  %% reject dead channels based on low variance other than artifacts
+  % 1/var > 3e-4
   
   cfg             = [];
   cfg.method      = 'summary';
   cfg.metric      = '1/var';
   cfg.trials      = alltrials(~shocktr);
-  cfg.keeptrial   = 'yes';  % won't invalidate channels marked "bad"
+  cfg.keeptrial   = 'yes';  % won't invalidate trials marked "bad"
   
   %   cfg.layout  = [configfolder 'layout_' MWA '_' ratT.side{r} '.mat'];
   % leave layout out to disable trial plotting because of
@@ -86,13 +104,12 @@ for r = 1:size(ratT,1)
   % BUG IN rejectvisual_summary>redraw (line 309) 
   % http://bugzilla.fieldtriptoolbox.org/show_bug.cgi?id=3005
   
-  %% select good channels in full dataset, clear subset
+  %% select good channels in full dataset
   
-  goodchs{r} = data1.label; %#ok<SAGROW> preallocated in info_fear
-  clearvars data1
+  deadchs{r} = setdiff([lftchs(:) rtchs(:)], data1.label); 
   
   cfg           = [];
-  cfg.channel   = goodchs{r};
+  cfg.channel   = data1.label;
   
   data = ft_selectdata(cfg,data);
   
@@ -101,23 +118,24 @@ for r = 1:size(ratT,1)
   cfg                                 = [];
   
   cfg.artfctdef.clip.channel          = 'AD*';
-  cfg.artfctdef.clip.pretim           = 0.25;
-  cfg.artfctdef.clip.psttim           = 0.25;
+  cfg.artfctdef.clip.pretim           = 0.1;
+  cfg.artfctdef.clip.psttim           = 0.1;
   cfg.artfctdef.clip.timethreshold    = 0.05;
-  cfg.artfctdef.clip.amplthreshold    = '5%';
+  cfg.artfctdef.clip.amplthreshold    = 6;
   
   [~, artifact.clip] = ft_artifact_clip(cfg,data);
    
   %% identify large artifacts
   
-  % define large artifacts - set threshold just low enough to catch all 7
-  % shocks for all 8 rats, then make non-interactive and do over
+  % define large artifacts - set threshold just low enough to catch just
+  % the highest part of all 7 shocks for all 8 rats, then make
+  % non-interactive and do over
   cfg                               = [];
   cfg.artfctdef.zvalue.channel      = 'AD*';
-  cfg.artfctdef.zvalue.cutoff       = 34.5;
+  cfg.artfctdef.zvalue.cutoff       = 51;
   cfg.artfctdef.zvalue.trlpadding   = 0;
   cfg.artfctdef.zvalue.fltpadding   = 0;
-  cfg.artfctdef.zvalue.artpadding   = 0.6;
+  cfg.artfctdef.zvalue.artpadding   = 0.1;
   cfg.artfctdef.zvalue.rectify      = 'yes';
   cfg.artfctdef.zvalue.interactive  = 'yes';
 %   cfg.artfctdef.zvalue.interactive  = 'no';
@@ -130,10 +148,14 @@ for r = 1:size(ratT,1)
   cfg.artfctdef.clip.artifact       = artifact.clip;
   cfg.artfctdef.large.artifact      = artifact.large;
   
-  cfg = ft_databrowser(cfg,data);
+  % press pause before closing the databrowser window if you don't want the
+  % rest of the code to continue
+  cfg = ft_databrowser(cfg,data);   
   artifact.visual = cfg.artfctdef.visual.artifact;
   
   %% remove artifacts from data
+  
+  clearvars data1
   
   cfg.artfctdef.reject        = 'partial';
   cfg.artfctdef.minaccepttim  = 0.25;

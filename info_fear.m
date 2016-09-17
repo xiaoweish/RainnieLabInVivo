@@ -87,17 +87,20 @@ notes{8,2} = 'failed to consolidate & express fear learning, but seems to show d
 %% channels to use (or exclude if prefaced by '-') for each rat
 % defaults to 'AD*' if empty
 goodchs{1} = {'AD*','-AD01',...
-  '-AD13','-AD14','-AD15','-AD16'};
+  '-AD09','-AD13','-AD14','-AD15','-AD16'};
+deadchs{1} = {'AD*','-AD16'};
 ratT.chmPFC(1) = {'AD05'};
 ratT.chBLA(1) = {'AD11'};
 ratT.finalch(1) = true;
-goodchs{2} = {'AD*','-AD04','-AD07','-AD08',... % was '-AD01','-AD02','-AD06',
-  '-AD09','-AD15','-AD16'};  % all AD channels except...
+goodchs{2} = {'AD*','-AD04','-AD07','-AD08',...
+  '-AD09','-AD15','-AD16'};
+deadchs{2} = {'AD*','-AD07','-AD08','-AD15'};
 ratT.chmPFC(2) = {'AD05'};
 ratT.chBLA(2) = {'AD14'};
 ratT.finalch(2) = true;
 goodchs{3} = {'AD*','-AD04','-AD05','-AD06','-AD07','-AD08',...
-  '-AD09','-AD10','-AD11','-AD12','-AD13','-AD16'};  % all AD channels except...
+  '-AD09','-AD10','-AD11','-AD12','-AD13','-AD16'};
+deadchs{3} = {'AD*','-AD06','-AD07','-AD08'};
 ratT.chmPFC(3) = {'AD03'};
 ratT.chBLA(3) = {'AD14'};
 ratT.finalch(3) = true;
