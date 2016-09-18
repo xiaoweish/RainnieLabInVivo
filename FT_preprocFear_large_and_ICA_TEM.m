@@ -1,15 +1,16 @@
 %% Remove artifacts via NEW METHOD:
-% 1) remove channels with more noise than neural signal (low variance
-% between motion artifacts and/or abnormally high kurtosis)
-% 2) remove times containing large and/or clipping artifacts
-% 3) remove ICA components whose variance shifts dramatically between
-% recordings and/or whose variance remains low except during artifacts
+% 1)  remove channels with more noise than neural signal (low variance
+%     between motion artifacts and/or account for disproportionate amount
+%     of clipping) 
+% 2)  remove times containing large and/or clipping artifacts
+% 3)  remove ICA components whose variance shifts dramatically between
+%     recordings and/or whose variance remains low except during artifacts
 
 info_fear                   % load all background info (filenames, etc)
 
 %% full loop
 
-for r = 2:size(ratT,1)
+for r = 1:size(ratT,1)
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
   inputfile = [datafolder 'RawLFPTrialData_' ...
@@ -64,27 +65,32 @@ for r = 2:size(ratT,1)
     end
   end
   
-  %% set threshold for clipping artifacts & identify channels with more
-  
-  diff1 = [abs(diff([data1.trial{shocktr}]')); ...
-    zeros(1,numel(data1.label))];
-%   diff2 = [zeros(1,16); abs(diff(diff1))];
-  time = [data1.time{shocktr}];
-%   plot(time(1:end-1),diff1,'.')
-  figure; hold all;
-  for ch = 1:numel(data1.label)
-    scatter(time(29.5 < time & time < 32), ...
-      diff1(29.5 < time & time < 32,ch), 'DisplayName',data1.label{ch})
-  end
-  ylim([0 20])
-  legend;
-  keyboard
-  % What value is just larger than the majority of the worst clipping
-  % artifacts during and after shocks?  Set amplthreshold in the section
-  % that runs ft_artifact_clip
+%   %% set threshold for clipping artifacts
+%   
+%   diff1 = [abs(diff([data1.trial{shocktr}]')); ...
+%     zeros(1,numel(data1.label))];
+%   diff2 = nan(size(diff1));
+%   for tp = 15:(length(diff1)-15)  % sliding 30 ms time windows
+%     diff2(tp,:) = max(diff1((tp-14):(tp+15),:));
+%   end
+%   time = [data1.time{shocktr}];
+%   fig = figure; fig.WindowStyle = 'docked'; subplot(3,1,1);
+%   plot(time(15:(length(diff1)-15)),diff2(15:(length(diff1)-15),:),'.')
+%   axis('tight'); ylim([0 30]); 
+%   legend(data1.label, 'Location','eastoutside');
+%   subplot(3,1,2); hold all; title('During Shocks');
+%   subplot(3,1,3); ylim([0 10]); hold all; title('After Shocks');
+%   for ch = 1:numel(data1.label)
+%     subplot(3,1,2); histogram(diff2(29.5 < time & time < 32,ch),0:1:15);
+%     subplot(3,1,3); histogram(diff2(time > 34,ch),0:1:15);
+%   end
+%   keyboard
+%   % What value is just larger than the majority of the worst clipping
+%   % artifacts during and after shocks?  Set amplthreshold in the section
+%   % that runs ft_artifact_clip
   
   %% reject dead channels based on low variance other than artifacts
-  % 1/var > 3e-4
+  % 1/var > 2-4e-4
   
   cfg             = [];
   cfg.method      = 'summary';
@@ -104,14 +110,16 @@ for r = 2:size(ratT,1)
   % BUG IN rejectvisual_summary>redraw (line 309) 
   % http://bugzilla.fieldtriptoolbox.org/show_bug.cgi?id=3005
   
-  %% select good channels in full dataset
+  %% select good channels in full dataset & start w/ empty artifact struct
   
-  deadchs{r} = setdiff([lftchs(:) rtchs(:)], data1.label); 
+  deadchs{r} = setdiff([lftchs(:) rtchs(:)], data1.label);  %#ok<*SAGROW>
   
   cfg           = [];
   cfg.channel   = data1.label;
   
   data = ft_selectdata(cfg,data);
+  
+  artifact = [];
   
   %% define clipping artifacts
   
@@ -120,8 +128,9 @@ for r = 2:size(ratT,1)
   cfg.artfctdef.clip.channel          = 'AD*';
   cfg.artfctdef.clip.pretim           = 0.1;
   cfg.artfctdef.clip.psttim           = 0.1;
-  cfg.artfctdef.clip.timethreshold    = 0.05;
-  cfg.artfctdef.clip.amplthreshold    = 6;
+  cfg.artfctdef.clip.timethreshold    = 0.03;
+  cfg.artfctdef.clip.amplthreshold    = 4;  % uV
+  cfg.artfctdef.clip.blame            = true;
   
   [~, artifact.clip] = ft_artifact_clip(cfg,data);
    
