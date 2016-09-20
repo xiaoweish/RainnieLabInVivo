@@ -1,6 +1,6 @@
 To use the RainnieLabInVivo repository:
 
-1) Follow the steps in SetupGit.m one cell at a time.
+1) Follow the steps in SetupGit.m one section at a time.
 
 2) Check out the resources in S:\Teresa\Software\Git and online tutorials to learn how to use git.
 
