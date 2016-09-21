@@ -98,7 +98,7 @@ goodchs{2} = {'AD*','-AD04','-AD07','-AD08',...
 deadchs{2} = {'AD*','-AD07','-AD08','-AD15'};
 ratT.chmPFC(2) = {'AD05'};
 ratT.chBLA(2) = {'AD14'};
-ratT.finalch(2) = true;
+ratT.finalch(2) = false;
 goodchs{3} = {'AD*','-AD04','-AD05','-AD06','-AD07','-AD08',...
   '-AD09','-AD10','-AD11','-AD12','-AD13','-AD16'};
 % 6 & 8 were disabled during recording
@@ -106,34 +106,34 @@ deadchs{3} = {'AD*','-AD06','-AD07','-AD08','-AD09','-AD16'};
 % 13 has 1/var < 2e-4
 ratT.chmPFC(3) = {'AD03'};
 ratT.chBLA(3) = {'AD14'};
-ratT.finalch(3) = true;
+ratT.finalch(3) = false;
 goodchs{4} = {'AD*','-AD01','-AD02','-AD04','-AD05','-AD08',...
   '-AD09','-AD16'};
 deadchs{4} = {'AD*','-AD16'};   % others have high var despite clipping
 ratT.chmPFC(4) = {'AD07'};
 ratT.chBLA(4) = {'AD10'};
-ratT.finalch(4) = true;
+ratT.finalch(4) = false;
 goodchs{5} = {'AD*','-AD04','-AD05','-AD07','-AD08',...
   '-AD09','-AD10','-AD11','-AD12','-AD15','-AD16'};
 deadchs{5} = {'AD*','-AD16'};
 ratT.chmPFC(5) = {'AD06'};
 ratT.chBLA(5) = {'AD13'};
-ratT.finalch(5) = true;
+ratT.finalch(5) = false;
 goodchs{6} = {'AD*','-AD01','-AD02','-AD04','-AD05','-AD08',...
   '-AD09','-AD11','-AD13','-AD15','-AD16'};
 ratT.chmPFC(6) = {'AD03'};
 ratT.chBLA(6) = {'AD14'};
-ratT.finalch(6) = true;
+ratT.finalch(6) = false;
 goodchs{7} = {'AD*','-AD01','-AD02','-AD03','-AD04','-AD08',...
   '-AD09','-AD13','-AD15','-AD16'};
 ratT.chmPFC(7) = {'AD05'};
 ratT.chBLA(7) = {'AD14'};
-ratT.finalch(7) = true;
+ratT.finalch(7) = false;
 goodchs{8} = {'AD*','-AD01','-AD02','-AD03','-AD05','-AD08',...
   '-AD12','-AD13','-AD15','-AD16'};
 ratT.chmPFC(8) = {'AD06'};
 ratT.chBLA(8) = {'AD11'};
-ratT.finalch(8) = true;
+ratT.finalch(8) = false;
 
 %% filenames and invalidated trials
 % Habituation & Acquisition (fear conditioning)

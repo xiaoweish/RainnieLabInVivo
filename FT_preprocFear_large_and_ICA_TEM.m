@@ -10,7 +10,11 @@ info_fear                   % load all background info (filenames, etc)
 
 %% full loop
 
-for r = 1:size(ratT,1)
+%% partial loop to select channels and verify clipping threshold
+% After that, comment out the diff plotting section and remove the "end" at
+% the end of this partial loop
+
+for r = 2:size(ratT,1)  
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
   inputfile = [datafolder 'RawLFPTrialData_' ...
@@ -65,32 +69,36 @@ for r = 1:size(ratT,1)
     end
   end
   
-%   %% set threshold for clipping artifacts
-%   
-%   diff1 = [abs(diff([data1.trial{shocktr}]')); ...
-%     zeros(1,numel(data1.label))];
-%   diff2 = nan(size(diff1));
-%   for tp = 15:(length(diff1)-15)  % sliding 30 ms time windows
-%     diff2(tp,:) = max(diff1((tp-14):(tp+15),:));
-%   end
-%   time = [data1.time{shocktr}];
-%   fig = figure; fig.WindowStyle = 'docked'; subplot(3,1,1);
-%   plot(time(15:(length(diff1)-15)),diff2(15:(length(diff1)-15),:),'.')
-%   axis('tight'); ylim([0 30]); 
-%   legend(data1.label, 'Location','eastoutside');
-%   subplot(3,1,2); hold all; title('During Shocks');
-%   subplot(3,1,3); ylim([0 10]); hold all; title('After Shocks');
-%   for ch = 1:numel(data1.label)
-%     subplot(3,1,2); histogram(diff2(29.5 < time & time < 32,ch),0:1:15);
-%     subplot(3,1,3); histogram(diff2(time > 34,ch),0:1:15);
-%   end
-%   keyboard
-%   % What value is just larger than the majority of the worst clipping
-%   % artifacts during and after shocks?  Set amplthreshold in the section
-%   % that runs ft_artifact_clip
+  %% set threshold for clipping artifacts
+  
+  diff1 = [abs(diff([data1.trial{shocktr}]')); ...
+    zeros(1,numel(data1.label))];
+  diff2 = nan(size(diff1));
+  for tp = 15:(length(diff1)-15)  % sliding 30 ms time windows
+    diff2(tp,:) = max(diff1((tp-14):(tp+15),:));
+  end
+  time = [data1.time{shocktr}];
+  fig = figure; fig.WindowStyle = 'docked'; subplot(3,1,1);
+  plot(time(15:(length(diff1)-15)),diff2(15:(length(diff1)-15),:),'.')
+  axis('tight'); ylim([0 30]); 
+  legend(data1.label, 'Location','eastoutside');
+  subplot(3,1,2); hold all; title('During Shocks');
+  subplot(3,1,3); ylim([0 10]); hold all; title('After Shocks');
+  for ch = 1:numel(data1.label)
+    subplot(3,1,2); histogram(diff2(29.5 < time & time < 32,ch),0:1:15);
+    subplot(3,1,3); histogram(diff2(time > 34,ch),0:1:15);
+  end
+end
+
+%% stop
+  keyboard
+  % What value is just lower than most of the non-artifactual data?
+  % Set amplthreshold in the section that runs ft_artifact_clip.
+  % If any channels dip much lower than the rest, invalidate them in the
+  % next section.
   
   %% reject dead channels based on low variance other than artifacts
-  % 1/var > 2-4e-4
+  % 1/var much greater than most channels (cutoff between 2 & 4e-4 per rat)
   
   cfg             = [];
   cfg.method      = 'summary';
@@ -152,6 +160,15 @@ for r = 1:size(ratT,1)
   [~, artifact.large] = ft_artifact_zvalue(cfg,data);
   
   %% mark any disconnection events as visual artifacts
+  % If any clipping artifacts in this trial, zoom to Horizontal = 1 second.
+  % Skip to next clipping artifact and page through it one Segment at a
+  % time to verify that it's truly clipping.  See if it can be blamed on
+  % one or two channels that should be invalidated instead.  When you reach
+  % the end of the artifact, hit the next clipping artifact button again.
+  % If there are no more in the trial, it won't respond (command window
+  % reads "no later trialsegment with "clip" artifact found").  Zoom out to
+  % full trial by setting Horizontal = total # of current trialsegments. 
+  % Skip to next trial with clipping artifacts and repeat.
   
   cfg                               = [];
   cfg.artfctdef.clip.artifact       = artifact.clip;
