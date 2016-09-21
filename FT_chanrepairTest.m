@@ -29,8 +29,12 @@ cfg.method          = 'distance';  % uses 3D sensor data,
 % whereas 'triangulation' uses a spherical projection that distorts the
 % distances, so just don't use it!
 
-cfg.neighbourdist   = 0.5;  % in mm (same units as elec) - choose value
-% that selects all adjacent electrodes, including diagonals
+cfg.neighbourdist   = 1;  % in mm (same units as elec) 
+% If using cfg.method = 'average'; for ft_channelrepair, choose value
+% that selects all immediately adjacent electrodes, including diagonals.
+% If using cfg.method = 'weighted'; for ft_channelrepair, choose value
+% that selects all electrodes within the same array, and it will scale by
+% distance.
 
 cfg.feedback        = 'yes';
 
@@ -39,19 +43,31 @@ save([configfolder 'neighb_' MWA '_' ratT.side{r} '.mat'],'neighbours');
 % Side doesn't matter, but I'll leave it in for consistency in the
 % configuration naming convention for when I add it to MWAlayout.m
 
-%% prepare configuration structure
+%% repair channel
 
-% cfg.method         = 'weighted', 'average', 'spline' or 'slap' (default = 'weighted')
-%   cfg.badchannel     = cell-array, see FT_CHANNELSELECTION for details
-%   cfg.missingchannel = cell-array, see FT_CHANNELSELECTION for details
-%   cfg.neighbours     = neighbourhood structure, see also FT_PREPARE_NEIGHBOURS
-%   cfg.trials         = 'all' or a selection given as a 1xN vector (default = 'all')
-%   cfg.lambda         = regularisation parameter (default = 1e-5, not for method 'distance')
-%   cfg.order          = order of the polynomial interpolation (default = 4, not for method 'distance')
-cfg.feedback ='yes';
+cfg             = [];
+cfg.method      = 'weighted';
+cfg.badchannel  = 'AD13';
+cfg.neighbours  = neighbours;
+cfg.trials      = 8;
 
-%% run the channel repair
-
-[interp] = ft_channelrepair(cfg, data);
+interp = ft_channelrepair(cfg, data);
 
 %% compare data with interpolated data
+
+assert(isequal(data.time{8},interp.time{1}))
+
+for ch = 1:numel(data.label)
+  if ~isequal(data.trial{8}(ch,:),interp.trial{1}(ch,:))
+    figure(ch); clf; 
+    plot(data.time{8},data.trial{8}(ch,:), ...
+      data.time{8},data.trial{8}(ch-4,:)-1000, ...
+      data.time{8},data.trial{8}(ch+1,:)+1000, ...
+      interp.time{1},interp.trial{1}(ch,:));
+    legend({'orig','4up','1down','interp'});
+  end
+end
+
+% this one has near opposite phase!  need to be careful about this, only
+% doing it with short chunks of time around really bad artifacts on
+% otherwise good channels
