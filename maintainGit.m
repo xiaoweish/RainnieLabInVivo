@@ -65,6 +65,32 @@ git branch -a -v
 disp('     running "git status"')
 git status
 
+%% if the GitLab repo ever starts giving 403 "Forbidden" errors...
+% % like this - 
+% %             remote: Forbidden
+% %             fatal: unable to access
+% %               'https://gitlab.com/TEMadsen/RainnieLabInVivo.git/':
+% %               The requested URL returned error: 403"
+% % - it means GitLab has banned your IP address temporarily.  It is
+% % triggered by something trying to contact the server without a proper
+% % password or with some other bad configuration.  This time I made the
+% % mistake of using the Matlab source control menu to push, so let's just
+% % not do that anymore!  Use Matlab's git interface only for local
+% % operations like commit, revert, manage branches, compare versions...
+% % basically anything but push & fetch.
+% % 
+% % To fix this error, wait an hour or so and make sure you can reach
+% % gitlab.com in a web browser before trying something innocuous like:
+% git remote show origin 
+% % If it locks you out again, you may have to take one or more of the 
+% % troubleshooting steps I tried yesterday: 
+% git remote rm origin 
+% git remote add origin https://gitlab.com/TEMadsen/RainnieLabInVivo.git 
+% % and/or delete all gitlab-related credentials in: 
+% %             Control Panel\User Accounts\Credential Manager
+% % Then wait another hour+ and try again.  It should prompt you for your
+% % password once and then remember it.
+
 %% update the Matlab search path in case new subfolders have been added
 
 restoredefaultpath
@@ -85,3 +111,21 @@ ft_defaults
 savepath([fileparts(userpath) filesep 'MATLAB' filesep 'pathdef.m'])
 
 disp('Matlab search path updated')
+
+%% Make sure latest versions of maintainGit & setupGit are on the server
+
+serverdir = [tserver 'Software' filesep 'Git' filesep 'userdir' filesep];
+  
+[status,message] = copyfile('setupGit.m', serverdir(1:end-8));
+if status
+  disp(['Successfully copied ''setupGit.m'' to ' serverdir(1:end-8)])
+else
+  error(message)
+end
+
+[status,message] = copyfile('maintainGit.m', serverdir(1:end-8));
+if status
+  disp(['Successfully copied ''maintainGit.m'' to ' serverdir(1:end-8)])
+else
+  error(message)
+end
