@@ -3,16 +3,16 @@
 %     between motion artifacts and/or account for disproportionate amount
 %     of clipping) 
 % 2)  remove times containing large and/or clipping artifacts
+
+%%% NEED TO TRY REMOVING JUMP ARTIFACTS, AS NEITHER OF THESE ARE CATCHING
+%%% THEM!!!
+
 % 3)  remove ICA components whose variance shifts dramatically between
 %     recordings and/or whose variance remains low except during artifacts
 
 info_fear                   % load all background info (filenames, etc)
 
 %% full loop
-
-%% partial loop to select channels and verify clipping threshold
-% After that, comment out the diff plotting section and remove the "end" at
-% the end of this partial loop
 
 for r = 2:size(ratT,1)  
   % Raw LFP data divided into long, non-overlapping tone-triggered
@@ -34,7 +34,7 @@ for r = 2:size(ratT,1)
   
   %   if ~exist(outputfile{3},'file')
   %   if ~exist(outputfile{2},'file')
-  %     if ~exist(outputfile{1},'file')
+%       if ~exist(outputfile{1},'file')
   if ~exist(inputfile,'file')
     warning(['Skipping rat #' int2str(ratT.ratnums(r)) ' because ' ...
       inputfile ' was not found. Run FT_preproc...new_TEM.m first.'])
@@ -55,55 +55,54 @@ for r = 2:size(ratT,1)
   cfg.overlap   = 0;
   data1 = ft_redefinetrial(cfg, data1);
   
-  %% label shock trials
-      
-  alltrials = 1:numel(data1.trial);
-  shocktr = false(size(alltrials));
+%   %% label shock trials
+%       
+%   alltrials = 1:numel(data1.trial);
+%   shocktr = false(size(alltrials));
+%   
+%   for tone = 11:17  % in phase 1
+%     trls = find(data1.trialinfo(:,1) == tone & data1.trialinfo(:,2) == 1);
+%     for tr = trls'
+%       if data1.time{tr}(1) == 28
+%         shocktr(tr) = true;
+%       end
+%     end
+%   end
   
-  for tone = 11:17  % in phase 1
-    trls = find(data1.trialinfo(:,1) == tone & data1.trialinfo(:,2) == 1);
-    for tr = trls'
-      if data1.time{tr}(1) == 28
-        shocktr(tr) = true;
-      end
-    end
-  end
+%   %% set threshold for clipping artifacts
+%   
+%   diff1 = [abs(diff([data1.trial{shocktr}]')); ...
+%     zeros(1,numel(data1.label))];
+%   diff2 = nan(size(diff1));
+%   for tp = 15:(length(diff1)-15)  % sliding 30 ms time windows
+%     diff2(tp,:) = max(diff1((tp-14):(tp+15),:));
+%   end
+%   time = [data1.time{shocktr}];
+%   fig = figure; fig.WindowStyle = 'docked'; subplot(3,1,1);
+%   plot(time(15:(length(diff1)-15)),diff2(15:(length(diff1)-15),:),'.')
+%   axis('tight'); ylim([0 30]); title(['Rat #' int2str(ratT.ratnums(r))]);
+%   legend(data1.label, 'Location','eastoutside');
+%   subplot(3,1,2); hold all; title('During Shocks');
+%   subplot(3,1,3); ylim([0 10]); hold all; title('After Shocks');
+%   for ch = 1:numel(data1.label)
+%     subplot(3,1,2); histogram(diff2(29.5 < time & time < 32,ch),0:1:15);
+%     subplot(3,1,3); histogram(diff2(time > 34,ch),0:1:15);
+%   end
+%   keyboard
+%   % What value is just lower than most of the non-artifactual data?
+%   % Set amplthreshold in the section that runs ft_artifact_clip.
+%   % If any channels dip much lower than the rest, invalidate them in the
+%   % next section.
   
-  %% set threshold for clipping artifacts
-  
-  diff1 = [abs(diff([data1.trial{shocktr}]')); ...
-    zeros(1,numel(data1.label))];
-  diff2 = nan(size(diff1));
-  for tp = 15:(length(diff1)-15)  % sliding 30 ms time windows
-    diff2(tp,:) = max(diff1((tp-14):(tp+15),:));
-  end
-  time = [data1.time{shocktr}];
-  fig = figure; fig.WindowStyle = 'docked'; subplot(3,1,1);
-  plot(time(15:(length(diff1)-15)),diff2(15:(length(diff1)-15),:),'.')
-  axis('tight'); ylim([0 30]); 
-  legend(data1.label, 'Location','eastoutside');
-  subplot(3,1,2); hold all; title('During Shocks');
-  subplot(3,1,3); ylim([0 10]); hold all; title('After Shocks');
-  for ch = 1:numel(data1.label)
-    subplot(3,1,2); histogram(diff2(29.5 < time & time < 32,ch),0:1:15);
-    subplot(3,1,3); histogram(diff2(time > 34,ch),0:1:15);
-  end
-end
-
-%% stop
-  keyboard
-  % What value is just lower than most of the non-artifactual data?
-  % Set amplthreshold in the section that runs ft_artifact_clip.
-  % If any channels dip much lower than the rest, invalidate them in the
-  % next section.
-  
-  %% reject dead channels based on low variance other than artifacts
+  %% reject dead channels based on extreme variance other than shocks:
   % 1/var much greater than most channels (cutoff between 2 & 4e-4 per rat)
+  % or var frequently > var across channels during shock trials
+  % or unstable across recordings
   
   cfg             = [];
   cfg.method      = 'summary';
-  cfg.metric      = '1/var';
-  cfg.trials      = alltrials(~shocktr);
+%   cfg.metric      = '1/var';
+%   cfg.trials      = alltrials(~shocktr);
   cfg.keeptrial   = 'yes';  % won't invalidate trials marked "bad"
   
   %   cfg.layout  = [configfolder 'layout_' MWA '_' ratT.side{r} '.mat'];
@@ -137,19 +136,18 @@ end
   cfg.artfctdef.clip.pretim           = 0.1;
   cfg.artfctdef.clip.psttim           = 0.1;
   cfg.artfctdef.clip.timethreshold    = 0.03;
-  cfg.artfctdef.clip.amplthreshold    = 4;  % uV
+  cfg.artfctdef.clip.amplthreshold    = 3;  % uV
   cfg.artfctdef.clip.blame            = true;
   
   [~, artifact.clip] = ft_artifact_clip(cfg,data);
    
   %% identify large artifacts
   
-  % define large artifacts - set threshold just low enough to catch just
-  % the highest part of all 7 shocks for all 8 rats, then make
-  % non-interactive and do over
+  % define large artifacts - set threshold just above largest fear-related
+  % oscillations
   cfg                               = [];
   cfg.artfctdef.zvalue.channel      = 'AD*';
-  cfg.artfctdef.zvalue.cutoff       = 51;
+  cfg.artfctdef.zvalue.cutoff       = 25;
   cfg.artfctdef.zvalue.trlpadding   = 0;
   cfg.artfctdef.zvalue.fltpadding   = 0;
   cfg.artfctdef.zvalue.artpadding   = 0.1;
@@ -177,7 +175,9 @@ end
   % press pause before closing the databrowser window if you don't want the
   % rest of the code to continue
   cfg = ft_databrowser(cfg,data);   
-  artifact.visual = cfg.artfctdef.visual.artifact;
+  artifact.visual   = cfg.artfctdef.visual.artifact;
+  artifact.clip     = cfg.artfctdef.clip.artifact;
+  artifact.large    = cfg.artfctdef.large.artifact;
   
   %% remove artifacts from data
   
@@ -191,7 +191,7 @@ end
   %     else
   %       disp(['loading LFPs from file: ' outputfile{1}])
   %       load(outputfile{1})
-  %     end
+%       end
   %     %% perform ica decomposition
   %
   %     cfg = [];

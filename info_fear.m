@@ -98,15 +98,15 @@ goodchs{2} = {'AD*','-AD04','-AD07','-AD08',...
 deadchs{2} = {'AD*','-AD07','-AD08','-AD15'};
 ratT.chmPFC(2) = {'AD05'};
 ratT.chBLA(2) = {'AD14'};
-ratT.finalch(2) = false;
+ratT.finalch(2) = true;
 goodchs{3} = {'AD*','-AD04','-AD05','-AD06','-AD07','-AD08',...
   '-AD09','-AD10','-AD11','-AD12','-AD13','-AD16'};
 % 6 & 8 were disabled during recording
-deadchs{3} = {'AD*','-AD06','-AD07','-AD08','-AD09','-AD16'};   
-% 13 has 1/var < 2e-4
+deadchs{3} = {'AD*','-AD06','-AD07','-AD08','-AD16'};   
+% 13 has 1/var < 2e-4 (clips in trials 3, 4, 6, 7)
 ratT.chmPFC(3) = {'AD03'};
 ratT.chBLA(3) = {'AD14'};
-ratT.finalch(3) = false;
+ratT.finalch(3) = true;
 goodchs{4} = {'AD*','-AD01','-AD02','-AD04','-AD05','-AD08',...
   '-AD09','-AD16'};
 deadchs{4} = {'AD*','-AD16'};   % others have high var despite clipping
@@ -131,6 +131,7 @@ ratT.chBLA(7) = {'AD14'};
 ratT.finalch(7) = false;
 goodchs{8} = {'AD*','-AD01','-AD02','-AD03','-AD05','-AD08',...
   '-AD12','-AD13','-AD15','-AD16'};
+deadchs{8} = {'AD*','-AD01','-AD02','-AD08','-AD13','-AD15','-AD16'};
 ratT.chmPFC(8) = {'AD06'};
 ratT.chBLA(8) = {'AD11'};
 ratT.finalch(8) = false;
