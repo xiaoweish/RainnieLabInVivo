@@ -117,16 +117,7 @@ cd RainnieLabInVivo
 disp('     running "git remote -v"')
 !git remote -v
 
-%% (7) Make sure the latest version of this setup file is on the server
-
-[status,message] = copyfile('setupGit.m', serverdir(1:end-8));
-if status
-  disp(['Successfully copied ''setupGit.m'' to ' serverdir(1:end-8)])
-else
-  error(message)
-end
-
-%% (8) Edit the Matlab search path
+%% (7) Edit the Matlab search path
 
 restoredefaultpath
 
