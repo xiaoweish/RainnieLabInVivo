@@ -71,11 +71,11 @@ intervals = {'Before'; 'During'; 'After'};
 regions = {'mPFC'; 'BLA'};
 
 % initialize variables
-goodchs = cell(size(ratT,1),1);  % cellstr can't fit in 1 cell of a table
-deadchs = cell(size(ratT,1),1);
-notes = cell(size(ratT,1),numel(phases));
-toneTS = cell(size(ratT,1),numel(phases));
-nexfile = cell(size(ratT,1),numel(phases));
+goodchs   = cell(size(ratT,1),1);  % cellstr can't fit in 1 cell of a table
+notdeadchs = cell(size(ratT,1),1);
+notes     = cell(size(ratT,1),numel(phases));
+toneTS    = cell(size(ratT,1),numel(phases));
+nexfile   = cell(size(ratT,1),numel(phases));
 
 % any extra comments about each rat
 notes{1,3} = 'tone timestamps for 200''s Extinction are in "toneTS{1,3}"';
@@ -89,33 +89,33 @@ notes{8,2} = 'failed to consolidate & express fear learning, but seems to show d
 % defaults to 'AD*' if empty
 goodchs{1} = {'AD*','-AD01',...
   '-AD09','-AD13','-AD14','-AD15','-AD16'};
-deadchs{1} = {'AD*','-AD16'};   
+notdeadchs{1} = {'AD*','-AD16'};   
 ratT.chmPFC(1) = {'AD05'};
 ratT.chBLA(1) = {'AD11'};
 ratT.finalch(1) = true;
 goodchs{2} = {'AD*','-AD04','-AD07','-AD08',...
   '-AD09','-AD15','-AD16'};
-deadchs{2} = {'AD*','-AD07','-AD08','-AD15'};
+notdeadchs{2} = {'AD*','-AD07','-AD08','-AD15'};
 ratT.chmPFC(2) = {'AD05'};
 ratT.chBLA(2) = {'AD14'};
 ratT.finalch(2) = true;
 goodchs{3} = {'AD*','-AD04','-AD05','-AD06','-AD07','-AD08',...
   '-AD09','-AD10','-AD11','-AD12','-AD13','-AD16'};
 % 6 & 8 were disabled during recording
-deadchs{3} = {'AD*','-AD06','-AD07','-AD08','-AD16'};   
+notdeadchs{3} = {'AD*','-AD06','-AD07','-AD08','-AD16'};   
 % 13 has 1/var < 2e-4 (clips in trials 3, 4, 6, 7)
 ratT.chmPFC(3) = {'AD03'};
 ratT.chBLA(3) = {'AD14'};
 ratT.finalch(3) = true;
 goodchs{4} = {'AD*','-AD01','-AD02','-AD04','-AD05','-AD08',...
   '-AD09','-AD16'};
-deadchs{4} = {'AD*','-AD16'};   % others have high var despite clipping
+notdeadchs{4} = {'AD*','-AD16'};   % others have high var despite clipping
 ratT.chmPFC(4) = {'AD07'};
 ratT.chBLA(4) = {'AD10'};
 ratT.finalch(4) = false;
 goodchs{5} = {'AD*','-AD04','-AD05','-AD07','-AD08',...
   '-AD09','-AD10','-AD11','-AD12','-AD15','-AD16'};
-deadchs{5} = {'AD*','-AD16'};
+notdeadchs{5} = {'AD*','-AD16'};
 ratT.chmPFC(5) = {'AD06'};
 ratT.chBLA(5) = {'AD13'};
 ratT.finalch(5) = false;
@@ -131,7 +131,7 @@ ratT.chBLA(7) = {'AD14'};
 ratT.finalch(7) = false;
 goodchs{8} = {'AD*','-AD01','-AD02','-AD03','-AD05','-AD08',...
   '-AD12','-AD13','-AD15','-AD16'};
-deadchs{8} = {'AD*','-AD01','-AD02','-AD08','-AD13','-AD15','-AD16'};
+notdeadchs{8} = {'AD*','-AD01','-AD02','-AD08','-AD13','-AD15','-AD16'};
 ratT.chmPFC(8) = {'AD06'};
 ratT.chBLA(8) = {'AD11'};
 ratT.finalch(8) = false;
