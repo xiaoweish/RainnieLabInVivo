@@ -14,7 +14,7 @@ info_fear                   % load all background info (filenames, etc)
 
 %% full loop
 
-for r = 2:size(ratT,1)
+for r = 1:size(ratT,1)
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
   inputfile = [datafolder 'RawLFPTrialData_' ...
@@ -43,9 +43,9 @@ for r = 2:size(ratT,1)
   
   load(inputfile);
   
-  if ratT.finalch(r)
-    disp('Using previously selected not-dead channels')
-  else
+%   if ratT.finalch(r)
+%     disp('Using previously selected not-dead channels')
+%   else
     %% divide 154s core of each trial into 22s chunks
   % keeping shock artifact separate from tone response
   
@@ -58,44 +58,61 @@ for r = 2:size(ratT,1)
   cfg.overlap   = 0;
   data1 = ft_redefinetrial(cfg, data1);
   
-  %   %% label shock trials
-  %
-  %   alltrials = 1:numel(data1.trial);
-  %   shocktr = false(size(alltrials));
-  %
-  %   for tone = 11:17  % in phase 1
-  %     trls = find(data1.trialinfo(:,1) == tone & data1.trialinfo(:,2) == 1);
-  %     for tr = trls'
-  %       if data1.time{tr}(1) == 28
-  %         shocktr(tr) = true;
-  %       end
-  %     end
-  %   end
+    %% label shock trials
   
-  %   %% set threshold for clipping artifacts
-  %
-  %   diff1 = [abs(diff([data1.trial{shocktr}]')); ...
-  %     zeros(1,numel(data1.label))];
-  %   diff2 = nan(size(diff1));
-  %   for tp = 15:(length(diff1)-15)  % sliding 30 ms time windows
-  %     diff2(tp,:) = max(diff1((tp-14):(tp+15),:));
-  %   end
-  %   time = [data1.time{shocktr}];
-  %   fig = figure; fig.WindowStyle = 'docked'; subplot(3,1,1);
-  %   plot(time(15:(length(diff1)-15)),diff2(15:(length(diff1)-15),:),'.')
-  %   axis('tight'); ylim([0 30]); title(['Rat #' int2str(ratT.ratnums(r))]);
-  %   legend(data1.label, 'Location','eastoutside');
-  %   subplot(3,1,2); hold all; title('During Shocks');
-  %   subplot(3,1,3); ylim([0 10]); hold all; title('After Shocks');
-  %   for ch = 1:numel(data1.label)
-  %     subplot(3,1,2); histogram(diff2(29.5 < time & time < 32,ch),0:1:15);
-  %     subplot(3,1,3); histogram(diff2(time > 34,ch),0:1:15);
-  %   end
-  %   keyboard
-  %   % What value is just lower than most of the non-artifactual data?
-  %   % Set amplthreshold in the section that runs ft_artifact_clip.
-  %   % If any channels dip much lower than the rest, invalidate them in the
-  %   % next section.
+    alltrials = 1:numel(data1.trial);
+    shocktr = false(size(alltrials));
+  
+    for tone = 11:17  % in phase 1
+      trls = find(data1.trialinfo(:,1) == tone & data1.trialinfo(:,2) == 1);
+      for tr = trls'
+        if data1.time{tr}(1) == 28
+          shocktr(tr) = true;
+        end
+      end
+    end
+  
+    %% set amplthreshold for clipping artifacts
+  
+    diff1 = [abs(diff([data1.trial{shocktr}]')); ...
+      zeros(1,numel(data1.label))];
+    diff2 = nan(size(diff1));
+    for tp = 15:(length(diff1)-15)  % sliding 30 ms time windows
+      diff2(tp,:) = max(diff1((tp-14):(tp+15),:));
+    end
+    time = [data1.time{shocktr}];
+    fig = figure; fig.WindowStyle = 'docked'; subplot(3,1,1);
+    plot(time(15:(length(diff1)-15)),diff2(15:(length(diff1)-15),:),'.')
+    axis('tight'); ylim([0 30]); title(['Rat #' int2str(ratT.ratnums(r))]);
+    legend(data1.label, 'Location','eastoutside');
+    subplot(3,1,2); hold all; title('During Shocks');
+    subplot(3,1,3); ylim([0 10]); hold all; title('After Shocks');
+    for ch = 1:numel(data1.label)
+      subplot(3,1,2); histogram(diff2(29.5 < time & time < 32,ch),0:1:15);
+      subplot(3,1,3); histogram(diff2(time > 34,ch),0:1:15);
+    end
+    
+    %% set timethreshold for clipping artifacts
+  
+    diff3 = []; %%% copy clipping duration code from ft_artifact_clip
+    fig = figure; fig.WindowStyle = 'docked'; subplot(3,1,1);
+    plot(time,diff3,'.')
+    axis('tight'); title(['Rat #' int2str(ratT.ratnums(r))]);
+    legend(data1.label, 'Location','eastoutside');
+    subplot(3,1,2); hold all; title('During Shocks');
+    subplot(3,1,3); hold all; title('After Shocks');
+    for ch = 1:numel(data1.label)
+      subplot(3,1,2); histogram(diff3(29.5 < time & time < 32,ch));
+      subplot(3,1,3); histogram(diff3(time > 34,ch));
+    end
+end
+
+%% stop
+    keyboard
+    % What value is just lower than most of the non-artifactual data?
+    % Set amplthreshold in the section that runs ft_artifact_clip.
+    % If any channels dip much lower than the rest, invalidate them in the
+    % next section.
   
   %% reject dead channels based on extreme variance other than shocks:
   % 1/var much greater than most channels (cutoff between 2 & 4e-4 per rat)
@@ -125,8 +142,7 @@ for r = 2:size(ratT,1)
   %% if satisfied
   
   clearvars data1
-  
-  end
+%   end
   
   %% select good channels in full dataset & start w/ empty artifact struct
   
@@ -150,29 +166,26 @@ for r = 2:size(ratT,1)
   
   [~, artifact.clip] = ft_artifact_clip(cfg,data);
   
-  %   %% identify large artifacts
-  %
-  %   % define large artifacts - set threshold just above largest fear-related
-  %   % oscillations
-  %   cfg                               = [];
-  %   cfg.artfctdef.zvalue.channel      = 'AD*';
-  %   cfg.artfctdef.zvalue.cutoff       = 12;
-  %   cfg.artfctdef.zvalue.trlpadding   = 0;
-  %   cfg.artfctdef.zvalue.fltpadding   = 0;
-  %   cfg.artfctdef.zvalue.artpadding   = 0.1;
-  %
-  %   cfg.artfctdef.zvalue.cumulative    = 'no';  % This uses max z-value
-  %   % across channels, rather than sum, which can smooth out single-channel
-  %   % artifacts. Realized this change alone is enough to detect the artifacts
-  %   % that were being missed previously!  ...but it also picks up a bunch of
-  %   % really short fast artifacts that probably won't affect spectral power
-  %   % <100 Hz.  I think I'll do jump alone instead.
-  %
-  %   cfg.artfctdef.zvalue.rectify      = 'yes';
-  %   cfg.artfctdef.zvalue.interactive  = 'yes';
-  % %   cfg.artfctdef.zvalue.interactive  = 'no';
-  %
-  %   [~, artifact.large] = ft_artifact_zvalue(cfg,data);
+    %% identify large artifacts
+  
+    % set threshold at twice the height of the largest fear-related delta
+    % oscillation
+    cfg                               = [];
+    cfg.artfctdef.zvalue.channel      = 'AD*';
+    cfg.artfctdef.zvalue.cutoff       = 16;
+    cfg.artfctdef.zvalue.trlpadding   = 0;
+    cfg.artfctdef.zvalue.fltpadding   = 0;
+    cfg.artfctdef.zvalue.artpadding   = 0.1;
+  
+    cfg.artfctdef.zvalue.cumulative   = 'no';  % This uses max z-value
+    % across channels, rather than sum, which can smooth out single-channel
+    % artifacts, and ones with variable timing on different channels.
+  
+    cfg.artfctdef.zvalue.rectify      = 'yes';
+    cfg.artfctdef.zvalue.interactive  = 'yes';
+  %   cfg.artfctdef.zvalue.interactive  = 'no';
+  
+    [~, artifact.large] = ft_artifact_zvalue(cfg,data);
   
   %% identify sudden "jumps" in the data
   
@@ -180,7 +193,7 @@ for r = 2:size(ratT,1)
   
   % channel selection, cutoff and padding
   cfg.artfctdef.zvalue.channel        = 'AD*';
-  cfg.artfctdef.zvalue.cutoff         = 55;
+  cfg.artfctdef.zvalue.cutoff         = 38;
   cfg.artfctdef.zvalue.trlpadding     = 0;
   cfg.artfctdef.zvalue.artpadding     = 0.1;
   cfg.artfctdef.zvalue.fltpadding     = 0;
@@ -190,7 +203,7 @@ for r = 2:size(ratT,1)
   % channels, rather than sum, which can smooth out single-channel artifacts
   
   cfg.artfctdef.zvalue.medianfilter   = 'yes';
-  cfg.artfctdef.zvalue.medianfiltord  = 11;  % good enough
+  cfg.artfctdef.zvalue.medianfiltord  = 15;  % wide enough not to catch too many short blips
   cfg.artfctdef.zvalue.absdiff        = 'yes';
   
   % make the process interactive
@@ -211,14 +224,13 @@ for r = 2:size(ratT,1)
   
   cfg                               = [];
   cfg.artfctdef.clip.artifact       = artifact.clip;
+  cfg.artfctdef.large.artifact      = artifact.large;
   cfg.artfctdef.jump.artifact       = artifact.jump;
   
   % press pause before closing the databrowser window if you don't want the
   % rest of the code to continue
   cfg = ft_databrowser(cfg,data);
   artifact.visual   = cfg.artfctdef.visual.artifact;
-  artifact.clip     = cfg.artfctdef.clip.artifact;
-  artifact.jump     = cfg.artfctdef.jump.artifact;
   
   %% remove artifacts from data
   
