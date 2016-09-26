@@ -1,12 +1,8 @@
 %% Remove artifacts via NEW METHOD:
-% 1)  remove channels with more noise than neural signal (low variance
+% 1)  remove channels with more noise than neural signal (extreme variance
 %     between motion artifacts and/or account for disproportionate amount
 %     of clipping)
-% 2)  remove times containing large and/or clipping artifacts
-
-%%% NEED TO TRY REMOVING JUMP ARTIFACTS, AS NEITHER OF THESE ARE CATCHING
-%%% THEM!!!
-
+% 2)  remove times containing large, jump, and/or clipping artifacts
 % 3)  remove ICA components whose variance shifts dramatically between
 %     recordings and/or whose variance remains low except during artifacts
 
@@ -14,7 +10,10 @@ info_fear                   % load all background info (filenames, etc)
 
 %% full loop
 
-for r = 1:size(ratT,1)
+% %% partial loop
+%
+% maxdur = NaN(16,size(ratT,1));
+for r = 2:size(ratT,1)
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
   inputfile = [datafolder 'RawLFPTrialData_' ...
@@ -35,18 +34,22 @@ for r = 1:size(ratT,1)
   %   if ~exist(outputfile{3},'file')
   %   if ~exist(outputfile{2},'file')
   %       if ~exist(outputfile{1},'file')
+  %% check for input data
+  
   if ~exist(inputfile,'file')
     warning(['Skipping rat #' int2str(ratT.ratnums(r)) ' because ' ...
       inputfile ' was not found. Run FT_preproc...new_TEM.m first.'])
     continue
   end
   
+  %% load input data
+  
   load(inputfile);
   
-%   if ratT.finalch(r)
-%     disp('Using previously selected not-dead channels')
-%   else
-    %% divide 154s core of each trial into 22s chunks
+  %   if ratT.finalch(r)
+  %     disp('Using previously selected not-dead channels')
+  %   else
+  %% divide 154s core of each trial into 22s chunks
   % keeping shock artifact separate from tone response
   
   cfg           = [];
@@ -58,332 +61,354 @@ for r = 1:size(ratT,1)
   cfg.overlap   = 0;
   data1 = ft_redefinetrial(cfg, data1);
   
-    %% label shock trials
+  %% label shock trials
   
-    alltrials = 1:numel(data1.trial);
-    shocktr = false(size(alltrials));
+  alltrials = 1:numel(data1.trial);
+  shocktr = false(size(alltrials));
   
-    for tone = 11:17  % in phase 1
-      trls = find(data1.trialinfo(:,1) == tone & data1.trialinfo(:,2) == 1);
-      for tr = trls'
-        if data1.time{tr}(1) == 28
-          shocktr(tr) = true;
-        end
+  for tone = 11:17  % in phase 1
+    trls = find(data1.trialinfo(:,1) == tone & data1.trialinfo(:,2) == 1);
+    for tr = trls'
+      if data1.time{tr}(1) == 28
+        shocktr(tr) = true;
       end
     end
+  end
   
-    %% set amplthreshold for clipping artifacts
+  %% set amplthreshold for clipping artifacts
   
-    diff1 = [abs(diff([data1.trial{shocktr}]')); ...
-      zeros(1,numel(data1.label))];
-    diff2 = nan(size(diff1));
-    for tp = 15:(length(diff1)-15)  % sliding 30 ms time windows
-      diff2(tp,:) = max(diff1((tp-14):(tp+15),:));
-    end
-    time = [data1.time{shocktr}];
-    fig = figure; fig.WindowStyle = 'docked'; subplot(3,1,1);
-    plot(time(15:(length(diff1)-15)),diff2(15:(length(diff1)-15),:),'.')
-    axis('tight'); ylim([0 30]); title(['Rat #' int2str(ratT.ratnums(r))]);
-    legend(data1.label, 'Location','eastoutside');
-    subplot(3,1,2); hold all; title('During Shocks');
-    subplot(3,1,3); ylim([0 10]); hold all; title('After Shocks');
-    for ch = 1:numel(data1.label)
-      subplot(3,1,2); histogram(diff2(29.5 < time & time < 32,ch),0:1:15);
-      subplot(3,1,3); histogram(diff2(time > 34,ch),0:1:15);
-    end
-    
-    %% set timethreshold for clipping artifacts
+  diff1 = [abs(diff([data1.trial{~shocktr}]')); ...
+    zeros(1,numel(data1.label))];
+  ampl = nan(size(diff1));
+  for tp = 35:(length(diff1)-35)  % sliding 70 ms time windows
+    ampl(tp,:) = max(diff1((tp-34):(tp+35),:));
+  end
   
-    diff3 = []; %%% copy clipping duration code from ft_artifact_clip
-    fig = figure; fig.WindowStyle = 'docked'; subplot(3,1,1);
-    plot(time,diff3,'.')
-    axis('tight'); title(['Rat #' int2str(ratT.ratnums(r))]);
-    legend(data1.label, 'Location','eastoutside');
-    subplot(3,1,2); hold all; title('During Shocks');
-    subplot(3,1,3); hold all; title('After Shocks');
-    for ch = 1:numel(data1.label)
-      subplot(3,1,2); histogram(diff3(29.5 < time & time < 32,ch));
-      subplot(3,1,3); histogram(diff3(time > 34,ch));
+  %%% use statistics to set threshold outside of expected post-shock
+  %%% clipping periods without plotting
+  
+  %       time = [data1.time{~shocktr}];
+  %       fig = figure; fig.WindowStyle = 'docked'; subplot(3,1,1);
+  %       plot(time(35:(length(diff1)-35)),diff2(35:(length(diff1)-35),:),'.')
+  %       axis('tight'); ylim([0 30]); title(['Rat #' int2str(ratT.ratnums(r))]);
+  %       legend(data1.label, 'Location','eastoutside');
+  %       subplot(3,1,2); hold all; title('During Shocks');
+  %       subplot(3,1,3); ylim([0 10]); hold all; title('After Shocks');
+  %       for ch = 1:numel(data1.label)
+  %         subplot(3,1,2); histogram(diff2(29.5 < time & time < 32,ch),0:1:15);
+  %         subplot(3,1,3); histogram(diff2(time > 34,ch),0:1:15);
+  %       end
+  
+  %% set timethreshold for clipping artifacts
+  
+  ident = diff1 <= 10;
+  % determine the number of consecutively identical samples
+  dur = zeros(size(ident));
+  for sgnlop=1:numel(data1.label)
+    up = find(diff([0; ident(:,sgnlop)])== 1);
+    dw = find(diff([ident(:,sgnlop); 0])==-1);
+    for k=1:length(up)
+      dur(up(k):dw(k),sgnlop) = dw(k)-up(k);
     end
+  end
+  maxdur(1:numel(data1.label),r) = max(dur);
+  
+  %%% use statistics to set threshold outside of expected post-shock
+  %%% clipping periods without plotting
+  
+  %       fig = figure(r);  clf;  fig.WindowStyle = 'docked';
+  %       plot(time,diff3,'.');   ylim([0 1+max(maxdur(:,r),[],'omitnan')]);
+  %       axis('tight');  title(['Rat #' int2str(ratT.ratnums(r))]);
+  %       legend(data1.label, 'Location','eastoutside');
+end
+%% stop
+keyboard
+%     What value is just lower (amplthreshold) or higher (timethreshold) than
+%     most of the non-artifactual data? Set both threshold in the section that
+%     runs ft_artifact_clip. If any channels stand out from the rest,
+%     invalidate them in the next section.
+
+%% reject dead channels based on extreme variance other than shocks:
+% 1/var much greater than most channels (cutoff between 2 & 4e-4 per rat)
+% or var frequently > var across channels during shock trials
+% or unstable across recordings
+
+cfg             = [];
+cfg.method      = 'summary';
+%   cfg.metric      = '1/var';
+%   cfg.trials      = alltrials(~shocktr);
+cfg.keeptrial   = 'yes';  % won't invalidate trials marked "bad"
+
+%   cfg.layout  = [configfolder 'layout_' MWA '_' ratT.side{r} '.mat'];
+% leave layout out to disable trial plotting because of
+% BUG IN rejectvisual_summary>display_trial (line 610)
+% http://bugzilla.fieldtriptoolbox.org/show_bug.cgi?id=2978
+
+data1 = ft_rejectvisual(cfg,data1);
+% BUG IN rejectvisual_summary>redraw (line 279)
+% http://bugzilla.fieldtriptoolbox.org/show_bug.cgi?id=1474
+
+% BUG IN rejectvisual_summary>redraw (line 309)
+% http://bugzilla.fieldtriptoolbox.org/show_bug.cgi?id=3005
+
+notdeadchs{r} = data1.label;  %#ok<*SAGROW>
+
+%% if satisfied
+
+clearvars data1
 end
 
-%% stop
-    keyboard
-    % What value is just lower than most of the non-artifactual data?
-    % Set amplthreshold in the section that runs ft_artifact_clip.
-    % If any channels dip much lower than the rest, invalidate them in the
-    % next section.
-  
-  %% reject dead channels based on extreme variance other than shocks:
-  % 1/var much greater than most channels (cutoff between 2 & 4e-4 per rat)
-  % or var frequently > var across channels during shock trials
-  % or unstable across recordings
-  
-  cfg             = [];
-  cfg.method      = 'summary';
-  %   cfg.metric      = '1/var';
-  %   cfg.trials      = alltrials(~shocktr);
-  cfg.keeptrial   = 'yes';  % won't invalidate trials marked "bad"
-  
-  %   cfg.layout  = [configfolder 'layout_' MWA '_' ratT.side{r} '.mat'];
-  % leave layout out to disable trial plotting because of
-  % BUG IN rejectvisual_summary>display_trial (line 610)
-  % http://bugzilla.fieldtriptoolbox.org/show_bug.cgi?id=2978
-  
-  data1 = ft_rejectvisual(cfg,data1);
-  % BUG IN rejectvisual_summary>redraw (line 279)
-  % http://bugzilla.fieldtriptoolbox.org/show_bug.cgi?id=1474
-  
-  % BUG IN rejectvisual_summary>redraw (line 309)
-  % http://bugzilla.fieldtriptoolbox.org/show_bug.cgi?id=3005
-  
-  notdeadchs{r} = data1.label;  %#ok<*SAGROW>
-  
-  %% if satisfied
-  
-  clearvars data1
+%% select good channels in full dataset & start w/ empty artifact struct
+
+cfg           = [];
+cfg.channel   = notdeadchs{r};
+
+data = ft_selectdata(cfg,data);
+
+artifact = [];
+
+%% define clipping artifacts
+
+cfg                                 = [];
+
+cfg.artfctdef.clip.channel          = 'AD*';
+cfg.artfctdef.clip.pretim           = 0.1;
+cfg.artfctdef.clip.psttim           = 0.1;
+cfg.artfctdef.clip.timethreshold    = 0.07;   % s
+cfg.artfctdef.clip.amplthreshold    = 10;     % uV
+%   cfg.artfctdef.clip.blame            = true;
+
+[~, artifact.clip] = ft_artifact_clip(cfg,data);
+
+% bug in ft_artifact_clip adds time after end of file, triggers bug in
+% convert_event that breaks ft_databrowser as noted below
+endsamp = sum(numel([data.time{:}]));
+if artifact.clip(end,end) > endsamp
+  artifact.clip(end,end) = endsamp;
+end
+
+%% identify large artifacts
+
+% set threshold at twice the height of the largest fear-related delta
+% oscillation
+cfg                               = [];
+cfg.artfctdef.zvalue.channel      = 'AD*';
+cfg.artfctdef.zvalue.cutoff       = 16;
+cfg.artfctdef.zvalue.trlpadding   = 0;
+cfg.artfctdef.zvalue.fltpadding   = 0;
+cfg.artfctdef.zvalue.artpadding   = 0.1;
+
+cfg.artfctdef.zvalue.cumulative   = 'no';  % This uses max z-value
+% across channels, rather than sum, which can smooth out single-channel
+% artifacts, and ones with variable timing on different channels.
+
+cfg.artfctdef.zvalue.rectify      = 'yes';
+cfg.artfctdef.zvalue.interactive  = 'yes';
+%   cfg.artfctdef.zvalue.interactive  = 'no';
+
+[~, artifact.large] = ft_artifact_zvalue(cfg,data);
+
+%% identify sudden "jumps" in the data
+
+% set threshold at twice the height of the largest fear-related delta
+% oscillation
+cfg                                 = [];
+
+% channel selection, cutoff and padding
+cfg.artfctdef.zvalue.channel        = 'AD*';
+cfg.artfctdef.zvalue.cutoff         = 36;
+cfg.artfctdef.zvalue.trlpadding     = 0;
+cfg.artfctdef.zvalue.artpadding     = 0.1;
+cfg.artfctdef.zvalue.fltpadding     = 0;
+
+% algorithmic parameters
+cfg.artfctdef.zvalue.cumulative     = 'no';  % uses max z-value across
+% channels, rather than sum, which can smooth out single-channel artifacts
+
+cfg.artfctdef.zvalue.medianfilter   = 'yes';
+cfg.artfctdef.zvalue.medianfiltord  = 15;  % wide enough not to catch too many short blips
+cfg.artfctdef.zvalue.absdiff        = 'yes';
+
+% make the process interactive
+cfg.artfctdef.zvalue.interactive    = 'yes';
+
+[~, artifact.jump] = ft_artifact_zvalue(cfg,data);
+
+%% mark any disconnection events as visual artifacts
+% If any clipping artifacts in this trial, zoom to Horizontal = 1 second.
+% Skip to next clipping artifact and page through it one Segment at a
+% time to verify that it's truly clipping.  See if it can be blamed on
+% one or two channels that should be invalidated instead.  When you reach
+% the end of the artifact, hit the next clipping artifact button again.
+% If there are no more in the trial, it won't respond (command window
+% reads "no later trialsegment with "clip" artifact found").  Zoom out to
+% full trial by setting Horizontal = total # of current trialsegments.
+% Skip to next trial with clipping artifacts and repeat.
+
+cfg                               = [];
+cfg.artfctdef.clip.artifact       = artifact.clip;
+cfg.artfctdef.large.artifact      = artifact.large;
+cfg.artfctdef.jump.artifact       = artifact.jump;
+
+% bug in convert_event, lines 180 & 181 should be swapped - prevents
+% plotting of all but the first large & jump artifacts
+cfg = ft_databrowser(cfg,data);
+
+artifact.visual   = cfg.artfctdef.visual.artifact;
+keyboard  % dbcont when satisfied
+
+%% remove artifacts from data
+
+cfg.artfctdef.reject        = 'partial';
+cfg.artfctdef.minaccepttim  = 0.25;
+cfg.outputfile              = outputfile{1};
+
+data = ft_rejectartifact(cfg,data);
+%     else
+%       disp(['loading LFPs from file: ' outputfile{1}])
+%       load(outputfile{1})
+%       end
+%     %% perform ica decomposition
+%
+%     cfg = [];
+%     cfg.outputfile  = outputfile{2};
+%
+%     comp = ft_componentanalysis(cfg,data);
+%
+%   else
+%     disp(['loading ICA components from file: ' outputfile{2}])
+%     load(outputfile{2})
 %   end
-  
-  %% select good channels in full dataset & start w/ empty artifact struct
-  
-  cfg           = [];
-  cfg.channel   = notdeadchs{r};
-  
-  data = ft_selectdata(cfg,data);
-  
-  artifact = [];
-  
-  %% define clipping artifacts
-  
-  cfg                                 = [];
-  
-  cfg.artfctdef.clip.channel          = 'AD*';
-  cfg.artfctdef.clip.pretim           = 0.1;
-  cfg.artfctdef.clip.psttim           = 0.1;
-  cfg.artfctdef.clip.timethreshold    = 0.03;
-  cfg.artfctdef.clip.amplthreshold    = 3;  % uV
-  cfg.artfctdef.clip.blame            = true;
-  
-  [~, artifact.clip] = ft_artifact_clip(cfg,data);
-  
-    %% identify large artifacts
-  
-    % set threshold at twice the height of the largest fear-related delta
-    % oscillation
-    cfg                               = [];
-    cfg.artfctdef.zvalue.channel      = 'AD*';
-    cfg.artfctdef.zvalue.cutoff       = 16;
-    cfg.artfctdef.zvalue.trlpadding   = 0;
-    cfg.artfctdef.zvalue.fltpadding   = 0;
-    cfg.artfctdef.zvalue.artpadding   = 0.1;
-  
-    cfg.artfctdef.zvalue.cumulative   = 'no';  % This uses max z-value
-    % across channels, rather than sum, which can smooth out single-channel
-    % artifacts, and ones with variable timing on different channels.
-  
-    cfg.artfctdef.zvalue.rectify      = 'yes';
-    cfg.artfctdef.zvalue.interactive  = 'yes';
-  %   cfg.artfctdef.zvalue.interactive  = 'no';
-  
-    [~, artifact.large] = ft_artifact_zvalue(cfg,data);
-  
-  %% identify sudden "jumps" in the data
-  
-  cfg                                 = [];
-  
-  % channel selection, cutoff and padding
-  cfg.artfctdef.zvalue.channel        = 'AD*';
-  cfg.artfctdef.zvalue.cutoff         = 38;
-  cfg.artfctdef.zvalue.trlpadding     = 0;
-  cfg.artfctdef.zvalue.artpadding     = 0.1;
-  cfg.artfctdef.zvalue.fltpadding     = 0;
-  
-  % algorithmic parameters
-  cfg.artfctdef.zvalue.cumulative     = 'no';  % uses max z-value across
-  % channels, rather than sum, which can smooth out single-channel artifacts
-  
-  cfg.artfctdef.zvalue.medianfilter   = 'yes';
-  cfg.artfctdef.zvalue.medianfiltord  = 15;  % wide enough not to catch too many short blips
-  cfg.artfctdef.zvalue.absdiff        = 'yes';
-  
-  % make the process interactive
-  cfg.artfctdef.zvalue.interactive    = 'yes';
-  
-  [~, artifact.jump] = ft_artifact_zvalue(cfg,data);
-  
-  %% mark any disconnection events as visual artifacts
-  % If any clipping artifacts in this trial, zoom to Horizontal = 1 second.
-  % Skip to next clipping artifact and page through it one Segment at a
-  % time to verify that it's truly clipping.  See if it can be blamed on
-  % one or two channels that should be invalidated instead.  When you reach
-  % the end of the artifact, hit the next clipping artifact button again.
-  % If there are no more in the trial, it won't respond (command window
-  % reads "no later trialsegment with "clip" artifact found").  Zoom out to
-  % full trial by setting Horizontal = total # of current trialsegments.
-  % Skip to next trial with clipping artifacts and repeat.
-  
-  cfg                               = [];
-  cfg.artfctdef.clip.artifact       = artifact.clip;
-  cfg.artfctdef.large.artifact      = artifact.large;
-  cfg.artfctdef.jump.artifact       = artifact.jump;
-  
-  % press pause before closing the databrowser window if you don't want the
-  % rest of the code to continue
-  cfg = ft_databrowser(cfg,data);
-  artifact.visual   = cfg.artfctdef.visual.artifact;
-  
-  %% remove artifacts from data
-  
-  cfg.artfctdef.reject        = 'partial';
-  cfg.artfctdef.minaccepttim  = 0.25;
-  cfg.outputfile              = outputfile{1};
-  
-  data = ft_rejectartifact(cfg,data);
-  %     else
-  %       disp(['loading LFPs from file: ' outputfile{1}])
-  %       load(outputfile{1})
-  %       end
-  %     %% perform ica decomposition
-  %
-  %     cfg = [];
-  %     cfg.outputfile  = outputfile{2};
-  %
-  %     comp = ft_componentanalysis(cfg,data);
-  %
-  %   else
-  %     disp(['loading ICA components from file: ' outputfile{2}])
-  %     load(outputfile{2})
-  %   end
-  %   %% visualize results (spatial topography)
-  %
-  %   fig1 = figure(1); clf;
-  %   cfg = [];
-  %   cfg.component = 1:numel(comp.label);
-  %   cfg.layout    = [configfolder 'layout_' MWA '_' ratT.side{r} '.mat'];
-  %   cfg.colormap  = jet;
-  %   cfg.zlim      = 'maxabs';
-  %   cfg.comment   = 'no';
-  %
-  %   ft_topoplotIC(cfg, comp)
-  %   fig1.WindowStyle = 'docked';
-  %   print(fig1,[figurefolder int2str(ratT.ratnums(r)) ...
-  %     'Merged_LargeArtsRmvd_topoplotIC'],'-dpng','-r300')
-  %
-  %   %% visualize results (over time)
-  %
-  %   cfg.zlim      = 'maxabs';
-  %   cfg.viewmode  = 'component';
-  %   cfg = ft_databrowser(cfg, comp);
-  %
-  %   %% calculate spectrograms
-  %
-  %   % spectrograms of ICA components
-  %   outputfile{2} = [datafolder 'ICAcomp_Spectrograms_' ...
-  %     int2str(ratT.ratnums(r)) 'Merged.mat'];
-  %
-  %   if exist(outputfile{2},'file')
-  %     disp(['loading spectrograms from file: ' outputfile{2}])
-  %     load(outputfile{2})
-  %   else
-  %     cfg             = [];
-  %
-  %     cfg.method      = 'mtmconvol';
-  %     cfg.output      = 'pow';
-  %     cfg.keeptrials  = 'yes';
-  %     cfg.trials      = 'all';
-  %
-  %     cfg.foi         = foi;
-  %     cfg.tapsmofrq   = tapsmofrq;
-  %     cfg.t_ftimwin   = t_ftimwin;
-  %     cfg.toi         = '50%'; 	% overlap between smallest time windows
-  %     cfg.pad = 'nextpow2';  % max # samples, rounded up to next power of 2
-  %
-  %     cfg.outputfile  = outputfile{2};
-  %
-  %     freq = ft_freqanalysis(cfg,comp);
-  %   end
-  %
-  %   [ntrl, ncomp, nf, nt] = size(freq.powspctrm);
-  %
-  %   %% average max(t_ftimwin) chunks for easier visualization
-  %
-  %   tshift = max(t_ftimwin)/2;  % shift time windows by tshift
-  %   newtime = -60:tshift:90;  % average powspctrm within +/- tshift of each
-  %   trls = unique(freq.trialinfo,'rows');
-  %   newpowspctrm = nan(ntrl, ncomp, nf, numel(newtime));
-  %
-  %   for trl = 1:numel(trls)
-  %     for ch = 1:ncomp
-  %       for f = 1:nf
-  %         for t = 1:numel(newtime)
-  %           newpowspctrm(trl, ch, f, t) = mean(freq.powspctrm(...
-  %             trl, ch, f, abs(freq.time - newtime(t)) < tshift), ...
-  %             'omitnan');
-  %         end
-  %       end
-  %     end
-  %   end
-  %
-  %   freq.time = newtime;
-  %   freq.powspctrm = newpowspctrm;
-  %
-  %   %% visualize results (by frequency)
-  %
-  %   nw = ceil(sqrt(ntrl));  % # of plots wide
-  %   nh = ceil(ntrl/nw);     % # of plots high
-  %
-  %   cfg                 = [];
-  %   cfg.parameter       = 'powspctrm';
-  %   cfg.ylim            = [foi(1)-tapsmofrq(1) foi(end)+tapsmofrq(end)];
-  %   cfg.colormap        = jet;
-  %   cfg.fontsize        = 6;
-  %
-  %   for ch = 1:numel(freq.label)
-  %     %% plot spectrogram
-  %
-  %     % take maxpow from 95th percentile of timepoints within trial #19
-  %     % (the 2nd recall tone) to catch strongest fear expression but least
-  %     % artifacts
-  %     maxpow = prctile(max(freq.powspctrm(19, ch, :, :)), 95);
-  %
-  %     cfg.channel         = freq.label{ch};
-  %     cfg.zlim            = [0 maxpow];
-  %
-  %     fig = figure(ch+1); clf
-  %
-  %     for trl = 1:ntrl
-  %       cfg.trials        = trl;
-  %
-  %       subplot(nw,nh,trl); cla
-  %
-  %       ft_singleplotTFR(cfg, freq);
-  %
-  %       ax = gca;
-  %       ax.FontSize = cfg.fontsize;
-  %
-  %       %       maxpow = max([maxpow ax.CLim]);
-  %       %       ax.CLim = [0 maxpow];
-  %
-  %       %       ax.XTick = freq.trialinfo(:,end);
-  %       %       ax.XTickLabel = cellstr(num2str(freq.trialinfo(:,1)));
-  %       %       xlabel('Trial #s')
-  %
-  %       xlabel('Time (s)')
-  %       ylabel('Frequency (Hz)')
-  %       title([freq.label{ch} ' Power, Trial #' num2str(trl)])
-  %     end
-  %
-  %     fig.WindowStyle = 'docked';
-  %     print(fig,[figurefolder int2str(ratT.ratnums(r)) ...
-  %       freq.label{ch} '_Spectrograms'],'-dpng','-r300')
-  %   end
-  %
-  %   %% remove bad components & remix LFPs
-  %
-  %   keyboard
-  %
-  %   %   else
-  %   %     disp([outputfile{3} ' already exists. No more preprocessing needed.'])
-  %   %   end
-  %   clearvars data comp artifact
+%   %% visualize results (spatial topography)
+%
+%   fig1 = figure(1); clf;
+%   cfg = [];
+%   cfg.component = 1:numel(comp.label);
+%   cfg.layout    = [configfolder 'layout_' MWA '_' ratT.side{r} '.mat'];
+%   cfg.colormap  = jet;
+%   cfg.zlim      = 'maxabs';
+%   cfg.comment   = 'no';
+%
+%   ft_topoplotIC(cfg, comp)
+%   fig1.WindowStyle = 'docked';
+%   print(fig1,[figurefolder int2str(ratT.ratnums(r)) ...
+%     'Merged_LargeArtsRmvd_topoplotIC'],'-dpng','-r300')
+%
+%   %% visualize results (over time)
+%
+%   cfg.zlim      = 'maxabs';
+%   cfg.viewmode  = 'component';
+%   cfg = ft_databrowser(cfg, comp);
+%
+%   %% calculate spectrograms
+%
+%   % spectrograms of ICA components
+%   outputfile{2} = [datafolder 'ICAcomp_Spectrograms_' ...
+%     int2str(ratT.ratnums(r)) 'Merged.mat'];
+%
+%   if exist(outputfile{2},'file')
+%     disp(['loading spectrograms from file: ' outputfile{2}])
+%     load(outputfile{2})
+%   else
+%     cfg             = [];
+%
+%     cfg.method      = 'mtmconvol';
+%     cfg.output      = 'pow';
+%     cfg.keeptrials  = 'yes';
+%     cfg.trials      = 'all';
+%
+%     cfg.foi         = foi;
+%     cfg.tapsmofrq   = tapsmofrq;
+%     cfg.t_ftimwin   = t_ftimwin;
+%     cfg.toi         = '50%'; 	% overlap between smallest time windows
+%     cfg.pad = 'nextpow2';  % max # samples, rounded up to next power of 2
+%
+%     cfg.outputfile  = outputfile{2};
+%
+%     freq = ft_freqanalysis(cfg,comp);
+%   end
+%
+%   [ntrl, ncomp, nf, nt] = size(freq.powspctrm);
+%
+%   %% average max(t_ftimwin) chunks for easier visualization
+%
+%   tshift = max(t_ftimwin)/2;  % shift time windows by tshift
+%   newtime = -60:tshift:90;  % average powspctrm within +/- tshift of each
+%   trls = unique(freq.trialinfo,'rows');
+%   newpowspctrm = nan(ntrl, ncomp, nf, numel(newtime));
+%
+%   for trl = 1:numel(trls)
+%     for ch = 1:ncomp
+%       for f = 1:nf
+%         for t = 1:numel(newtime)
+%           newpowspctrm(trl, ch, f, t) = mean(freq.powspctrm(...
+%             trl, ch, f, abs(freq.time - newtime(t)) < tshift), ...
+%             'omitnan');
+%         end
+%       end
+%     end
+%   end
+%
+%   freq.time = newtime;
+%   freq.powspctrm = newpowspctrm;
+%
+%   %% visualize results (by frequency)
+%
+%   nw = ceil(sqrt(ntrl));  % # of plots wide
+%   nh = ceil(ntrl/nw);     % # of plots high
+%
+%   cfg                 = [];
+%   cfg.parameter       = 'powspctrm';
+%   cfg.ylim            = [foi(1)-tapsmofrq(1) foi(end)+tapsmofrq(end)];
+%   cfg.colormap        = jet;
+%   cfg.fontsize        = 6;
+%
+%   for ch = 1:numel(freq.label)
+%     %% plot spectrogram
+%
+%     % take maxpow from 95th percentile of timepoints within trial #19
+%     % (the 2nd recall tone) to catch strongest fear expression but least
+%     % artifacts
+%     maxpow = prctile(max(freq.powspctrm(19, ch, :, :)), 95);
+%
+%     cfg.channel         = freq.label{ch};
+%     cfg.zlim            = [0 maxpow];
+%
+%     fig = figure(ch+1); clf
+%
+%     for trl = 1:ntrl
+%       cfg.trials        = trl;
+%
+%       subplot(nw,nh,trl); cla
+%
+%       ft_singleplotTFR(cfg, freq);
+%
+%       ax = gca;
+%       ax.FontSize = cfg.fontsize;
+%
+%       %       maxpow = max([maxpow ax.CLim]);
+%       %       ax.CLim = [0 maxpow];
+%
+%       %       ax.XTick = freq.trialinfo(:,end);
+%       %       ax.XTickLabel = cellstr(num2str(freq.trialinfo(:,1)));
+%       %       xlabel('Trial #s')
+%
+%       xlabel('Time (s)')
+%       ylabel('Frequency (Hz)')
+%       title([freq.label{ch} ' Power, Trial #' num2str(trl)])
+%     end
+%
+%     fig.WindowStyle = 'docked';
+%     print(fig,[figurefolder int2str(ratT.ratnums(r)) ...
+%       freq.label{ch} '_Spectrograms'],'-dpng','-r300')
+%   end
+%
+%   %% remove bad components & remix LFPs
+%
+%   keyboard
+%
+%   %   else
+%   %     disp([outputfile{3} ' already exists. No more preprocessing needed.'])
+%   %   end
+%   clearvars data comp artifact
 end
