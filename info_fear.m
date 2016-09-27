@@ -89,13 +89,17 @@ notes{8,2} = 'failed to consolidate & express fear learning, but seems to show d
 % defaults to 'AD*' if empty
 goodchs{1} = {'AD*','-AD01',...
   '-AD09','-AD13','-AD14','-AD15','-AD16'};
-notdeadchs{1} = {'AD*','-AD16'};   
+notdeadchs{1} = {'AD*','-AD13','-AD16'};   
 ratT.chmPFC(1) = {'AD05'};
 ratT.chBLA(1) = {'AD11'};
 ratT.finalch(1) = true;
 goodchs{2} = {'AD*','-AD04','-AD07','-AD08',...
   '-AD09','-AD15','-AD16'};
-notdeadchs{2} = {'AD*','-AD07','-AD08','-AD15'};
+notdeadchs{2} = {'AD*','-AD04','-AD07','-AD15'}; % {'AD*','-AD07','-AD08','-AD15'};
+% 4 because of actual clipping
+% 7 & 15 because of lots of low diff (small signals)
+% maybe 16 because min(diff) = 7.3 compared to next smaller 8.8 (8 & 9)
+% maybe 11 because max(dur) = 54 compared to next larger 44 (16) or 43 (9)
 ratT.chmPFC(2) = {'AD05'};
 ratT.chBLA(2) = {'AD14'};
 ratT.finalch(2) = true;
@@ -131,7 +135,8 @@ ratT.chBLA(7) = {'AD14'};
 ratT.finalch(7) = false;
 goodchs{8} = {'AD*','-AD01','-AD02','-AD03','-AD05','-AD08',...
   '-AD12','-AD13','-AD15','-AD16'};
-notdeadchs{8} = {'AD*','-AD01','-AD02','-AD08','-AD13','-AD15','-AD16'};
+notdeadchs{8} = {'AD*','-AD01','-AD02','-AD13','-AD15','-AD16'};
+% all ha
 ratT.chmPFC(8) = {'AD06'};
 ratT.chBLA(8) = {'AD11'};
 ratT.finalch(8) = false;

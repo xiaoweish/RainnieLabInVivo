@@ -10,10 +10,12 @@ info_fear                   % load all background info (filenames, etc)
 
 %% full loop
 
-% %% partial loop
-%
-% maxdur = NaN(16,size(ratT,1));
-for r = 2:size(ratT,1)
+%% partial loop
+maxdur = NaN(16,size(ratT,1));
+minampl = NaN(16,size(ratT,1));
+
+%%
+for r = 1:size(ratT,1)
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
   inputfile = [datafolder 'RawLFPTrialData_' ...
@@ -61,47 +63,45 @@ for r = 2:size(ratT,1)
   cfg.overlap   = 0;
   data1 = ft_redefinetrial(cfg, data1);
   
-  %% label shock trials
-  
-  alltrials = 1:numel(data1.trial);
-  shocktr = false(size(alltrials));
-  
-  for tone = 11:17  % in phase 1
-    trls = find(data1.trialinfo(:,1) == tone & data1.trialinfo(:,2) == 1);
-    for tr = trls'
-      if data1.time{tr}(1) == 28
-        shocktr(tr) = true;
-      end
-    end
-  end
+%   %% label shock trials
+%   
+%   alltrials = 1:numel(data1.trial);
+%   shocktr = false(size(alltrials));
+%   
+%   for tone = 11:17  % in phase 1
+%     trls = find(data1.trialinfo(:,1) == tone & data1.trialinfo(:,2) == 1);
+%     for tr = trls'
+%       if data1.time{tr}(1) == 28
+%         shocktr(tr) = true;
+%       end
+%     end
+%   end
   
   %% set amplthreshold for clipping artifacts
   
-  diff1 = [abs(diff([data1.trial{~shocktr}]')); ...
-    zeros(1,numel(data1.label))];
-  ampl = nan(size(diff1));
-  for tp = 35:(length(diff1)-35)  % sliding 70 ms time windows
-    ampl(tp,:) = max(diff1((tp-34):(tp+35),:));
+  dat = [data1.trial{:}]';
+  diff1 = [diff(dat); zeros(1,numel(data1.label))];
+  diff2 = [zeros(1,numel(data1.label)); diff(diff1)];
+%   diff3 = [diff(diff2); zeros(1,numel(data1.label))];
+  ampl = nan(size(diff2));
+  for tp = 25:(length(diff2)-25)  % sliding 50 ms time windows
+    ampl(tp,:) = max(abs(diff2((tp-24):(tp+25),:)));
   end
+  minampl(1:numel(data1.label),r) = min(ampl,[],'omitnan');
   
-  %%% use statistics to set threshold outside of expected post-shock
-  %%% clipping periods without plotting
-  
-  %       time = [data1.time{~shocktr}];
-  %       fig = figure; fig.WindowStyle = 'docked'; subplot(3,1,1);
-  %       plot(time(35:(length(diff1)-35)),diff2(35:(length(diff1)-35),:),'.')
-  %       axis('tight'); ylim([0 30]); title(['Rat #' int2str(ratT.ratnums(r))]);
-  %       legend(data1.label, 'Location','eastoutside');
-  %       subplot(3,1,2); hold all; title('During Shocks');
-  %       subplot(3,1,3); ylim([0 10]); hold all; title('After Shocks');
-  %       for ch = 1:numel(data1.label)
-  %         subplot(3,1,2); histogram(diff2(29.5 < time & time < 32,ch),0:1:15);
-  %         subplot(3,1,3); histogram(diff2(time > 34,ch),0:1:15);
-  %       end
+  fig = figure(r); clf; fig.WindowStyle = 'docked'; hold all;
+  for ch = 1:numel(data1.label)
+    histogram(ampl(:,ch),0:0.4883:20);
+  end
+  axis('tight');  title(['Rat #' int2str(ratT.ratnums(r))]);
+%   ylim([0 300]);
+  legend(data1.label, 'Location','eastoutside');
+  xlabel('diff(diff(Amplitude)) between Samples (Max in 50 ms Window)');
+  ylabel('# of 50 ms Windows, Sliding by 1 Sample');
   
   %% set timethreshold for clipping artifacts
   
-  ident = diff1 <= 10;
+  ident = abs(diff2) <= 3;
   % determine the number of consecutively identical samples
   dur = zeros(size(ident));
   for sgnlop=1:numel(data1.label)
@@ -111,15 +111,27 @@ for r = 2:size(ratT,1)
       dur(up(k):dw(k),sgnlop) = dw(k)-up(k);
     end
   end
-  maxdur(1:numel(data1.label),r) = max(dur);
+  maxdur(1:numel(data1.label),r) = max(dur,[],'omitnan');
   
-  %%% use statistics to set threshold outside of expected post-shock
-  %%% clipping periods without plotting
+  fig = figure(size(ratT,1)+r); clf; fig.WindowStyle = 'docked'; hold all;
+  for ch = 1:numel(data1.label)
+    histogram(dur(:,ch),1:maxdur(ch,r));
+  end
+  axis('tight');  title(['Rat #' int2str(ratT.ratnums(r))]);
+%   ylim([0 300]);
+  legend(data1.label, 'Location','eastoutside');
+  xlabel('Duration of "Clipping" (Less than 5 uV Diff2) in Samples');
+  ylabel('# of Samples Detected as Clipping');
   
-  %       fig = figure(r);  clf;  fig.WindowStyle = 'docked';
-  %       plot(time,diff3,'.');   ylim([0 1+max(maxdur(:,r),[],'omitnan')]);
-  %       axis('tight');  title(['Rat #' int2str(ratT.ratnums(r))]);
-  %       legend(data1.label, 'Location','eastoutside');
+  %% check "clipping" artifacts
+  time = [data1.time{:}];
+  clip = dur > 50;
+  fig = figure(2*size(ratT,1)+r); clf; fig.WindowStyle = 'docked'; hold all; 
+  plot(time(clip(:,3)),dat(clip(:,3),3),'.');
+  plot(time(clip(:,3)),diff1(clip(:,3),3),'.');
+  plot(time(clip(:,3)),diff2(clip(:,3),3),'.');
+%   plot(time(clip(:,3)),diff3(clip(:,3),3),'.');
+  legend({'Raw Data','Diff1','Diff2','Diff3'});
 end
 %% stop
 keyboard
@@ -174,7 +186,7 @@ cfg                                 = [];
 cfg.artfctdef.clip.channel          = 'AD*';
 cfg.artfctdef.clip.pretim           = 0.1;
 cfg.artfctdef.clip.psttim           = 0.1;
-cfg.artfctdef.clip.timethreshold    = 0.07;   % s
+cfg.artfctdef.clip.timethreshold    = 0.05;   % s
 cfg.artfctdef.clip.amplthreshold    = 10;     % uV
 %   cfg.artfctdef.clip.blame            = true;
 
