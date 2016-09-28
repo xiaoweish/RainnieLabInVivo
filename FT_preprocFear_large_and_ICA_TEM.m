@@ -11,11 +11,14 @@ info_fear                   % load all background info (filenames, etc)
 %% full loop
 
 %% partial loop
-maxdur = NaN(16,size(ratT,1));
 minampl = NaN(16,size(ratT,1));
+maxdur = NaN(16,size(ratT,1));
+totaldur = NaN(16,size(ratT,1));
+z = NaN(16,size(ratT,1));
+next = 1;   % figure #
 
 %%
-for r = 1:size(ratT,1)
+for r = 3:size(ratT,1)
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
   inputfile = [datafolder 'RawLFPTrialData_' ...
@@ -63,75 +66,116 @@ for r = 1:size(ratT,1)
   cfg.overlap   = 0;
   data1 = ft_redefinetrial(cfg, data1);
   
-%   %% label shock trials
-%   
-%   alltrials = 1:numel(data1.trial);
-%   shocktr = false(size(alltrials));
-%   
-%   for tone = 11:17  % in phase 1
-%     trls = find(data1.trialinfo(:,1) == tone & data1.trialinfo(:,2) == 1);
-%     for tr = trls'
-%       if data1.time{tr}(1) == 28
-%         shocktr(tr) = true;
-%       end
-%     end
-%   end
+  %% take 1st derivative of signal
+  
+  cfg = [];
+  cfg.absdiff = 'yes';
+  
+  d1dat = ft_preprocessing(cfg,data1);
+  
+  %   %% label shock trials
+  %
+  %   alltrials = 1:numel(data1.trial);
+  %   shocktr = false(size(alltrials));
+  %
+  %   for tone = 11:17  % in phase 1
+  %     trls = find(data1.trialinfo(:,1) == tone & data1.trialinfo(:,2) == 1);
+  %     for tr = trls'
+  %       if data1.time{tr}(1) == 28
+  %         shocktr(tr) = true;
+  %       end
+  %     end
+  %   end
   
   %% set amplthreshold for clipping artifacts
   
-  dat = [data1.trial{:}]';
-  diff1 = [diff(dat); zeros(1,numel(data1.label))];
-  diff2 = [zeros(1,numel(data1.label)); diff(diff1)];
-%   diff3 = [diff(diff2); zeros(1,numel(data1.label))];
+  trltime = vertcat(data1.time{:})';  % time x trials
+  shocktime = abs(32-trltime) < 2.5; % 29.5-34.5 s  % time x trials
+  diff1 = cat(3,d1dat.trial{:});  % channels x time x trials
+  [nch, nt, ntrl] = size(diff1);
+  diff2 = [diff(diff1,1,2) zeros(nch,1,ntrl)];
   ampl = nan(size(diff2));
-  for tp = 25:(length(diff2)-25)  % sliding 50 ms time windows
-    ampl(tp,:) = max(abs(diff2((tp-24):(tp+25),:)));
+  for tp = 25:(nt-25)  % sliding 50 ms time windows
+    ampl(:,tp,:) = max(abs(diff2(:,(tp-24):(tp+25),:)),[],2);
   end
-  minampl(1:numel(data1.label),r) = min(ampl,[],'omitnan');
   
-  fig = figure(r); clf; fig.WindowStyle = 'docked'; hold all;
-  for ch = 1:numel(data1.label)
-    histogram(ampl(:,ch),0:0.4883:20);
+  fig = figure(next); clf; fig.WindowStyle = 'docked'; hold all;
+  next = next + 1;
+  for ch = 1:nch
+    minampl(ch,r) = min(ampl(ch,~shocktime),[],2,'omitnan');
+    histogram(ampl(ch,~shocktime),0:0.4883:20);
   end
-  axis('tight');  title(['Rat #' int2str(ratT.ratnums(r))]);
-%   ylim([0 300]);
-  legend(data1.label, 'Location','eastoutside');
+  axis('tight');
+  title(['Non-Shock Clipping for Rat #' int2str(ratT.ratnums(r))]);
+  legend(d1dat.label, 'Location','eastoutside');
   xlabel('diff(diff(Amplitude)) between Samples (Max in 50 ms Window)');
-  ylabel('# of 50 ms Windows, Sliding by 1 Sample');
+  ylabel('# of Samples (50 ms Sliding Windows)');
   
   %% set timethreshold for clipping artifacts
   
   ident = abs(diff2) <= 3;
   % determine the number of consecutively identical samples
   dur = zeros(size(ident));
-  for sgnlop=1:numel(data1.label)
-    up = find(diff([0; ident(:,sgnlop)])== 1);
-    dw = find(diff([ident(:,sgnlop); 0])==-1);
-    for k=1:length(up)
-      dur(up(k):dw(k),sgnlop) = dw(k)-up(k);
+  for sgnlop=1:nch
+    for trlop = 1:ntrl
+      up = find(diff([0 ident(sgnlop,:,trlop)])== 1);
+      dw = find(diff([ident(sgnlop,:,trlop) 0])==-1);
+      for k=1:length(up)
+        dur(sgnlop,up(k):dw(k),trlop) = dw(k)-up(k);
+      end
     end
   end
-  maxdur(1:numel(data1.label),r) = max(dur,[],'omitnan');
   
-  fig = figure(size(ratT,1)+r); clf; fig.WindowStyle = 'docked'; hold all;
-  for ch = 1:numel(data1.label)
-    histogram(dur(:,ch),1:maxdur(ch,r));
+  fig = figure(next); clf; fig.WindowStyle = 'docked'; hold all;
+  next = next + 1;
+  for ch = 1:nch
+    maxpertrl = max(dur(ch,~shocktime),[],2,'omitnan');
+    maxdur(ch,r) = max(maxpertrl(:));
+    sumpertrl = sum(dur(ch,~shocktime) > 50,'omitnan');
+    totaldur(ch,r) = sum(sumpertrl(:));
+    h = histogram(dur(ch,~shocktime));
+    h.Normalization = 'probability';
+    h.BinWidth = 25;
   end
-  axis('tight');  title(['Rat #' int2str(ratT.ratnums(r))]);
-%   ylim([0 300]);
-  legend(data1.label, 'Location','eastoutside');
-  xlabel('Duration of "Clipping" (Less than 5 uV Diff2) in Samples');
-  ylabel('# of Samples Detected as Clipping');
+  title(['Non-Shock Clipping for Rat #' int2str(ratT.ratnums(r))]);
+  xlim([25 25+max(maxdur(:,r))]);
+  ylim([0 (25+max(maxdur(:,r)))/sum(~shocktime(:))]);
+  legend(d1dat.label, 'Location','eastoutside');
+  xlabel('Duration of "Clipping" (Less than 3 uV Diff2) in Samples');
+  ylabel('Probability of "Clipping" per Sample');
   
-  %% check "clipping" artifacts
-  time = [data1.time{:}];
-  clip = dur > 50;
-  fig = figure(2*size(ratT,1)+r); clf; fig.WindowStyle = 'docked'; hold all; 
-  plot(time(clip(:,3)),dat(clip(:,3),3),'.');
-  plot(time(clip(:,3)),diff1(clip(:,3),3),'.');
-  plot(time(clip(:,3)),diff2(clip(:,3),3),'.');
-%   plot(time(clip(:,3)),diff3(clip(:,3),3),'.');
-  legend({'Raw Data','Diff1','Diff2','Diff3'});
+  %% check "clipping" artifacts on worst channel(s)
+  %%% revert to just showing the detected artifacts, not the whole trial
+  %%% (gets too confusing), then BE DONE WITH IT ALREADY!!!
+  
+  z(1:nch,r) = (totaldur(1:nch,r) - mean(totaldur(1:nch,r))) / ...
+    std(totaldur(1:nch,r));
+  badch = find(z(1:nch,r) > 1.5);
+  if isempty(badch)
+    [~, badch] = max(z(1:nch,r));
+  end
+  nextfig = next;
+  for ch = badch'
+    clip = squeeze(dur(ch,:,:) > 50);   % time x trial
+    fig = figure(next); clf; fig.WindowStyle = 'docked'; hold all;
+    next = next + 1; labels = {};
+    for tr = find(any(clip))
+      yyaxis left
+      plot(trltime(clip(:,tr),tr), data1.trial{tr}(ch,(clip(:,tr))),'.');
+      labels{end+1} = ['Trial #' num2str(tr)];
+      yyaxis right
+      plot(trltime(clip(:,tr),tr), diff2(ch,clip(:,tr),tr),'.');
+    end
+    axis('tight'); % ylim([-5 5]);
+    ylabel('diff(diff(Amplitude)) between Samples (uV)');
+    yyaxis left; axis('tight'); ylabel('Raw Data (uV)');
+    xlabel('Time from Tone Onset (seconds)'); 
+    legend(labels, 'Location','eastoutside');
+    title(['Rat #' int2str(ratT.ratnums(r)) ...
+      ', Bad Channel: ' d1dat.label{ch}]);
+  end
+  next = nextfig; % overwrite these figures after...
+  keyboard  % pause & check that detected artifacts are really clipping
 end
 %% stop
 keyboard

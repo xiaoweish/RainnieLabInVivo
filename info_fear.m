@@ -95,8 +95,9 @@ ratT.chBLA(1) = {'AD11'};
 ratT.finalch(1) = true;
 goodchs{2} = {'AD*','-AD04','-AD07','-AD08',...
   '-AD09','-AD15','-AD16'};
-notdeadchs{2} = {'AD*','-AD04','-AD07','-AD15'}; % {'AD*','-AD07','-AD08','-AD15'};
-% 4 because of actual clipping
+notdeadchs{2} = {'AD*','-AD07','-AD15'}; % {'AD*','-AD04','-AD07','-AD08','-AD15'};
+% 4 because of actual clipping (not within 60s of any tone, other than
+% shocks)
 % 7 & 15 because of lots of low diff (small signals)
 % maybe 16 because min(diff) = 7.3 compared to next smaller 8.8 (8 & 9)
 % maybe 11 because max(dur) = 54 compared to next larger 44 (16) or 43 (9)
@@ -106,7 +107,7 @@ ratT.finalch(2) = true;
 goodchs{3} = {'AD*','-AD04','-AD05','-AD06','-AD07','-AD08',...
   '-AD09','-AD10','-AD11','-AD12','-AD13','-AD16'};
 % 6 & 8 were disabled during recording
-notdeadchs{3} = {'AD*','-AD06','-AD07','-AD08','-AD16'};   
+notdeadchs{3} = {'AD*','-AD06','-AD07','-AD08','-AD09'};   % '-AD16'
 % 13 has 1/var < 2e-4 (clips in trials 3, 4, 6, 7)
 ratT.chmPFC(3) = {'AD03'};
 ratT.chBLA(3) = {'AD14'};
@@ -195,3 +196,12 @@ nexfile{6,3} = [tserver 'PlexonData Backup' filesep '210' filesep ...
   '210_100615_0068-aligned.nex'];
 nexfile{8,3} = [tserver 'PlexonData Backup' filesep '212' filesep ...
   '212_100608_0053-aligned.nex'];
+
+%% complete workflow:
+% 1) FT_preprocFear_new_TEM - Load all data from -aligned.nex files into
+% FieldTrip format & merge into 1 dataset per rat, using new trialfun_TEM.m
+% and supporting a cell array of strings for multiple filenames within one
+% phase (to avoid merged NEX files, which are hard to read correctly).
+% 2) FT_rejectArtFear_large_TEM
+% 3) FT_icaFear_TEM
+% 4) FT_
