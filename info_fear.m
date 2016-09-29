@@ -89,43 +89,40 @@ notes{8,2} = 'failed to consolidate & express fear learning, but seems to show d
 % defaults to 'AD*' if empty
 goodchs{1} = {'AD*','-AD01',...
   '-AD09','-AD13','-AD14','-AD15','-AD16'};
-notdeadchs{1} = {'AD*','-AD13','-AD16'};   
+notdeadchs{1} = {'AD*','-AD16'};   % ,'-AD13' has 3.3s (vs 5.8) of clipping
 ratT.chmPFC(1) = {'AD05'};
 ratT.chBLA(1) = {'AD11'};
-ratT.finalch(1) = true;
+ratT.finalch(1) = false;
 goodchs{2} = {'AD*','-AD04','-AD07','-AD08',...
   '-AD09','-AD15','-AD16'};
-notdeadchs{2} = {'AD*','-AD07','-AD15'}; % {'AD*','-AD04','-AD07','-AD08','-AD15'};
-% 4 because of actual clipping (not within 60s of any tone, other than
-% shocks)
-% 7 & 15 because of lots of low diff (small signals)
-% maybe 16 because min(diff) = 7.3 compared to next smaller 8.8 (8 & 9)
-% maybe 11 because max(dur) = 54 compared to next larger 44 (16) or 43 (9)
+notdeadchs{2} = {'AD*'}; % was ,'-AD04','-AD07','-AD08','-AD15'
+% but NONE of these cause more than 152 ms of clipping within core trials
 ratT.chmPFC(2) = {'AD05'};
 ratT.chBLA(2) = {'AD14'};
-ratT.finalch(2) = true;
+ratT.finalch(2) = false;
 goodchs{3} = {'AD*','-AD04','-AD05','-AD06','-AD07','-AD08',...
   '-AD09','-AD10','-AD11','-AD12','-AD13','-AD16'};
 % 6 & 8 were disabled during recording
-notdeadchs{3} = {'AD*','-AD06','-AD07','-AD08','-AD09'};   % '-AD16'
-% 13 has 1/var < 2e-4 (clips in trials 3, 4, 6, 7)
+notdeadchs{3} = {'AD*','-AD06','-AD08','-AD13','-AD16'}; % maybe ,'-AD07','-AD09'
+% but these clip the same amount as others
 ratT.chmPFC(3) = {'AD03'};
 ratT.chBLA(3) = {'AD14'};
-ratT.finalch(3) = true;
+ratT.finalch(3) = false;
 goodchs{4} = {'AD*','-AD01','-AD02','-AD04','-AD05','-AD08',...
   '-AD09','-AD16'};
-notdeadchs{4} = {'AD*','-AD16'};   % others have high var despite clipping
+notdeadchs{4} = {'AD*','-AD16'};   % others clip similar amounts (medium)
 ratT.chmPFC(4) = {'AD07'};
 ratT.chBLA(4) = {'AD10'};
 ratT.finalch(4) = false;
 goodchs{5} = {'AD*','-AD04','-AD05','-AD07','-AD08',...
   '-AD09','-AD10','-AD11','-AD12','-AD15','-AD16'};
-notdeadchs{5} = {'AD*','-AD16'};
+notdeadchs{5} = {'AD*','-AD16'};   % others clip similar amounts (not much)
 ratT.chmPFC(5) = {'AD06'};
 ratT.chBLA(5) = {'AD13'};
 ratT.finalch(5) = false;
 goodchs{6} = {'AD*','-AD01','-AD02','-AD04','-AD05','-AD08',...
   '-AD09','-AD11','-AD13','-AD15','-AD16'};
+notdeadchs{6} = {'AD*'};  % 12-14 clip >9s, 11-15 >7s, 9-10 >5s, 1-4&16 >3s
 ratT.chmPFC(6) = {'AD03'};
 ratT.chBLA(6) = {'AD14'};
 ratT.finalch(6) = false;
@@ -137,10 +134,10 @@ ratT.finalch(7) = false;
 goodchs{8} = {'AD*','-AD01','-AD02','-AD03','-AD05','-AD08',...
   '-AD12','-AD13','-AD15','-AD16'};
 notdeadchs{8} = {'AD*','-AD01','-AD02','-AD13','-AD15','-AD16'};
-% all ha
+% these clip >17s, compared to <4s for the rest
 ratT.chmPFC(8) = {'AD06'};
 ratT.chBLA(8) = {'AD11'};
-ratT.finalch(8) = false;
+ratT.finalch(8) = true;
 
 %% filenames and invalidated trials
 % Habituation & Acquisition (fear conditioning)
@@ -198,10 +195,10 @@ nexfile{8,3} = [tserver 'PlexonData Backup' filesep '212' filesep ...
   '212_100608_0053-aligned.nex'];
 
 %% complete workflow:
-% 1) FT_preprocFear_new_TEM - Load all data from -aligned.nex files into
+% 1) FT_preproc_Fear_TEM - Load all data from -aligned.nex files into
 % FieldTrip format & merge into 1 dataset per rat, using new trialfun_TEM.m
 % and supporting a cell array of strings for multiple filenames within one
 % phase (to avoid merged NEX files, which are hard to read correctly).
-% 2) FT_rejectArtFear_large_TEM
-% 3) FT_icaFear_TEM
+% 2) FT_rejectArt_Fear_TEM
+% 3) FT_ICA_Fear_TEM
 % 4) FT_
