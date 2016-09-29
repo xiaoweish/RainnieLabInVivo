@@ -60,8 +60,8 @@ git merge master -v
 % send changes on current branch to GitLab - don't push all because master
 % branch is protected - repo owner should push to it manually, using:
 % git push origin --all --prune -v
-disp('     running "git push origin --prune -v"')
-git push origin --prune -v 
+disp('     running "git push origin -v"')
+git push origin -v 
 
 % list all local & remote branches
 disp('     running "git branch -a -v"')
