@@ -44,7 +44,12 @@ cd([fileparts(userpath) filesep 'GitHub' filesep 'RainnieLabInVivo'])
 disp('     running "git fetch --all --prune -v"')
 git fetch --all --prune -v
 
-% update local master branch with changes made on another computer
+% update local master branch with changes made on another computer - errors
+% here may indicate that you have made local changes that need to be pushed
+% first (see below).  If you're not the repo owner and accidentally made
+% changes to the master branch, create a new branch from it, then revert
+% the changes to master, using:
+% git reset --hard <last common commit with origin/master>
 disp('     running "git pull origin master:master -v"')
 git pull origin master:master -v 
 
@@ -52,10 +57,11 @@ git pull origin master:master -v
 disp('     running "git merge master -v"')
 git merge master -v
 
-% send changes on current branch to GitLab (don't push all because master
-% branch is protected - repo owner should push to it manually)
-disp('     running "git push origin -v"')
-git push origin -v 
+% send changes on current branch to GitLab - don't push all because master
+% branch is protected - repo owner should push to it manually, using:
+% git push origin --all --prune -v
+disp('     running "git push origin --prune -v"')
+git push origin --prune -v 
 
 % list all local & remote branches
 disp('     running "git branch -a -v"')
