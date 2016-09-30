@@ -11,19 +11,18 @@ end
 t_ftimwin = 2./tapsmofrq;       % for 3 tapers (K=3), T=2/W
 
 %% full loop
-
-for r = 3:size(ratT,1)
+r = 8;
+% for r = 1:size(ratT,1)
   %% define input & output filenames
   
-  % Raw LFP data divided into long, non-overlapping tone-triggered
-  % trials, merged across all recordings for each rat
-  inputfile = [datafolder 'RawLFPTrialData_' int2str(ratT.ratnums(r)) ...
-    'Merged.mat'];
+  % merged LFPs with dead channels & clipping artifacts removed
+  inputfile = [datafolder 'noClipLFPTrialData_' ...
+    int2str(ratT.ratnums(r)) 'Merged.mat'];
   
   if exist(inputfile,'file')
     % initial ICA components
-    outputfile{1} = [datafolder 'ICAcomp_' int2str(ratT.ratnums(r)) ...
-      'Merged.mat'];
+    outputfile{1} = [datafolder 'ICAcomp' ...
+      int2str(ratT.ratnums(r)) 'Merged_noClip.mat'];
     
     if exist(outputfile{1},'file')
       disp(['loading ICA components from file: ' outputfile{1}])
@@ -52,21 +51,22 @@ for r = 3:size(ratT,1)
     ft_topoplotIC(cfg, comp)
     fig1.WindowStyle = 'docked';
     print(fig1,[figurefolder int2str(ratT.ratnums(r)) ...
-      'Merged_topoplotIC'],'-dpng','-r300')
+      'Merged_noClip_topoplotIC'],'-dpng','-r300')
     
     %% visualize results (over time)
     
-    %     cfg.zlim      = 'maxabs';
-    %     cfg.viewmode  = 'component';
-    %     cfg = ft_databrowser(cfg, comp);
-    %
-    %     keyboard  % save visual artifacts, if necessary
-    %
+    cfg.zlim      = 'maxabs';
+    cfg.viewmode  = 'component';
+    cfg = ft_databrowser(cfg, comp);
+    
+    artifact.visual   = cfg.artfctdef.visual.artifact;
+    keyboard  % dbcont when satisfied
+  
     %% calculate spectrograms
     
     % spectrograms of ICA components
     outputfile{2} = [datafolder 'ICAcomp_Spectrograms_' ...
-      int2str(ratT.ratnums(r)) 'Merged.mat'];
+      int2str(ratT.ratnums(r)) 'Merged_noClip.mat'];
     
     if exist(outputfile{2},'file')
       disp(['loading spectrograms from file: ' outputfile{2}])
@@ -184,25 +184,25 @@ for r = 3:size(ratT,1)
       end
       
       fig.WindowStyle = 'docked';
-      print(fig,[figurefolder int2str(ratT.ratnums(r)) ...
+      print(fig,[figurefolder int2str(ratT.ratnums(r)) 'Merged_noClip' ...
         freq.label{ch} '_Spectrograms'],'-dpng','-r300')
     end
     
     
     %% reject components
     
-    %     cfg.method    = 'summary';
-    %
-    %     % don't know what this does, but it's supposed to be the default and
-    %     % seems to avoid an error!
-    %     cfg.viewmode  = 'remove';
-    %
-    %     comp = ft_rejectvisual(cfg,comp);
-    %
-    %     keyboard
+    cfg.method    = 'summary';
+    
+    % don't know what this does, but it's supposed to be the default and
+    % seems to avoid an error!
+    cfg.viewmode  = 'remove';
+    
+    comp = ft_rejectvisual(cfg,comp);
+    
+    keyboard
     %% reject artifactual components?
     
     %       ft_rejectcomponent
     
   end
-end
+% end

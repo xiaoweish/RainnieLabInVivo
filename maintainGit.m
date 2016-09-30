@@ -35,6 +35,11 @@ disp('     running "git status"')
 git status
 
 %% update private repo
+% On a Windows machine, "error: cannot stat 'filename': Permission denied"
+% may indicate that you have made local changes to the folder structure
+% that can't be updated because the folder is open in Windows Explorer or
+% Matlab.  Try closing both, then run the needed commands (push/pull, etc.)
+% in Git Bash before reopening Matlab and rerunning maintainGit.
 
 % change directory back to general code folder
 fprintf('\n          UPDATING RAINNIELABINVIVO\n')
