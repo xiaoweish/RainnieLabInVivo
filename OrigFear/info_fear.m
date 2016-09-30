@@ -205,7 +205,7 @@ nexfile{8,3} = [tserver 'PlexonData Backup' filesep '212' filesep ...
 % and supporting a cell array of strings for multiple filenames within one
 % phase (to avoid merged NEX files, which are hard to read correctly).
 % 2) FT_rejectArt_Fear_TEM
-% 3) FT_ICA_Fear_TEM
+% 3) FT_ica_Fear_TEM
 % 4) FT_spectra/coher
 % 5) cross-frequency
 % 6) compare to behavior
