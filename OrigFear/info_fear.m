@@ -4,9 +4,9 @@
 datafolder    = [tserver 'Analyses' filesep 'TempData' filesep];
 configfolder  = [tserver 'Analyses' filesep 'MWAconfigs' filesep];
 
-% put new figures in a folder named by date, in the format 'yyyy-mm-dd' 
+% put new figures in a folder named by date, in the format 'yyyy-mm-dd'
 figurefolder  = [tserver 'Figures' filesep 'TempFigures' filesep ...
-  datestr(now,29) filesep]; 
+  datestr(now,29) filesep];
 if ~exist(figurefolder,'dir')
   mkdir(figurefolder)
 end
@@ -16,30 +16,35 @@ end
 MWA = 'OldBatchOldFear';      % name for this microwire array configuration
 
 lftchs = {'AD01','AD05'; ...  % mPFC array configuration, where increasing
-          'AD02','AD06'; ...  % rows indicate electrodes ordered A -> P, 
-          'AD03','AD07'; ...  % and increasing columns indicate those 
-          'AD04','AD08'};     % ordered L -> R
+  'AD02','AD06'; ...  % rows indicate electrodes ordered A -> P,
+  'AD03','AD07'; ...  % and increasing columns indicate those
+  'AD04','AD08'};     % ordered L -> R
 
 rtchs = {'AD09','AD13'; ...   % BLA array configuration, where increasing
-         'AD10','AD14'; ...   % rows indicate electrodes ordered A -> P, 
-         'AD11','AD15'; ...   % and increasing columns indicate those 
-         'AD12','AD16'};      % ordered L -> R
- 
-% cfg = [];   % all arrays were configured & implanted the same for this expt
-% 
-% % array & target info
-% cfg.atlascoord = [2.7, 0.50, -5.00; ... 	% AP/ML/DV relative to bregma
-%                  -3.0, 5.20, -8.50];      % dim 1/2/3 for below
-% cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
-% cfg.angledim  = [2; 2];   % both probes angled along ML dim
-% cfg.elecspac  = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
-%                 0.25, 0.25];      % in mm
-%    
-% cfg.label = {lftchs; rtchs}; 	% 2 cell arrays nested in another cell array
-% cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
-%        
-% % calculate sensor positions & define layout
-% MWAlayout(cfg,[MWA '_Right'],configfolder);
+  'AD10','AD14'; ...   % rows indicate electrodes ordered A -> P,
+  'AD11','AD15'; ...   % and increasing columns indicate those
+  'AD12','AD16'};      % ordered L -> R
+
+if exist([configfolder 'elec_' MWA '_Right.mat'],'file') && ...
+    exist([configfolder 'layout_' MWA '_Right.mat'],'file')
+  disp('using existing elec & layout files')
+else
+  cfg = [];   % all arrays were configured & implanted the same for this expt
+  
+  % array & target info
+  cfg.atlascoord = [2.7, 0.50, -5.00; ... 	% AP/ML/DV relative to bregma
+    -3.0, 5.20, -8.50];      % dim 1/2/3 for below
+  cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
+  cfg.angledim  = [2; 2];   % both probes angled along ML dim
+  cfg.elecspac  = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
+    0.25, 0.25];      % in mm
+  
+  cfg.label = {lftchs; rtchs}; 	% 2 cell arrays nested in another cell array
+  cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
+  
+  % calculate sensor positions & define layout
+  MWAlayout(cfg,[MWA '_Right'],configfolder);
+end
 
 %% experiment metadata
 
@@ -139,14 +144,14 @@ ratT.chmPFC(8) = {'AD06'};
 ratT.chBLA(8) = {'AD11'};
 ratT.finalch(8) = true;
 
-%% filenames and invalidated trials
+%% filenames
 % Habituation & Acquisition (fear conditioning)
 nexfile{1,1} = {[tserver 'PlexonData Backup' filesep '200' filesep ...
   '200_091003_0000-alignedLFPs.nex']; [tserver 'PlexonData Backup' ...
-  filesep '200' filesep '200_091003_0001-aligned.nex']};  
+  filesep '200' filesep '200_091003_0001-aligned.nex']};
 % Can't use PlexUtil or NeuroExplorer merged files because either FieldTrip
 % crashes or the timestamps are off after the merge.
-% FT_preprocFear_new_TEM.m can handle this cellstr.
+% FT_preproc_Fear_TEM.m can handle this cellstr.
 nexfile{2,1} = [tserver 'PlexonData Backup' filesep '202' filesep ...
   '202_091005_0002-aligned.nex'];
 nexfile{3,1} = [tserver 'PlexonData Backup' filesep '203' filesep ...
@@ -201,4 +206,6 @@ nexfile{8,3} = [tserver 'PlexonData Backup' filesep '212' filesep ...
 % phase (to avoid merged NEX files, which are hard to read correctly).
 % 2) FT_rejectArt_Fear_TEM
 % 3) FT_ICA_Fear_TEM
-% 4) FT_
+% 4) FT_spectra/coher
+% 5) cross-frequency
+% 6) compare to behavior
