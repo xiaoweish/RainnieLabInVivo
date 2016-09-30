@@ -14,7 +14,9 @@ for r = 1:size(ratT,1)
   outputfile{2} = [datafolder 'RawLFPTrialData_' ...
     int2str(ratT.ratnums(r)) 'Merged.mat'];
   
-  if ~exist(outputfile{2},'file')
+  if exist(outputfile{2},'file')
+    disp([outputfile{2} ' already exists.  Skipping rat.'])
+  else
     data2merge = cell(1);
     next = 1;   % put 1st recording's data in 1st cell
     for p = 1:numel(phases)
