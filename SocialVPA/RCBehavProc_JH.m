@@ -14,5 +14,5 @@
 
 %% Reorganize data and plot
 % Reorganize data by data type
-
+rm = fitrm(t,'t0-t8 ~ Gender','WithinDesign',Time,'WithinModel','orthogonalcontrasts')
 %% Statistic tests
