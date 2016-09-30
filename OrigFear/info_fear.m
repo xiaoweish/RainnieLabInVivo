@@ -206,6 +206,6 @@ nexfile{8,3} = [tserver 'PlexonData Backup' filesep '212' filesep ...
 % phase (to avoid merged NEX files, which are hard to read correctly).
 % 2) FT_rejectArt_Fear_TEM
 % 3) FT_ica_Fear_TEM
-% 4) FT_spectra/coher
+% 4) spectra/coher
 % 5) cross-frequency
 % 6) compare to behavior
