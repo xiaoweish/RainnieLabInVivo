@@ -3,36 +3,67 @@
 % Entry (transit on) and tone timestamps. Data includes 7 days of
 % conditioning training and 2 days on extinction training.
 
-% Import megazine entry data
+% Rat info and preallocate space into a structure
 RatID = [361, 362, 363, 364, 377, 378, 379, 380, 391, 392, 394];
-groups = {'VPA';'Saline';'VPA';'Saline';'VPA';'Saline';'VPA';'Saline';...
-          'VPA';'Saline';'Saline'}
-phases = {'conditioning'; 'extinction'}
-
-For p = 1:numel(RatID)
-m = int2str(RatID(1))
-BehavRaw = struct('RatID',[],'treatment',[], 'phase', [])
-BehavRaw.phase = struct('cellstr(phases(1))', [], 'cellstr(phases(2))', [])
-BehavRaw(numel(RatID)) = {[], [], []}
+Groups = {'VPA';'Saline';'VPA';'Saline';'VPA';'Saline';'VPA';'Saline';...
+          'VPA';'Saline';'Saline'};
+Phases = {'conditioning'; 'extinction'};
 % 7 days of conditioning and 2 days of extinction 
 
+for r = 1:numel(RatID)
+BehavRaw(r) = struct('RatID',[],'treatment',[], 'phases', []);
+BehavRaw(r).RatID = RatID(r);
+BehavRaw(r).treatment = Groups(r);
+BehavRaw(r).phases = struct('conditioning', [], 'extinction', []);
+BehavRaw(r).phases.conditioning = struct('TS', [], 'MegEtry', []);
+BehavRaw(r).phases.conditioning(7) = struct('TS', [], 'MegEtry', []);
+BehavRaw(r).phases.extinction= struct('TS', [], 'MegEtry', []);
+BehavRaw(r).phases.extinction(2)= struct('TS', [], 'MegEtry', []);
+end
 
-      
-For p = 1:numel(RatID)
-For q = 1:9
-ImportMegEntry([tserver 'Behavior' filesep 'Reinforcement conditioning'...
-               filesep int2str(RatID(1)) filesep int2str(RatID(p)) ...
-               '_RC_D' int2str(q) '.csv'])
+clear p q % necessary?
 
-= Evnt_Time
-           
+
+% import megazine entries and time stamps for conditioning training days
+for p = 1:numel(RatID)
+for q = 1:7
+
+BehavRaw(p).phases.conditioning(q).MegEtry = ImportMegEntry([tserver ...
+    'Behavior' filesep 'Reinforcement conditioning' filesep ...
+    int2str(RatID(p)) filesep int2str(RatID(p)) '_RC_D' int2str(q) '.csv']);
+BehavRaw(p).phases.conditioning(q).TS = ImportMegEntry([tserver ...
+    'Behavior' filesep 'Reinforcement conditioning' filesep ...
+    int2str(RatID(p)) filesep int2str(RatID(p)) '_RC_D' int2str(q) ...
+    '_tone.csv']);
+
+if numel(BehavRaw(p).phases.conditioning(q).TS) ~= 60
+    error('tone TS less or more than 60')
+end
+
+end
 end
 
 
-      
-      ['tserver 'Analyses' filesep 'MWAconfigs' filesep']
-ImportMegEntry(
-/Volumes/yerkes2/DRLab/Teresa/Behavior/Reinforcement conditioning/361/361_RC_D1.csv
+% import megazine entries and time stamps for extinction training days
+for r = 1:numel(RatID)
+for s = 1:2
+
+BehavRaw(r).phases.extinction(s).MegEtry = ImportMegEntry([tserver ...
+    'Behavior' filesep 'Reinforcement conditioning' filesep ...
+    int2str(RatID(r)) filesep int2str(RatID(r)) '_EXT_D' int2str(s) '.csv']);
+BehavRaw(r).phases.extinction(s).TS = ImportMegEntry([tserver ...
+    'Behavior' filesep 'Reinforcement conditioning' filesep ...
+    int2str(RatID(r)) filesep int2str(RatID(r)) '_EXT_D' int2str(s) ...
+    '_tone.csv']);
+
+if numel(BehavRaw(r).phases.extinction(s).TS) ~= 60
+    error('tone TS less or more than 60')
+end
+
+end
+end
+
+
 
 
 
