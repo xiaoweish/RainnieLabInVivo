@@ -25,16 +25,34 @@ clear p q % necessary?
 
 
 % import megazine entries and time stamps for conditioning training days
+
+NotExist = false(numel(RatID),2, 7, 2)
+% to be continued, how to change 0 to 1 in logical array?
+
 for p = 1:numel(RatID)
 for q = 1:7
 
-BehavRaw(p).phases.conditioning(q).MegEtry = ImportMegEntry([tserver ...
-    'Behavior' filesep 'Reinforcement conditioning' filesep ...
-    int2str(RatID(p)) filesep int2str(RatID(p)) '_RC_D' int2str(q) '.csv']);
-BehavRaw(p).phases.conditioning(q).TS = ImportMegEntry([tserver ...
-    'Behavior' filesep 'Reinforcement conditioning' filesep ...
-    int2str(RatID(p)) filesep int2str(RatID(p)) '_RC_D' int2str(q) ...
-    '_tone.csv']);
+RC = [tserver 'Behavior' filesep 'Reinforcement conditioning' filesep ...
+    int2str(RatID(p)) filesep int2str(RatID(p)) '_RC_D' int2str(q) '.csv'];
+RC_tone = [tserver 'Behavior' filesep 'Reinforcement conditioning' ...
+    filesep int2str(RatID(p)) filesep int2str(RatID(p)) '_RC_D' ...
+    int2str(q) '_tone.csv'];
+
+a = [exist(RC,'file')];
+if a ~= 2 
+    msgbox(['Input file MegEtr' int2str(RatID(p)) '_RC_D' int2str(q) ...
+        'does not exist.'])
+else BehavRaw(p).phases.conditioning(q).MegEtry = ImportABET_TS(RC);    
+end
+clear a
+
+a = [exist(RC_tone,'file')];
+if a ~= 2
+    msgbox(['Input file MegEtr' int2str(RatID(p)) '_RC_D' int2str(q) ...
+        '_tone does not exist.'])
+else BehavRaw(p).phases.conditioning(q).TS = ImportABET_TS(RC_tone);
+end
+clear a
 
 if numel(BehavRaw(p).phases.conditioning(q).TS) ~= 60
     error('tone TS less or more than 60')
@@ -47,19 +65,31 @@ end
 % import megazine entries and time stamps for extinction training days
 for r = 1:numel(RatID)
 for s = 1:2
+EXT = [tserver 'Behavior' filesep 'Reinforcement conditioning' filesep ...
+    int2str(RatID(r)) filesep int2str(RatID(r)) '_EXT_D' int2str(s) '.csv'];
+EXT_tone = [[tserver 'Behavior' filesep 'Reinforcement conditioning' ...
+    filesep int2str(RatID(r)) filesep int2str(RatID(r)) '_EXT_D' ...
+    int2str(s) '_tone.csv'];
 
-BehavRaw(r).phases.extinction(s).MegEtry = ImportMegEntry([tserver ...
-    'Behavior' filesep 'Reinforcement conditioning' filesep ...
-    int2str(RatID(r)) filesep int2str(RatID(r)) '_EXT_D' int2str(s) '.csv']);
-BehavRaw(r).phases.extinction(s).TS = ImportMegEntry([tserver ...
-    'Behavior' filesep 'Reinforcement conditioning' filesep ...
-    int2str(RatID(r)) filesep int2str(RatID(r)) '_EXT_D' int2str(s) ...
-    '_tone.csv']);
-
+    a = [exist(EXT,'file')];
+    if a ~= 2
+    msgbox(['Input file MegEtr' int2str(RatID(p)) '_EXT_D' int2str(q) ...
+        'does not exist.']) 
+    else BehavRaw(r).phases.extinction(s).MegEtry = ImportABET_TS(EXT);
+    end
+    clear a
+    
+    a = [exist(EXT_tone,'file')]
+    if a ~=2
+    msgbox(['Input file MegEtr' int2str(RatID(p)) '_EXT_D' int2str(q) ...
+        '_tone does not exist.'])
+    else BehavRaw(r).phases.extinction(s).TS = ImportABET_TS(EXT_tone);
+    end
+    clear a
+    
 if numel(BehavRaw(r).phases.extinction(s).TS) ~= 60
     error('tone TS less or more than 60')
 end
-
 end
 end
 
