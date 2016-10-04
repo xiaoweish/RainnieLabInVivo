@@ -77,12 +77,29 @@ if exist(inputfile,'file')
   cfg = [];
   cfg.zlim      = 'maxabs';
   cfg.viewmode  = 'component';
-  % Error in ft_prepare_layout>sens2lay (line 1016)
-  %     [sel1, sel2] = match_str(sens.label, sens.labelorg);
-  % BUG:  everything with org should be changed to old
-  comp1.elec.chanposorg = comp1.elec.chanposold;
-  comp1.elec.labelorg = comp1.elec.labelold;
+%   cfg.channel   = {'runica*'};
+  cfg.layout    = [configfolder 'layout_' MWA '_' ratT.side{r} '.mat'];
   
+%   % Error in ft_prepare_layout>sens2lay (line 1016)
+%   %     [sel1, sel2] = match_str(sens.label, sens.labelorg);
+%   % BUG:  everything with org should be changed to old
+%   comp1.elec.chanposorg = comp1.elec.chanposold;
+%   comp1.elec.labelorg = comp1.elec.labelold;
+%   
+%   % Stopped in the middle of troubleshooting why the channel list contains
+%   % the rejected channels instead of the good channels! They're included
+%   % with runica### components in the label list for comp1, so I think the
+%   % problem is really in ft_componentanalysis, where it shouldn't be
+%   % leaving unused channel names in the label field.  Added breakpoint at
+%   % line 197 (first mention of label) to step through and find the problem
+%   % next time I run it.  comp1.elec.chantype & chanunit are also wrong.
+%   % For now, this will have to do:
+%   comp1.elec.chanpos = comp1.elec.chanpos(1:numel(comp1.label),:);
+%   comp1.elec.label = comp1.elec.label(1:numel(comp1.label));
+%   comp1.elec.tra = comp1.elec.tra(1:numel(comp1.label),:);
+% %   load([configfolder 'elec_' MWA '_' ratT.side{r} '.mat']);
+% %   comp1.elec.elecpos = elec.elecpos;
+
   cfg = ft_databrowser(cfg, comp1);
   
   artifact.visual   = cfg.artfctdef.visual.artifact;
