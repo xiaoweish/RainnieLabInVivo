@@ -84,7 +84,7 @@ for r = 1:size(ratT,1)
     trls = unique(comp.trialinfo,'rows','stable');  % individual tones
     powrange = NaN(numel(trls),2);
     
-    for tr = 1:numel(trls)
+    for tr = 1:size(trls,1)
       % spectrograms of ICA components
       outputfile{2} = [datafolder 'ICAcomp_Spectrograms_' ...
         num2str(ratT.ratnums(r)) 'Merged_t' num2str(tr) '.mat'];
