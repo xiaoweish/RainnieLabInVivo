@@ -10,19 +10,23 @@ for f = find(tapsmofrq < 1/3)   % don't care about narrower bands than this
 end
 t_ftimwin = 2./tapsmofrq;       % for 3 tapers (K=3), T=2/W
 
+% for smoothed visualization & less memory use
+tshift = max(t_ftimwin)/2;  % shift time windows by tshift
+newtime = -60:tshift:90;  % average powspctrm within +/- tshift of each
+
 %% full loop
-r = 8;
-% for r = 1:size(ratT,1)
+
+for r = 1:size(ratT,1)
   %% define input & output filenames
   
   % merged LFPs with dead channels & clipping artifacts removed
-  inputfile = [datafolder 'noClipLFPTrialData_' ...
-    int2str(ratT.ratnums(r)) 'Merged.mat'];
+  inputfile = [datafolder 'LFPTrialData_' ...
+    num2str(ratT.ratnums(r)) 'Merged.mat'];
   
   if exist(inputfile,'file')
     % initial ICA components
     outputfile{1} = [datafolder 'ICAcomp' ...
-      int2str(ratT.ratnums(r)) 'Merged_noClip.mat'];
+      num2str(ratT.ratnums(r)) 'Merged.mat'];
     
     if exist(outputfile{1},'file')
       disp(['loading ICA components from file: ' outputfile{1}])
@@ -50,159 +54,147 @@ r = 8;
     
     ft_topoplotIC(cfg, comp)
     fig1.WindowStyle = 'docked';
-    print(fig1,[figurefolder int2str(ratT.ratnums(r)) ...
-      'Merged_noClip_topoplotIC'],'-dpng','-r300')
+    print(fig1,[figurefolder num2str(ratT.ratnums(r)) ...
+      'Merged_topoplotIC'],'-dpng','-r300')
     
-    %% visualize results (over time)
-    
-    cfg.zlim      = 'maxabs';
-    cfg.viewmode  = 'component';
-    cfg = ft_databrowser(cfg, comp);
-    
-    artifact.visual   = cfg.artfctdef.visual.artifact;
-    keyboard  % dbcont when satisfied
-  
+    %     %% visualize results (over time)
+    %
+    %     cfg = [];
+    %     cfg.viewmode    = 'component';
+    %     cfg.continuous  = 'yes';      % instead of commented cell above
+    %     cfg.blocksize   = 180;
+    %     cfg.layout      = [configfolder 'layout_' MWA '_' ratT.side{r} '.mat'];
+    %     cfg.colormap    = jet;        % ignored?
+    %     cfg.zlim        = 'maxabs';   % ignored?
+    %
+    %     %   cfg.event = struct('type',repmat('ToneOnset',47,1), ...
+    %     %     'sample',unique(comp.sampleinfo(:,1)-round(comp.time{:}(1)*comp.fsample)), ...
+    %     %     'value',unique(comp.trialinfo,'rows','stable'), ...
+    %     %     'duration',ones(47,1), 'offset',zeros(47,1));
+    %     %   This doesn't work, but someday I should go back and restore the events
+    %     %   after merging files.
+    %
+    %     cfg = ft_databrowser(cfg, comp);
+    %
+    %     artifact.visual   = cfg.artfctdef.visual.artifact;
+    %     keyboard  % dbcont when satisfied
+    %
     %% calculate spectrograms
     
-    % spectrograms of ICA components
-    outputfile{2} = [datafolder 'ICAcomp_Spectrograms_' ...
-      int2str(ratT.ratnums(r)) 'Merged_noClip.mat'];
+    trls = unique(comp.trialinfo,'rows','stable');  % individual tones
+    powrange = NaN(numel(trls),2);
     
-    if exist(outputfile{2},'file')
-      disp(['loading spectrograms from file: ' outputfile{2}])
-      load(outputfile{2})
-    else
-      cfg             = [];
+    for tr = 1:size(trls,1)
+      % spectrograms of ICA components
+      outputfile{2} = [datafolder 'ICAcomp_Spectrograms_' ...
+        num2str(ratT.ratnums(r)) 'Merged_t' num2str(tr) '.mat'];
       
-      cfg.method      = 'mtmconvol';
-      cfg.output      = 'pow';
-      cfg.keeptrials  = 'yes';
-      cfg.trials      = 'all';
+      if exist(outputfile{2},'file')
+        disp(['loading spectrograms from file: ' outputfile{2}])
+        load(outputfile{2})
+      else
+        cfg             = [];
+        
+        cfg.method      = 'mtmconvol';
+        cfg.output      = 'pow';
+        cfg.keeptrials  = 'no';   % groups subtrials back together
+        cfg.trials      = ismember(comp.trialinfo,trls(tr,:),'rows');
+        
+        cfg.foi         = foi;
+        cfg.tapsmofrq   = tapsmofrq;
+        cfg.t_ftimwin   = t_ftimwin;
+        cfg.toi         = '50%'; 	% overlap between smallest time windows
+        cfg.pad   = 'nextpow2'; % max # samples, rounded up to next power of 2
+        
+        cfg.outputfile  = outputfile{2};
+        
+        freq = ft_freqanalysis(cfg,comp);
+      end
       
-      cfg.foi         = foi;
-      cfg.tapsmofrq   = tapsmofrq;
-      cfg.t_ftimwin   = t_ftimwin;
-      cfg.toi         = '50%'; 	% overlap between smallest time windows
-      cfg.pad = 'nextpow2';  % max # samples, rounded up to next power of 2
+      [ncomp, nf, nt] = size(freq.powspctrm);
       
-      cfg.outputfile  = outputfile{2};
+      %% average max(t_ftimwin) chunks & convert to dB for easier visualization
       
-      freq = ft_freqanalysis(cfg,comp);
-    end
-    
-    [ntrl, ncomp, nf, nt] = size(freq.powspctrm);
-    
-    %     %% restructure time (concatenate all trials into one)
-    %
-    %     newtrialinfo = [freq.trialinfo zeros(ntrl,2)];
-    %     newpowspctrm = zeros(ncomp,nf,0);
-    %
-    %     for trl = 1:ntrl
-    %       tt = ~isnan(squeeze(freq.powspctrm(trl,1,1,:)));  % times in trial
-    %       trltime = freq.time(tt);
-    %       newtrialinfo(trl,end-1) = length(newpowspctrm) + 1;  % starting index of trl
-    %       newtrialinfo(trl,end) = newtrialinfo(trl,end-1) + ...
-    %         find(trltime < 0,1,'last');  % starting index of tone
-    %       newpowspctrm = cat(3, newpowspctrm, ...
-    %         squeeze(freq.powspctrm(trl,:,:,tt)));
-    %     end
-    %
-    %     if any(isnan(newpowspctrm(:))) || any(newtrialinfo(:) == 0)
-    %       error('something went wrong')
-    %     else
-    %       freq.dimord = 'chan_freq_time';
-    %       freq.time = 1:length(newpowspctrm);
-    %       freq.trialinfo = newtrialinfo;
-    %       freq.powspctrm = newpowspctrm;
-    %     end
-    
-    %% average max(t_ftimwin) chunks for easier visualization
-    
-    tshift = max(t_ftimwin)/2;  % shift time windows by tshift
-    newtime = -60:tshift:90;  % average powspctrm within +/- tshift of each
-    newpowspctrm = nan(ntrl, ncomp, nf, numel(newtime));
-    
-    for trl = 1:ntrl
+      newpowspctrm = nan(ncomp, nf, numel(newtime));
+      
       for ch = 1:ncomp
         for f = 1:nf
           for t = 1:numel(newtime)
-            newpowspctrm(trl, ch, f, t) = mean(freq.powspctrm(...
-              trl, ch, f, abs(freq.time - newtime(t)) < tshift), ...
-              'omitnan');
+            newpowspctrm(ch, f, t) = 10*log10(mean(freq.powspctrm(...
+              ch, f, abs(freq.time - newtime(t)) < tshift), ...
+              'omitnan'));
           end
         end
       end
-    end
-    
-    freq.time = newtime;
-    freq.powspctrm = newpowspctrm;
-    
-    %% visualize results (by frequency)
-    
-    nw = ceil(sqrt(ntrl));  % # of plots wide
-    nh = ceil(ntrl/nw);     % # of plots high
-    
-    cfg                 = [];
-    cfg.parameter       = 'powspctrm';
-    cfg.ylim            = [foi(1)-tapsmofrq(1) foi(end)+tapsmofrq(end)];
-    cfg.colormap        = jet;
-    cfg.fontsize        = 6;
-    
-    for ch = 1:numel(freq.label)
-      %% plot spectrogram
       
-      % take maxpow from 95th percentile of timepoints within trial #19
-      % (the 2nd recall tone) to catch strongest fear expression but least
-      % artifacts
-      maxpow = prctile(max(freq.powspctrm(19, ch, :, :)), 95);
-      
-      cfg.channel         = freq.label{ch};
-      cfg.zlim            = [0 maxpow];
-      
-      fig = figure(ch+1); clf
-      
-      for trl = 1:ntrl
-        cfg.trials        = trl;
-        
-        subplot(nw,nh,trl); cla
-        
-        ft_singleplotTFR(cfg, freq);
-        
-        ax = gca;
-        ax.FontSize = cfg.fontsize;
-        
-        %       maxpow = max([maxpow ax.CLim]);
-        %       ax.CLim = [0 maxpow];
-        
-        %       ax.XTick = freq.trialinfo(:,end);
-        %       ax.XTickLabel = cellstr(num2str(freq.trialinfo(:,1)));
-        %       xlabel('Trial #s')
-        
-        xlabel('Time (s)')
-        ylabel('Frequency (Hz)')
-        title([freq.label{ch} ' Power, Trial #' num2str(trl)])
+      freq.time = newtime;
+      freq.powspctrm = newpowspctrm;
+      if tr > 10 && tr < 18   % during shocks
+        powrange(tr,:) = [min(min(newpowspctrm(1,:,[1:29 33:51]))) ...
+          max(max(newpowspctrm(1,:,[1:29 33:51])))];
+      else
+        powrange(tr,:) = [min(min(newpowspctrm(1,:,:))) ...
+          max(max(newpowspctrm(1,:,:)))];
       end
       
-      fig.WindowStyle = 'docked';
-      print(fig,[figurefolder int2str(ratT.ratnums(r)) 'Merged_noClip' ...
-        freq.label{ch} '_Spectrograms'],'-dpng','-r300')
+      %% visualize results (by frequency)
+      
+      nw = ceil(sqrt(ncomp));  % # of plots wide
+      nh = ceil(ncomp/nw);     % # of plots high
+      
+      cfg                 = [];
+      cfg.parameter       = 'powspctrm';
+      cfg.colormap        = jet;
+      cfg.fontsize        = 8;
+      
+      fig = figure(tr+1); clf; fig.WindowStyle = 'docked';
+      
+      for ch = 1:ncomp
+        cfg.channel        = ch;
+        subplot(nw,nh,ch); cla
+        
+        ft_singleplotTFR(cfg, freq);
+      end
     end
     
+    %% normalize scales across trials
     
-    %% reject components
+    powrange = [min(powrange(:,1)) max(powrange(:,2))];
+    for tr = 1:numel(trls)
+      fig = figure(tr+1);
+      for ch = 1:ncomp
+        subplot(nw,nh,ch);
+        ax = gca;
+        ax.FontSize = cfg.fontsize;
+        ax.CLim = powrange;
+%         ax.YScale = 'log';  % changes axis, but not image data
+%         ax.YTick = foi(1:4:end);
+        ax.XTick = newtime(1:5:end);
+        xlabel('Time (s)')
+        ylabel('Frequency (Hz)')
+        title([freq.label{ch} ' Power (dB), Trial #' num2str(tr)])
+      end
+      
+      %% save figure
+      
+      print(fig,[figurefolder num2str(ratT.ratnums(r)) 'Merged_t' ...
+        num2str(tr) 'ICA_Spectrograms'],'-dpng','-r300')
+    end
     
-    cfg.method    = 'summary';
-    
-    % don't know what this does, but it's supposed to be the default and
-    % seems to avoid an error!
-    cfg.viewmode  = 'remove';
-    
-    comp = ft_rejectvisual(cfg,comp);
-    
-    keyboard
-    %% reject artifactual components?
-    
-    %       ft_rejectcomponent
-    
+    %     %% reject components
+    %
+    %     cfg.method    = 'summary';
+    %
+    %     % don't know what this does, but it's supposed to be the default and
+    %     % seems to avoid an error!
+    %     cfg.viewmode  = 'remove';
+    %
+    %     comp = ft_rejectvisual(cfg,comp);
+    %
+    %     keyboard
+    %     %% reject artifactual components?
+    %
+    %     %       ft_rejectcomponent
+    %
   end
-% end
+end

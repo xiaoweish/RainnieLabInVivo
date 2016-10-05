@@ -200,6 +200,7 @@ nexfile{8,3} = [tserver 'PlexonData Backup' filesep '212' filesep ...
   '212_100608_0053-aligned.nex'];
 
 %% complete workflow:
+% 0) align original .plx files, save as .nex
 % 1) FT_preproc_Fear_TEM - Load all data from -aligned.nex files into
 % FieldTrip format & merge into 1 dataset per rat, using new trialfun_TEM.m
 % and supporting a cell array of strings for multiple filenames within one
@@ -209,3 +210,4 @@ nexfile{8,3} = [tserver 'PlexonData Backup' filesep '212' filesep ...
 % 4) spectra/coher
 % 5) cross-frequency
 % 6) compare to behavior
+% 7) granger causality?
