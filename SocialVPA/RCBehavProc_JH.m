@@ -102,12 +102,12 @@ save RCBehavRaw.mat BehavRaw
 % Preallocation
 MegEtyRaw(numel(RatID)) = struct('RatID',[],'treatment',[], 'day', []);
 for r = 1:numel(RatID)
-MegEtyRaw(r).day(TLT) = NaN;
+MegEtyRaw(r).day = cell(9,1);
 end
 
 TSRaw(numel(RatID)) = struct('RatID',[],'treatment',[], 'day', []);
 for r = 1:numel(RatID)
-TSRaw(r).day(TLT) = NaN;
+TSRaw(r).day = cell(9,1);
 end
 
 % Assign value
@@ -115,10 +115,10 @@ for r = 1:numel(RatID)
     MegEtyRaw(r).RatID = RatID(r);
     MegEtyRaw(r).treatment = Groups(r);
     for d = 1:Phases{3}
-        MegEtyRaw(r).day(d) = BehavRaw(r).Phases.conditioning(d).MegEtry;
+        MegEtyRaw(r).day{d,1} = BehavRaw(r).Phases.conditioning(d).MegEtry;
     end
     for d = 1:Phases{4}
-        MegEtyRaw(r).day(d+Phases{3}) = ...
+        MegEtyRaw(r).day{d+Phases{3},1} = ...
             BehavRaw(r).Phases.extinction(d).MegEtry;
     end
 end
@@ -127,66 +127,65 @@ for r = 1:numel(RatID)
     TSRaw(r).RatID = RatID(r);
     TSRaw(r).treatment = Groups(r);
     for d = 1:Phases{3}
-        TSRaw(r).day(d) = BehavRaw(r).Phases.conditioning(d).TS;
+        TSRaw(r).day{d} = BehavRaw(r).Phases.conditioning(d).TS;
     end
     for d = 1:Phases{4}
-        TSRaw(r).day(d+Phases{3}) = ...
+        TSRaw(r).day{d+Phases{3}} = ...
             BehavRaw(r).Phases.extinction(d).TS;
     end 
 end
 
-%%
-% assign Magazine entry and TS data to new structure. 
-% Conditioning : day 1-7. Extinction: day 8-9
-
-% Conditioning 
-for r = 1:numel(RatID)
-    for d = 1:Phases{3}
-        MegEtyRaw(r).day(d) = BehavRaw(r).Phases.conditioning(d).MegEtry;
-    end
-end
-
-for r = 1:numel(RatID)
-    for d = 1:Phases{4}
-        MegEtyRaw(r).day(d+Phases{3}) = BehavRaw(r).Phases.extinction(d).MegEtry;
-    end
-end
-
-% Extinction 
-for r = 1:numel(RatID)
-    for d = 1:Phases{3}
-        TSRaw(r).day(d) = BehavRaw(r).Phases.conditioning(d).TS;
-    end
-end
-
-for r = 1:numel(RatID)
-    for d = 1:Phases{4}
-        TSRaw(r).day(d+Phases{3}) = BehavRaw(r).Phases.extinction(d).TS;
-    end
-end
-
 %% filter too short ITIs
 % filter too short ITIs. Set Min ITI at 200ms or 500ms.
-% preallocation 
 
-MegEtyRaw200ms(9) = struct('RatID',[],'treatment',[], 'day', []);
-for r = 1:numel(RatID)
-    for d = 1:numel(MegEtyRaw.day)
-        MegEtyRaw200ms(r).RatID = RatID(r);
-        MegEtyRaw200ms(r).treatment = Groups(r);
-        MegEtyRaw200ms(r).day = [];
-        MegEtyRaw200ms(r).day(9) = NaN;
-end
+% calculate the interval of between magazine entries of all data from one
+% rat combined and plot a histogram for each rat.
+
+MegEtyDiff = cell(numel(RatID),1);
 
 for r = 1:numel(RatID)
-        MegEtyRaw500ms(r) = struct('RatID',[],'treatment',[], 'day', []);
-        MegEtyRaw500ms(r).RatID = RatID(r);
-        MegEtyRaw500ms(r).treatment = Groups(r);
-        MegEtyRaw500ms(r).day = [];
-        MegEtyRaw500ms(r).day(9) = NaN;
+    size = 0;
+    for t = 1:TLT
+        size = size + numel(MegEtyRaw(r).day{t,1});
+        MegEtyDiff{r} = NaN([size, 1]);
+        temp = 0;
+    end
+    for d = 1:TLT
+        temp = [temp; diff(MegEtyRaw(r).day{d,1})]; % how to preallocate?
+        temp(1) = [];
+        MegEtyDiff{r} = temp;
+    end
+end
+
+histogram(MegEtyDiff{r}, 0:0.05:3)
+hold on
+for r = 1:(numel(RatID)-1)
+    histogram(MegEtyDiff{r+1}, 0:0.05:3)
 end
 
 
+
+
+
+% use while loop to make sure that there's no more too short ITIs? 
+
+MegEty200ms = MegEtyRaw;
+for r = 1:numel(RatID)
+    for d = 1:TLT
+        session = MegEty200ms(r).day{d,1};
+        session([false(1); diff(MegEty200ms(r).day{d,1}) < 0.2]) = [];
+        MegEty200ms(r).day{d,1} = session;
+    end
+end
+
+MegEty500ms = MegEtyRaw;
+for r = 1:numel(RatID)
+    for d = 1:TLT
+        session = MegEty500ms(r).day{d,1};
+        session([false(1); diff(MegEty500ms(r).day{d,1}) < 0.5]) = [];
+        MegEty500ms(r).day{d,1} = session;
+    end
+end
 
 %% Calculate magazine entries during tone 
 
