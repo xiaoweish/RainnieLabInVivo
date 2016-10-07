@@ -2,13 +2,13 @@
 
 info_fear                   % load all background info (filenames, etc)
 
-% figure; hold all;   % STOP SCREWING WITH THIS ALREADY!!!
-% for res = 2:7   % resolution of frequencies between powers of 2
-  res = 4;
-foi = 2.^((-1/res):(1/res):7);
-tapsmofrq = 1.5*diff(foi);  % smooth each by 1.5x distance to next lower
-foi = foi(2:end);
-% semilogx([foi-tapsmofrq; foi; foi+tapsmofrq], ...
+% figure; hold all; 	% STOP SCREWING WITH THIS!!!
+% for res = 2:7       % the difference is < 1 Hz already!!
+res = 4;  % resolution of frequencies between powers of 2
+foi = 2.^(-1:(1/res):8);  % ending range is 1-128 Hz
+tapsmofrq = 1.5*mean([diff(foi(res:end-res)); diff(foi(res+1:end-res+1))]);  % smooth f by 1.5x the mean distance to f-1 & f+1
+foi = foi(res+1:end-res);
+% plot([foi-tapsmofrq; foi; foi+tapsmofrq], ...
 %   [1:3:3*numel(foi); 2:3:3*numel(foi); 3:3:3*numel(foi)],'-o')
 % end
 
