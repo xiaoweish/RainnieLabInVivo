@@ -27,6 +27,9 @@ git checkout -b [branch-name]
 % Switches to the specified branch and updates the working directory
 git checkout [branch-name]  
 
+% To checkout a remote branch, creating a local copy
+git checkout -b [branch-name] [remote-name]/[branch-name]
+
 % Combines the master branch’s history into the current branch
 git merge master  
 
