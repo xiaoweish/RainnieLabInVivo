@@ -2,9 +2,16 @@
 
 info_fear                   % load all background info (filenames, etc)
 
-foi = 2.^(0:(1/4):7);   % 1/4-powers of 2 from 1-128 Hz
-tapsmofrq = diff(foi);  % smooth each band by diff from next higher
-foi = foi(1:end-1);     % trim highest freq to have same numel as tapsmofrq
+% figure; hold all;   % STOP SCREWING WITH THIS ALREADY!!!
+% for res = 2:7   % resolution of frequencies between powers of 2
+  res = 4;
+foi = 2.^((-1/res):(1/res):7);
+tapsmofrq = 1.5*diff(foi);  % smooth each by 1.5x distance to next lower
+foi = foi(2:end);
+% semilogx([foi-tapsmofrq; foi; foi+tapsmofrq], ...
+%   [1:3:3*numel(foi); 2:3:3*numel(foi); 3:3:3*numel(foi)],'-o')
+% end
+
 for f = find(tapsmofrq < 1/3)   % don't care about narrower bands than this
   tapsmofrq(f) = 1/3;           % keeps time windows under 6 seconds
 end
@@ -16,7 +23,7 @@ newtime = -60:tshift:90;  % average powspctrm within +/- tshift of each
 
 %% full loop
 
-for r = 1:size(ratT,1)
+for r = 8   % 1:size(ratT,1)
   %% define input & output filenames
   
   % merged LFPs with dead channels & clipping artifacts removed
@@ -40,6 +47,10 @@ for r = 1:size(ratT,1)
       cfg.outputfile  = outputfile{1};
       
       [comp] = ft_componentanalysis(cfg);
+    end
+    
+    if all(any(isnan([comp.trial{:}])))
+      error('Something went wrong in ft_componentanalysis.')
     end
     
     %% visualize results (spatial topography)
@@ -82,7 +93,7 @@ for r = 1:size(ratT,1)
     %% calculate spectrograms
     
     trls = unique(comp.trialinfo,'rows','stable');  % individual tones
-    powrange = NaN(numel(trls),2);
+    powrange = NaN(size(trls));
     
     for tr = 1:size(trls,1)
       % spectrograms of ICA components
@@ -111,6 +122,10 @@ for r = 1:size(ratT,1)
         freq = ft_freqanalysis(cfg,comp);
       end
       
+      if all(any(any(isnan(freq.powspctrm))))
+        error('Something went wrong in ft_freqanalysis.')
+      end
+      
       [ncomp, nf, nt] = size(freq.powspctrm);
       
       %% average max(t_ftimwin) chunks & convert to dB for easier visualization
@@ -127,8 +142,11 @@ for r = 1:size(ratT,1)
         end
       end
       
+      %% put back into freq structure & save color scales
+      
       freq.time = newtime;
       freq.powspctrm = newpowspctrm;
+      
       if tr > 10 && tr < 18   % during shocks
         powrange(tr,:) = [min(min(newpowspctrm(1,:,[1:29 33:51]))) ...
           max(max(newpowspctrm(1,:,[1:29 33:51])))];
@@ -160,19 +178,20 @@ for r = 1:size(ratT,1)
     %% normalize scales across trials
     
     powrange = [min(powrange(:,1)) max(powrange(:,2))];
-    for tr = 1:numel(trls)
+    for tr = 1:size(trls,1)
       fig = figure(tr+1);
       for ch = 1:ncomp
         subplot(nw,nh,ch);
         ax = gca;
         ax.FontSize = cfg.fontsize;
         ax.CLim = powrange;
-%         ax.YScale = 'log';  % changes axis, but not image data
-%         ax.YTick = foi(1:4:end);
+        %         ax.YScale = 'log';  % changes axis, but not image data
+        %         ax.YTick = foi(1:4:end);
         ax.XTick = newtime(1:5:end);
         xlabel('Time (s)')
         ylabel('Frequency (Hz)')
-        title([freq.label{ch} ' Power (dB), Trial #' num2str(tr)])
+        title(['Rat #' num2str(ratT.ratnums(r)) ', ' ...
+          freq.label{ch} ' Power (dB), Trial #' num2str(tr)])
       end
       
       %% save figure
