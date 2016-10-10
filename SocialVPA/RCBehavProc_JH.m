@@ -483,6 +483,53 @@ for n = 1:numel(VPA)
     end
 end
 
+save MagEtyDur.mat SALMagEtyDurSplt VPAMagEtyDurSplt SALMagEtyDur500Splt ...
+    VPAMagEtyDur500Splt SALMagEtyDur800Splt VPAMagEtyDur800Splt ...
+    SALMagEtyDurRoundSplt VPAMagEtyDurRoundSplt SALMagEtyDur ...
+    VPAMagEtyDur SALMagEtyDur500 VPAMagEtyDur500 SALMagEtyDur800 ...
+    VPAMagEtyDur800 SALMagEtyDurRound VPAMagEtyDurRound
+
+%% Calculate the difference of magazine entries between during and before
+SALDiff = NaN(numel(SAL),TLT,TotalTrial);
+VPADiff = NaN(numel(VPA),TLT,TotalTrial);
+SALDiffRound = NaN(numel(SAL),TLT,TotalTrial);
+VPADiffRound = NaN(numel(VPA),TLT,TotalTrial);
+
+for n = 1:numel(SAL)
+    for d = 1:TLT
+        for t = 1:TotalTrial
+            SALDiff(n,d,t) =  MagEtyDiffCal ...
+                (MagEtyCt{SAL(n),d,1}(t),MagEtyCt{SAL(n),d,2}(t));
+        end
+    end
+end
+
+for n = 1:numel(VPA)
+    for d = 1:TLT
+        for t = 1:TotalTrial
+            VPADiff(n,d,t) =  MagEtyDiffCal ...
+                (MagEtyCt{VPA(n),d,1}(t),MagEtyCt{VPA(n),d,2}(t));
+        end
+    end
+end
+
+for n = 1:numel(SAL)
+    for d = 1:TLT
+        for t = 1:TotalTrial
+            SALDiffRound(n,d,t) =  MagEtyDiffCal ... 
+               (MagEtyCtRound{SAL(n),d,1}(t),MagEtyCtRound{SAL(n),d,2}(t));
+        end
+    end
+end
+
+for n = 1:numel(VPA)
+    for d = 1:TLT
+        for t = 1:TotalTrial
+            VPADiffRound(n,d,t) =  MagEtyDiffCal ... 
+               (MagEtyCtRound{VPA(n),d,1}(t),MagEtyCtRound{VPA(n),d,2}(t));
+        end
+    end
+end
 
 %% Calaulate Behavioral Enhancing Ratio (BER)
 % Use BERCal function
@@ -715,40 +762,42 @@ save BERAvg.mat SALBERSpltAvg VPABERSpltAvg SALBER500SpltAvg ...
 %% Find Latency of magazine entry for each tone
 % %%%% Has PROBLEM NOT WORKING 10/10/2016 %%
 MagEtyLt = NaN(numel(RatID),TLT,TotalTrial); % no maximum latency
+% there are some sissions the rats did not enter the magazine at all...
+% what should I do with it?
 MagEtyLt6 = NaN(numel(RatID),TLT,TotalTrial); % 6 seconds maximum latency
 MagEtyLt12 = NaN(numel(RatID),TLT,TotalTrial); % 12 seconds maximum latency
 
+% Lt6
 for r = 1:numel(RatID)
     for d = 1:TLT
         for t = 1:TotalTrial
             I = find(MagEtyRaw(r).day{d,1} > TSRaw(r).day{d}(t,1), ...
                 1, 'first');
-            MagEtyLt(r,d,t) = MagEtyRaw(r).day{d,1}(I);
-        end
-    end
-end
-
-for r = 1:numel(RatID)
-    for d = 1:TLT
-        for t = 1:TotalTrial
-            I = find(MagEtyRaw(r).day{d,1} > TSRaw(r).day{d}(t,1), ...
-                1, 'first');
-            MagEtyLt6(r,d,t) = MagEtyRaw(r).day{d,1}(I);
-            if MagEtyLt6(r,d,t) > 6
+            if isempty(I) == 1;
                 MagEtyLt6(r,d,t) = 6;
+            elseif MagEtyRaw(r).day{d,1}(I)-TSRaw(r).day{d}(t,1) > 6
+                MagEtyLt6(r,d,t) = 6;
+            else
+                MagEtyLt6(r,d,t) = MagEtyRaw(r).day{d,1}(I)- ... 
+                    TSRaw(r).day{d}(t,1);
             end
         end
     end
 end
 
+% Lt12
 for r = 1:numel(RatID)
     for d = 1:TLT
         for t = 1:TotalTrial
             I = find(MagEtyRaw(r).day{d,1} > TSRaw(r).day{d}(t,1), ...
                 1, 'first');
-            MagEtyLt12(r,d,t) = MagEtyRaw(r).day{d,1}(I);
-            if MagEtyLt6(r,d,t) > 12
-                MagEtyLt6(r,d,t) = 12;
+            if isempty(I) == 1;
+                MagEtyLt12(r,d,t) = 12;
+            elseif MagEtyRaw(r).day{d,1}(I)-TSRaw(r).day{d}(t,1) > 12
+                MagEtyLt12(r,d,t) = 12;
+            else
+                MagEtyLt12(r,d,t) = MagEtyRaw(r).day{d,1}(I)- ... 
+                    TSRaw(r).day{d}(t,1);
             end
         end
     end
@@ -762,17 +811,17 @@ VPAMagEtyLt6Avg = NaN(numel(VPA),TLT); % 6 seconds maximum latency
 SALMagEtyLt12Avg = NaN(numel(SAL),TLT); % 12 seconds maximum latency
 VPAMagEtyLt12Avg = NaN(numel(VPA),TLT); % 12 seconds maximum latency
 
-for r = 1:numel(SAL)
-    for d = 1:TLT
-        SALMagEtyLtAvg(r,d) = mean(MagEtyLt(SAL(r),d,1:TotalTrial));
-    end
-end
-
-for r = 1:numel(VPA)
-    for d = 1:TLT
-        VPAMagEtyLtAvg(r,d) = mean(MagEtyLt(VPA(r),d,1:TotalTrial));
-    end
-end
+% for r = 1:numel(SAL)
+%     for d = 1:TLT
+%         SALMagEtyLtAvg(r,d) = mean(MagEtyLt(SAL(r),d,1:TotalTrial));
+%     end
+% end
+% 
+% for r = 1:numel(VPA)
+%     for d = 1:TLT
+%         VPAMagEtyLtAvg(r,d) = mean(MagEtyLt(VPA(r),d,1:TotalTrial));
+%     end
+% end
 
 for r = 1:numel(SAL)
     for d = 1:TLT
@@ -805,6 +854,48 @@ SALMagEtyLt6SpltAvg = NaN(numel(SAL),TLT); % 6 seconds maximum latency
 VPAMagEtyLt6SpltAvg = NaN(numel(VPA),TLT); % 6 seconds maximum latency
 SALMagEtyLt12SpltAvg = NaN(numel(SAL),TLT); % 12 seconds maximum latency
 VPAMagEtyLt12SpltAvg = NaN(numel(VPA),TLT); % 12 seconds maximum latency
+
+SALMagEtyLt6Avg(r,d) = mean(MagEtyLt6(SAL(r),d,1:TotalTrial));
+
+for r = 1:numel(SAL)
+    for d = 1:TLT
+        d1 = 2*d-1;
+        d2 = 2*d;
+        SALMagEtyLt6SpltAvg(r,d1) = mean(MagEtyLt6(SAL(r),d,1:TotalTrial/2));
+        SALMagEtyLt6SpltAvg(r,d2) = mean(MagEtyLt6(SAL(r),d,TotalTrial/2+1:TotalTrial));
+    end
+end
+
+for r = 1:numel(VPA)
+    for d = 1:TLT
+        d1 = 2*d-1;
+        d2 = 2*d;
+        VPAMagEtyLt6SpltAvg(r,d1) = mean(MagEtyLt6(VPA(r),d,1:TotalTrial/2));
+        VPAMagEtyLt6SpltAvg(r,d2) = mean(MagEtyLt6(VPA(r),d,TotalTrial/2+1:TotalTrial));
+    end
+end
+
+for r = 1:numel(SAL)
+    for d = 1:TLT
+        d1 = 2*d-1;
+        d2 = 2*d;
+        SALMagEtyLt12SpltAvg(r,d1) = mean(MagEtyLt12(SAL(r),d,1:TotalTrial/2));
+        SALMagEtyLt12SpltAvg(r,d2) = mean(MagEtyLt12(SAL(r),d,TotalTrial/2+1:TotalTrial));
+    end
+end
+
+for r = 1:numel(VPA)
+    for d = 1:TLT
+        d1 = 2*d-1;
+        d2 = 2*d;
+        VPAMagEtyLt12SpltAvg(r,d1) = mean(MagEtyLt12(VPA(r),d,1:TotalTrial/2));
+        VPAMagEtyLt12SpltAvg(r,d2) = mean(MagEtyLt12(VPA(r),d,TotalTrial/2+1:TotalTrial));
+    end
+end
+
+save MagEtyLt.mat VPAMagEtyLt6SpltAvg SALMagEtyLt6SpltAvg ...
+    VPAMagEtyLt12SpltAvg SALMagEtyLt12SpltAvg VPAMagEtyLt6Avg ...
+    SALMagEtyLt6Avg VPAMagEtyLt12Avg SALMagEtyLt12Avg
 
 %% Reorganize data and plot
 % Reorganize data by data type
