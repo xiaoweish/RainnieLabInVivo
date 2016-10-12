@@ -531,6 +531,84 @@ for n = 1:numel(VPA)
     end
 end
 
+save MagEtyDiffRaw.mat SALDiff VPADiff SALDiffRound VPADiffRound
+
+% reorganizing by average entries of 60 trials (1 session/day) as an unit
+SALDiffAvg = NaN(numel(SAL),TLT);
+VPADiffAvg = NaN(numel(VPA),TLT);
+SALDiffRoundAvg = NaN(numel(SAL),TLT);
+VPADiffRoundAvg = NaN(numel(VPA),TLT);
+
+for n = 1:numel(SAL)
+    for d = 1:TLT
+        SALDiffAvg(n,d) =  mean(SALDiff(n,d,1:60));
+    end
+end
+
+for n = 1:numel(VPA)
+    for d = 1:TLT
+        VPADiffAvg(n,d) =  mean(VPADiff(n,d,1:60));
+    end
+end
+
+for n = 1:numel(SAL)
+    for d = 1:TLT
+        SALDiffRoundAvg(n,d) =  mean(SALDiffRound(n,d,1:60));
+    end
+end
+
+for n = 1:numel(VPA)
+    for d = 1:TLT
+        VPADiffRoundAvg(n,d) =  mean(VPADiffRound(n,d,1:60));
+    end
+end
+
+% reorganizing by average entries of 30 trials (2 sessions/day) as an unit
+
+SALDiffSpltAvg = NaN(numel(SAL),TLT*2);
+VPADiffSpltAvg = NaN(numel(VPA),TLT*2);
+SALDiffRoundSpltAvg = NaN(numel(SAL),TLT*2);
+VPADiffRoundSpltAvg = NaN(numel(VPA),TLT*2);
+
+for r = 1:numel(SAL)
+    for d = 1:TLT
+        d1 = 2*d-1;
+        d2 = 2*d;
+        SALDiffSpltAvg(r,d1) = mean(SALDiff(r,d,1:TotalTrial/2));
+        SALDiffSpltAvg(r,d2) = mean(SALDiff(r,d,TotalTrial/2+1:TotalTrial));
+    end
+end
+
+for r = 1:numel(VPA)
+    for d = 1:TLT
+        d1 = 2*d-1;
+        d2 = 2*d;
+        VPADiffSpltAvg(r,d1) = mean(VPADiff(r,d,1:TotalTrial/2));
+        VPADiffSpltAvg(r,d2) = mean(VPADiff(r,d,TotalTrial/2+1:TotalTrial));
+    end
+end
+
+for r = 1:numel(SAL)
+    for d = 1:TLT
+        d1 = 2*d-1;
+        d2 = 2*d;
+        SALDiffRoundSpltAvg(r,d1) = mean(SALDiffRound(r,d,1:TotalTrial/2));
+        SALDiffRoundSpltAvg(r,d2) = mean(SALDiffRound(r,d,TotalTrial/2+1:TotalTrial));
+    end
+end
+
+for r = 1:numel(VPA)
+    for d = 1:TLT
+        d1 = 2*d-1;
+        d2 = 2*d;
+        VPADiffRoundSpltAvg(r,d1) = mean(VPADiffRound(r,d,1:TotalTrial/2));
+        VPADiffRoundSpltAvg(r,d2) = mean(VPADiffRound(r,d,TotalTrial/2+1:TotalTrial));
+    end
+end
+
+save MagEtyDiffAvg.mat SALDiffAvg VPADiffAvg SALDiffRoundAvg ...
+    VPADiffRoundAvg
+
 %% Calaulate Behavioral Enhancing Ratio (BER)
 % Use BERCal function
 
