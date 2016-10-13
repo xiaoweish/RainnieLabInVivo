@@ -81,12 +81,23 @@ MWA = 'Diff4Fear';  % append suffix _Left or _Right for filenames
 %% experiment metadata
 
 % each row # here corresponds to cell row (1st dim) in other variables
-ratnums = [349];
-excluded = logical([0]);   % see notes for why
-side = {'Left'};
-finalch = false([numel(ratnums),1]);
-CSplus = {'Event007'};    % Event007 for 2kHz, Event008 for 6 kHz
-CSminus = {'Event008'};
+ratnums = [347; 348; 349; 350; ...
+  357; 358; 359; 360; ...
+  373; 374; 375; 376];
+excluded = logical([0; 0; 0; 0; ...   % see notes for why
+  0; 1; 0; 0;...
+  0; 0; 0; 0]);
+side = {'Left'; 'Right'};
+finalch = false(size(ratnums));
+
+% Event007 for 2 kHz, Event008 for 6 kHz
+CSplus = {''; ''; 'Event007'; ''; ...
+  'Event008'; 'Event007'; 'Event007'; 'Event008'; ...
+  'Event007'; 'Event007'; 'Event008'; 'Event008'};    
+CSminus = {''; ''; 'Event008'; ''; ...
+  'Event007'; 'Event008'; 'Event008'; 'Event007'; ...
+  'Event008'; 'Event008'; 'Event007'; 'Event007'};
+
 ratT = table(ratnums, excluded, side, finalch, CSplus, CSminus);
 clearvars ratnums excluded side finalch CS*
 
@@ -117,36 +128,28 @@ nexfile = cell(size(ratT,1),numel(phases));
 bestchs = table({},{},{},{},'VariableNames',regions); % best channels to use for cross-regional measures
 
 % any extra comments about each rat/session
-notes{1,1} = '';
+notes{6,2} = '358 lost headcap before recall';
 
 %% channels to use for each rat, defaults to 'AD*' if empty
-goodchs{1} = {'AD*','-AD02', '-AD03', '-AD04', '-AD05', '-AD06', ...
-  '-AD08', '-AD09', '-AD10', '-AD11', '-AD12', '-AD15', '-AD16', ...
-  '-AD17', '-AD18', '-AD19', '-AD20', '-AD21', '-AD22', '-AD28', ...
-  '-AD29', '-AD32'};
-bestchs.IL{1} = 'AD25';    
-bestchs.PrL{1} = 'AD23';    
-bestchs.BLA{1} = 'AD13';    
-bestchs.CA3{1} = 'AD01';
-ratT.finalch(1) = true;
+% goodchs{1} = {'AD*','-AD02', '-AD03', '-AD04', '-AD05', '-AD06', ...
+%   '-AD08', '-AD09', '-AD10', '-AD11', '-AD12', '-AD15', '-AD16', ...
+%   '-AD17', '-AD18', '-AD19', '-AD20', '-AD21', '-AD22', '-AD28', ...
+%   '-AD29', '-AD32'};
+% bestchs.IL{1} = 'AD25';    
+% bestchs.PrL{1} = 'AD23';    
+% bestchs.BLA{1} = 'AD13';    
+% bestchs.CA3{1} = 'AD01';
+ratT.finalch(1) = false;
 
-%% filenames and invalidated trials
+%% filenames
 % Habituation & Acquisition (fear conditioning)
-% nexfile{1,1} = 'S:\Teresa\PlexonData Backup\349\349_151105_0003-aligned.nex';
-% nexfile{2,1} = 'S:\Teresa\PlexonData Backup\339\339_150513_0002-3mrg-aligned.nex';     
-% nexfile{3,1} = 'S:\Teresa\PlexonData Backup\341\341_150624_0001-2mrg-aligned.nex';
-% nexfile{4,1} = 'S:\Teresa\PlexonData Backup\342\342_150624_0003-4mrg-aligned.nex';
-% nexfile{5,1} = 'S:\Teresa\PlexonData Backup\343\343_150624_0005-6mrg-aligned.nex';
+nexfile{1,1} = {[tserver 'PlexonData Backup' filesep '200' filesep ...
+  '200_091003_0000-alignedLFPs.nex']; [tserver 'PlexonData Backup' ...
+  filesep '200' filesep '']};
+nexfile{2,1} = 
 
 % Recall (extinction 1)
-nexfile{1,2} = 'S:\Teresa\PlexonData Backup\349\349_151105_0003-aligned.nex';
-% nexfile{2,2} = 'S:\Teresa\PlexonData Backup\339\339_150516_0000-aligned.nex';
-% nexfile{3,2} = 'S:\Teresa\PlexonData Backup\341\341_150627_0000-aligned.nex';
-% nexfile{4,2} = 'S:\Teresa\PlexonData Backup\342\342_150627_0001-2mrg-aligned.nex';
-% nexfile{5,2} = 'S:\Teresa\PlexonData Backup\343\343_150627_0003-aligned.nex';
-% 
-% % Extinction (extinction 2)
-% nexfile{1,3} = 'S:\Teresa\PlexonData Backup\338\338_150517_0000-aligned.nex';
-% nexfile{2,3} = 'S:\Teresa\PlexonData Backup\339\339_150517_0002-aligned.nex';     
-% nexfile{3,3} = 'S:\Teresa\PlexonData Backup\341\341_150628_0000_VideoLost-aligned.nex';
-% nexfile{5,3} = 'S:\Teresa\PlexonData Backup\343\343_150628_0000-aligned.nex';
+nexfile{1,2} = 
+
+% Extinction (extinction 2)
+nexfile{1,3} = 
