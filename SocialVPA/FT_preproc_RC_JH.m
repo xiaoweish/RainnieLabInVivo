@@ -3,7 +3,7 @@
 % array of strings for multiple filenames within one phase (to avoid merged
 % NEX files, which are hard to read correctly).
 
-info_fear   % load all background info (filenames, etc)
+info_VPA_RC   % load all background info (filenames, etc)
 %#ok<*SAGROW> many variables seem to grow when they're preallocated here
 
 %% full loop
@@ -57,15 +57,15 @@ for r = 1:size(ratT,1)
             cfg.trialfun                = 'trialfun_TEM';
             
             if isempty(toneTS{r,p})
-              cfg.trialdef.eventtype    = 'Event006'; % {'Event007','Event008'};
+              cfg.trialdef.eventtype    = 'Event008'; % {'Event007','Event008'};
             else
               cfg.trialdef.eventtype    = 'manual';
               cfg.trialdef.eventTS      = toneTS{r,p};
             end
             
-            cfg.trialdef.minsep         = 60;   % all in seconds
-            cfg.trialdef.prestim        = 60;
-            cfg.trialdef.poststim       = 90;
+            cfg.trialdef.minsep         = 20.5;   % all in seconds
+            cfg.trialdef.prestim        = 6;
+            cfg.trialdef.poststim       = 12;
             cfg.trialdef.expandtrials   = true;
             
             cfg = ft_definetrial(cfg);
@@ -77,7 +77,6 @@ for r = 1:size(ratT,1)
             data = ft_preprocessing(cfg);
             
             %% add elec positions
-            
             elecfile = [configfolder 'elec_' MWA '_' ratT.side{r} '.mat'];
             load(elecfile);
             data.elec = elec;
