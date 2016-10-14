@@ -7,6 +7,9 @@
 info_diff4fear   % load all background info (filenames, etc)
 %#ok<*SAGROW> many variables seem to grow when they're preallocated here
 
+errcnt = false(size(ratT,1),numel(phases),2);
+errlog = cell(size(ratT,1),numel(phases),2);
+
 %% full loop
 
 for r = 1:size(ratT,1)
@@ -48,121 +51,134 @@ for r = 1:size(ratT,1)
           
           %% no processing done yet
           if bestfile == 0
-            if ~exist(nexfile{r,p}{fn},'file')
-              error(['Input file ' nexfile{r,p}{fn} ' does not exist.']);
-            end
-            
-            %% define long tone-triggered trials that cover whole recording
-            
-            cfg                         = [];
-            cfg.dataset                 = nexfile{r,p}{fn};
-            cfg.trialfun                = 'trialfun_TEM';
-            
-            cfg.trialdef.minsep         = 60;   % all in seconds
-            cfg.trialdef.prestim        = 30;
-            cfg.trialdef.poststim       = 60;
-            cfg.trialdef.expandtrials   = true;
-            
-            cfg.trialdef.eventtype      = ratT.CSplus{r};
-            cfg = ft_definetrial(cfg);
-            trlplus = [cfg.trl ones(size(cfg.trl,1),1)];
-            
-            cfg                         = rmfield(cfg,'trl');
-            cfg.trialdef.eventtype      = ratT.CSminus{r};
-            cfg = ft_definetrial(cfg);
-            trlminus = [cfg.trl 2*ones(size(cfg.trl,1),1)];
-            
-            % concatenate CS+ & CS- trials & sort trials by trloff
-            trl = sortrows([trlplus; trlminus],3);
-            
-            %% remove overlaps between CS+ & CS- trials
-            % change trial with largest trloff to standard pre-stim period
-            change = trl(end,3) - trl(1,3); % # of samples to shift trloff
-            trl(1,3) = trl(end,3);        % equivalent to trl(1,3) + change
-            trl(1,1) = trl(1,1) + change;   % shift trlbeg by same amount
-            % resort trials by trlbeg & add phase #
-            trl = sortrows([trl p*ones(size(trl,1),1)]);
-            
-            % end each trial except the last 1 sample before beginning of the next
-            for tr = 1:(size(trl,1)-1)
-              trl(tr,2) = trl(tr+1,1)-1;
-            end
-            
-            %% load continuous LFP data, all channels
-            
-            cfg.trl         = trl;
-            cfg.channel     = 'AD*';
-            
-            data = ft_preprocessing(cfg);
-            
-            %% add elec positions & label trialinfo columns
-            
-            elecfile = [configfolder 'elec_' MWA '_' ratT.side{r} '.mat'];
-            load(elecfile);
-            data.elec = elec;
-            
-            data.infotype = {'OrigTrialNum','StimulusType','PhaseNum'};
-            
-            %% mark NaNs as artifacts - this is way overcomplicated,
-            % at least for the common case in which there is only 1 block
-            % of NaNs in a dataset, but it works, so leave it alone
-            
-            artifact.nan = [];
-            
-            for tr = 1:numel(data.trial)
-              % identify whether there are any NaNs at each timepoint
-              tnan = any(isnan(data.trial{tr}));
+            try
+              if ~exist(nexfile{r,p}{fn},'file')
+                error(['Input file ' nexfile{r,p}{fn} ' does not exist.']);
+              end
               
-              if any(tnan)
-                % determine the file sample #s for this trial
-                trsamp = data.sampleinfo(tr,1):data.sampleinfo(tr,2);
+              %% define long tone-triggered trials that cover whole recording
+              
+              cfg                         = [];
+              cfg.dataset                 = nexfile{r,p}{fn};
+              cfg.trialfun                = 'trialfun_TEM';
+              
+              cfg.trialdef.minsep         = 60;   % all in seconds
+              cfg.trialdef.prestim        = 30;
+              cfg.trialdef.poststim       = 60;
+              cfg.trialdef.expandtrials   = true;
+              
+              cfg.trialdef.eventtype      = ratT.CSplus{r};
+              cfg = ft_definetrial(cfg);
+              trlplus = [cfg.trl ones(size(cfg.trl,1),1)];
+              
+              cfg                         = rmfield(cfg,'trl');
+              cfg.trialdef.eventtype      = ratT.CSminus{r};
+              cfg = ft_definetrial(cfg);
+              trlminus = [cfg.trl 2*ones(size(cfg.trl,1),1)];
+              
+              % concatenate CS+ & CS- trials & sort trials by trloff
+              trl = sortrows([trlplus; trlminus],3);
+              
+              %% remove overlaps between CS+ & CS- trials
+              % change trial with largest trloff to standard pre-stim period
+              change = trl(end,3) - trl(1,3); % # of samples to shift trloff
+              trl(1,3) = trl(end,3);        % equivalent to trl(1,3) + change
+              trl(1,1) = trl(1,1) + change;   % shift trlbeg by same amount
+              % resort trials by trlbeg & add phase #
+              trl = sortrows([trl p*ones(size(trl,1),1)]);
+              
+              % end each trial except the last 1 sample before beginning of the next
+              for tr = 1:(size(trl,1)-1)
+                trl(tr,2) = trl(tr+1,1)-1;
+              end
+              
+              %% load continuous LFP data, all channels
+              
+              cfg.trl         = trl;
+              cfg.channel     = 'AD*';
+              
+              data = ft_preprocessing(cfg);
+              
+              %% add elec positions & label trialinfo columns
+              
+              elecfile = [configfolder 'elec_' MWA '_' ratT.side{r} '.mat'];
+              load(elecfile);
+              data.elec = elec;
+              
+              data.infotype = {'OrigTrialNum','StimulusType','PhaseNum'};
+              
+              %% mark NaNs as artifacts - this is way overcomplicated,
+              % at least for the common case in which there is only 1 block
+              % of NaNs in a dataset, but it works, so leave it alone
+              
+              artifact.nan = [];
+              
+              for tr = 1:numel(data.trial)
+                % identify whether there are any NaNs at each timepoint
+                tnan = any(isnan(data.trial{tr}));
                 
-                while any(tnan)
-                  % start from the end so sample #s don't shift
-                  endnan = find(tnan,1,'last');
-                  tnan = tnan(1:endnan);  % remove any non-NaNs after this
+                if any(tnan)
+                  % determine the file sample #s for this trial
+                  trsamp = data.sampleinfo(tr,1):data.sampleinfo(tr,2);
                   
-                  % find last non-NaN before the NaNs
-                  beforenan = find(~tnan,1,'last');
-                  
-                  if isempty(beforenan)   % if no more non-NaNs
-                    begnan = 1;
-                    tnan = false;   % while loop ends
-                  else  % still more to remove - while loop continues
-                    begnan = beforenan + 1;
-                    tnan = tnan(1:beforenan);  % remove the identified NaNs
-                  end
-                  
-                  % identify file sample #s that correspond to beginning
-                  % and end of this chunk of NaNs and append to
-                  % artifact.nan
-                  artifact.nan = [artifact.nan; ...
-                    trsamp(begnan) trsamp(endnan)];
-                end   % while any(tnan)
-              end   % if any(tnan)
-            end   % for tr = 1:numel(data.trial)
-            
-            %% remove NaNs from data & save 1st FT file
-            
-            cfg                         = [];
-            cfg.artfctdef.nan.artifact  = artifact.nan;
-            cfg.artfctdef.reject        = 'partial';
-            cfg.outputfile              = outputfile{1};
-            
-            data = ft_rejectartifact(cfg,data);
-            
-            bestfile = 1;
+                  while any(tnan)
+                    % start from the end so sample #s don't shift
+                    endnan = find(tnan,1,'last');
+                    tnan = tnan(1:endnan);  % remove any non-NaNs after this
+                    
+                    % find last non-NaN before the NaNs
+                    beforenan = find(~tnan,1,'last');
+                    
+                    if isempty(beforenan)   % if no more non-NaNs
+                      begnan = 1;
+                      tnan = false;   % while loop ends
+                    else  % still more to remove - while loop continues
+                      begnan = beforenan + 1;
+                      tnan = tnan(1:beforenan);  % remove the identified NaNs
+                    end
+                    
+                    % identify file sample #s that correspond to beginning
+                    % and end of this chunk of NaNs and append to
+                    % artifact.nan
+                    artifact.nan = [artifact.nan; ...
+                      trsamp(begnan) trsamp(endnan)];
+                  end   % while any(tnan)
+                end   % if any(tnan)
+              end   % for tr = 1:numel(data.trial)
+              
+              %% remove NaNs from data & save 1st FT file
+              
+              cfg                         = [];
+              cfg.artfctdef.nan.artifact  = artifact.nan;
+              cfg.artfctdef.reject        = 'partial';
+              cfg.outputfile              = outputfile{1};
+              
+              data = ft_rejectartifact(cfg,data);
+              
+              bestfile = 1;
+            catch ME
+              errcnt(r,p,fn) = true;
+              errlog{r,p,fn} = ME;
+              warning(['Error for rat #' num2str(ratT.ratnums(r)) ', ' ...
+                phases{p} ' ' num2str(fn) ' @ line ' ...
+                num2str(ME.stack.line) ' in ' ME.stack.name ':'])
+              warning(ME.message)
+              continue  % skips to next file
+            end
           end
           
           %% tone-triggered trials saved
           if bestfile == 1
-            if ~all(data.trialinfo(:,end) == p)
-              data.trialinfo(:,end+1) = p;  % add the phase #
+            if any(any(errcnt(r,:,:)))
+              warning(['errors were found with rat #' ...
+                num2str(ratT.ratnums(r)) ', data not merged'])
+              continue
             end
+            
             if fn > 1   % if this isn't the first file in this phase
               if p == data2merge{end}.trialinfo(end,end) % and trials were included from the previous file
-                data.trialinfo(:,end-1) = data.trialinfo(:,end-1) + ...
-                  data2merge{end}.trialinfo(end,end-1);   % adjust trial #s
+                data.trialinfo(:,1) = data.trialinfo(:,1) + ...
+                  max(data2merge{end}.trialinfo(:,1));   % adjust trial #s
               end
             end
             data2merge{next} = data;
@@ -175,15 +191,21 @@ for r = 1:size(ratT,1)
     
     %% merge the data from all recordings
     
+    if sum(errcnt(r,:,:)) > 0
+      warning(['errors were found with rat #' num2str(ratT.ratnums(r)) ...
+        ', data not merged'])
+      continue
+    end
+    
     cfg             = [];
     cfg.outputfile  = outputfile{2};
     
     if isempty(data2merge{1})
-      warning(['No data present for rat #' int2str(ratT.ratnums(r)) ...
+      warning(['No data present for rat #' num2str(ratT.ratnums(r)) ...
         '.  No merge performed.']);
     elseif numel(data2merge) == 1
       warning(['Only 1 phase of data present for rat #' ...
-        int2str(ratT.ratnums(r)) '.  No merge performed.']);
+        num2str(ratT.ratnums(r)) '.  No merge performed.']);
     else
       while numel(data2merge) > 1
         data2merge{2} = ft_appenddata(cfg, data2merge{1}, data2merge{2});
@@ -192,5 +214,27 @@ for r = 1:size(ratT,1)
     end
     
     clearvars data2merge
+  end
+end
+
+%% display errors again
+
+if sum(errcnt(:)) == 0
+  disp('No errors found!')
+else
+  for r = 1:size(ratT,1)
+    disp([num2str(sum(sum(errcnt(r,:,:)))) ' errors found for rat #' ...
+      num2str(ratT.ratnums(r))])
+    for p = 1:numel(phases)
+      for fn = 1:size(errcnt,3)
+        if errcnt(r,p,fn)
+        warning(['Error for rat #' num2str(ratT.ratnums(r)) ', ' ...
+                phases{p} ' ' num2str(fn) ' @ line ' ...
+                num2str(errlog{r,p,fn}.stack.line) ' in ' ...
+                errlog{r,p,fn}.stack.name ':'])
+              warning(errlog{r,p,fn}.message)
+        end
+      end
+    end
   end
 end
