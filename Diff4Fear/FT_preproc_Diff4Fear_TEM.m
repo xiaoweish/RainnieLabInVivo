@@ -24,44 +24,50 @@ for r = 1:size(ratT,1)
     data2merge = cell(1);
     next = 1;   % put 1st recording's data in 1st cell
     for p = 1:numel(phases)
-      if ~isempty(nexfile{r,p})   % in case of missing files
-        if ~iscell(nexfile{r,p})  % in case of multiple files per phase
-          nexfile{r,p} = nexfile(r,p);  % convert to cellstr
+      if isempty(nexfile{r,p})   % in case of missing files
+        continue  % skip to next phase
+      end
+      if ~iscell(nexfile{r,p})  % in case of multiple files per phase
+        nexfile{r,p} = nexfile(r,p);  % convert to cellstr
+      end
+      for fn = 1:numel(nexfile{r,p})  % file number w/in a phase
+        %% define output filenames, etc.
+        
+        % Raw LFP data divided into long, non-overlapping tone-triggered
+        % trials
+        outputfile{1} = [datafolder num2str(ratT.ratnums(r)) ...
+          filesep 'RawLFPTrialData_' ...
+          num2str(ratT.ratnums(r)) phases{p} num2str(fn) '.mat'];
+        
+        %% load file if it exists
+        
+        if ~exist(outputfile{1},'file')
+          disp('starting from scratch');
+          bestfile = 0;
+          clearvars data
+        else
+          disp(['loading file ' outputfile{1}]);
+          load(outputfile{1});
+          bestfile = 1;
         end
-        for fn = 1:numel(nexfile{r,p})  % file number w/in a phase
-          %% define output filenames, etc.
-          
-          % Raw LFP data divided into long, non-overlapping tone-triggered
-          % trials
-          outputfile{1} = [datafolder num2str(ratT.ratnums(r)) ...
-            filesep 'RawLFPTrialData_' ...
-            num2str(ratT.ratnums(r)) phases{p} num2str(fn) '.mat'];
-          
-          %% load file if it exists
-          
-          if ~exist(outputfile{1},'file')
-            disp('starting from scratch');
-            bestfile = 0;
-            clearvars data
-          else
-            disp(['loading file ' outputfile{1}]);
-            load(outputfile{1});
-            bestfile = 1;
-          end
-          
-          %% no processing done yet
-          if bestfile == 0
-            try
-              if ~exist(nexfile{r,p}{fn},'file')
-                error(['Input file ' nexfile{r,p}{fn} ' does not exist.']);
-              end
-              
-              %% define long tone-triggered trials that cover whole recording
-              
-              cfg                         = [];
-              cfg.dataset                 = nexfile{r,p}{fn};
-              cfg.trialfun                = 'trialfun_TEM';
-              
+        
+        %% no processing done yet
+        if bestfile == 0
+          try
+            if ~exist(nexfile{r,p}{fn},'file')
+              error(['Input file ' nexfile{r,p}{fn} ' does not exist.']);
+            end
+            %% define trials that cover whole recording
+            
+            cfg                         = [];
+            cfg.dataset                 = nexfile{r,p}{fn};
+            cfg.trialfun                = 'trialfun_TEM';
+            
+            if p == 2   % context extinction has no tones
+              %% import all data as 1 continuous trial
+              cfg.continuous              = 'yes';
+            else
+              %% import data as long tone-triggered trials
               cfg.trialdef.minsep         = 60;   % all in seconds
               cfg.trialdef.prestim        = 30;
               cfg.trialdef.poststim       = 60;
@@ -92,109 +98,113 @@ for r = 1:size(ratT,1)
                 trl(tr,2) = trl(tr+1,1)-1;
               end
               
-              %% load continuous LFP data, all channels
-              
-              cfg.trl         = trl;
-              cfg.channel     = 'AD*';
-              
-              data = ft_preprocessing(cfg);
-              
-              %% add elec positions & label trialinfo columns
-              
-              elecfile = [configfolder 'elec_' MWA '_' ratT.side{r} '.mat'];
-              load(elecfile);
-              data.elec = elec;
-              
-              data.infotype = {'OrigTrialNum','StimulusType','PhaseNum'};
-              
-              %% mark NaNs as artifacts - this is way overcomplicated,
-              % at least for the common case in which there is only 1 block
-              % of NaNs in a dataset, but it works, so leave it alone
-              
-              artifact.nan = [];
-              
-              for tr = 1:numel(data.trial)
-                % identify whether there are any NaNs at each timepoint
-                tnan = any(isnan(data.trial{tr}));
-                
-                if any(tnan)
-                  % determine the file sample #s for this trial
-                  trsamp = data.sampleinfo(tr,1):data.sampleinfo(tr,2);
-                  
-                  while any(tnan)
-                    % start from the end so sample #s don't shift
-                    endnan = find(tnan,1,'last');
-                    tnan = tnan(1:endnan);  % remove any non-NaNs after this
-                    
-                    % find last non-NaN before the NaNs
-                    beforenan = find(~tnan,1,'last');
-                    
-                    if isempty(beforenan)   % if no more non-NaNs
-                      begnan = 1;
-                      tnan = false;   % while loop ends
-                    else  % still more to remove - while loop continues
-                      begnan = beforenan + 1;
-                      tnan = tnan(1:beforenan);  % remove the identified NaNs
-                    end
-                    
-                    % identify file sample #s that correspond to beginning
-                    % and end of this chunk of NaNs and append to
-                    % artifact.nan
-                    artifact.nan = [artifact.nan; ...
-                      trsamp(begnan) trsamp(endnan)];
-                  end   % while any(tnan)
-                end   % if any(tnan)
-              end   % for tr = 1:numel(data.trial)
-              
-              %% remove NaNs from data & save 1st FT file
-              
-              cfg                         = [];
-              cfg.artfctdef.nan.artifact  = artifact.nan;
-              cfg.artfctdef.reject        = 'partial';
-              cfg.outputfile              = outputfile{1};
-              
-              data = ft_rejectartifact(cfg,data);
-              
-              bestfile = 1;
-            catch ME
-              errcnt(r,p,fn) = true;
-              errlog{r,p,fn} = ME;
-              warning(['Error for rat #' num2str(ratT.ratnums(r)) ', ' ...
-                phases{p} ' ' num2str(fn) ' @ line ' ...
-                num2str(ME.stack.line) ' in ' ME.stack.name ':'])
-              warning(ME.message)
-              continue  % skips to next file
-            end
-          end
-          
-          %% tone-triggered trials saved
-          if bestfile == 1
-            if any(any(errcnt(r,:,:)))
-              warning(['errors were found with rat #' ...
-                num2str(ratT.ratnums(r)) ', data not merged'])
-              continue
+              cfg.trl = trl;
             end
             
-            if fn > 1   % if this isn't the first file in this phase
-              if p == data2merge{end}.trialinfo(end,end) % and trials were included from the previous file
-                data.trialinfo(:,1) = data.trialinfo(:,1) + ...
-                  max(data2merge{end}.trialinfo(:,1));   % adjust trial #s
-              end
+            %% load continuous LFP data, all channels
+            
+            cfg.channel     = 'AD*';
+            
+            data = ft_preprocessing(cfg);
+            
+            %% add elec positions & label trialinfo columns
+            
+            elecfile = [configfolder 'elec_' MWA '_' ratT.side{r} '.mat'];
+            load(elecfile);
+            data.elec = elec;
+            
+            data.infotype = {'OrigTrialNum','StimulusType','PhaseNum'};
+            
+            if ~isfield(data,'trialinfo') && numel(data.trial) == 1
+              data.trialinfo = [0 0 p];   % place holders for non-existant trial # & stimulus type
             end
-            data2merge{next} = data;
-            next = next + 1;  % next recording will be saved in next cell
-            clearvars data
+            
+            %% mark NaNs as artifacts - this is way overcomplicated,
+            % at least for the common case in which there is only 1 block
+            % of NaNs in a dataset, but it works, so leave it alone
+            
+            artifact.nan = [];
+            
+            for tr = 1:numel(data.trial)
+              % identify whether there are any NaNs at each timepoint
+              tnan = any(isnan(data.trial{tr}));
+              
+              if any(tnan)
+                % determine the file sample #s for this trial
+                trsamp = data.sampleinfo(tr,1):data.sampleinfo(tr,2);
+                
+                while any(tnan)
+                  % start from the end so sample #s don't shift
+                  endnan = find(tnan,1,'last');
+                  tnan = tnan(1:endnan);  % remove any non-NaNs after this
+                  
+                  % find last non-NaN before the NaNs
+                  beforenan = find(~tnan,1,'last');
+                  
+                  if isempty(beforenan)   % if no more non-NaNs
+                    begnan = 1;
+                    tnan = false;   % while loop ends
+                  else  % still more to remove - while loop continues
+                    begnan = beforenan + 1;
+                    tnan = tnan(1:beforenan);  % remove the identified NaNs
+                  end
+                  
+                  % identify file sample #s that correspond to beginning
+                  % and end of this chunk of NaNs and append to
+                  % artifact.nan
+                  artifact.nan = [artifact.nan; ...
+                    trsamp(begnan) trsamp(endnan)];
+                end   % while any(tnan)
+              end   % if any(tnan)
+            end   % for tr = 1:numel(data.trial)
+            
+            %% remove NaNs from data & save 1st FT file
+            
+            cfg                         = [];
+            cfg.artfctdef.nan.artifact  = artifact.nan;
+            cfg.artfctdef.reject        = 'partial';
+            cfg.outputfile              = outputfile{1};
+            
+            data = ft_rejectartifact(cfg,data);
+            
+            bestfile = 1;
+          catch ME
+            errcnt(r,p,fn) = true;
+            errlog{r,p,fn} = ME;
+            warning(['Error for rat #' num2str(ratT.ratnums(r)) ', ' ...
+              phases{p} ' ' num2str(fn) ':'])
+            getReport(ME)
+            continue  % skips to next file
           end
+        end
+        
+        %% tone-triggered trials saved
+        if bestfile == 1
+          if any(any(errcnt(r,[1 3 4],:)))  % don't worry if context is missing
+            warning(['errors were found with rat #' ...
+              num2str(ratT.ratnums(r)) ', data not merged'])
+            continue  % skip to next rat
+          end
+          
+          if fn > 1   % if this isn't the first file in this phase
+            if p == data2merge{end}.trialinfo(end,end) % and previous file had trial(s)
+              data.trialinfo(:,1) = data.trialinfo(:,1) + ...
+                max(data2merge{end}.trialinfo(:,1));   % adjust trial #s
+            end
+          end
+          data2merge{next} = data;
+          next = next + 1;  % next recording will be saved in next cell
+          clearvars data
         end
       end
     end
     
     %% merge the data from all recordings
     
-    if sum(errcnt(r,:,:)) > 0
-      warning(['errors were found with rat #' num2str(ratT.ratnums(r)) ...
-        ', data not merged'])
-      continue
+    if any(any(errcnt(r,[1 3 4],:)))  % don't worry if context is missing
+      warning(['errors were found with rat #' ...
+        num2str(ratT.ratnums(r)) ', data not merged'])
+      continue  % skip to next rat
     end
     
     cfg             = [];
@@ -228,11 +238,9 @@ else
     for p = 1:numel(phases)
       for fn = 1:size(errcnt,3)
         if errcnt(r,p,fn)
-        warning(['Error for rat #' num2str(ratT.ratnums(r)) ', ' ...
-                phases{p} ' ' num2str(fn) ' @ line ' ...
-                num2str(errlog{r,p,fn}.stack.line) ' in ' ...
-                errlog{r,p,fn}.stack.name ':'])
-              warning(errlog{r,p,fn}.message)
+          warning(['Error for rat #' num2str(ratT.ratnums(r)) ', ' ...
+            phases{p} ' ' num2str(fn) ':'])
+          getReport(errlog{r,p,fn})
         end
       end
     end
