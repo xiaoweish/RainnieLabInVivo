@@ -48,14 +48,14 @@ for r = 1:size(ratT,1)
       %% divide 154s core of each trial into 22s chunks
       % keeping shock artifact separate from tone response
       
-      cfg           = [];
-      cfg.toilim    = [-60 94];
-      data1 = ft_redefinetrial(cfg, data);
-      
-      cfg           = [];
-      cfg.length    = 22;
-      cfg.overlap   = 0;
-      data1 = ft_redefinetrial(cfg, data1);
+%       cfg           = [];
+%       cfg.toilim    = [-60 94];
+%       data1 = ft_redefinetrial(cfg, data);
+%       
+%       cfg           = [];
+%       cfg.length    = 22;
+%       cfg.overlap   = 0;
+%       data1 = ft_redefinetrial(cfg, data1);
       
       %   %% take 1st derivative of signal
       %
@@ -192,7 +192,7 @@ for r = 1:size(ratT,1)
       % http://bugzilla.fieldtriptoolbox.org/show_bug.cgi?id=2978
       
       % d1dat = ft_rejectvisual(cfg,d1dat);
-      data1 = ft_rejectvisual(cfg,data1);
+      data = ft_rejectvisual(cfg,data);
       
       % BUG IN rejectvisual_summary>redraw (line 279) - DON'T USE MIN
       % http://bugzilla.fieldtriptoolbox.org/show_bug.cgi?id=1474
@@ -201,7 +201,7 @@ for r = 1:size(ratT,1)
       % (same would probably work at line 279)
       % http://bugzilla.fieldtriptoolbox.org/show_bug.cgi?id=3005
       
-      notdeadchs{r} = data1.label;  %#ok<*SAGROW>
+      notdeadchs{r} = data.label;  %#ok<*SAGROW>
       
       keyboard  % if satisfied, dbcont
       clearvars data1 d1dat diff* dur ampl ident trltime clip shocktime dw up labels
@@ -209,10 +209,10 @@ for r = 1:size(ratT,1)
     
     %% select good channels in full dataset & start w/ empty artifact struct
     
-    cfg           = [];
-    cfg.channel   = notdeadchs{r};
-    
-    data = ft_selectdata(cfg,data);
+%     cfg           = [];
+%     cfg.channel   = notdeadchs{r};
+%     
+%     data = ft_selectdata(cfg,data);
     
     artifact = [];
     
