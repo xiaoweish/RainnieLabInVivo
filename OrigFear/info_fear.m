@@ -88,7 +88,7 @@ toneTS{1,3} = [486759 863759 1204759 1420759 1628759 1976759 2142759 ...
   2350759 2673759 2906759 3088759 3459759 3731760 3981760 4294760];
 notes{2,3} = 'failed extinction';
 notes{7,2} = 'lost headcap before recall';
-notes{8,2} = 'failed to consolidate & express fear learning, but seems to show delta??';
+notes{8,2} = 'failed to consolidate & express fear learning';
 
 %% channels to use (or exclude if prefaced by '-') for each rat
 % defaults to 'AD*' if empty
