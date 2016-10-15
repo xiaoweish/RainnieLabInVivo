@@ -1,4 +1,5 @@
 %% Load all data into FieldTrip format & merge into 1 dataset per rat
+%%% OLD!!!  DON'T USE!!! %%%
 
 info_fear                   % load all background info (filenames, etc)
 
