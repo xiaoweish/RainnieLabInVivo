@@ -2,7 +2,7 @@
 
 close all; clearvars; clc;  % clean slate
 
-info_fear               % load all background info (filenames, etc)
+info_VPA_RC               % load all background info (filenames, etc)
 
 foi = 1.05.^(-6:103);   % freqs from 0.75-150 Hz progressing up by 5% each
 tapsmofrq = foi/20;             % smooth each band by +/- 5%
@@ -17,17 +17,17 @@ errloc = [];                      % error location (r,p,t)
 %% use try-catch when running unsupervised batches
 
 for r = 1:size(ratT,1)
-  for p = 1:numel(phases)
+  for b = 1:numel(blocks)
     try
-      if ~isempty(nexfile{r,p})
+      if ~isempty(nexfile{r})
         % Tone-triggered trials with artifacts removed (except for fake
         % tone on/off artifacts).  Best for spectrograms & coherograms.
-        inputfile = [datafolder 'CleanLFPTrialData_' ...
-          int2str(ratT.ratnums(r)) phases{p} '.mat'];
+        inputfile = [datafolder 'LFPTrialData_' ...
+          int2str(ratT.ratnums(r)) 'Merged.mat'];
         % Each tone will have its own output file.  Checking here for one
         % of the last tones.
         outputfile9 = [datafolder 'SpecCoherograms_' ...
-          int2str(ratT.ratnums(r)) phases{p} '9.mat'];
+          int2str(ratT.ratnums(r)) blocks{b} '9.mat'];
         
         %% check existing data
         
@@ -36,7 +36,7 @@ for r = 1:size(ratT,1)
         if exist(outputfile9,'file')
           filecorrect = true; % true unless demonstrated to be false
           disp(['Data for Rat # ' int2str(ratT.ratnums(r)) ', ' ...
-            phases{p} ' already analyzed! Check for accuracy.']);
+            blocks{b} ' already analyzed! Check for accuracy.']);
           load(outputfile9);
           
           if ~any(any(any(~isnan(freq.powspctrm))))
@@ -56,17 +56,17 @@ for r = 1:size(ratT,1)
                 - numel(goodchs{r}))
               warning('different channels used than planned');
               filecorrect = false;  % reprocess this file
-            else
-              for ch = 1:numel(freq.label)
-                k = strfind(goodchs{r}, freq.label{ch});
-                if any([k{:}])
-                  warning([freq.label{ch} ' should be excluded']);
-                  filecorrect = false;  % reprocess this file
-                  break  % jumps to end of for ch loop
-                else
-                  disp([freq.label{ch} ' is not excluded']);
-                end
-              end   % still true if no excluded channels
+              %             else
+              %               for ch = 1:numel(freq.label)
+              %                 k = strfind(goodchs{r}, freq.label{ch});
+              %                 if any([k{:}])
+              %                   warning([freq.label{ch} ' should be excluded']);
+              %                   filecorrect = false;  % reprocess this file
+              %                   break  % jumps to end of for ch loop
+              %                 else
+              %                   disp([freq.label{ch} ' is not excluded']);
+              %                 end
+              %               end   % still true if no excluded channels
             end
           elseif numel(freq.label) ~= numel(goodchs{r}) || ...
               any(any(~strcmp(freq.label,goodchs{r})))
@@ -87,18 +87,17 @@ for r = 1:size(ratT,1)
           load(inputfile);
           
           %% loop through tones
-          
-          for t = unique(data.trialinfo(:,1))'
+          t = find(data.trialinfo(:,2) == r)';
             try
-              trials = find(data.trialinfo(:,1) == t);
-              
+              m = data.trialinfo(t(1):t(end),1);
+              o = find(m > 30*(b-1) & m < 30*b+1);
+              trials = t(o);
               if isempty(trials)
-                warning(['No trial #' int2str(t) ' found for ' ...
-                  num2str(ratT.ratnums(r)) '''s ' phases{p}]);
+                warning(['No trials found for ' ...
+                  num2str(ratT.ratnums(r)) '''s ' blocks{b}]);
               else
-                disp(['Calculating spectrograms & coherograms for trial #' ...
-                  int2str(t) ' of ' num2str(ratT.ratnums(r)) '''s ' ...
-                  phases{p} ' (' int2str(numel(trials)) ' trials)']);
+                disp(['Calculating spectrograms & coherograms for trials of '...
+                  num2str(ratT.ratnums(r)) '''s ' blocks{b} ]);
                 
                 %% calculate spectrograms & coherograms
                 
@@ -116,7 +115,7 @@ for r = 1:size(ratT,1)
                 cfg.pad = 2^nextpow2(96000)/1000; % assumes longest trial is 96s
                 
                 cfg.outputfile  = [datafolder 'SpecCoherograms_' ...
-                  int2str(ratT.ratnums(r)) phases{p} int2str(t) '.mat'];
+                  int2str(ratT.ratnums(r)) blocks{b} '.mat'];
                 
                 freq = ft_freqanalysis(cfg,data);
                 
@@ -126,12 +125,13 @@ for r = 1:size(ratT,1)
               end
             catch ME1
               errcnt = errcnt + 1;
-              errloc(errcnt,:) = [r p t]; %#ok<SAGROW>
+              errloc(errcnt,:) = [r b t]; %#ok<SAGROW>
               warning(['Error (' ME1.message ') while processing Rat # ' ...
-                int2str(ratT.ratnums(r)) ', ' phases{p} ', Trial #' ...
-                int2str(t) '! Continuing with next in line.']);
+                int2str(ratT.ratnums(r)) ', ' blocks{b} ...
+                '! Continuing with next in line.']);
             end
-          end
+
+          
         end
         %% clear variables
         
@@ -140,10 +140,11 @@ for r = 1:size(ratT,1)
       end
     catch ME2
       errcnt = errcnt + 1;
-      errloc(errcnt,:) = [r p 0]; %#ok<SAGROW> % not during a specific tone
+      errloc(errcnt,:) = [r b 0]; %#ok<SAGROW> % not during a specific tone
       warning(['Error (' ME2.message ') while processing Rat # ' ...
-        int2str(ratT.ratnums(r)) ', ' phases{p} ...
+        int2str(ratT.ratnums(r)) ', ' blocks{b} ...
         '! Continuing with next in line.']);
     end
+    
   end
 end
