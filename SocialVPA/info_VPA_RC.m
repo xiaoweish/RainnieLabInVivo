@@ -177,20 +177,15 @@ notes{7,5} = 'headstage unplugged once';
 notes{7,6} = 'headstage unplugged twice';
 notes{7,7} = 'headstage unplugged twice';
 
-% %% channels to use for each rat, defaults to 'AD*' if empty
-% channels{1} = {'AD05','AD13'};  
-% targets{1} = {'BLA','NAc'};  
-% finalch(1) = true;
-% channels{2} = {'AD05','AD13'};  
-% targets{2} = {'NAc','BLA'};  
-% finalch(2) = true;
-% channels{3} = {'AD05','AD13'};  
-% targets{3} = {'BLA','NAc'};  
-% finalch(3) = true;
-% channels{4} = {'AD05','AD13'};  
-% targets{4} = {'NAc','BLA'};  
-% finalch(4) = true;
-
+%% channels to use for each rat, defaults to 'AD*' if empty
+goodchs{1} = {'AD*'};
+goodchs{2} = {'AD*'};
+goodchs{3} = {'AD*'};
+goodchs{4} = {'AD*'};
+goodchs{5} = {'AD*'};
+goodchs{6} = {'AD*'};
+goodchs{7} = {'AD*'};
+goodchs{8} = {'AD*'};
 %% filenames
 % Can't use PlexUtil or NeuroExplorer merged files because either FieldTrip
 % crashes or the timestamps are off after the merge.
