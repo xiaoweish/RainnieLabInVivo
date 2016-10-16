@@ -2,6 +2,7 @@
 % into 1 dataset per rat, using new trialfun_TEM.m and supporting a cell
 % array of strings for multiple filenames within one phase (to avoid merged
 % NEX files, which are hard to read correctly).
+%%% CURRENT AS OF 10/13/16 %%%
 
 info_fear   % load all background info (filenames, etc)
 %#ok<*SAGROW> many variables seem to grow when they're preallocated here

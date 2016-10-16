@@ -1,4 +1,5 @@
 %% Load all data into FieldTrip format & mark artifacts
+%%% OLD!!!  DON'T USE!!! %%%
 
 close all; clearvars; clc;  % clean slate
 info_fear                   % load all background info (filenames, etc)
