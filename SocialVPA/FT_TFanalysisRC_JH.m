@@ -4,8 +4,8 @@ close all; clearvars; clc;  % clean slate
 
 info_VPA_RC               % load all background info (filenames, etc)
 
-foi = 1.3.^(-2:20);   % freqs from 0.75-150 Hz progressing up by 5% each
-tapsmofrq = foi/3;             % smooth each band by +/- 5%
+foi = 1.2.^(-1:28);   % freqs from 0.75-150 Hz progressing up by 5% each
+tapsmofrq = foi/5;             % smooth each band by +/- 5%
 for f = find(tapsmofrq < 0.5)   % don't care about narrower bands than this
   tapsmofrq(f) = 0.5;           % keeps time windows under 4 seconds
 end
@@ -19,7 +19,7 @@ bk2calD = [1, 7, 8, 9];
 %% use try-catch when running unsupervised batches
 
 for r = 1:size(ratT,1)
-  for b = 2:numel(bk2cal)
+  for b = 1:numel(bk2cal)
     try
       if ~isempty(nexfile{r})
         % Tone-triggered trials with artifacts removed (except for fake
@@ -29,7 +29,7 @@ for r = 1:size(ratT,1)
         % Each tone will have its own output file.  Checking here for one
         % of the last tones.
         outputfile9 = [datafolder 'SpecCoherograms_' ...
-          int2str(ratT.ratnums(r)) blocks{bk2cal(b)} '.mat'];
+          int2str(ratT.ratnums(r)) blocks{bk2cal(b)} '_tapered.mat'];
         
         %% check existing data
         
@@ -114,7 +114,7 @@ for r = 1:size(ratT,1)
                 cfg.tapsmofrq   = tapsmofrq;
                 cfg.t_ftimwin   = t_ftimwin;
                 cfg.toi         = toi;
-                cfg.pad = 2^nextpow2(500000)/1000; % assumes longest trial is 500s
+                cfg.pad = 'nextpow2'; % assumes longest trial is 500s
                 
                 cfg.outputfile  = [datafolder 'SpecCoherograms_' ...
                   int2str(ratT.ratnums(r)) blocks{bk2cal(b)} '.mat'];
