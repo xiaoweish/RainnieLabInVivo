@@ -2,9 +2,9 @@
 
 close all; clearvars; clc;    % clean slate
 
-info_fear                     % load all background info (filenames, etc)
+info_VPA_RC                    % load all background info (filenames, etc)
 
-foi = 1.05.^(0:95);         % freqs from 1-103 Hz progressing up by 5% each
+foi = 1.2.^(-2:28);         % freqs from 1-103 Hz progressing up by 5% each
 toi = (1:(17+2*15)*3)/3+1/3;  % all tones + before & after times
 plt = false;                  % if plots are desired for each tone and rat
 errcnt = 0;                   % error count

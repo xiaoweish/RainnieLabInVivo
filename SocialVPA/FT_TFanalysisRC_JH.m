@@ -4,20 +4,22 @@ close all; clearvars; clc;  % clean slate
 
 info_VPA_RC               % load all background info (filenames, etc)
 
-foi = 1.05.^(-6:103);   % freqs from 0.75-150 Hz progressing up by 5% each
+foi = 1.3.^(-2:20);   % freqs from 0.75-150 Hz progressing up by 5% each
 tapsmofrq = foi/20;             % smooth each band by +/- 5%
 for f = find(tapsmofrq < 0.5)   % don't care about narrower bands than this
   tapsmofrq(f) = 0.5;           % keeps time windows under 4 seconds
 end
 t_ftimwin = 2./tapsmofrq;         % for 3 tapers (K=3), T=2/W
-toi = -30:min(t_ftimwin)/2:60;    % time windows overlap by at least 50%
+toi = -6:min(t_ftimwin)/2:12;    % time windows overlap by at least 50%
 errcnt = 0;                       % error count
 errloc = [];                      % error location (r,p,t)
 
+bk2cal = [1, 14, 15, 18];
+bk2calD = [1, 7, 8, 9];
 %% use try-catch when running unsupervised batches
 
 for r = 1:size(ratT,1)
-  for b = 1:numel(blocks)
+  for b = 2:numel(bk2cal)
     try
       if ~isempty(nexfile{r})
         % Tone-triggered trials with artifacts removed (except for fake
@@ -27,7 +29,7 @@ for r = 1:size(ratT,1)
         % Each tone will have its own output file.  Checking here for one
         % of the last tones.
         outputfile9 = [datafolder 'SpecCoherograms_' ...
-          int2str(ratT.ratnums(r)) blocks{b} '9.mat'];
+          int2str(ratT.ratnums(r)) blocks{bk2cal(b)} '.mat'];
         
         %% check existing data
         
@@ -36,8 +38,8 @@ for r = 1:size(ratT,1)
         if exist(outputfile9,'file')
           filecorrect = true; % true unless demonstrated to be false
           disp(['Data for Rat # ' int2str(ratT.ratnums(r)) ', ' ...
-            blocks{b} ' already analyzed! Check for accuracy.']);
-          load(outputfile9);
+            blocks{bk2cal(b)} ' already analyzed! Check for accuracy.']);
+%           load(outputfile9);
           
           if ~any(any(any(~isnan(freq.powspctrm))))
             warning('Only NaNs output from freqanalysis');
@@ -87,17 +89,17 @@ for r = 1:size(ratT,1)
           load(inputfile);
           
           %% loop through tones
-          t = find(data.trialinfo(:,2) == r)';
+          t = find(data.trialinfo(:,2) == bk2calD(b))';
             try
               m = data.trialinfo(t(1):t(end),1);
-              o = find(m > 30*(b-1) & m < 30*b+1);
+              o = find(m > 30*(bk2cal(b)-bk2calD(b)*2+1) & m < (30*(bk2cal(b)-bk2calD(b)*2+2)+1));
               trials = t(o);
               if isempty(trials)
                 warning(['No trials found for ' ...
-                  num2str(ratT.ratnums(r)) '''s ' blocks{b}]);
+                  num2str(ratT.ratnums(r)) '''s ' blocks{bk2cal(b)}]);
               else
                 disp(['Calculating spectrograms & coherograms for trials of '...
-                  num2str(ratT.ratnums(r)) '''s ' blocks{b} ]);
+                  num2str(ratT.ratnums(r)) '''s ' blocks{bk2cal(b)} ]);
                 
                 %% calculate spectrograms & coherograms
                 
@@ -112,10 +114,10 @@ for r = 1:size(ratT,1)
                 cfg.tapsmofrq   = tapsmofrq;
                 cfg.t_ftimwin   = t_ftimwin;
                 cfg.toi         = toi;
-                cfg.pad = 2^nextpow2(96000)/1000; % assumes longest trial is 96s
+                cfg.pad = 2^nextpow2(500000)/1000; % assumes longest trial is 500s
                 
                 cfg.outputfile  = [datafolder 'SpecCoherograms_' ...
-                  int2str(ratT.ratnums(r)) blocks{b} '.mat'];
+                  int2str(ratT.ratnums(r)) blocks{bk2cal(b)} '.mat'];
                 
                 freq = ft_freqanalysis(cfg,data);
                 
@@ -127,7 +129,7 @@ for r = 1:size(ratT,1)
               errcnt = errcnt + 1;
               errloc(errcnt,:) = [r b t]; %#ok<SAGROW>
               warning(['Error (' ME1.message ') while processing Rat # ' ...
-                int2str(ratT.ratnums(r)) ', ' blocks{b} ...
+                int2str(ratT.ratnums(r)) ', ' blocks{bk2cal(b)} ...
                 '! Continuing with next in line.']);
             end
 
@@ -142,9 +144,10 @@ for r = 1:size(ratT,1)
       errcnt = errcnt + 1;
       errloc(errcnt,:) = [r b 0]; %#ok<SAGROW> % not during a specific tone
       warning(['Error (' ME2.message ') while processing Rat # ' ...
-        int2str(ratT.ratnums(r)) ', ' blocks{b} ...
+        int2str(ratT.ratnums(r)) ', ' blocks{bk2cal(b)} ...
         '! Continuing with next in line.']);
     end
     
   end
 end
+  
