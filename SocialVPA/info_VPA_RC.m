@@ -143,6 +143,9 @@ toneTS    = cell(size(ratT,1),numel(phases));
 nexfile   = cell(size(ratT,1),numel(phases));
 BLnexfile   = cell(size(ratT,1),1);
 BLtoneTS   = cell(size(ratT,1),1);
+chNAc = cell(size(ratT,1),1);    % best channel to use for CFC
+chBLA = cell(size(ratT,1),1);     % best channel to use for CFC
+
 % any extra comments about each 
 load MisTS.mat
 for r = 1:4
@@ -198,6 +201,24 @@ BLtoneTS{5} = 56000;
 BLtoneTS{6} = 237000;
 BLtoneTS{7} = 13000;
 BLtoneTS{8} = 29000;
+
+chNAc{1} = 'AD02';
+chNAc{2} = 'AD13';
+chNAc{3} = 'AD12';
+chNAc{4} = 'AD07';
+chNAc{5} = 'AD06';
+chNAc{6} = 'AD13';
+chNAc{7} = 'AD12';
+chNAc{8} = 'AD07';
+
+chBLA{1} = 'AD12';
+chBLA{2} = 'AD05';
+chBLA{3} = 'AD02';
+chBLA{4} = 'AD13';
+chBLA{5} = 'AD10';
+chBLA{6} = 'AD05';
+chBLA{7} = 'AD05';
+chBLA{8} = 'AD12';
 
 %% channels to use for each rat, defaults to 'AD*' if empty
 goodchs{1} = {'AD*'};

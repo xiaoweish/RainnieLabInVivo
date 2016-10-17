@@ -102,14 +102,16 @@ for r = 1:size(ratT,1)
                   num2str(ratT.ratnums(r)) '''s ' blocks{bk2cal(b)} ]);
                 
                 %% calculate spectrograms & coherograms
-                
+                channel = cell(2,1);
+                channel{1} = chNAc{1};
+                channel{2} = chBLA{1};
                 cfg             = [];
                 
                 cfg.method      = 'mtmconvol';
                 cfg.output      = 'powandcsd';
                 cfg.keeptrials  = 'no';
                 cfg.trials      = trials;
-                
+                cfg.channel     = channel;
                 cfg.foi         = foi;
                 cfg.tapsmofrq   = tapsmofrq;
                 cfg.t_ftimwin   = t_ftimwin;
