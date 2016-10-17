@@ -142,6 +142,7 @@ notes     = cell(size(ratT,1),numel(phases));
 toneTS    = cell(size(ratT,1),numel(phases));
 nexfile   = cell(size(ratT,1),numel(phases));
 BLnexfile   = cell(size(ratT,1),1);
+BLtoneTS   = cell(size(ratT,1),1);
 % any extra comments about each 
 load MisTS.mat
 for r = 1:4
@@ -188,6 +189,15 @@ notes{7,4} = 'headstage unplugged three times';
 notes{7,5} = 'headstage unplugged once';
 notes{7,6} = 'headstage unplugged twice';
 notes{7,7} = 'headstage unplugged twice';
+
+BLtoneTS{1} = 726000;
+BLtoneTS{2} = 618000;
+BLtoneTS{3} = 742000;
+BLtoneTS{4} = 855000;
+BLtoneTS{5} = 56000;
+BLtoneTS{6} = 237000;
+BLtoneTS{7} = 13000;
+BLtoneTS{8} = 29000;
 
 %% channels to use for each rat, defaults to 'AD*' if empty
 goodchs{1} = {'AD*'};

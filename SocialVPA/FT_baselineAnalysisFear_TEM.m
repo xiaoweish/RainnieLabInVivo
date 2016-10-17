@@ -5,11 +5,11 @@ close all; clearvars; clc;  % clean slate
 ft_defaults                 % set FieldTrip defaults
 info_fear                   % load all background info (filenames, etc)
 
-foi       = 1.05.^(0:95);   % freqs from 1-103 Hz progressing up by 5% each
-tapsmofrq = foi/20;         % smooth each band by +/- 5%
+foi       = 1.20.^(-1:28);   % freqs from 1-103 Hz progressing up by 5% each
+tapsmofrq = foi/5;         % smooth each band by +/- 5%
 
-for f = find(tapsmofrq < 0.25)  % don't care about narrower bands than this
-  tapsmofrq(f) = 0.25;          % keeps time windows under 8 seconds
+for f = find(tapsmofrq < 0.5)  % don't care about narrower bands than this
+  tapsmofrq(f) = 0.5;          % keeps time windows under 8 seconds
 end
 
 t_ftimwin = 2./tapsmofrq;   % for 3 tapers (K=3), T=2/W
@@ -123,7 +123,7 @@ for r = 6 % 1:size(ratT,1)
       cfg.t_ftimwin   = t_ftimwin;
       
       % time windows overlap by at least 50%
-      cfg.toi         = data.time{1}(1):min(t_ftimwin)/2:0;
+      cfg.toi         = 726:min(t_ftimwin)/2:1326;
       
       cfg.pad = 2^nextpow2(max(diff(data.sampleinfo(trials,:),1,2)))...
         /data.fsample;
