@@ -64,8 +64,8 @@ for r = 1:size(ratT,1)
             end
             
             cfg.trialdef.minsep         = 20.5;   % all in seconds
-            cfg.trialdef.prestim        = 6;
-            cfg.trialdef.poststim       = 12;
+            cfg.trialdef.prestim        = 6; %change to 12
+            cfg.trialdef.poststim       = 12; %change to 18
             cfg.trialdef.expandtrials   = true;
             
             cfg = ft_definetrial(cfg);
