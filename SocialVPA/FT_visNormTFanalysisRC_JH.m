@@ -29,7 +29,7 @@ PTnormCoh = NaN(numel(foi),numel(toi),size(ratT,1));
 %% use try-catch when running unsupervised batches
 
 for g = 1:2
-    for tr = 1:numel(eval([treatment{g} 'group']))
+    for tr = 3:numel(eval([treatment{g} 'group']))
         gr = eval([treatment{g} 'group' '(' int2str(tr) ')']);
         r = find(ratT.ratnums == gr);
         try

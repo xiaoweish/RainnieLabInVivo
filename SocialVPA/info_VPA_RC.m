@@ -141,7 +141,7 @@ notdeadchs = cell(size(ratT,1),1);
 notes     = cell(size(ratT,1),numel(phases));
 toneTS    = cell(size(ratT,1),numel(phases));
 nexfile   = cell(size(ratT,1),numel(phases));
-
+BLnexfile   = cell(size(ratT,1),1);
 % any extra comments about each 
 load MisTS.mat
 for r = 1:4
@@ -202,6 +202,25 @@ goodchs{8} = {'AD*'};
 % Can't use PlexUtil or NeuroExplorer merged files because either FieldTrip
 % crashes or the timestamps are off after the merge.
 % FT_preproc_Fear_TEM.m can handle this cellstr.
+
+% Baseline recording in social chamber
+BLnexfile{1,1} = [tserver 'PlexonData Backup' filesep '361' filesep ...
+  '361_160323_0000-aligned.nex'];
+BLnexfile{2,1} = [tserver 'PlexonData Backup' filesep '362' filesep ...
+  '362_160323_0001-aligned.nex'];
+BLnexfile{3,1} = [tserver 'PlexonData Backup' filesep '363' filesep ...
+  '363_160323_0002-aligned.nex'];
+BLnexfile{4,1} = [tserver 'PlexonData Backup' filesep '364' filesep ...
+  '364_160323_0003-aligned.nex'];
+BLnexfile{5,1} = [tserver 'PlexonData Backup' filesep '377' filesep ...
+  '377_160629_0001-aligned.nex'];
+BLnexfile{6,1} = [tserver 'PlexonData Backup' filesep '378' filesep ...
+  '378_160629_0002-aligned.nex'];
+BLnexfile{7,1} = [tserver 'PlexonData Backup' filesep '379' filesep ...
+  '379_160629_0003-aligned.nex'];
+BLnexfile{8,1} = [tserver 'PlexonData Backup' filesep '380' filesep ...
+  '380_160629_0004-aligned.nex'];
+
 
 % Conditioning Day 1
 nexfile{1,1} = [tserver 'PlexonData Backup' filesep '361' filesep ...
