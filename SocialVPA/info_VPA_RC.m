@@ -193,14 +193,14 @@ notes{7,5} = 'headstage unplugged once';
 notes{7,6} = 'headstage unplugged twice';
 notes{7,7} = 'headstage unplugged twice';
 
-BLtoneTS{1} = 726000;
-BLtoneTS{2} = 618000;
-BLtoneTS{3} = 742000;
-BLtoneTS{4} = 855000;
-BLtoneTS{5} = 56000;
-BLtoneTS{6} = 237000;
-BLtoneTS{7} = 13000;
-BLtoneTS{8} = 29000;
+BLtoneTS{1} = 725000;
+BLtoneTS{2} = 619000;
+BLtoneTS{3} = 741000;
+BLtoneTS{4} = 854000;
+BLtoneTS{5} = 55000;
+BLtoneTS{6} = 236000;
+BLtoneTS{7} = 12000;
+BLtoneTS{8} = 28000;
 
 chNAc{1} = 'AD02';
 chNAc{2} = 'AD13';

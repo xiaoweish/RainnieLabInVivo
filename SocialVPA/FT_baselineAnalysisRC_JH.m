@@ -3,7 +3,7 @@
 close all; clearvars; clc;  % clean slate
 
 ft_defaults                 % set FieldTrip defaults
-info_fear                   % load all background info (filenames, etc)
+info_VPA_RC                   % load all background info (filenames, etc)
 
 foi       = 1.20.^(-1:28);   % freqs from 1-103 Hz progressing up by 5% each
 tapsmofrq = foi/5;         % smooth each band by +/- 5%
@@ -18,7 +18,7 @@ plt       = false;           % whether or not to plot spec/coherograms
 
 %% use try-catch when running unsupervised batches
 
-for r = 6 % 1:size(ratT,1)
+for r = 1:size(ratT,1)
   %   try
   outputfile = [datafolder 'SpecCoherograms_' ...
     int2str(ratT.ratnums(r)) 'Baseline.mat'];
@@ -73,60 +73,55 @@ for r = 6 % 1:size(ratT,1)
     % chunks of time containing artifacts (NaNs, low freq, theta
     % freq, and large), and filtered to remove high frequency
     % chewing artifacts
-    inputfile = [datafolder 'CleanLFPContData_' ...
-      int2str(ratT.ratnums(r)) phases{p} '.mat'];
-    
+    inputfile = [datafolder 'LFPData_BL' ...
+      int2str(ratT.ratnums(r)) '.mat'];
+
     if exist(inputfile,'file')
       %% load data
       
       load(inputfile);
       
-      %% identify baseline period
-      
-      if data.time{1}(1) >= 0
-        error('no pre-tone baseline found')
-      end
-      
-      baseS = [];     % baseline trial structure
-      
-      for tr = 1:numel(data.time)   % for each arbitrary trial
-        if data.time{tr}(end) < 0   % all samples are before the 1st tone
-          baseS = [baseS; data.sampleinfo(tr,1:2)]; %#ok<AGROW>
-        elseif data.time{tr}(1) < 0 % some samples are before the 1st tone
-          baseS = [baseS; data.sampleinfo(tr,1), ...
-            data.sampleinfo(tr,1)+find(data.time{tr}(:)<0,1,'last')-1]; %#ok<AGROW>
-        else                % no samples are before the 1st tone
-          trials = 1:tr-1;  % all trials with any samples before 1st tone
-          break             % skip the remaining trials
-        end
-      end
-      
-      if sum(diff(baseS,1,2)) < 300*data.fsample
-        warning('less than 5 minutes of pre-tone baseline found')
-      end
-      
+%       %% identify baseline period
+%       
+%       
+%       baseS = [];     % baseline trial structure
+%       
+%       for tr = 1:numel(data.time)   % for each arbitrary trial
+%         if data.time{tr}(end) < 0   % all samples are before the 1st tone
+%           baseS = [baseS; data.sampleinfo(tr,1:2)]; %#ok<AGROW>
+%         elseif data.time{tr}(1) < 0 % some samples are before the 1st tone
+%           baseS = [baseS; data.sampleinfo(tr,1), ...
+%             data.sampleinfo(tr,1)+find(data.time{tr}(:)<0,1,'last')-1]; %#ok<AGROW>
+%         else                % no samples are before the 1st tone
+%           trials = 1:tr-1;  % all trials with any samples before 1st tone
+%           break             % skip the remaining trials
+%         end
+%       end
+%       
+%       if sum(diff(baseS,1,2)) < 300*data.fsample
+%         warning('less than 5 minutes of pre-tone baseline found')
+%       end
+%       
       %% calculate baseline spectra & coherence
       
       disp(['Calculating baseline spectra & coherence for Rat # ' ...
-        int2str(ratT.ratnums(r)) ' (' int2str(trials(end)) ...
-        ' trials)']);
-      
+        int2str(ratT.ratnums(r))]);
+      toi1 = data.cfg.trl(1);
       cfg             = [];
       
       cfg.method      = 'mtmconvol';
       cfg.output      = 'powandcsd';
       cfg.keeptrials  = 'no';
-      cfg.trials      = trials;
+      cfg.trials      = 'all';
       
       cfg.foi         = foi;
       cfg.tapsmofrq   = tapsmofrq;
       cfg.t_ftimwin   = t_ftimwin;
       
       % time windows overlap by at least 50%
-      cfg.toi         = 726:min(t_ftimwin)/2:1326;
+      cfg.toi         = toi1:min(t_ftimwin)/2:(toi1+599.9891);
       
-      cfg.pad = 2^nextpow2(max(diff(data.sampleinfo(trials,:),1,2)))...
-        /data.fsample;
+      cfg.pad = 'nextpow2';
       cfg.outputfile  = outputfile;
       
       freq = ft_freqanalysis(cfg,data);
@@ -155,14 +150,14 @@ for r = 6 % 1:size(ratT,1)
           
           if target == 1
             cfg.parameter       = 'powspctrm';
-            cfg.channel         = ratT.chmPFC{r};
+            cfg.channel         = ratT.chNAc{r};
           elseif target == 2
             cfg.parameter       = 'powspctrm';
             cfg.channel         = ratT.chBLA{r};
           else
             cfg.parameter       = 'coherence';
             cfg.zlim            = 'zeromax';
-            cfg.channel         = ratT.chmPFC{r};
+            cfg.channel         = ratT.chNAc{r};
             cfg.refchannel      = ratT.chBLA{r};
           end
           
