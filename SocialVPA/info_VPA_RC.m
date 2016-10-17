@@ -86,7 +86,7 @@ MWA = '16chSocial';
 % RC = food reinforcement conditioning
 ratnums = [361; 362; 363; 364; 377; 378; 379; 380];
 excluded = logical([0; 0; 0; 0; 0; 0; 0; 0]);   % see notes for why
-
+treatment = {'VPA'; 'SAL'};
 groups = {'VPA';'Saline';'VPA';'Saline';'VPA';'Saline';'VPA';'Saline'};
 side = {'Right';'Left';'Left';'Right';'Right';'Left';'Left';'Right'};
 
@@ -95,6 +95,18 @@ chBLA = cell(numel(ratnums),1);     % best channel to use for CFC
 finalch = false([numel(ratnums),1]);
 ratT = table(ratnums, excluded, side, chNAc, chBLA, finalch, groups);
 
+VPAgroupInd = false(size(groups));
+SALgroupInd = false(size(groups));
+for r = 1:numel(ratnums)
+    VPAgroupInd(r,1) = strcmp(ratT.groups{r},'VPA');  
+end
+
+
+for r = 1:numel(ratnums)
+    SALgroupInd(r,1) = strcmp(ratT.groups{r},'Saline');
+end
+VPAgroup = ratnums(VPAgroupInd);
+SALgroup = ratnums(SALgroupInd);
 
 clearvars ratnums excluded side chNAc chBLA finalch groups
 
@@ -107,9 +119,9 @@ phases = {'ConditioningDay1', 'ConditioningDay2', 'ConditioningDay3', ...
 abbr = {'RC1', 'RC2', 'RC3', 'RC4', 'RC5', 'RC6', 'RC7', 'Ext1', 'Ext2'};
   
 
-blocks = {'RC0.5', 'RC1.0', 'RC1.5', 'RC2.0', 'RC2.5', 'RC3.0', 'RC3.5',...
-    'RC4.0', 'RC4.5', 'RC5.0', 'RC5.5', 'RC6.0', 'RC6.5', 'RC7.0', ...
-    'Ext0.5', 'Ext1.0', 'Ext1.5', 'Ext2.0'};
+blocks = {'RC1_1', 'RC1_2', 'RC2_1', 'RC2_2', 'RC3_1', 'RC3_2', 'RC4_1',...
+    'RC4_2', 'RC5_1', 'RC5_2', 'RC6_0', 'RC6_2', 'RC7_1', 'RC7_2', ...
+    'Ext1_1', 'Ext1_2', 'Ext2_1', 'Ext2_2'};
 
 TLT = numel(blocks); %total # of sessions of training
 TotalTrial = 60; % total # of trail per session
