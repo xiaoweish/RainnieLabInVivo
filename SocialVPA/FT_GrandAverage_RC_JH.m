@@ -86,12 +86,11 @@ for g = 1:size(treatment,1)
   for b = 1:numel(bk2cal)
     for rn = 1:numel(eval([treatment{g} 'group']))
       gr = eval([treatment{g} 'group' '(' int2str(rn) ')']);
-      freq2merge = cell(1, numel(gr));
+      freq2merge = struct('freq',[]);
       r = find(ratT.ratnums == gr);
       inputfile = [datafolder 'SpecCoherograms_' ...
         int2str(ratT.ratnums(r)) blocks{bk2cal(b)} '_PTnorm.mat'];
       load(inputfile);
-      freq2merge{gr} = freq;
       if strcmp(ratT.side{r},'Right') == 1
         freq.label{1} = 'NAc';
         freq.label{2} = 'BLA';
@@ -99,11 +98,12 @@ for g = 1:size(treatment,1)
         freq.label{1} = 'BLA';
         freq.label{2} = 'NAc';
       end
+       freq2merge(rn).freq = freq;
       clear freq
     end
     cfg = [];
     cfg.parameter      = {'powspectrm';'coherence'};
-    freq = ft_freqgrandaverage(cfg, freq2merge{1},freq2merge{2},freq2merge{3},freq2merge{4});
+    freq = ft_freqgrandaverage(cfg, freq2merge(1).freq,freq2merge(2).freq,freq2merge(3).freq,freq2merge(4).freq);
     outputfile = [datafolder 'AvgSpecCoherograms_' ...
       treatment{g} blocks{bk2cal(b)} '_PTnorm.mat'];
     save([datafolder outputfile '.mat'], freq, '-v6');
