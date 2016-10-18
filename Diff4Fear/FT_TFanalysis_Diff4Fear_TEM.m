@@ -2,7 +2,7 @@
 
 info_diff4fear            % load all background info (filenames, etc)
 
-foi = 1.2.^(0:103);       % freqs from 1-150 Hz progressing up by 20% each
+foi = 1.2.^(0:27);       % freqs from 1-150 Hz progressing up by 20% each
 tapsmofrq = foi/4;              % smooth each band by +/- 20%
 for f = find(tapsmofrq < 0.5)   % don't care about narrower bands than this
   tapsmofrq(f) = 0.5;           % keeps time windows under 4 seconds
