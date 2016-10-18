@@ -244,7 +244,7 @@ for g = 1:size(treatment,1)
                         
                         if ~strcmp('none',cfg.channel) && ...
                                 (~isfield(cfg,'refchannel') || ~strcmp('none',cfg.refchannel))
-                            figure(target);  clf;
+                            figure(target+3);  clf;
                             ft_singleplotTFR(cfg, BLnormfreq);
                             colormap(jet);
                             xlabel('Time from Tone Onset (seconds)');
@@ -321,7 +321,7 @@ for g = 1:size(treatment,1)
             for NML = 1:2
                 if NML == 1
                     %% average pre-tone data
-                    tB = freq.time<=0;
+                    tB = freq.time<=0 & freq.time> -6;
                     meanPTpow = mean(freq.powspctrm(:,:,tB),3,'omitnan');
                     meanPTcoh = mean(freq.coherence(:,:,tB),3,'omitnan');
                     
@@ -335,25 +335,26 @@ for g = 1:size(treatment,1)
                     PTnormfreq.coherence = (freq.coherence - repmat(meanPTcoh,...
                         [1 1 numel(freq.time)])) ./ (freq.coherence ...
                         + repmat(meanPTcoh,[1 1 numel(freq.time)]));
+                    
                     %% resave as _PTnorm.mat
+                    
                     freq = PTnormfreq;
                     outputfile = [datafolder 'SpecCoherograms_' ...
                         int2str(ratT.ratnums(r)) blocks{bk2cal(b)} '_PTnorm.mat'];
-                    save([datafolder outputfile '.mat'], freq, '-v6');
-                    
+                    save(outputfile, 'freq', '-v6');
+                    clear freq PTnormfreq
                 elseif NML == 2
                     %% resave as _BLnorm.mat
                     freq = BLnormfreq;   % assign back to freq
                     outputfile = [datafolder 'SpecCoherograms_' ...
                         int2str(ratT.ratnums(r)) blocks{bk2cal(b)} '_BLnorm.mat'];
-                    save([datafolder outputfile '.mat'], freq, '-v6');
+                    save(outputfile, 'freq', '-v6');
+                    clear freq BLnormfreq
                 end
             end
         end
         %% clear data for next file
-        clearvars cfg freq BLnormfreq normPT*
+        clearvars cfg BL
     end
-    %% clear data for next rat
-    clearvars BL
 end
 

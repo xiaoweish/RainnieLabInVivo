@@ -6,7 +6,7 @@ configfolder  = [tserver 'Analyses' filesep 'MWAconfigs' filesep];
 
 % put new figures in a folder named by date, in the format 'yyyy-mm-dd'
 figurefolder  = [tserver 'Figures' filesep 'TempFiguresVPA' filesep ...
- 'CommitteeMeeting' filesep datestr(now,29) filesep];
+ datestr(now,29) filesep];
 if ~exist(figurefolder,'dir')
   mkdir(figurefolder)
 end
