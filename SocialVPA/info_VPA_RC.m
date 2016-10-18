@@ -6,7 +6,7 @@ configfolder  = [tserver 'Analyses' filesep 'MWAconfigs' filesep];
 
 % put new figures in a folder named by date, in the format 'yyyy-mm-dd'
 figurefolder  = [tserver 'Figures' filesep 'TempFiguresVPA' filesep ...
-  datestr(now,29) filesep];
+ datestr(now,29) filesep];
 if ~exist(figurefolder,'dir')
   mkdir(figurefolder)
 end
@@ -86,15 +86,46 @@ MWA = '16chSocial';
 % RC = food reinforcement conditioning
 ratnums = [361; 362; 363; 364; 377; 378; 379; 380];
 excluded = logical([0; 0; 0; 0; 0; 0; 0; 0]);   % see notes for why
-
+treatment = {'VPA'; 'SAL'};
 groups = {'VPA';'Saline';'VPA';'Saline';'VPA';'Saline';'VPA';'Saline'};
 side = {'Right';'Left';'Left';'Right';'Right';'Left';'Left';'Right'};
 
 chNAc = cell(numel(ratnums),1);    % best channel to use for CFC
 chBLA = cell(numel(ratnums),1);     % best channel to use for CFC
+
+chNAc{1} = 'AD02';
+chNAc{2} = 'AD13';
+chNAc{3} = 'AD12';
+chNAc{4} = 'AD07';
+chNAc{5} = 'AD06';
+chNAc{6} = 'AD13';
+chNAc{7} = 'AD12';
+chNAc{8} = 'AD07';
+
+chBLA{1} = 'AD12';
+chBLA{2} = 'AD05';
+chBLA{3} = 'AD02';
+chBLA{4} = 'AD13';
+chBLA{5} = 'AD10';
+chBLA{6} = 'AD05';
+chBLA{7} = 'AD05';
+chBLA{8} = 'AD12';
+
 finalch = false([numel(ratnums),1]);
 ratT = table(ratnums, excluded, side, chNAc, chBLA, finalch, groups);
 
+VPAgroupInd = false(size(groups));
+SALgroupInd = false(size(groups));
+for r = 1:numel(ratnums)
+    VPAgroupInd(r,1) = strcmp(ratT.groups{r},'VPA');  
+end
+
+
+for r = 1:numel(ratnums)
+    SALgroupInd(r,1) = strcmp(ratT.groups{r},'Saline');
+end
+VPAgroup = ratnums(VPAgroupInd);
+SALgroup = ratnums(SALgroupInd);
 
 clearvars ratnums excluded side chNAc chBLA finalch groups
 
@@ -107,9 +138,9 @@ phases = {'ConditioningDay1', 'ConditioningDay2', 'ConditioningDay3', ...
 abbr = {'RC1', 'RC2', 'RC3', 'RC4', 'RC5', 'RC6', 'RC7', 'Ext1', 'Ext2'};
   
 
-blocks = {'RC0.5', 'RC1.0', 'RC1.5', 'RC2.0', 'RC2.5', 'RC3.0', 'RC3.5',...
-    'RC4.0', 'RC4.5', 'RC5.0', 'RC5.5', 'RC6.0', 'RC6.5', 'RC7.0', ...
-    'Ext0.5', 'Ext1.0', 'Ext1.5', 'Ext2.0'};
+blocks = {'RC1_1', 'RC1_2', 'RC2_1', 'RC2_2', 'RC3_1', 'RC3_2', 'RC4_1',...
+    'RC4_2', 'RC5_1', 'RC5_2', 'RC6_0', 'RC6_2', 'RC7_1', 'RC7_2', ...
+    'Ext1_1', 'Ext1_2', 'Ext2_1', 'Ext2_2'};
 
 TLT = numel(blocks); %total # of sessions of training
 TotalTrial = 60; % total # of trail per session
@@ -129,9 +160,13 @@ notdeadchs = cell(size(ratT,1),1);
 notes     = cell(size(ratT,1),numel(phases));
 toneTS    = cell(size(ratT,1),numel(phases));
 nexfile   = cell(size(ratT,1),numel(phases));
+BLnexfile   = cell(size(ratT,1),1);
+BLtoneTS   = cell(size(ratT,1),1);
+chNAc = cell(size(ratT,1),1);    % best channel to use for CFC
+chBLA = cell(size(ratT,1),1);     % best channel to use for CFC
 
 % any extra comments about each 
-load MisTS.mat
+load([datafolder 'MisTS.mat'])
 for r = 1:4
     for p = 1:4
         toneTS{r,p+2} = MisTS {r,p};
@@ -177,24 +212,65 @@ notes{7,5} = 'headstage unplugged once';
 notes{7,6} = 'headstage unplugged twice';
 notes{7,7} = 'headstage unplugged twice';
 
-% %% channels to use for each rat, defaults to 'AD*' if empty
-% channels{1} = {'AD05','AD13'};  
-% targets{1} = {'BLA','NAc'};  
-% finalch(1) = true;
-% channels{2} = {'AD05','AD13'};  
-% targets{2} = {'NAc','BLA'};  
-% finalch(2) = true;
-% channels{3} = {'AD05','AD13'};  
-% targets{3} = {'BLA','NAc'};  
-% finalch(3) = true;
-% channels{4} = {'AD05','AD13'};  
-% targets{4} = {'NAc','BLA'};  
-% finalch(4) = true;
+BLtoneTS{1} = 725000;
+BLtoneTS{2} = 619000;
+BLtoneTS{3} = 741000;
+BLtoneTS{4} = 854000;
+BLtoneTS{5} = 55000;
+BLtoneTS{6} = 236000;
+BLtoneTS{7} = 12000;
+BLtoneTS{8} = 28000;
 
+chNAc{1} = 'AD02';
+chNAc{2} = 'AD13';
+chNAc{3} = 'AD12';
+chNAc{4} = 'AD07';
+chNAc{5} = 'AD06';
+chNAc{6} = 'AD13';
+chNAc{7} = 'AD12';
+chNAc{8} = 'AD07';
+
+chBLA{1} = 'AD12';
+chBLA{2} = 'AD05';
+chBLA{3} = 'AD02';
+chBLA{4} = 'AD13';
+chBLA{5} = 'AD10';
+chBLA{6} = 'AD05';
+chBLA{7} = 'AD05';
+chBLA{8} = 'AD12';
+
+%% channels to use for each rat, defaults to 'AD*' if empty
+goodchs{1} = {'AD*'};
+goodchs{2} = {'AD*'};
+goodchs{3} = {'AD*'};
+goodchs{4} = {'AD*'};
+goodchs{5} = {'AD*'};
+goodchs{6} = {'AD*'};
+goodchs{7} = {'AD*'};
+goodchs{8} = {'AD*'};
 %% filenames
 % Can't use PlexUtil or NeuroExplorer merged files because either FieldTrip
 % crashes or the timestamps are off after the merge.
 % FT_preproc_Fear_TEM.m can handle this cellstr.
+
+% Baseline recording in social chamber
+BLnexfile{1,1} = [tserver 'PlexonData Backup' filesep '361' filesep ...
+  '361_160323_0000-aligned.nex'];
+BLnexfile{2,1} = [tserver 'PlexonData Backup' filesep '362' filesep ...
+  '362_160323_0001-aligned.nex'];
+BLnexfile{3,1} = [tserver 'PlexonData Backup' filesep '363' filesep ...
+  '363_160323_0002-aligned.nex'];
+BLnexfile{4,1} = [tserver 'PlexonData Backup' filesep '364' filesep ...
+  '364_160323_0003-aligned.nex'];
+BLnexfile{5,1} = [tserver 'PlexonData Backup' filesep '377' filesep ...
+  '377_160629_0001-aligned.nex'];
+BLnexfile{6,1} = [tserver 'PlexonData Backup' filesep '378' filesep ...
+  '378_160629_0002-aligned.nex'];
+BLnexfile{7,1} = [tserver 'PlexonData Backup' filesep '379' filesep ...
+  '379_160629_0003-aligned.nex'];
+BLnexfile{8,1} = [tserver 'PlexonData Backup' filesep '380' filesep ...
+  '380_160629_0004-aligned.nex'];
+
 
 % Conditioning Day 1
 nexfile{1,1} = [tserver 'PlexonData Backup' filesep '361' filesep ...
@@ -210,7 +286,7 @@ nexfile{5,1} = [tserver 'PlexonData Backup' filesep '377' filesep ...
 nexfile{6,1} = [tserver 'PlexonData Backup' filesep '378' filesep ...
   '378_160706_0001-aligned.nex'];
 nexfile{7,1} = [tserver 'PlexonData Backup' filesep '379' filesep ...
-  '379_160707_0002-aligned.nex'];
+  '379_160707_0002-aligned_TSm.nex'];
 nexfile{8,1} = [tserver 'PlexonData Backup' filesep '380' filesep ...
   '380_160707_0003-aligned.nex'];
 
@@ -229,7 +305,7 @@ nexfile{6,2} = [tserver 'PlexonData Backup' filesep '378' filesep ...
   '378_160707_0001-aligned.nex'];
 nexfile{7,2} = {[tserver 'PlexonData Backup' filesep '379' filesep ...
   '379_160708_0003-aligned_TSm.nex']; [tserver 'PlexonData Backup' ...
-  filesep '379' filesep '379_160708_0003-aligned_TSm.nex']};
+  filesep '379' filesep '379_160708_0004-aligned_TSm.nex']};
 nexfile{8,2} = [tserver 'PlexonData Backup' filesep '380' filesep ...
   '380_160708_0005-aligned.nex'];
 
@@ -245,8 +321,8 @@ nexfile{4,3} = [tserver 'PlexonData Backup' filesep '364' filesep ...
 nexfile{5,3} = [tserver 'PlexonData Backup' filesep '377' filesep ...
   '377_160708_0000-aligned.nex'];
 nexfile{6,3} = {[tserver 'PlexonData Backup' filesep '378' filesep ...
-  '378_160708_0001-aligned.nex'];[tserver 'PlexonData Backup' filesep ...
-  '378' filesep '378_160708_0002-aligned.nex']};
+  '378_160708_0001-aligned_TSm.nex'];[tserver 'PlexonData Backup' filesep ...
+  '378' filesep '378_160708_0002-aligned_TSm.nex']};
 nexfile{7,3} = [tserver 'PlexonData Backup' filesep '379' filesep ...
   '379_160709_0002-aligned.nex'];
 nexfile{8,3} = [tserver 'PlexonData Backup' filesep '380' filesep ...
@@ -307,10 +383,10 @@ nexfile{5,6} = [tserver 'PlexonData Backup' filesep '377' filesep ...
 nexfile{6,6} = [tserver 'PlexonData Backup' filesep '378' filesep ...
   '378_160711_0001-aligned.nex'];
 nexfile{7,6} = {[tserver 'PlexonData Backup' filesep '379' filesep ...
-  '379_160712_0002-aligned_TSm.nex.nex']; [tserver 'PlexonData Backup' ...
-  filesep '379' filesep '379_160712_0003-aligned_TSm.nex.nex']; ...
+  '379_160712_0002-aligned_TSm.nex']; [tserver 'PlexonData Backup' ...
+  filesep '379' filesep '379_160712_0003-aligned_TSm.nex']; ...
   [tserver 'PlexonData Backup' filesep '379' filesep ...
-  '379_160712_0004-aligned_TSm.nex.nex']};
+  '379_160712_0004-aligned_TSm.nex']};
 nexfile{8,6} = [tserver 'PlexonData Backup' filesep '380' filesep ...
   '380_160712_0005-aligned.nex'];
 
@@ -328,10 +404,10 @@ nexfile{5,7} = [tserver 'PlexonData Backup' filesep '377' filesep ...
 nexfile{6,7} = [tserver 'PlexonData Backup' filesep '378' filesep ...
   '378_160712_0001-aligned.nex'];
 nexfile{7,7} = {[tserver 'PlexonData Backup' filesep '379' filesep ...
-  '379_160713_0002-aligned_TSm.nex.nex']; [tserver 'PlexonData Backup' ...
-  filesep '379' filesep '379_160713_0003-aligned_TSm.nex.nex']; ...
+  '379_160713_0002-aligned_TSm.nex']; [tserver 'PlexonData Backup' ...
+  filesep '379' filesep '379_160713_0003-aligned_TSm.nex']; ...
   [tserver 'PlexonData Backup' filesep '379' filesep ...
-  '379_160713_0004-aligned_TSm.nex.nex']};
+  '379_160713_0004-aligned_TSm.nex']};
 nexfile{8,7} = [tserver 'PlexonData Backup' filesep '380' filesep ...
   '380_160713_0005-aligned.nex'];
 

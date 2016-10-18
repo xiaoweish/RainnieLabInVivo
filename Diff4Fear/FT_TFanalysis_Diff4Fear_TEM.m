@@ -1,18 +1,17 @@
 %% Calculate raw spectrograms and coherograms for each trial
 
-close all; clearvars; clc;  % clean slate
+info_diff4fear            % load all background info (filenames, etc)
 
-info_fear               % load all background info (filenames, etc)
-
-foi = 1.05.^(-6:103);   % freqs from 0.75-150 Hz progressing up by 5% each
-tapsmofrq = foi/20;             % smooth each band by +/- 5%
+foi = 1.2.^(0:27);       % freqs from 1-150 Hz progressing up by 20% each
+tapsmofrq = foi/4;              % smooth each band by +/- 20%
 for f = find(tapsmofrq < 0.5)   % don't care about narrower bands than this
   tapsmofrq(f) = 0.5;           % keeps time windows under 4 seconds
 end
 t_ftimwin = 2./tapsmofrq;         % for 3 tapers (K=3), T=2/W
 toi = -30:min(t_ftimwin)/2:60;    % time windows overlap by at least 50%
 errcnt = 0;                       % error count
-errloc = [];                      % error location (r,p,t)
+errloc = [];                      % error location (r,p,t,s)
+trials = cell(2,1);               % partial trials for each CS+ & CS- tone
 
 %% use try-catch when running unsupervised batches
 
@@ -26,18 +25,18 @@ for r = 1:size(ratT,1)
           int2str(ratT.ratnums(r)) phases{p} '.mat'];
         % Each tone will have its own output file.  Checking here for one
         % of the last tones.
-        outputfile9 = [datafolder 'SpecCoherograms_' ...
-          int2str(ratT.ratnums(r)) phases{p} '9.mat'];
+        outputfile9minus = [datafolder 'SpecCoherograms_' ...
+          int2str(ratT.ratnums(r)) phases{p} '9CS-smooth150.mat'];
         
         %% check existing data
         
         filecorrect = false; % start false in case file doesn't exist
         
-        if exist(outputfile9,'file')
+        if exist(outputfile9minus,'file')
           filecorrect = true; % true unless demonstrated to be false
           disp(['Data for Rat # ' int2str(ratT.ratnums(r)) ', ' ...
             phases{p} ' already analyzed! Check for accuracy.']);
-          load(outputfile9);
+          load(outputfile9minus);
           
           if ~any(any(any(~isnan(freq.powspctrm))))
             warning('Only NaNs output from freqanalysis');
@@ -89,47 +88,53 @@ for r = 1:size(ratT,1)
           %% loop through tones
           
           for t = unique(data.trialinfo(:,1))'
-            try
-              trials = find(data.trialinfo(:,1) == t);
-              
-              if isempty(trials)
-                warning(['No trial #' int2str(t) ' found for ' ...
-                  num2str(ratT.ratnums(r)) '''s ' phases{p}]);
-              else
-                disp(['Calculating spectrograms & coherograms for trial #' ...
-                  int2str(t) ' of ' num2str(ratT.ratnums(r)) '''s ' ...
-                  phases{p} ' (' int2str(numel(trials)) ' trials)']);
+            for s = 1:numel(stimuli)
+              try
+                trials{s} = find(data.trialinfo(:,1) == t & ...
+                  data.trialinfo(:,2) == s);
                 
-                %% calculate spectrograms & coherograms
-                
-                cfg             = [];
-                
-                cfg.method      = 'mtmconvol';
-                cfg.output      = 'powandcsd';
-                cfg.keeptrials  = 'no';
-                cfg.trials      = trials;
-                
-                cfg.foi         = foi;
-                cfg.tapsmofrq   = tapsmofrq;
-                cfg.t_ftimwin   = t_ftimwin;
-                cfg.toi         = toi;
-                cfg.pad = 2^nextpow2(96000)/1000; % assumes longest trial is 96s
-                
-                cfg.outputfile  = [datafolder 'SpecCoherograms_' ...
-                  int2str(ratT.ratnums(r)) phases{p} int2str(t) '.mat'];
-                
-                freq = ft_freqanalysis(cfg,data);
-                
-                if ~any(any(any(~isnan(freq.powspctrm))))
-                  error('Only NaNs output from freqanalysis');
+                if isempty(trials{s})
+                  warning(['No ' stimuli{s} ' #' int2str(t) ...
+                    ' found for ' num2str(ratT.ratnums(r)) '''s ' ...
+                    phases{p}]);
+                else
+                  disp(['Calculating spectrograms & coherograms for ' ...
+                    stimuli{s} ' #' int2str(t) ' of ' ...
+                    num2str(ratT.ratnums(r)) '''s ' phases{p} ' (' ...
+                    int2str(numel(trials{s})) ' trials)']);
+                  
+                  %% calculate spectrograms & coherograms
+                  
+                  cfg             = [];
+                  
+                  cfg.method      = 'mtmconvol';
+                  cfg.output      = 'powandcsd';
+                  cfg.keeptrials  = 'no';
+                  cfg.trials      = trials{s};
+                  
+                  cfg.foi         = foi;
+                  cfg.tapsmofrq   = tapsmofrq;
+                  cfg.t_ftimwin   = t_ftimwin;
+                  cfg.toi         = toi;
+                  cfg.pad         = 'nextpow2';
+                  
+                  cfg.outputfile  = [datafolder 'SpecCoherograms_' ...
+                    int2str(ratT.ratnums(r)) phases{p} int2str(t) ...
+                    stimuli{s} 'smooth150.mat'];
+                  
+                  freq = ft_freqanalysis(cfg,data);
+                  
+                  if ~any(any(any(~isnan(freq.powspctrm))))
+                    error('Only NaNs output from freqanalysis');
+                  end
                 end
+              catch ME1
+                errcnt = errcnt + 1;
+                errloc(errcnt,:) = [r p t s]; %#ok<SAGROW>
+                warning(['Error (' ME1.message ') while processing Rat # ' ...
+                  int2str(ratT.ratnums(r)) ', ' phases{p} ', ' stimuli{s} ...
+                  ' #' int2str(t) '! Continuing with next in line.']);
               end
-            catch ME1
-              errcnt = errcnt + 1;
-              errloc(errcnt,:) = [r p t]; %#ok<SAGROW>
-              warning(['Error (' ME1.message ') while processing Rat # ' ...
-                int2str(ratT.ratnums(r)) ', ' phases{p} ', Trial #' ...
-                int2str(t) '! Continuing with next in line.']);
             end
           end
         end
@@ -140,7 +145,7 @@ for r = 1:size(ratT,1)
       end
     catch ME2
       errcnt = errcnt + 1;
-      errloc(errcnt,:) = [r p 0]; %#ok<SAGROW> % not during a specific tone
+      errloc(errcnt,:) = [r p 0 0]; %#ok<SAGROW> % not during a specific tone
       warning(['Error (' ME2.message ') while processing Rat # ' ...
         int2str(ratT.ratnums(r)) ', ' phases{p} ...
         '! Continuing with next in line.']);
