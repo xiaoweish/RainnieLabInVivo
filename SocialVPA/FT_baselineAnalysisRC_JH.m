@@ -14,7 +14,11 @@ end
 
 t_ftimwin = 2./tapsmofrq;   % for 3 tapers (K=3), T=2/W
 
-plt       = false;           % whether or not to plot spec/coherograms
+% for smoothed visualization & less memory use
+tshift = max(t_ftimwin)/2;  % shift time windows by tshift
+newtime = 0:tshift:600;  % average powspctrm within +/- tshift of each
+
+plt       = true;           % whether or not to plot spec/coherograms
 
 %% use try-catch when running unsupervised batches
 
@@ -80,6 +84,35 @@ for r = 1:size(ratT,1)
                         freq.powspctrm(indx2,:,:)));
                 end
                 
+                [nch, nf, nt] = size(freq.powspctrm);
+                ncmb = size(freq.coherence,1);
+
+      %% average max(t_ftimwin) chunks & convert to dB for easier visualization
+      
+      newpowspctrm = nan(nch, nf, numel(newtime));
+      newcoherence = nan(ncmb, nf, numel(newtime));
+
+      for ch = 1:nch
+        for f = 1:nf
+          for t = 1:numel(newtime)
+            newpowspctrm(ch, f, t) = 10*log10(mean(freq.powspctrm(...
+              ch, f, abs(freq.time - newtime(t)) < tshift), ...
+              'omitnan'));
+            if ch <= ncmb
+              newcoherence(ch, f, t) = mean(freq.coherence(...
+              ch, f, abs(freq.time - newtime(t)) < tshift), ...
+              'omitnan');
+            end
+          end
+        end
+      end
+      
+      %% put back into freq structure
+      
+      freq.time = newtime;
+      freq.powspctrm = newpowspctrm;
+      freq.coherence = newcoherence;
+                
                 %% display raw spectrograms & coherograms
                 
                 for target = 1:3
@@ -103,7 +136,7 @@ for r = 1:size(ratT,1)
                         figure(target);  clf;
                         ft_singleplotTFR(cfg, freq);
                         colormap(jet);
-                        xlabel('Time from 1st Tone Onset (seconds)');
+                        xlabel('Time (seconds)');
                         ylabel('Frequency (Hz)');
                         
                         if target < 3

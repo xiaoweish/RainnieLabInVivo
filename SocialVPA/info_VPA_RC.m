@@ -166,7 +166,7 @@ chNAc = cell(size(ratT,1),1);    % best channel to use for CFC
 chBLA = cell(size(ratT,1),1);     % best channel to use for CFC
 
 % any extra comments about each 
-load MisTS.mat
+load([datafolder 'MisTS.mat'])
 for r = 1:4
     for p = 1:4
         toneTS{r,p+2} = MisTS {r,p};
