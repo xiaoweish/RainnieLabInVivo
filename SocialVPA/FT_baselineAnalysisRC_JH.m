@@ -18,7 +18,7 @@ plt       = false;           % whether or not to plot spec/coherograms
 
 %% use try-catch when running unsupervised batches
 
-for r = 7:size(ratT,1)
+for r = 1:size(ratT,1)
     %   try
     outputfile = [datafolder 'SpecCoherograms_' ...
         int2str(ratT.ratnums(r)) 'Baseline.mat'];
