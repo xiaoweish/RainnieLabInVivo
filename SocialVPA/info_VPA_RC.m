@@ -6,7 +6,7 @@ configfolder  = [tserver 'Analyses' filesep 'MWAconfigs' filesep];
 
 % put new figures in a folder named by date, in the format 'yyyy-mm-dd'
 figurefolder  = [tserver 'Figures' filesep 'TempFiguresVPA' filesep ...
-  datestr(now,29) filesep];
+ 'CommitteeMeeting' filesep datestr(now,29) filesep];
 if ~exist(figurefolder,'dir')
   mkdir(figurefolder)
 end
@@ -92,6 +92,25 @@ side = {'Right';'Left';'Left';'Right';'Right';'Left';'Left';'Right'};
 
 chNAc = cell(numel(ratnums),1);    % best channel to use for CFC
 chBLA = cell(numel(ratnums),1);     % best channel to use for CFC
+
+chNAc{1} = 'AD02';
+chNAc{2} = 'AD13';
+chNAc{3} = 'AD12';
+chNAc{4} = 'AD07';
+chNAc{5} = 'AD06';
+chNAc{6} = 'AD13';
+chNAc{7} = 'AD12';
+chNAc{8} = 'AD07';
+
+chBLA{1} = 'AD12';
+chBLA{2} = 'AD05';
+chBLA{3} = 'AD02';
+chBLA{4} = 'AD13';
+chBLA{5} = 'AD10';
+chBLA{6} = 'AD05';
+chBLA{7} = 'AD05';
+chBLA{8} = 'AD12';
+
 finalch = false([numel(ratnums),1]);
 ratT = table(ratnums, excluded, side, chNAc, chBLA, finalch, groups);
 
