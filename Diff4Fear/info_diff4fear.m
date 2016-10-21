@@ -154,15 +154,23 @@ nexfile = cell(size(ratT,1),numel(phases));
 notes{6,2} = '358 lost headcap before recall';
 
 %% channels to use for each rat, defaults to 'AD*' if empty
-% goodchs{1} = {'AD*','-AD02', '-AD03', '-AD04', '-AD05', '-AD06', ...
-%   '-AD08', '-AD09', '-AD10', '-AD11', '-AD12', '-AD15', '-AD16', ...
-%   '-AD17', '-AD18', '-AD19', '-AD20', '-AD21', '-AD22', '-AD28', ...
-%   '-AD29', '-AD32'};
-% bestchs.IL{1} = 'AD25';
-% bestchs.PrL{1} = 'AD23';
-% bestchs.BLA{1} = 'AD13';
-% bestchs.CA3{1} = 'AD01';
+goodchs{1} = {'AD*', '-AD03', '-AD07', ...
+  '-AD20', '-AD22', '-AD25'};
+% bestchs.IL{1} = '';     % terrible connection on conditioning day
+% bestchs.PrL{1} = '';    % so channels to invalidate were selected based
+% bestchs.BLA{1} = '';    % on extinction recordings and z-score thresholds
+% bestchs.CA3{1} = '';    % for artifacts are lower than usual 
 ratT.finalch(1) = false;
+
+goodchs{12} = {'AD*', '-AD01', '-AD02', '-AD04', '-AD06', '-AD08', ...
+  '-AD10', '-AD12', '-AD14', '-AD15', '-AD16', ... % 7, 11, & 25 also pretty bad
+  '-AD17', '-AD18', '-AD20', '-AD22', '-AD24', ...
+  '-AD26', '-AD27', '-AD28', '-AD29', '-AD30', '-AD31', '-AD32'};
+% bestchs.IL{12} = '';    % determine these based on spectrograms
+% bestchs.PrL{12} = '';   % plotted in a topographical layout
+% bestchs.BLA{12} = '';
+% bestchs.CA3{12} = '';
+ratT.finalch(12) = true;
 
 %% filenames
 % Habituation & Acquisition (fear conditioning)
@@ -270,7 +278,7 @@ nexfile{12,4} = {[tserver 'PlexonData Backup' filesep '376' filesep ...
 % FieldTrip format & merge into 1 dataset per rat, using new trialfun_TEM.m
 % and supporting a cell array of strings for multiple filenames within one
 % phase (to avoid merged NEX files, which are hard to read correctly).
-% 2) FT_rejectArt_Diff4Fear_TEM
+% 2) FT_rejectArt_Diff4Fear_TEM <<--
 % 3) FT_ica_Diff4Fear_TEM
 % 4) FT_TFanalysis_Diff4Fear_TEM.m (spectra/coher)
 % 5) cross-frequency
