@@ -15,8 +15,8 @@ tshift = max(t_ftimwin)/2;  % shift time windows by tshift
 newtime = -6:tshift:12;  % average powspctrm within +/- tshift of each
 
 
-bk2cal = [1, 14, 15, 18];
-bk2calD = [1, 7, 8, 9];
+bk2cal = [1, 11,12,13,14];
+bk2calD = [1, 6,6,7,7];
 
 %% full loop
 
@@ -24,12 +24,12 @@ for r = 1:size(ratT,1)
   %% define input & output filenames
   
   % merged LFPs with dead channels & clipping artifacts removed
-  inputfile = [datafolder 'ReAnalysis' filesep 'LFPTrialData_' ...
+  inputfile = [datafolder '4CommitteeMeeting' filesep 'LFPTrialData_' ...
     num2str(ratT.ratnums(r)) 'Merged.mat'];
   
   if exist(inputfile,'file')
     % initial ICA components
-    outputfile{1} = [datafolder filesep 'ReAnalysis' filesep 'ICAcomp' ...
+    outputfile{1} = [datafolder '4CommitteeMeeting' filesep 'ICAcomp' ...
       num2str(ratT.ratnums(r)) 'Merged.mat'];
     
     if exist(outputfile{1},'file')
@@ -51,7 +51,7 @@ for r = 1:size(ratT,1)
     fig1 = figure(1); clf;
     cfg = [];
     cfg.component = 1:numel(comp.label);
-    cfg.layout    = [configfolder 'layout_' MWA '_' ratT.side{r} '.mat'];
+    cfg.layout    = [configfolder 'layout_' MWA ratT.side{r} '_' ratT.side{r} '.mat'];
     cfg.colormap  = jet;
     cfg.zlim      = 'maxabs';
     cfg.comment   = 'no';
@@ -85,16 +85,16 @@ for r = 1:size(ratT,1)
     %
     %% calculate spectrograms
     
-    trls = unique(comp.trialinfo,'rows','stable');  % individual tones
-    powrange = NaN(numel(trls),2);
+
+    powrange = NaN(numel(bk2cal),2);
     
     for b = 1:numel(bk2cal)
       % spectrograms of ICA components
       outputfile{2} = [datafolder 'ICAcomp_Spectrograms_' ...
-        num2str(ratT.ratnums(r)) 'Merged_' blocks{b} '.mat'];
- t = find(data.trialinfo(:,2) == bk2calD(b))';
+        num2str(ratT.ratnums(r)) 'Merged_' blocks{bk2cal(b)} '.mat'];
+ t = find(comp.trialinfo(:,2) == bk2calD(b))';
 
-            m = data.trialinfo(t(1):t(end),1);
+            m = comp.trialinfo(t(1):t(end),1);
             o = find(m > 30*(bk2cal(b)-bk2calD(b)*2+1) & m < (30*(bk2cal(b)-bk2calD(b)*2+2)+1));
             trials = t(o);
 %       if mod(b,2) == 0
@@ -102,8 +102,8 @@ for r = 1:size(ratT,1)
 %       elseif mod(b,2) == 1
 %         d = (b+1)/2;
 %       end
-%               t = find(data.trialinfo(:,2) == d)';
-%             m = data.trialinfo(t(1):t(end),1);
+%               t = find(comp.trialinfo(:,2) == d)';
+%             m = comp.trialinfo(t(1):t(end),1);
 %             o = find(m > 30*(b-d*2+1) & m < (30*(b-d*2+2))+1);
 %             trials = t(o);
       if exist(outputfile{2},'file')
@@ -115,7 +115,7 @@ for r = 1:size(ratT,1)
         cfg.method      = 'mtmconvol';
         cfg.output      = 'pow';
         cfg.keeptrials  = 'no';   % groups subtrials back together
-        cfg.trials      = ismember(comp.trialinfo,trls(tr,:),'rows');
+        cfg.trials      = trials;
         
         cfg.foi         = foi;
         cfg.tapsmofrq   = tapsmofrq;
@@ -150,7 +150,7 @@ for r = 1:size(ratT,1)
 %         powrange(tr,:) = [min(min(newpowspctrm(1,:,[-6:0 6:12]))) ...
 %           max(max(newpowspctrm(1,:,[-6:0 6:12])))];
 %       else
-        powrange(tr,:) = [min(min(newpowspctrm(1,:,:))) ...
+        powrange(b,:) = [min(min(newpowspctrm(1,:,:))) ...
           max(max(newpowspctrm(1,:,:)))];
 %       end
       
@@ -164,7 +164,7 @@ for r = 1:size(ratT,1)
       cfg.colormap        = jet;
       cfg.fontsize        = 10;
       
-      fig = figure(tr+1); clf; fig.WindowStyle = 'docked';
+      fig = figure(b+1); clf; fig.WindowStyle = 'docked';
       
       for ch = 1:ncomp
         cfg.channel        = ch;
@@ -177,8 +177,8 @@ for r = 1:size(ratT,1)
     %% normalize scales across trials
     
     powrange = [min(powrange(:,1)) max(powrange(:,2))];
-    for tr = 1:numel(trls)
-      fig = figure(tr+1);
+    for b = 1:numel(bk2cal)
+      fig = figure(b+1);
       for ch = 1:ncomp
         subplot(nw,nh,ch);
         ax = gca;
@@ -189,7 +189,7 @@ for r = 1:size(ratT,1)
         ax.XTick = newtime(1:5:end);
         xlabel('Time (s)')
         ylabel('Frequency (Hz)')
-        title([freq.label{ch} ' Power (dB), Trial #' num2str(tr)])
+        title([freq.label{ch} ' Power (dB), Trial #' num2str(b)])
       end
       
       %% save figure
