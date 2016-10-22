@@ -17,7 +17,7 @@ next = 1;   % figure #
 for r = 1:size(ratT,1)
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
-  inputfile = [datafolder 'RawLFPTrialData_' ...
+  inputfile = [datafolder filesep 'ReAnalysis' filesep 'RawLFPTrialData_' ...
     int2str(ratT.ratnums(r)) 'Merged.mat'];
   
   %   % merged LFPs with dead channels & clipping artifacts removed
@@ -25,7 +25,7 @@ for r = 1:size(ratT,1)
   %     int2str(ratT.ratnums(r)) 'Merged.mat'];
   %
   % merged LFPs with dead channels, large & clipping artifacts removed
-  outputfile = [datafolder 'LFPTrialData_' ...
+  outputfile = [datafolder filesep 'ReAnalysis' filesep 'LFPTrialData_' ...
     int2str(ratT.ratnums(r)) 'Merged.mat'];
   
   if ~exist(outputfile,'file')

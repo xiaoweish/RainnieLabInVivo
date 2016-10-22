@@ -11,7 +11,7 @@ info_VPA_RC   % load all background info (filenames, etc)
 for r = 1:size(ratT,1)
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
-  outputfile{2} = [datafolder 'RawLFPTrialData_' ...
+  outputfile{2} = [datafolder filesep 'ReAnalysis' filesep 'RawLFPTrialData_' ...
     int2str(ratT.ratnums(r)) 'Merged.mat'];
   
   if exist(outputfile{2},'file')
@@ -29,7 +29,7 @@ for r = 1:size(ratT,1)
           
           % Raw LFP data divided into long, non-overlapping tone-triggered
           % trials, only NaNs removed
-          outputfile{1} = [datafolder 'RawLFPTrialData_' ...
+          outputfile{1} = [datafolder filesep 'ReAnalysis' filesep 'RawLFPTrialData_' ...
             int2str(ratT.ratnums(r)) phases{p} num2str(fn) '.mat'];
           
           %% load file if it exists
@@ -63,9 +63,9 @@ for r = 1:size(ratT,1)
               cfg.trialdef.eventTS      = toneTS{r,p};
             end
             
-            cfg.trialdef.minsep         = 20.5;   % all in seconds
-            cfg.trialdef.prestim        = 6; %change to 12
-            cfg.trialdef.poststim       = 12; %change to 18
+            cfg.trialdef.minsep         = 20;   % all in seconds
+            cfg.trialdef.prestim        = 9; %change to 12
+            cfg.trialdef.poststim       = 15; %change to 18
             cfg.trialdef.expandtrials   = true;
             
             cfg = ft_definetrial(cfg);

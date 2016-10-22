@@ -1,8 +1,8 @@
 %% perform ICA decomposition of old fear data & assess results
 
-info_fear                   % load all background info (filenames, etc)
+info_VPA_RC                  % load all background info (filenames, etc)
 
-foi = 2.^(0:(1/4):7);   % 1/4-powers of 2 from 1-128 Hz
+foi = (1.5).^(0:(1/4):12);   % 1/4-powers of 1.5 from 1-130 Hz
 tapsmofrq = diff(foi);  % smooth each band by diff from next higher
 foi = foi(1:end-1);     % trim highest freq to have same numel as tapsmofrq
 for f = find(tapsmofrq < 1/3)   % don't care about narrower bands than this
@@ -12,7 +12,11 @@ t_ftimwin = 2./tapsmofrq;       % for 3 tapers (K=3), T=2/W
 
 % for smoothed visualization & less memory use
 tshift = max(t_ftimwin)/2;  % shift time windows by tshift
-newtime = -60:tshift:90;  % average powspctrm within +/- tshift of each
+newtime = -6:tshift:12;  % average powspctrm within +/- tshift of each
+
+
+bk2cal = [1, 14, 15, 18];
+bk2calD = [1, 7, 8, 9];
 
 %% full loop
 
@@ -20,12 +24,12 @@ for r = 1:size(ratT,1)
   %% define input & output filenames
   
   % merged LFPs with dead channels & clipping artifacts removed
-  inputfile = [datafolder 'LFPTrialData_' ...
+  inputfile = [datafolder 'ReAnalysis' filesep 'LFPTrialData_' ...
     num2str(ratT.ratnums(r)) 'Merged.mat'];
   
   if exist(inputfile,'file')
     % initial ICA components
-    outputfile{1} = [datafolder 'ICAcomp' ...
+    outputfile{1} = [datafolder filesep 'ReAnalysis' filesep 'ICAcomp' ...
       num2str(ratT.ratnums(r)) 'Merged.mat'];
     
     if exist(outputfile{1},'file')
@@ -84,11 +88,24 @@ for r = 1:size(ratT,1)
     trls = unique(comp.trialinfo,'rows','stable');  % individual tones
     powrange = NaN(numel(trls),2);
     
-    for tr = 1:size(trls,1)
+    for b = 1:numel(bk2cal)
       % spectrograms of ICA components
       outputfile{2} = [datafolder 'ICAcomp_Spectrograms_' ...
-        num2str(ratT.ratnums(r)) 'Merged_t' num2str(tr) '.mat'];
-      
+        num2str(ratT.ratnums(r)) 'Merged_' blocks{b} '.mat'];
+ t = find(data.trialinfo(:,2) == bk2calD(b))';
+
+            m = data.trialinfo(t(1):t(end),1);
+            o = find(m > 30*(bk2cal(b)-bk2calD(b)*2+1) & m < (30*(bk2cal(b)-bk2calD(b)*2+2)+1));
+            trials = t(o);
+%       if mod(b,2) == 0
+%         d = b/2;
+%       elseif mod(b,2) == 1
+%         d = (b+1)/2;
+%       end
+%               t = find(data.trialinfo(:,2) == d)';
+%             m = data.trialinfo(t(1):t(end),1);
+%             o = find(m > 30*(b-d*2+1) & m < (30*(b-d*2+2))+1);
+%             trials = t(o);
       if exist(outputfile{2},'file')
         disp(['loading spectrograms from file: ' outputfile{2}])
         load(outputfile{2})
@@ -129,13 +146,13 @@ for r = 1:size(ratT,1)
       
       freq.time = newtime;
       freq.powspctrm = newpowspctrm;
-      if tr > 10 && tr < 18   % during shocks
-        powrange(tr,:) = [min(min(newpowspctrm(1,:,[1:29 33:51]))) ...
-          max(max(newpowspctrm(1,:,[1:29 33:51])))];
-      else
+%       if tr > 10 && tr < 18   % during shocks
+%         powrange(tr,:) = [min(min(newpowspctrm(1,:,[-6:0 6:12]))) ...
+%           max(max(newpowspctrm(1,:,[-6:0 6:12])))];
+%       else
         powrange(tr,:) = [min(min(newpowspctrm(1,:,:))) ...
           max(max(newpowspctrm(1,:,:)))];
-      end
+%       end
       
       %% visualize results (by frequency)
       
@@ -145,7 +162,7 @@ for r = 1:size(ratT,1)
       cfg                 = [];
       cfg.parameter       = 'powspctrm';
       cfg.colormap        = jet;
-      cfg.fontsize        = 8;
+      cfg.fontsize        = 10;
       
       fig = figure(tr+1); clf; fig.WindowStyle = 'docked';
       
@@ -177,8 +194,8 @@ for r = 1:size(ratT,1)
       
       %% save figure
       
-      print(fig,[figurefolder num2str(ratT.ratnums(r)) 'Merged_t' ...
-        num2str(tr) 'ICA_Spectrograms'],'-dpng','-r300')
+      print(fig,[figurefolder num2str(ratT.ratnums(r)) 'Merged_' ...
+        blocks{bk2cal(b)} '_ICA_Spectrograms'],'-dpng','-r300')
     end
     
     %     %% reject components
