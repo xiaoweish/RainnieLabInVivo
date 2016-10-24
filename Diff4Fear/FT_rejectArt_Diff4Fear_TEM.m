@@ -6,12 +6,14 @@
 
 info_diff4fear                   % load all background info (filenames, etc)
 
+if all(~ratT.finalch)   % none have final channel selections
+  minampl = NaN(numel([lftchs rtchs]),size(ratT,1));
+  maxdur = NaN(numel([lftchs rtchs]),size(ratT,1));
+  totaldur = NaN(numel([lftchs rtchs]),size(ratT,1));
+  z = NaN(numel([lftchs rtchs]),size(ratT,1));
+end
 %% full loop
 
-minampl = NaN(numel([lftchs rtchs]),size(ratT,1));
-maxdur = NaN(numel([lftchs rtchs]),size(ratT,1));
-totaldur = NaN(numel([lftchs rtchs]),size(ratT,1));
-z = NaN(numel([lftchs rtchs]),size(ratT,1));
 next = 1;   % figure #
 
 for r = 1:size(ratT,1)
@@ -43,22 +45,23 @@ for r = 1:size(ratT,1)
         num2str(numel(data.trial)) ' original trials.'])
     end
     
+    %% separate to avoid continue when running cells manually
     if ratT.finalch(r)
       disp('Using previously selected good channels')
     else
       %% divide 154s core of each trial into 22s chunks
-        % keeping shock artifact separate from tone response
-        
-        cfg           = [];
-        cfg.toilim    = [-60 94];
-        data1 = ft_redefinetrial(cfg, data);
-        
-        cfg           = [];
-        cfg.length    = 22;
-        cfg.overlap   = 0;
-        data1 = ft_redefinetrial(cfg, data1);
-        
-        %% loop through all rats to verify clipping parameters 
+      % keeping shock artifact separate from tone response
+      
+      cfg           = [];
+      cfg.toilim    = [-60 94];
+      data1 = ft_redefinetrial(cfg, data);
+      
+      cfg           = [];
+      cfg.length    = 22;
+      cfg.overlap   = 0;
+      data1 = ft_redefinetrial(cfg, data1);
+      
+      %% loop through all rats to verify clipping parameters
       if all(~ratT.finalch)   % none have final channel selections
         %% take 1st derivative of signal
         
@@ -98,7 +101,7 @@ for r = 1:size(ratT,1)
         next = next + 1;
         for ch = 1:nch
           minampl(ch,r) = min(ampl(ch,~shocktime),[],2,'omitnan');
-          histogram(ampl(ch,shocktime),0:res:15);   
+          histogram(ampl(ch,shocktime),0:res:15);
           % easier to see difference between clipping & normal data here
         end
         axis('tight');
@@ -138,22 +141,20 @@ for r = 1:size(ratT,1)
         xlim([25 25+max(maxdur(:,r))]);
         ylim([0 2*(25+max(maxdur(:,r)))/sum(~shocktime(:))]);
         legend(d1dat.label, 'Location','eastoutside');
-        xlabel('Duration of "Clipping" (Less than 5 uV Diff2) in Samples');
+        xlabel(['Duration of "Clipping" (Less than ' ...
+          num2str(clipVthresh) ' uV Diff2) in Samples']);
         ylabel('Probability of "Clipping" per Sample');
         
         %% check "clipping" artifacts on worst channel(s)
         
         z(1:nch,r) = (totaldur(1:nch,r) - mean(totaldur(1:nch,r))) / ...
           std(totaldur(1:nch,r));
-        badch = find(z(1:nch,r) > 1.5);
-        if isempty(badch)
-          [~, badch] = max(z(1:nch,r));
-        end
+        badch = find(z(1:nch,r) > 0.1);
         [lowestdur, bestch] = min(totaldur(1:nch,r));
         if lowestdur > 0
-          badch = [badch; bestch];  %#ok<AGROW> only grows occassionally
+          badch(end+1) = bestch;
         end
-        nextfig = next;
+        nextfig = next;   % save to overwrite the next figures
         for ch = badch'
           clip = squeeze(dur(ch,:,:) > 50);   % time x trial
           fig = figure(next); clf; fig.WindowStyle = 'docked'; hold all;
@@ -177,8 +178,10 @@ for r = 1:size(ratT,1)
           title(['Rat #' num2str(ratT.ratnums(r)) ...
             ', Best Channel: ' d1dat.label{ch}]);
         end
-        next = nextfig; % overwrite these figures after...
-        keyboard  % pause & check that detected artifacts are really clipping
+        
+        %% separate these to avoid them when running previous cell manually
+%         keyboard  % pause & check that detected artifacts are really clipping
+%         next = nextfig;   % overwrite single channel data plots, keeping histograms
         continue % skip the rest of the artifact rejection process
         % until you've chosen clipping parameters that work for all
         
@@ -204,8 +207,8 @@ for r = 1:size(ratT,1)
       
       % d1dat = ft_rejectvisual(cfg,d1dat);
       data1 = ft_rejectvisual(cfg,data1);
-%       data = ft_rejectvisual(cfg,data);
-
+      % data = ft_rejectvisual(cfg,data);
+      
       % BUG IN rejectvisual_summary>redraw (line 279) - DON'T USE MIN
       % http://bugzilla.fieldtriptoolbox.org/show_bug.cgi?id=1474
       
@@ -214,6 +217,7 @@ for r = 1:size(ratT,1)
       % http://bugzilla.fieldtriptoolbox.org/show_bug.cgi?id=3005
       
       goodchs{r} = data1.label;  %#ok<*SAGROW>
+%       goodchs{r} = data.label;  %#ok<*SAGROW>
       
       keyboard  % if satisfied, dbcont
       clearvars data1 d1dat diff* dur ampl ident trltime clip shocktime dw up labels

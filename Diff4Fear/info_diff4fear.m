@@ -154,13 +154,82 @@ nexfile = cell(size(ratT,1),numel(phases));
 notes{6,2} = '358 lost headcap before recall';
 
 %% channels to use for each rat, defaults to 'AD*' if empty
-goodchs{1} = {'AD*', '-AD03', '-AD07', ...
-  '-AD20', '-AD22', '-AD25'};
-% bestchs.IL{1} = '';     % terrible connection on conditioning day
-% bestchs.PrL{1} = '';    % so channels to invalidate were selected based
-% bestchs.BLA{1} = '';    % on extinction recordings and z-score thresholds
+goodchs{1} = {'AD*', '-AD02', '-AD03', '-AD07', ...
+  '-AD20', '-AD22', '-AD25', '-AD27'};
+% bestchs.IL{1} = '';     % terrible connection on conditioning day, so
+% bestchs.PrL{1} = '';    % channels to invalidate were selected based on
+% bestchs.BLA{1} = '';    % extinction recordings, and z-score thresholds
 % bestchs.CA3{1} = '';    % for artifacts are lower than usual 
 ratT.finalch(1) = false;
+
+goodchs{2} = {'AD*', '-AD26', '-AD28', '-AD30', '-AD31', '-AD32'};
+% bestchs.IL{2} = '';     
+% bestchs.PrL{2} = '';    
+% bestchs.BLA{2} = '';    
+% bestchs.CA3{2} = '';    
+ratT.finalch(2) = false;
+
+goodchs{3} = {'AD*', '-AD04', '-AD06', '-AD16', ...
+  '-AD21', '-AD30'};
+% bestchs.IL{3} = '';     
+% bestchs.PrL{3} = '';    
+% bestchs.BLA{3} = '';    
+% bestchs.CA3{3} = '';    
+ratT.finalch(3) = false;
+
+goodchs{4} = {'AD*', };
+% bestchs.IL{4} = '';     % all but 5 channels (10-15?) are pretty equally
+% bestchs.PrL{4} = '';    % terrible
+% bestchs.BLA{4} = '';    
+% bestchs.CA3{4} = '';    
+ratT.finalch(4) = false;
+
+goodchs{5} = {'AD*', '-AD15', '-AD25', '-AD31'};
+% bestchs.IL{5} = '';     
+% bestchs.PrL{5} = '';    
+% bestchs.BLA{5} = '';    
+% bestchs.CA3{5} = '';    
+ratT.finalch(5) = false;
+
+goodchs{7} = {'AD*', '-AD02', '-AD06', '-AD09', '-AD11', '-AD13', '-AD15', ...
+  '-AD25', '-AD27'};
+% bestchs.IL{7} = '';     % more artifacts at >3 than 3-5
+% bestchs.PrL{7} = '';    % need to compare the 2 values on this rat
+% bestchs.BLA{7} = '';    
+% bestchs.CA3{7} = '';    
+ratT.finalch(7) = false;
+
+goodchs{8} = {'AD*', '-AD09', '-AD11', '-AD13', '-AD15', ...
+  '-AD18', '-AD27', '-AD29', '-AD31'};
+% bestchs.IL{8} = '';     
+% bestchs.PrL{8} = '';    
+% bestchs.BLA{8} = '';    
+% bestchs.CA3{8} = '';    
+ratT.finalch(8) = false;
+
+goodchs{9} = {'AD*', '-AD15', ...
+  '-AD17', '-AD18', '-AD25', '-AD27', '-AD29', '-AD32'};
+% bestchs.IL{9} = '';     
+% bestchs.PrL{9} = '';    
+% bestchs.BLA{9} = '';    
+% bestchs.CA3{9} = '';    
+ratT.finalch(9) = false;
+
+goodchs{10} = {'AD*', '-AD11', '-AD15', ...
+  '-AD18', '-AD20', '-AD22', '-AD29'};
+% bestchs.IL{10} = '';     
+% bestchs.PrL{10} = '';    
+% bestchs.BLA{10} = '';    
+% bestchs.CA3{10} = '';    
+ratT.finalch(10) = false;
+
+goodchs{11} = {'AD*', '-AD01', '-AD02', '-AD03', ...
+  '-AD17', '-AD18', '-AD22', '-AD30', '-AD32'};
+% bestchs.IL{11} = '';     
+% bestchs.PrL{11} = '';    
+% bestchs.BLA{11} = '';    
+% bestchs.CA3{11} = '';    
+ratT.finalch(11) = false;
 
 goodchs{12} = {'AD*', '-AD01', '-AD02', '-AD04', '-AD06', '-AD08', ...
   '-AD10', '-AD12', '-AD14', '-AD15', '-AD16', ... % 7, 11, & 25 also pretty bad
@@ -170,7 +239,7 @@ goodchs{12} = {'AD*', '-AD01', '-AD02', '-AD04', '-AD06', '-AD08', ...
 % bestchs.PrL{12} = '';   % plotted in a topographical layout
 % bestchs.BLA{12} = '';
 % bestchs.CA3{12} = '';
-ratT.finalch(12) = true;
+ratT.finalch(12) = false;
 
 %% filenames
 % Habituation & Acquisition (fear conditioning)
