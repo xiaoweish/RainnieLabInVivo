@@ -149,11 +149,14 @@ for r = 1:size(ratT,1)
         
         z(1:nch,r) = (totaldur(1:nch,r) - mean(totaldur(1:nch,r))) / ...
           std(totaldur(1:nch,r));
-        badch = find(z(1:nch,r) > 0.1);
-        [lowestdur, bestch] = min(totaldur(1:nch,r));
-        if lowestdur > 0
-          badch(end+1) = bestch;
-        end
+        [sortTdur,badch] = totaldur(1:nch,r);
+        badch(isnan(sortTdur)) = [];
+        sortTdur(isnan(sortTdur)) = [];
+        bestch = badch(find(sortTdur ~= 0, 1, 'first'));
+        badch(1:16) = [];   % conserve at least 16 channels
+        sortTdur(1:16) = [];
+        badch(sortTdur < 1000) = [];  % ignore channels with less than 1s of clipping
+        badch(end+1) = bestch;
         nextfig = next;   % save to overwrite the next figures
         for ch = badch'
           clip = squeeze(dur(ch,:,:) > 50);   % time x trial
@@ -194,7 +197,9 @@ for r = 1:size(ratT,1)
       %% reject dead channels based on extreme variance aside from shocks:
       % 1/var much greater than most channels (cutoff between 2 & 4e-4 per rat)
       % or var frequently > var during shock trials (9e4?)
-      % or unstable across recordings
+      % or excessive clipping when other channels aren't (if known)
+      % or unstable across recordings.
+      % Try to keep at least 8 channels per region if possible.
       
       cfg             = [];
       cfg.method      = 'summary';
@@ -261,6 +266,22 @@ for r = 1:size(ratT,1)
       artifact.clip(end,end) = endsamp;
     end
     
+%     %% define clipping artifacts (alternative params)
+%     
+%     cfg                                 = [];
+%     
+%     cfg.artfctdef.clip3.channel          = 'AD*';
+%     cfg.artfctdef.clip3.pretim           = 0.1;
+%     cfg.artfctdef.clip3.psttim           = 0.1;
+%     cfg.artfctdef.clip3.timethreshold    = 0.05;   % s
+%     cfg.artfctdef.clip3.amplthreshold    = 3;      % uV
+%     
+%     [~, artifact.clip3] = ft_artifact_clip(cfg,d1dat);
+%     
+%     if artifact.clip3(end,end) > endsamp
+%       artifact.clip3(end,end) = endsamp;
+%     end
+%     
     %% identify large artifacts
     
     % set threshold at twice the height of the largest fear-related delta
@@ -321,6 +342,7 @@ for r = 1:size(ratT,1)
     
     cfg                               = [];
     cfg.artfctdef.clip.artifact       = artifact.clip;
+%     cfg.artfctdef.clip3.artifact       = artifact.clip3;
     cfg.artfctdef.large.artifact      = artifact.large;
     cfg.artfctdef.jump.artifact       = artifact.jump;
     

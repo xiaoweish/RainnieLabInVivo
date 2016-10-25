@@ -191,11 +191,12 @@ goodchs{5} = {'AD*', '-AD15', '-AD25', '-AD31'};
 % bestchs.CA3{5} = '';    
 ratT.finalch(5) = false;
 
-goodchs{7} = {'AD*', '-AD02', '-AD06', '-AD09', '-AD11', '-AD13', '-AD15', ...
-  '-AD25', '-AD27'};
-% bestchs.IL{7} = '';     % more artifacts at >3 than 3-5
-% bestchs.PrL{7} = '';    % need to compare the 2 values on this rat
-% bestchs.BLA{7} = '';    
+goodchs{7} = {'AD*', ...
+  '-AD02', '-AD04', '-AD06', '-AD09', '-AD11', '-AD13', '-AD14', '-AD15', ...
+  '-AD21', '-AD25', '-AD27', '-AD29', '-AD31'};
+% bestchs.IL{7} = '';     % more artifacts at <3 than 3-5
+% bestchs.PrL{7} = '';    % need to compare the 2 values on this rat - DONE
+% bestchs.BLA{7} = '';    % threshold @ 3 does a terrible job, so keep 5
 % bestchs.CA3{7} = '';    
 ratT.finalch(7) = false;
 
