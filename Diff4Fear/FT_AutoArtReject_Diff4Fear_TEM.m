@@ -7,7 +7,7 @@ info_diff4fear                   % load all background info (filenames, etc)
 
 %% full loop
 
-for r = 1:size(ratT,1)
+for r = 7   % 1:size(ratT,1)
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
   inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
@@ -57,17 +57,16 @@ for r = 1:size(ratT,1)
     %% replace large artifacts w/ NaNs
     
     fig = figure(next); clf; fig.WindowStyle = 'docked'; hold all;
-    next = next + 1; clearvars h
-    for tr = find(data1ch.trialinfo(:,1) > 1)'  % skip context & 1st trials
-      h{tr} = histogram(abs(data1ch.trial{tr}));
-      h{tr}.Normalization = 'probability';
-%       h{tr}.BinWidth = 25;
-    end
-    xlabel('Amplitude (uV)');
+    next = next + 1;
+    normplot(data1ch.trial{data.trialinfo == [8 1 1]});   % 2nd to last shock trial
+    normplot(data1ch.trial{data.trialinfo == [2 1 3]});   % 2nd CS+ in recall
+    
     thresh = input(['Where does the data deviate from normality? ' ...
       'X > ']);
+    for tr = 1:numel(data.trial)
     data1ch.trial{tr}(abs(data1ch.trial{tr}) > thresh) = NaN;
     data.trial{tr}(ch,abs(data1ch.trial{tr}) > thresh) = NaN;
+    end
     
       %% take 1st derivative of signal
       
