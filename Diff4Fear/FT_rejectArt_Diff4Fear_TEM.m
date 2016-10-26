@@ -155,7 +155,7 @@ for r = 1:size(ratT,1)
         bestch = badch(find(sortTdur ~= 0, 1, 'first'));
         badch(1:16) = [];   % conserve at least 16 channels
         sortTdur(1:16) = [];
-        badch(sortTdur < 1000) = [];  % ignore channels with less than 1s of clipping
+        badch(sortTdur < 15000) = [];  % ignore channels with less than 15s of clipping
         badch(end+1) = bestch;
         nextfig = next;   % save to overwrite the next figures
         for ch = badch'
