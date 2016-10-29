@@ -46,16 +46,12 @@ for r = 7   % 1:size(ratT,1)
       num2str(numel(data.trial)) ' original trials.'])
   end
   
-  %   [~,tr] = ismember([8 1 1; 2 1 3],data.trialinfo,'rows');
-  %   fig = figure(next); clf; fig.WindowStyle = 'docked'; hold all;
-  %   next = next + 1;
-  %   h = probplot('half normal', ...
-  %     abs([data.trial{tr(1)}(:); data.trial{tr(2)}(:)]));
-  %   h(1).Color = chcolor(1,:);
-  %   ax = gca;  ax.XGrid = 'on';  ax.YGrid = 'on';
+  chfile = cell(numel(data.label));
   
   %% perform artifact detection on each channel separately
   for ch = 1:numel(data.label)
+    artifact = [];
+    
     %% divide data into channels
     
     cfg           = [];
@@ -63,69 +59,110 @@ for r = 7   % 1:size(ratT,1)
     
     data1ch = ft_selectdata(cfg,data);
     
-    %% replace large artifacts w/ NaNs
+    %% identify large artifacts
     
-    %     mu = 0;   sigma = 1;  pd = makedist('Normal',mu,sigma);
-    %     y = [(1e-6) 1-(1e-6)];  % 1 in a million on the low and high ends
-    %     x = icdf(pd,y) = [-4.7534    4.7534] so just use a z-score of 5
-    thresh = 5*std([data1ch.trial{:}]);
-    for tr = 1:numel(data.trial)
-      data.trial{tr}(ch, abs(data1ch.trial{tr}) > thresh) = NaN;
-    end
+    % set threshold at twice the height of the largest fear-related delta
+    % oscillation
+    cfg                               = [];
+    cfg.artfctdef.zvalue.channel      = 'AD*';
+    cfg.artfctdef.zvalue.cutoff       = 10;   % 1 in a million normally distributed points
+    cfg.artfctdef.zvalue.trlpadding   = 0;
+    cfg.artfctdef.zvalue.fltpadding   = 0;
+    cfg.artfctdef.zvalue.artpadding   = 0.1;
+    cfg.artfctdef.zvalue.rectify      = 'yes';
+    cfg.artfctdef.zvalue.interactive  = 'yes';
     
-    %% take 1st derivative of signal
+    [~, artifact.large] = ft_artifact_zvalue(cfg,data1ch);
+    
+    %% identify sudden "jumps" in the data
+    
+    cfg                                 = [];
+    
+    % channel selection, cutoff and padding
+    cfg.artfctdef.zvalue.channel        = 'AD*';
+    cfg.artfctdef.zvalue.cutoff         = 10;   % 1 in a million normally distributed points
+    cfg.artfctdef.zvalue.trlpadding     = 0;
+    cfg.artfctdef.zvalue.artpadding     = 0.1;
+    cfg.artfctdef.zvalue.fltpadding     = 0;
+    
+    cfg.artfctdef.zvalue.medianfilter   = 'yes';
+    cfg.artfctdef.zvalue.medianfiltord  = 17;  % wide enough not to catch too many short blips
+    cfg.artfctdef.zvalue.absdiff        = 'yes';
+    cfg.artfctdef.zvalue.interactive    = 'no';
+    
+    [~, artifact.jump] = ft_artifact_zvalue(cfg,data1ch);
+    
+%% take 1st derivative of signal
     
     cfg = [];
     cfg.absdiff = 'yes';
     
     d1dat = ft_preprocessing(cfg,data1ch);
     
-    %% replace jump artifacts with NaNs
+    %% define clipping artifacts
     
-    thresh = 5*std([d1dat.trial{:}]);
-    for tr = 1:numel(data.trial)
-      data.trial{tr}(ch,abs(d1dat.trial{tr}) > thresh) = NaN;
-    end
+    cfg                                 = [];
     
-    %% take 2nd derivative of signal
+    cfg.artfctdef.clip.channel          = 'AD*';
+    cfg.artfctdef.clip.pretim           = 0.1;
+    cfg.artfctdef.clip.psttim           = 0.1;
+    cfg.artfctdef.clip.timethreshold    = 0.05;   % s
+    cfg.artfctdef.clip.amplthreshold    = 5;      % uV
     
-    cfg = [];
-    cfg.absdiff = 'yes';
+    [~, artifact.clip] = ft_artifact_clip(cfg,d1dat);
     
-    d2dat = ft_preprocessing(cfg,d1dat);
+    % bug in ft_artifact_clip adds time after end of file, triggers bug in
+    % convert_event that breaks ft_databrowser as noted below
+    endsamp = numel([d1dat.time{:}]);
+    if artifact.clip(end,end) > endsamp
+      artifact.clip(end,end) = endsamp;
+    end 
     
-    %% replace clipping artifacts with NaNs (needs verification)
+        %% mark any disconnection events as visual artifacts
+    % If any clipping artifacts in this trial, zoom to Horizontal = 1 second.
+    % Skip to next clipping artifact and page through it one Segment at a
+    % time to verify that it's truly clipping.  See if it can be blamed on
+    % one or two channels that should be invalidated instead.  When you reach
+    % the end of the artifact, hit the next clipping artifact button again.
+    % If there are no more in the trial, it won't respond (command window
+    % reads "no later trialsegment with "clip" artifact found").  Zoom out to
+    % full trial by setting Horizontal = total # of current trialsegments.
+    % Skip to next trial with clipping artifacts and repeat.
     
-    clipVthresh = 5;
-    for tr = 1:numel(data.trial)
-      ident = abs(d1dat.trial{tr}) <= clipVthresh;
-      % determine the number of consecutively identical samples
-      dur = zeros(size(ident));
-      up = find(diff([0 ident])== 1);
-      dw = find(diff([ident 0])==-1);
-      for k=1:length(up)
-        dur(up(k):dw(k)) = dw(k)-up(k);
-      end
-      data.trial{tr}(ch, dur > 50) = NaN;
-    end
+    cfg                               = [];
+    cfg.artfctdef.clip.artifact       = artifact.clip;
+    cfg.artfctdef.large.artifact      = artifact.large;
+    cfg.artfctdef.jump.artifact       = artifact.jump;
     
-    %% detect NaNs as artifacts, adding padding
+    % bug in convert_event, lines 180 & 181 should be swapped - prevents
+    % plotting of all but the first large & jump artifacts
+    cfg = ft_databrowser(cfg,data1ch);
     
+    artifact.visual   = cfg.artfctdef.visual.artifact;
+    keyboard  % dbcont when satisfied
+%     clearvars d1dat
     
+    %% remove artifacts from data
     
-    %% preview data
+%     cfg.artfctdef.visual.artifact = artifact.visual;
+    cfg.artfctdef.reject          = 'nan';
+    cfg.artfctdef.minaccepttim    = 0.25;
     
-    cfg = [];
-    cfg.channel = ch;
+    chfile{ch} = [datafolder num2str(ratT.ratnums(r)) filesep 'Clean' ...
+      data.label{ch} 'TrialData_' num2str(ratT.ratnums(r)) 'Merged.mat'];
     
-    cfg = ft_databrowser(cfg,data);
+    cfg.outputfile                = chfile{ch};
     
-    %% reject artifacts & save single channel data file
-    
-    
-    
+    ft_rejectartifact(cfg,data1ch);
+%     keyboard  % dbcont when satisfied
+%     clearvars data1ch
   end
   
   %% remerge each channel file into one cleaned data file
   
+  cfg = [];
+  cfg.inputfile   = chfile;
+  cfg.outputfile  = outputfile;
+  
+  ft_appenddata(cfg);
 end
