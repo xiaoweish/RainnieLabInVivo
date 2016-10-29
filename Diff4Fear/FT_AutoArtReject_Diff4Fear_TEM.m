@@ -5,11 +5,12 @@
 
 info_diff4fear                   % load all background info (filenames, etc)
 
-chcolor = lines(32);  % max # of channels
+% chcolor = lines(numel([lftchs; rtchs]));
+nancnt = NaN(size(ratT,1), numel([lftchs; rtchs]));
 
 %% full loop
 
-for r = 7   % 1:size(ratT,1)
+for r = 1:size(ratT,1)
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
   inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
@@ -20,7 +21,7 @@ for r = 7   % 1:size(ratT,1)
   outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
     'AllCleanLFPTrialData_' num2str(ratT.ratnums(r)) 'Merged.mat'];
   
-  next = 1;   % overwrite figures from previous rat
+%   next = 1;   % overwrite figures from previous rat
   
   %% check for output file
   if exist(outputfile,'file')
@@ -59,18 +60,26 @@ for r = 7   % 1:size(ratT,1)
     
     data1ch = ft_selectdata(cfg,data);
     
+    %% calculate ratio of overall vs. lowest trial's standard deviations
+    % to base z-score threshold on cleanest trial
+    
+    totstd = std(abs([data1ch.trial{:}]));
+    trlstd = NaN(size(data1ch.trial));
+    for tr = 1:numel(data1ch.trial)
+      trlstd(tr) = std(abs(data1ch.trial{tr}));
+    end
+    ratdat = min(trlstd)/totstd;
+    
     %% identify large artifacts
     
-    % set threshold at twice the height of the largest fear-related delta
-    % oscillation
-    cfg                               = [];
-    cfg.artfctdef.zvalue.channel      = 'AD*';
-    cfg.artfctdef.zvalue.cutoff       = 10;   % 1 in a million normally distributed points
-    cfg.artfctdef.zvalue.trlpadding   = 0;
-    cfg.artfctdef.zvalue.fltpadding   = 0;
-    cfg.artfctdef.zvalue.artpadding   = 0.1;
-    cfg.artfctdef.zvalue.rectify      = 'yes';
-    cfg.artfctdef.zvalue.interactive  = 'yes';
+    cfg                                 = [];
+    cfg.artfctdef.zvalue.channel        = 'AD*';
+    cfg.artfctdef.zvalue.cutoff         = 10*ratdat;   % converts z-score of 10 based on total variance to one based on lowest trial's variance
+    cfg.artfctdef.zvalue.trlpadding     = 0;
+    cfg.artfctdef.zvalue.fltpadding     = 0;
+    cfg.artfctdef.zvalue.artpadding     = 0.1;
+    cfg.artfctdef.zvalue.rectify        = 'yes';
+    cfg.artfctdef.zvalue.interactive    = 'no';   % 'yes';  %
     
     [~, artifact.large] = ft_artifact_zvalue(cfg,data1ch);
     
@@ -80,15 +89,14 @@ for r = 7   % 1:size(ratT,1)
     
     % channel selection, cutoff and padding
     cfg.artfctdef.zvalue.channel        = 'AD*';
-    cfg.artfctdef.zvalue.cutoff         = 10;   % 1 in a million normally distributed points
+    cfg.artfctdef.zvalue.cutoff         = 10;   % this must be closer to normally distributed
     cfg.artfctdef.zvalue.trlpadding     = 0;
     cfg.artfctdef.zvalue.artpadding     = 0.1;
     cfg.artfctdef.zvalue.fltpadding     = 0;
-    
     cfg.artfctdef.zvalue.medianfilter   = 'yes';
-    cfg.artfctdef.zvalue.medianfiltord  = 17;  % wide enough not to catch too many short blips
+    cfg.artfctdef.zvalue.medianfiltord  = 23;  % wide enough not to catch anything better explained as a gamma oscillation
     cfg.artfctdef.zvalue.absdiff        = 'yes';
-    cfg.artfctdef.zvalue.interactive    = 'no';
+    cfg.artfctdef.zvalue.interactive    = 'no';  % 'yes';  %
     
     [~, artifact.jump] = ft_artifact_zvalue(cfg,data1ch);
     
@@ -118,30 +126,30 @@ for r = 7   % 1:size(ratT,1)
       artifact.clip(end,end) = endsamp;
     end 
     
-        %% mark any disconnection events as visual artifacts
-    % If any clipping artifacts in this trial, zoom to Horizontal = 1 second.
-    % Skip to next clipping artifact and page through it one Segment at a
-    % time to verify that it's truly clipping.  See if it can be blamed on
-    % one or two channels that should be invalidated instead.  When you reach
-    % the end of the artifact, hit the next clipping artifact button again.
-    % If there are no more in the trial, it won't respond (command window
-    % reads "no later trialsegment with "clip" artifact found").  Zoom out to
-    % full trial by setting Horizontal = total # of current trialsegments.
-    % Skip to next trial with clipping artifacts and repeat.
-    
+%         %% mark any disconnection events as visual artifacts
+%     % If any clipping artifacts in this trial, zoom to Horizontal = 1 second.
+%     % Skip to next clipping artifact and page through it one Segment at a
+%     % time to verify that it's truly clipping.  See if it can be blamed on
+%     % one or two channels that should be invalidated instead.  When you reach
+%     % the end of the artifact, hit the next clipping artifact button again.
+%     % If there are no more in the trial, it won't respond (command window
+%     % reads "no later trialsegment with "clip" artifact found").  Zoom out to
+%     % full trial by setting Horizontal = total # of current trialsegments.
+%     % Skip to next trial with clipping artifacts and repeat.
+%     
     cfg                               = [];
     cfg.artfctdef.clip.artifact       = artifact.clip;
     cfg.artfctdef.large.artifact      = artifact.large;
     cfg.artfctdef.jump.artifact       = artifact.jump;
     
-    % bug in convert_event, lines 180 & 181 should be swapped - prevents
-    % plotting of all but the first large & jump artifacts
-    cfg = ft_databrowser(cfg,data1ch);
-    
-    artifact.visual   = cfg.artfctdef.visual.artifact;
-    keyboard  % dbcont when satisfied
-%     clearvars d1dat
-    
+%     % bug in convert_event, lines 180 & 181 should be swapped - prevents
+%     % plotting of all but the first large & jump artifacts
+%     cfg = ft_databrowser(cfg,data1ch);
+%     
+%     artifact.visual   = cfg.artfctdef.visual.artifact;
+%     keyboard  % dbcont when satisfied
+% %     clearvars d1dat
+%     
     %% remove artifacts from data
     
 %     cfg.artfctdef.visual.artifact = artifact.visual;
@@ -153,7 +161,9 @@ for r = 7   % 1:size(ratT,1)
     
     cfg.outputfile                = chfile{ch};
     
-    ft_rejectartifact(cfg,data1ch);
+    data1ch = ft_rejectartifact(cfg,data1ch);
+    
+    nancnt(r,ch) = sum(isnan([data1ch.trial{:}]));
 %     keyboard  % dbcont when satisfied
 %     clearvars data1ch
   end
@@ -164,5 +174,12 @@ for r = 7   % 1:size(ratT,1)
   cfg.inputfile   = chfile;
   cfg.outputfile  = outputfile;
   
-  ft_appenddata(cfg);
+  data = ft_appenddata(cfg);
+  
+%   %% visualize result
+%   
+%   cfg                               = [];
+%   
+%   cfg = ft_databrowser(cfg,data);
+
 end
