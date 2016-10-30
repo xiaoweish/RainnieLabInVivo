@@ -3,14 +3,14 @@
 % artifacts based on an automated threshold, so no human intervention is
 % required!
 
-info_diff4fear                   % load all background info (filenames, etc)
+info_diff4fear  % load all background info (filenames, etc)
 
 % chcolor = lines(numel([lftchs; rtchs]));
-% nancnt = NaN(size(ratT,1), numel([lftchs; rtchs]));
+nancnt = NaN(size(ratT,1), numel([lftchs; rtchs]));
 
 %% full loop
 
-for r = 3:size(ratT,1)
+for r = 1:size(ratT,1)
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
   inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
@@ -130,16 +130,7 @@ for r = 3:size(ratT,1)
       artifact.clip(end,end) = endsamp;
     end 
     
-        %% mark any disconnection events as visual artifacts
-    % If any clipping artifacts in this trial, zoom to Horizontal = 1 second.
-    % Skip to next clipping artifact and page through it one Segment at a
-    % time to verify that it's truly clipping.  See if it can be blamed on
-    % one or two channels that should be invalidated instead.  When you reach
-    % the end of the artifact, hit the next clipping artifact button again.
-    % If there are no more in the trial, it won't respond (command window
-    % reads "no later trialsegment with "clip" artifact found").  Zoom out to
-    % full trial by setting Horizontal = total # of current trialsegments.
-    % Skip to next trial with clipping artifacts and repeat.
+        %% review artifacts if needed
     
     cfg                               = [];
     cfg.artfctdef.clip.artifact       = artifact.clip;
