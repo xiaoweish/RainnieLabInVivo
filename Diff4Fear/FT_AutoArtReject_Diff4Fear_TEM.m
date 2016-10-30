@@ -6,11 +6,11 @@
 info_diff4fear                   % load all background info (filenames, etc)
 
 % chcolor = lines(numel([lftchs; rtchs]));
-nancnt = NaN(size(ratT,1), numel([lftchs; rtchs]));
+% nancnt = NaN(size(ratT,1), numel([lftchs; rtchs]));
 
 %% full loop
 
-for r = 1:size(ratT,1)
+for r = 3:size(ratT,1)
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
   inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
@@ -44,8 +44,9 @@ for r = 1:size(ratT,1)
   load(inputfile)
   
   chfile = cell(numel(data.label));
+  excludech = false(size(data.label));
   
-  %% find std of best data for this rat
+  %% find std of each channel & trial's data for this rat
   
   trlstd = NaN(numel(data.label),numel(data.trial));
   for tr = 1:numel(data.trial)
@@ -63,7 +64,7 @@ for r = 1:size(ratT,1)
     
     data1ch = ft_selectdata(cfg,data);
     
-    %% calculate ratio of overall vs. lowest trial & channel's std
+    %% calculate ratio of overall vs. median channel on best trial's std
     % to base z-score threshold on cleanest trial
     
     totstd = std(abs([data1ch.trial{:}]));
@@ -73,12 +74,12 @@ for r = 1:size(ratT,1)
     
     cfg                                 = [];
     cfg.artfctdef.zvalue.channel        = 'AD*';
-    cfg.artfctdef.zvalue.cutoff         = 10*stdratio;   % converts z-score of 10 based on total variance to one based on lowest trial's variance
+    cfg.artfctdef.zvalue.cutoff         = 10*stdratio;   % converts z-score of 10 based on total variance to one based on cleanest trial's variance
     cfg.artfctdef.zvalue.trlpadding     = 0;
     cfg.artfctdef.zvalue.fltpadding     = 0;
     cfg.artfctdef.zvalue.artpadding     = 0.1;
     cfg.artfctdef.zvalue.rectify        = 'yes';
-%     cfg.artfctdef.zvalue.interactive    = 'yes';  % 'no';   %
+%     cfg.artfctdef.zvalue.interactive    = 'yes';
     
     [~, artifact.large] = ft_artifact_zvalue(cfg,data1ch);
     
@@ -95,7 +96,7 @@ for r = 1:size(ratT,1)
     cfg.artfctdef.zvalue.medianfilter   = 'yes';
     cfg.artfctdef.zvalue.medianfiltord  = 23;  % wide enough not to catch anything better explained as a gamma oscillation
     cfg.artfctdef.zvalue.absdiff        = 'yes';
-%     cfg.artfctdef.zvalue.interactive    = 'yes';  % 'no';  %
+%     cfg.artfctdef.zvalue.interactive    = 'yes';
     
     [~, artifact.jump] = ft_artifact_zvalue(cfg,data1ch);
     
@@ -183,10 +184,10 @@ for r = 1:size(ratT,1)
   
   data = ft_appenddata(cfg);
   
-  %% visualize result
-  
-  cfg                               = [];
-  
-  cfg = ft_databrowser(cfg,data);
+%   %% visualize result
+%   
+%   cfg                               = [];
+%   
+%   cfg = ft_databrowser(cfg,data);
 
 end
