@@ -24,11 +24,12 @@ for r = 1:size(ratT,1)
 %   next = 1;   % overwrite figures from previous rat
   
   %% check for output file
-  if exist(outputfile,'file')
-    warning(['Skipping rat #' num2str(ratT.ratnums(r)) ' because ' ...
-      outputfile ' already exists.'])
-    continue
-  end
+%   if exist(outputfile,'file')
+%     warning(['Skipping rat #' num2str(ratT.ratnums(r)) ' because ' ...
+%       outputfile ' already exists.'])
+%     continue
+%   end
+
   %% check for input data
   
   if ~exist(inputfile,'file')
@@ -42,13 +43,15 @@ for r = 1:size(ratT,1)
   disp(['Loading ' inputfile])
   load(inputfile)
   
-  if numel(data.trial) ~= 55
-    warning(['Rat #' num2str(ratT.ratnums(r)) ' has ' ...
-      num2str(numel(data.trial)) ' original trials.'])
-  end
-  
   chfile = cell(numel(data.label));
   
+  %% find std of best data for this rat
+  
+  trlstd = NaN(numel(data.label),numel(data.trial));
+  for tr = 1:numel(data.trial)
+    trlstd(:,tr) = std(abs(data.trial{tr}),[],2);
+  end
+    
   %% perform artifact detection on each channel separately
   for ch = 1:numel(data.label)
     artifact = [];
@@ -60,26 +63,22 @@ for r = 1:size(ratT,1)
     
     data1ch = ft_selectdata(cfg,data);
     
-    %% calculate ratio of overall vs. lowest trial's standard deviations
+    %% calculate ratio of overall vs. lowest trial & channel's std
     % to base z-score threshold on cleanest trial
     
     totstd = std(abs([data1ch.trial{:}]));
-    trlstd = NaN(size(data1ch.trial));
-    for tr = 1:numel(data1ch.trial)
-      trlstd(tr) = std(abs(data1ch.trial{tr}));
-    end
-    ratdat = min(trlstd)/totstd;
+    stdratio = min(median(trlstd))/totstd;
     
     %% identify large artifacts
     
     cfg                                 = [];
     cfg.artfctdef.zvalue.channel        = 'AD*';
-    cfg.artfctdef.zvalue.cutoff         = 10*ratdat;   % converts z-score of 10 based on total variance to one based on lowest trial's variance
+    cfg.artfctdef.zvalue.cutoff         = 10*stdratio;   % converts z-score of 10 based on total variance to one based on lowest trial's variance
     cfg.artfctdef.zvalue.trlpadding     = 0;
     cfg.artfctdef.zvalue.fltpadding     = 0;
     cfg.artfctdef.zvalue.artpadding     = 0.1;
     cfg.artfctdef.zvalue.rectify        = 'yes';
-    cfg.artfctdef.zvalue.interactive    = 'no';   % 'yes';  %
+%     cfg.artfctdef.zvalue.interactive    = 'yes';  % 'no';   %
     
     [~, artifact.large] = ft_artifact_zvalue(cfg,data1ch);
     
@@ -96,7 +95,7 @@ for r = 1:size(ratT,1)
     cfg.artfctdef.zvalue.medianfilter   = 'yes';
     cfg.artfctdef.zvalue.medianfiltord  = 23;  % wide enough not to catch anything better explained as a gamma oscillation
     cfg.artfctdef.zvalue.absdiff        = 'yes';
-    cfg.artfctdef.zvalue.interactive    = 'no';  % 'yes';  %
+%     cfg.artfctdef.zvalue.interactive    = 'yes';  % 'no';  %
     
     [~, artifact.jump] = ft_artifact_zvalue(cfg,data1ch);
     
@@ -119,37 +118,41 @@ for r = 1:size(ratT,1)
     
     [~, artifact.clip] = ft_artifact_clip(cfg,d1dat);
     
-    % bug in ft_artifact_clip adds time after end of file, triggers bug in
-    % convert_event that breaks ft_databrowser as noted below
+    % bugs in ft_artifact_clip add time before & after end of file, breaks
+    % ft_rejectartifact or triggers bug in convert_event that breaks
+    % ft_databrowser as noted below
+    if artifact.clip(1,1) < 1
+      artifact.clip(1,1) = 1;
+    end
     endsamp = numel([d1dat.time{:}]);
     if artifact.clip(end,end) > endsamp
       artifact.clip(end,end) = endsamp;
     end 
     
-%         %% mark any disconnection events as visual artifacts
-%     % If any clipping artifacts in this trial, zoom to Horizontal = 1 second.
-%     % Skip to next clipping artifact and page through it one Segment at a
-%     % time to verify that it's truly clipping.  See if it can be blamed on
-%     % one or two channels that should be invalidated instead.  When you reach
-%     % the end of the artifact, hit the next clipping artifact button again.
-%     % If there are no more in the trial, it won't respond (command window
-%     % reads "no later trialsegment with "clip" artifact found").  Zoom out to
-%     % full trial by setting Horizontal = total # of current trialsegments.
-%     % Skip to next trial with clipping artifacts and repeat.
-%     
+        %% mark any disconnection events as visual artifacts
+    % If any clipping artifacts in this trial, zoom to Horizontal = 1 second.
+    % Skip to next clipping artifact and page through it one Segment at a
+    % time to verify that it's truly clipping.  See if it can be blamed on
+    % one or two channels that should be invalidated instead.  When you reach
+    % the end of the artifact, hit the next clipping artifact button again.
+    % If there are no more in the trial, it won't respond (command window
+    % reads "no later trialsegment with "clip" artifact found").  Zoom out to
+    % full trial by setting Horizontal = total # of current trialsegments.
+    % Skip to next trial with clipping artifacts and repeat.
+    
     cfg                               = [];
     cfg.artfctdef.clip.artifact       = artifact.clip;
     cfg.artfctdef.large.artifact      = artifact.large;
     cfg.artfctdef.jump.artifact       = artifact.jump;
     
-%     % bug in convert_event, lines 180 & 181 should be swapped - prevents
-%     % plotting of all but the first large & jump artifacts
+    % bug in convert_event, lines 180 & 181 should be swapped - prevents
+    % plotting of all but the first large & jump artifacts
 %     cfg = ft_databrowser(cfg,data1ch);
 %     
-%     artifact.visual   = cfg.artfctdef.visual.artifact;
+% %     artifact.visual   = cfg.artfctdef.visual.artifact;
 %     keyboard  % dbcont when satisfied
-% %     clearvars d1dat
-%     
+%     clearvars d1dat
+    
     %% remove artifacts from data
     
 %     cfg.artfctdef.visual.artifact = artifact.visual;
@@ -163,6 +166,10 @@ for r = 1:size(ratT,1)
     
     data1ch = ft_rejectartifact(cfg,data1ch);
     
+    if numel(data1ch.trial) ~= numel(data.trial)  % if any trials were rejected completely
+      excludech(ch) = true;                       % exclude this channel
+    end
+    
     nancnt(r,ch) = sum(isnan([data1ch.trial{:}]));
 %     keyboard  % dbcont when satisfied
 %     clearvars data1ch
@@ -171,15 +178,15 @@ for r = 1:size(ratT,1)
   %% remerge each channel file into one cleaned data file
   
   cfg = [];
-  cfg.inputfile   = chfile;
+  cfg.inputfile   = chfile(~excludech);
   cfg.outputfile  = outputfile;
   
   data = ft_appenddata(cfg);
   
-%   %% visualize result
-%   
-%   cfg                               = [];
-%   
-%   cfg = ft_databrowser(cfg,data);
+  %% visualize result
+  
+  cfg                               = [];
+  
+  cfg = ft_databrowser(cfg,data);
 
 end
