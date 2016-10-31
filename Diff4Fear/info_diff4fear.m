@@ -89,6 +89,17 @@ else
   MWAlayout(cfg,[MWA '_Left'],configfolder);
 end
 
+%% final frequency analysis parameters
+
+foi = 1.1.^(0:49);  % 50 frequencies from 1 to 107, increasing by 10%/step
+tapsmofrq = foi/10;     % smoothed by +/-10%
+for f = find(tapsmofrq < 0.25)
+  tapsmofrq(f) = 0.25;  % keeps max window length under 8
+end
+t_ftimwin = 2./tapsmofrq;       % for 3 tapers (K=3), T=2/W
+toi = -30:min(t_ftimwin)/2:60;  % time windows overlap by at least 50%
+smtoi = -30:1:60;     % average over time, making a smoother spectrogram
+
 %% experiment metadata
 
 % each row # here corresponds to cell row (1st dim) in other variables
