@@ -6,7 +6,7 @@
 info_diff4fear  % load all background info (filenames, etc)
 
 % chcolor = lines(numel([lftchs; rtchs]));
-nancnt = NaN(size(ratT,1), numel([lftchs; rtchs]));
+nancnt = cell(size(ratT,1), 1);   % restructure to rat-cells with ch x trl matrices
 
 %% full loop
 
@@ -45,6 +45,7 @@ for r = 1:size(ratT,1)
   
   chfile = cell(numel(data.label));
   excludech = false(size(data.label));
+  subfile = cell(numel(data.label));
   
   %% find std of each channel & trial's data for this rat
   
@@ -145,7 +146,7 @@ for r = 1:size(ratT,1)
 %     keyboard  % dbcont when satisfied
 %     clearvars d1dat
     
-    %% remove artifacts from data
+    %% replace artifactual data with NaNs (for cross channel analyses)
     
 %     cfg.artfctdef.visual.artifact = artifact.visual;
     cfg.artfctdef.reject          = 'nan';
@@ -163,6 +164,17 @@ for r = 1:size(ratT,1)
     end
     
     nancnt(r,ch) = sum(isnan([data1ch.trial{:}]));
+    
+    %% parse trials to remove NaNs (for individual channel analyses)
+    
+    cfg.artfctdef.reject          = 'partial';
+    subfile{ch} = [datafolder num2str(ratT.ratnums(r)) filesep 'Clean' ...
+      data.label{ch} 'SubTrialData_' num2str(ratT.ratnums(r)) 'Merged.mat'];
+    
+    cfg.outputfile                = subfile{ch};
+    
+    data1ch = ft_rejectartifact(cfg,data1ch);
+    
 %     keyboard  % dbcont when satisfied
 %     clearvars data1ch
   end
@@ -182,3 +194,7 @@ for r = 1:size(ratT,1)
 %   cfg = ft_databrowser(cfg,data);
 
 end
+
+%% save count of NaNs by rats & channels
+
+save([datafolder 'Diff4Fear_autoart_nancnt.mat'],'nancnt');

@@ -1,26 +1,32 @@
 %% Visualize normalized time-frequency analysis results
 
-close all; clearvars; clc;    % clean slate
 
-info_fear                     % load all background info (filenames, etc)
+info_diff4fear            % load all background info (filenames, etc)
 
-foi = 1.05.^(0:95);         % freqs from 1-103 Hz progressing up by 5% each
-toi = (1:(17+2*15)*3)/3+1/3;  % all tones + before & after times
+foi = [];
+for pow = 0:6   % linearly spaced frequencies between powers of 2
+  foi = unique([foi linspace(2^pow,2^(pow+1),pow+3)]);
+end
+
+tapsmofrq = diff(foi);          % smooth each band by distance to next
+foi = foi(1:numel(tapsmofrq));  % omit extra frequency
+t_ftimwin = 2./tapsmofrq;       % for 3 tapers (K=3), T=2/W
+toi = -30:min(t_ftimwin)/2:60;  % time windows overlap by at least 50%
 plt = false;                  % if plots are desired for each tone and rat
 errcnt = 0;                   % error count
 errloc = [];                  % error location (r,p,t)
 
 %% preallocate space to save data over rats/times (BDA each tone)
 
-BLnormPow_mPFC = NaN(numel(foi),numel(toi),size(ratT,1));
-BLnormPow_BLA = NaN(numel(foi),numel(toi),size(ratT,1));
-BLnormCoh = NaN(numel(foi),numel(toi),size(ratT,1));
+% BLnormPow_mPFC = NaN(numel(foi),numel(toi),size(ratT,1));
+% BLnormPow_BLA = NaN(numel(foi),numel(toi),size(ratT,1));
+% BLnormCoh = NaN(numel(foi),numel(toi),size(ratT,1));
 
-PTnormPow_mPFC = NaN(numel(foi),numel(toi)/3,size(ratT,1));
-PTnormPow_BLA = NaN(numel(foi),numel(toi)/3,size(ratT,1));
-PTnormCoh = NaN(numel(foi),numel(toi)/3,size(ratT,1));
+% PTnormPow_mPFC = NaN(numel(foi),numel(toi)/3,size(ratT,1));
+% PTnormPow_BLA = NaN(numel(foi),numel(toi)/3,size(ratT,1));
+% PTnormCoh = NaN(numel(foi),numel(toi)/3,size(ratT,1));
 
-%% use try-catch when running unsupervised batches
+%% full loop
 
 for r = 1:size(ratT,1)
   try

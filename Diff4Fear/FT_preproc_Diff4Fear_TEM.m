@@ -3,6 +3,7 @@
 % array of strings for multiple filenames within one phase (to avoid merged
 % NEX files, which are hard to read correctly).
 %%% CURRENT AS OF 10/13/16 %%%
+%%% realized I forgot to leave room for padding 10/31/16 - need to rerun
 
 info_diff4fear   % load all background info (filenames, etc)
 %#ok<*SAGROW> many variables seem to grow when they're preallocated here
@@ -69,8 +70,8 @@ for r = 1:size(ratT,1)
             else
               %% import data as long tone-triggered trials
               cfg.trialdef.minsep         = 60;   % all in seconds
-              cfg.trialdef.prestim        = 30;
-              cfg.trialdef.poststim       = 60;
+              cfg.trialdef.prestim        = 45;   % leave an extra 15s for padding/smoothing
+              cfg.trialdef.poststim       = 75;
               cfg.trialdef.expandtrials   = true;
               
               cfg.trialdef.eventtype      = ratT.CSplus{r};
