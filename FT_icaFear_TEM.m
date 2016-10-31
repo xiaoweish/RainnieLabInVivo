@@ -34,19 +34,21 @@ for r = 1:size(ratT,1)
       
       %% visualize results
       
-      figure;
+      figure(1);
       cfg = [];
       cfg.component = 1:numel(comp.label);
       cfg.layout    = [configfolder 'layout_' MWA '_' ratT.side{r} '.mat'];
       
       ft_topoplotIC(cfg, comp)
-      
-      figure;
+      print('-f1',[figurefolder int2str(ratT.ratnums(r)) phases{p} ...
+        '_topoplotIC'],'-dpng')
+
       cfg.viewmode  = 'component';
       cfg = ft_databrowser(cfg, comp);
       
       keyboard
-      %% reject artifactual components?
+      
+%% reject artifactual components?
       
 %       ft_rejectcomponent
       
