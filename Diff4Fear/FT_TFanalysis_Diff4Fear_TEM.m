@@ -47,6 +47,8 @@ for r = 1:size(ratT,1)
   for tr = 1:numel(trials)
     nancnt(:,tr) = sum(isnan(data.trial{trials(tr)}),2);
   end
+  [~,chI] = sort(sum(nancnt,2));
+  for ch = chI'
   
   %% calculate spectrograms & coherograms
   
@@ -55,8 +57,6 @@ for r = 1:size(ratT,1)
   cfg.method      = 'mtmconvol';
   cfg.output      = 'powandcsd';
   cfg.keeptrials  = 'yes';
-  
-%   cfg.channel    = 
   cfg.trials     = trials;
   
   cfg.foi         = foi;
@@ -64,7 +64,6 @@ for r = 1:size(ratT,1)
   cfg.t_ftimwin   = t_ftimwin;
   cfg.toi         = toi;
   cfg.pad         = 'nextpow2';
-%   cfg.pad = 2^nextpow2(max(t_ftimwin)*data.fsample)/data.fsample;  % testing less padding
   
   cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
     'SpecCoherograms_' num2str(ratT.ratnums(r)) '.mat'];
