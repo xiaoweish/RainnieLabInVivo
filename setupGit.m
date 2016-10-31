@@ -9,22 +9,22 @@ disp('Restart Matlab after installing Git!')
 
 %% (2) copy files from S:\Teresa\Software\Git\userdir\ 
 %       into C:\Users\[YOUR USER NAME]\
-serverdir = ['S:' filesep 'Teresa' filesep 'Software' filesep 'Git' ...
-  filesep 'userdir' filesep];
 
+serverdir = [tserver 'Software' filesep 'Git' filesep 'userdir' filesep];
+    
 userdir = fileparts(userpath);
-userdir = userdir(1:(end-9));
+userdir = userdir(1:(end-9));   % removes 'Documents'
 
 [status,message] = copyfile([serverdir '.gitattributes'], userdir);
 if status
-  disp('Successfully copied ''.gitattributes''')
+  disp(['Successfully copied ''.gitattributes'' to ' userdir])
 else
   error(message)
 end
 
 [status,message] = copyfile([serverdir '.gitignore'], userdir);
 if status
-  disp('Successfully copied ''.gitignore''')
+  disp(['Successfully copied ''.gitignore'' to ' userdir])
 else
   error(message)
 end
@@ -117,12 +117,20 @@ cd RainnieLabInVivo
 disp('     running "git remote -v"')
 !git remote -v
 
-%% edit the Matlab search path
+%% (7) Edit the Matlab search path
 
 restoredefaultpath
-addpath([fileparts(userpath) filesep 'GitHub' filesep 'RainnieLabInVivo'], ...
-  [fileparts(userpath) filesep 'GitHub' filesep 'fieldtrip'], ...
-  [fileparts(userpath) filesep 'GitHub' filesep 'MATLAB-git'])
+
+% add RainnieLabInVivo with all subfolders (including .git), others without
+addpath(genpath([fileparts(userpath) filesep 'GitHub' filesep ...
+  'RainnieLabInVivo']), [fileparts(userpath) filesep 'GitHub' filesep ...
+  'fieldtrip'], [fileparts(userpath) filesep 'GitHub' filesep ...
+  'MATLAB-git'])
+
+% then remove .git and its subfolders
+rmpath(genpath([fileparts(userpath) filesep 'GitHub' filesep ...
+  'RainnieLabInVivo' filesep '.git']))
+
 savepath([fileparts(userpath) filesep 'MATLAB' filesep 'pathdef.m'])
 
 disp('          DONE SETTING UP 3 REPOS!')

@@ -8,13 +8,13 @@ button = questdlg('Check git status before quitting?', 'Check git?', ...
 switch button
   case 'Yes'
     maintainGit
-    fprintf(['\nIf last message displayed was anything but\n' ...
-      '"nothing to commit, working directory clean"\n' ...
-      'please CANCEL next dialog box.\n']);
+    fprintf(['\nIf there are changes that should be committed \n' ...
+      'and/or pushed first, please CANCEL next dialog box.\n']);
   case 'No'
     warning('git status unknown')
   case 'Cancel'
     quit cancel   % don't exit Matlab
+    return        % don't ask to save workspace variables
 end
 
 %% ask to save workspace variables
