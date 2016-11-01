@@ -165,7 +165,12 @@ for g = 1:size(treatment,1)
                         freq.powspctrm(indx(i,2),:,:)));
                 end
                 
+                %% duplicate variable for storePTnormfreq
+                
+                PTnormfreq = freq;   % duplicate variable
+                
                 %% normalize by baseline period
+                
                 
                 BLnormfreq = freq;   % duplicate variable
                 
