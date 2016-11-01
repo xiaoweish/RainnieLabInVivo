@@ -18,7 +18,7 @@ for r = 1:size(ratT,1)
       disp(['Loading sub-trial data for rat #' num2str(ratT.ratnums(r))])
       S = load(outputfile1,'data');
       data1ch = S.data;
-      clearvars S
+      S = [];
     else
       %% load single channel file w/ NaNs for artifacts
       
@@ -36,7 +36,7 @@ for r = 1:size(ratT,1)
       disp(['Loading single channel data for rat #' num2str(ratT.ratnums(r))])
       S = load(inputfile,'data');
       data1ch = S.data;
-      clearvars S
+      S = [];
       
       %% mark NaNs as artifacts
       
@@ -105,7 +105,7 @@ for r = 1:size(ratT,1)
           num2str(ratT.ratnums(r)) ', ' allchs{ch}])
         S = load(outputfile2,'freq');
         freq = S.freq;
-        clearvars S
+        S = [];
       else
         %% calculate spectrogram
         
