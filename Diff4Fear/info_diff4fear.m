@@ -1,6 +1,78 @@
 %% info needed for analyzing differential fear, 4 region recording data
 %#ok<*SNASGU> just provides background info for other analysis protocols
 
+%% experiment metadata
+
+% each row # here corresponds to cell row (1st dim) in other variables
+ratnums = [347; 348; 349; 350; ...
+  357; 358; 359; 360; ...
+  373; 374; 375; 376];
+
+excluded = logical([0; 0; 0; 0; ...   % see notes for why
+  0; 1; 0; 0;...
+  0; 0; 0; 0]);
+side = {'Right'; 'Right'; 'Left'; 'Left';...
+  'Left'; 'Right'; 'Left'; 'Right';...
+  'Right'; 'Left'; 'Right'; 'Left'};
+finalch = false(size(ratnums));
+
+% Event007 for 2 kHz, Event008 for 6 kHz
+CSplus = {'Event007'; 'Event008'; 'Event007'; 'Event008'; ...
+  'Event008'; 'Event007'; 'Event007'; 'Event008'; ...
+  'Event007'; 'Event007'; 'Event008'; 'Event008'};
+CSminus = {'Event008'; 'Event007'; 'Event008'; 'Event007'; ...
+  'Event007'; 'Event008'; 'Event008'; 'Event007'; ...
+  'Event008'; 'Event008'; 'Event007'; 'Event007'};
+
+ratT = table(ratnums, excluded, side, CSplus, CSminus, finalch);
+clearvars ratn* excluded side finalch CS*
+
+% each column # here corresponds to cell column (2nd dim) in other variables
+phases = {'Conditioning', 'Context', 'Recall', 'Extinction'};
+
+abbr = {'FC', 'Cont', 'Ext1', 'Ext2'};  % for filenames
+
+% each row # here corresponds to the numerical code that will be saved in
+% trl and data.trialinfo to identify which subtrials correspond to which
+% interval types (4th column of trl & 1st column of data.trialinfo is
+% original tone number, last column of each is phase number)
+stimuli = {'CS+'; 'CS-'};                   % 2nd column of data.trialinfo
+intervals = {'Before'; 'During'; 'After'};  % 3rd column of data.trialinfo
+
+% each row # here corresponds to the numerical code that will represent
+% which region's data is being used for phase or amplitude source data
+regions = {'PrL'; 'IL'; 'BLA'; 'CA3'};
+
+% add table columns for single best channel in each region to use for
+% cross-regional measures
+ratT = [ratT table(cell(size(ratT,1)),cell(size(ratT,1)), ...
+  cell(size(ratT,1)),cell(size(ratT,1)), ...
+  'VariableNames',regions)];
+
+% initialize variables
+goodchs = cell(size(ratT,1),1);  % cell array of strings can't be contained within one cell of a table
+notes = cell(size(ratT,1),numel(phases));
+nexfile = cell(size(ratT,1),numel(phases));
+
+% any extra comments about each rat/session
+notes{6,2} = '358 lost headcap before recall';
+
+%% final frequency analysis parameters
+
+foi = 1.1.^(0:49);  % 50 frequencies from 1 to 107, increasing by 10%/step
+tapsmofrq = foi/10;     % smoothed by +/-10%
+for f = find(tapsmofrq < 0.25)
+  tapsmofrq(f) = 0.25;  % keeps max window length under 8
+end
+t_ftimwin = 2./tapsmofrq;       % for 3 tapers (K=3), T=2/W
+toi = -30:min(t_ftimwin)/2:60;  % time windows overlap by at least 50%
+
+% for smoothed visualization & less memory use
+tshift = 1;             % shift time windows by tshift
+smtoi = -30:tshift:60;  % average powspctrm within +/- tshift of each
+
+%% temp storage locations
+
 datafolder    = [tserver 'Analyses' filesep 'TempData' filesep ...
   'Diff4Fear' filesep];
 if ~exist(datafolder,'dir')
@@ -14,6 +86,14 @@ figurefolder  = [tserver 'Figures' filesep 'TempFigures' filesep ...
   datestr(now,29) filesep];
 if ~exist(figurefolder,'dir')
   mkdir(figurefolder)
+end
+
+for r = 1:size(ratT,1)
+  % put intermediate data files in a folder named by rat #
+  ratfolder  = [datafolder num2str(ratT.ratnums(r)) filesep];
+  if ~exist(ratfolder,'dir')
+    mkdir(ratfolder)
+  end
 end
 
 %% define MWA configuration(s)
@@ -88,81 +168,6 @@ else
   % calculate sensor positions & define layout
   MWAlayout(cfg,[MWA '_Left'],configfolder);
 end
-
-%% final frequency analysis parameters
-
-foi = 1.1.^(0:49);  % 50 frequencies from 1 to 107, increasing by 10%/step
-tapsmofrq = foi/10;     % smoothed by +/-10%
-for f = find(tapsmofrq < 0.25)
-  tapsmofrq(f) = 0.25;  % keeps max window length under 8
-end
-t_ftimwin = 2./tapsmofrq;       % for 3 tapers (K=3), T=2/W
-toi = -30:min(t_ftimwin)/2:60;  % time windows overlap by at least 50%
-smtoi = -30:1:60;     % average over time, making a smoother spectrogram
-
-%% experiment metadata
-
-% each row # here corresponds to cell row (1st dim) in other variables
-ratnums = [347; 348; 349; 350; ...
-  357; 358; 359; 360; ...
-  373; 374; 375; 376];
-
-for r = 1:numel(ratnums)
-  % put intermediate data files in a folder named by rat #
-  ratfolder  = [datafolder num2str(ratnums(r)) filesep];
-  if ~exist(ratfolder,'dir')
-    mkdir(ratfolder)
-  end
-end
-
-excluded = logical([0; 0; 0; 0; ...   % see notes for why
-  0; 1; 0; 0;...
-  0; 0; 0; 0]);
-side = {'Right'; 'Right'; 'Left'; 'Left';...
-  'Left'; 'Right'; 'Left'; 'Right';...
-  'Right'; 'Left'; 'Right'; 'Left'};
-finalch = false(size(ratnums));
-
-% Event007 for 2 kHz, Event008 for 6 kHz
-CSplus = {'Event007'; 'Event008'; 'Event007'; 'Event008'; ...
-  'Event008'; 'Event007'; 'Event007'; 'Event008'; ...
-  'Event007'; 'Event007'; 'Event008'; 'Event008'};
-CSminus = {'Event008'; 'Event007'; 'Event008'; 'Event007'; ...
-  'Event007'; 'Event008'; 'Event008'; 'Event007'; ...
-  'Event008'; 'Event008'; 'Event007'; 'Event007'};
-
-ratT = table(ratnums, excluded, side, CSplus, CSminus, finalch);
-clearvars ratn* excluded side finalch CS*
-
-% each column # here corresponds to cell column (2nd dim) in other variables
-phases = {'Conditioning', 'Context', 'Recall', 'Extinction'};
-
-abbr = {'FC', 'Cont', 'Ext1', 'Ext2'};  % for filenames
-
-% each row # here corresponds to the numerical code that will be saved in
-% trl and data.trialinfo to identify which subtrials correspond to which
-% interval types (4th column of trl & 1st column of data.trialinfo is
-% original tone number, last column of each is phase number)
-stimuli = {'CS+'; 'CS-'};                   % 2nd column of data.trialinfo
-intervals = {'Before'; 'During'; 'After'};  % 3rd column of data.trialinfo
-
-% each row # here corresponds to the numerical code that will represent
-% which region's data is being used for phase or amplitude source data
-regions = {'PrL'; 'IL'; 'BLA'; 'CA3'};
-
-% add table columns for single best channel in each region to use for
-% cross-regional measures
-ratT = [ratT table(cell(size(ratT,1)),cell(size(ratT,1)), ...
-  cell(size(ratT,1)),cell(size(ratT,1)), ...
-  'VariableNames',regions)];
-
-% initialize variables
-goodchs = cell(size(ratT,1),1);  % cell array of strings can't be contained within one cell of a table
-notes = cell(size(ratT,1),numel(phases));
-nexfile = cell(size(ratT,1),numel(phases));
-
-% any extra comments about each rat/session
-notes{6,2} = '358 lost headcap before recall';
 
 %% channels to use for each rat, defaults to 'AD*' if empty
 goodchs{1} = {'AD*', '-AD02', '-AD03', '-AD07', ...
@@ -362,7 +367,7 @@ nexfile{12,4} = {[tserver 'PlexonData Backup' filesep '376' filesep ...
 %     to read correctly).
 % 2)  FT_AutoArtReject_Diff4Fear_TEM - consider adding interpolation to
 %     "repair" data lost to artifacts
-% 3)  FT_ica_Diff4Fear_TEM (skipped - come back here next)
+% 3)  FT_ica_Diff4Fear_TEM !!!!!skipped - come back here after setting up the plotting loop!!!!!
 % 4)  FT_TFAbyChTrl_Diff4Fear_TEM.m - calculates (and working on plotting) 
 %     spectrograms & coherence for each channel & trial individually
 % 5)  compare to behavior
