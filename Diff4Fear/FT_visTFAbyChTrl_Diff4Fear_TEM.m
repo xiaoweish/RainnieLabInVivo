@@ -7,11 +7,14 @@ allchs = sort([lftchs(:); rtchs(:)]);
 %% full loop
 
 for r = 1:size(ratT,1)
-  %% loop through all channels
+  %% find available spectrogram files
+    foldername = [datafolder num2str(ratT.ratnums(r))];
+    filelist = what(foldername);
+    for k = 1:numel(filelist.mat)   % HAVEN'T UPDATED FORMAT STRING YET - NOT SURE IF THIS IS THE BEST APPROACH ANYWAY
+      files(k,:) = sscanf(filelist.mat{k}, '%*s %d %d %*s', [1, inf]);
+    end
+    %% loop through all channels
   for ch = 1:numel(allchs)
-    %% find available spectrogram files
-    
-    
     trlinfo = unique(data1ch.trialinfo,'rows','stable');
     trlinfo = trlinfo(~ismember(trlinfo,[0 0 2],'rows'),:);   % remove context
     for tr = 1:size(trlinfo,1)

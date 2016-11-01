@@ -2,7 +2,7 @@
 % renamed from startup.m to avoid running on parallel pool workers
 
 dbstop if error   % preferred debugging options
-warning('on') %#ok<WNON>
+warning('on') 
 warning('off','verbose')
 warning('on','backtrace')
 
