@@ -354,14 +354,20 @@ nexfile{12,4} = {[tserver 'PlexonData Backup' filesep '376' filesep ...
   '376_160812_0003LFPs-aligned.nex']};
 
 %% complete workflow:
-% 0) align original .plx files, save as -aligned.nex
-% 1) FT_preproc_Diff4Fear_TEM - Load all data from -aligned.nex files into
-% FieldTrip format & merge into 1 dataset per rat, using new trialfun_TEM.m
-% and supporting a cell array of strings for multiple filenames within one
-% phase (to avoid merged NEX files, which are hard to read correctly).
-% 2) FT_rejectArt_Diff4Fear_TEM <<--
-% 3) FT_ica_Diff4Fear_TEM
-% 4) FT_TFanalysis_Diff4Fear_TEM.m (spectra/coher)
-% 5) cross-frequency
-% 6) compare to behavior
-% 7) granger causality?
+% 0)  align original .plx files, save as -aligned.nex
+% 1)  FT_preproc_Diff4Fear_TEM - Load all data from -aligned.nex files into
+%     FieldTrip format & merge into 1 dataset per rat, using new
+%     trialfun_TEM.m and supporting a cell array of strings for multiple
+%     filenames within one phase (to avoid merged NEX files, which are hard
+%     to read correctly).
+% 2)  FT_AutoArtReject_Diff4Fear_TEM - consider adding interpolation to
+%     "repair" data lost to artifacts
+% 3)  FT_ica_Diff4Fear_TEM (skipped - come back here next)
+% 4)  FT_TFAbyChTrl_Diff4Fear_TEM.m - calculates (and working on plotting) 
+%     spectrograms & coherence for each channel & trial individually
+% 5)  compare to behavior
+% 6)  grand average
+% 7)  stats
+% 8)  cross-frequency
+% 9)  granger causality?
+% 10) spikes??

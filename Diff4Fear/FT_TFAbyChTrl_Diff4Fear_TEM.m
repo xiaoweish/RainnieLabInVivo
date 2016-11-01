@@ -8,15 +8,15 @@ allchs = sort([lftchs(:); rtchs(:)]);
 
 for r = 1:size(ratT,1)
   %% loop through all channels
-  for ch = 1:numel(allchs)
+  parfor ch = 1:numel(allchs)
     %% define & check for outputfile
-    outputfile{1} = [datafolder num2str(ratT.ratnums(r)) filesep 'Clean' ...
+    outputfile1 = [datafolder num2str(ratT.ratnums(r)) filesep 'Clean' ...
       allchs{ch} 'SubTrialData_' num2str(ratT.ratnums(r)) 'Merged.mat'];
     
     %% stop here to avoid continue
-    if exist(outputfile{1},'file')
+    if exist(outputfile1,'file')
       disp(['Loading sub-trial data for rat #' num2str(ratT.ratnums(r))])
-      S = load(outputfile{1},'data');
+      S = load(outputfile1,'data');
       data1ch = S.data;
       clearvars S
     else
@@ -40,7 +40,7 @@ for r = 1:size(ratT,1)
       
       %% mark NaNs as artifacts
       
-      artifact.nans = [];
+      nanarts = [];
       
       for tr = 1:numel(data1ch.trial)
         % identify whether there are any NaNs at each timepoint
@@ -68,9 +68,8 @@ for r = 1:size(ratT,1)
             
             % identify file sample #s that correspond to beginning
             % and end of this chunk of NaNs and append to
-            % artifact.nans
-            artifact.nans = [artifact.nans; ...
-              trsamp(begnan) trsamp(endnan)];
+            % nanarts
+            nanarts = [nanarts; trsamp(begnan) trsamp(endnan)];
           end   % while any(tnan)
         end   % if any(tnan)
       end   % for tr = 1:numel(data1ch.trial)
@@ -78,9 +77,9 @@ for r = 1:size(ratT,1)
       %% remove NaNs from data & save subtrial data file
       
       cfg                         = [];
-      cfg.artfctdef.nan.artifact  = artifact.nans;
+      cfg.artfctdef.nan.artifact  = nanarts;
       cfg.artfctdef.reject        = 'partial';
-      cfg.outputfile              = outputfile{1};
+      cfg.outputfile              = outputfile1;
       
       data1ch = ft_rejectartifact(cfg,data1ch);
     end
@@ -89,6 +88,21 @@ for r = 1:size(ratT,1)
     trlinfo = unique(data1ch.trialinfo,'rows','stable');
     trlinfo = trlinfo(~ismember(trlinfo,[0 0 2],'rows'),:);
     for tr = 1:size(trlinfo,1)
+      %% define & check for outputfile
+    outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
+        stimuli{trlinfo(tr,2)} num2str(trlinfo(tr,1)) 'of' ...
+        phases{trlinfo(tr,3)} '_' num2str(ratT.ratnums(r)) ...
+        allchs{ch} 'Spectrogram.mat']; %#ok<PFBNS> each worker needs all
+    
+    %% stop here to avoid continue
+    if exist(outputfile2,'file')
+      disp(['Loading freq data for ' stimuli{trlinfo(tr,2)} ' #' ...
+        num2str(trlinfo(tr,1)) ' of ' phases{trlinfo(tr,3)} ', Rat #' ...
+        num2str(ratT.ratnums(r)) ', ' allchs{ch}])
+      S = load(outputfile2,'freq');
+      freq = S.freq;
+      clearvars S
+    else
       %% calculate spectrogram
       
       cfg             = [];
@@ -101,49 +115,52 @@ for r = 1:size(ratT,1)
       cfg.t_ftimwin   = t_ftimwin;
       cfg.toi         = toi;
       cfg.pad         = 'nextpow2';
-      
+      cfg.outputfile  = outputfile2;
       cfg.trials = find(ismember(data1ch.trialinfo,trlinfo(tr,:),'rows'));
-      cfg.outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-        stimuli{trlinfo(tr,2)} num2str(trlinfo(tr,1)) 'of' ...
-        phases{trlinfo(tr,3)} '_' num2str(ratT.ratnums(r)) ...
-        allchs{ch} 'Spectrogram.mat'];
       
       freq = ft_freqanalysis(cfg,data1ch);
+    end
+    
+    %% reduce time axis
+    
+              %% plot spectrogram (maybe change to keep log axis?)
+              % can plot_matrix_TEM do that already?
+              
+              % how about adding z-score normalization, either to pre-tone
+              % or true baseline?
       
-      %         %% plot spectrogram
-      %
-      %         cfg                 = [];
-      %         cfg.baseline        = [-30 0];
-      %         cfg.baselinetype    = 'db';
-      %
-      %         figure(10*b+s);  clf;
-      %
-      %         ft_singleplotTFR(cfg, freq);
-      %
-      %         colormap(jet);
-      %         xlabel('Time from Tone Onset (seconds)');
-      %         ylabel('Frequency (Hz)');
-      %
-      %         if b == 1
-      %           title(['Spectrogram of 1st ' num2str(t) ' ' stimuli{s} 's of ' ...
-      %             phases{p} ' for ' num2str(ratT.ratnums(r)) '''s ' allchs{ch}]);
-      %         elseif b == numel(trlblk)
-      %           title(['Spectrogram of Last ' num2str(t) ' ' stimuli{s} 's of ' ...
-      %             phases{p} ' for ' num2str(ratT.ratnums(r)) '''s ' allchs{ch}]);
-      %         end
-      %
-      % %         keyboard; 	% pause to let me decide if this is enough channels
-      %
-      %         if b == 1
-      %           print([figurefolder '1st' ...
-      %             num2str(t) stimuli{s} 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
-      %             allchs{ch} 'Spectrogram'],'-dpng');
-      %         elseif b == numel(trlblk)
-      %           print([figurefolder 'Last' ...
-      %             num2str(t) stimuli{s} 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
-      %             allchs{ch} 'Spectrogram'],'-dpng');
-      %         end
-      %       end
+              cfg                 = [];
+              cfg.baseline        = [-30 0];
+              cfg.baselinetype    = 'db';
+      
+              figure(10*b+s);  clf;
+      
+              ft_singleplotTFR(cfg, freq);
+      
+              colormap(jet);
+              xlabel('Time from Tone Onset (seconds)');
+              ylabel('Frequency (Hz)');
+      
+              if b == 1
+                title(['Spectrogram of 1st ' num2str(t) ' ' stimuli{s} 's of ' ...
+                  phases{p} ' for ' num2str(ratT.ratnums(r)) '''s ' allchs{ch}]);
+              elseif b == numel(trlblk)
+                title(['Spectrogram of Last ' num2str(t) ' ' stimuli{s} 's of ' ...
+                  phases{p} ' for ' num2str(ratT.ratnums(r)) '''s ' allchs{ch}]);
+              end
+      
+      %         keyboard; 	% pause to let me decide if this is enough channels
+      
+              if b == 1
+                print([figurefolder '1st' ...
+                  num2str(t) stimuli{s} 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
+                  allchs{ch} 'Spectrogram'],'-dpng');
+              elseif b == numel(trlblk)
+                print([figurefolder 'Last' ...
+                  num2str(t) stimuli{s} 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
+                  allchs{ch} 'Spectrogram'],'-dpng');
+              end
+            end
     end
   end
 end
