@@ -152,9 +152,9 @@ for r = 1:size(ratT,1)
       %% plot spectrogram (maybe change to keep log axis?)
       % can plot_matrix_TEM do that already?
       
-      % how about adding z-score normalization, either to pre-tone
-      %                 [-30+(tshift+max(t_ftimwin)) 0-(tshift+max(t_ftimwin))]
-      % or true baseline (calculated with another run through freq_analysis)?
+      % how about adding z-score normalization, either to pre-tone:
+      % [-30+(tshift+max(t_ftimwin)) 0-(tshift+max(t_ftimwin))]
+      % or true baseline (calculated with another run through freq_analysis):
       % [data1ch.time{1}(1)+(tshift+max(t_ftimwin)) -30-(tshift+max(t_ftimwin))]
       
       cfg                 = [];
@@ -166,7 +166,7 @@ for r = 1:size(ratT,1)
       ft_singleplotTFR(cfg, freq);
       
       ax = gca;
-      ax.XTick = smtoi(1:5:end);
+      ax.XTick = smtoi(1:5:numel(smtoi));
       xlabel('Time from Tone Onset (s)')
       ylabel('Frequency (Hz)')
       title([stimuli{s} ' #' num2str(tn) ' of ' phases{p} ', Rat #' ...

@@ -1,4 +1,5 @@
-%% This file will be executed every time Matlab starts up
+%% Execute this file every time Matlab starts up!
+% renamed from startup.m to avoid running on parallel pool workers
 
 dbstop if error   % preferred debugging options
 warning('on') %#ok<WNON>
