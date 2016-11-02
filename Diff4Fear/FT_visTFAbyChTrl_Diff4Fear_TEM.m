@@ -2,35 +2,25 @@
 
 info_diff4fear            % load all background info & final parameters
 
-allchs = sort([lftchs(:); rtchs(:)]);
-
 %% full loop
 
 for r = 1:size(ratT,1)
   %% find available spectrogram files
     foldername = [datafolder num2str(ratT.ratnums(r))];
     filelist = what(foldername);
+    fileT = table('filename',filelist.mat, 'stimtype',cell(size(filelist.mat)), ...
+      'tonenum',cell(size(filelist.mat)), 'phase',cell(size(filelist.mat)), ...
+      'ratnum',cell(size(filelist.mat)), 'channel',cell(size(filelist.mat)));
     %% loop through all files
-  for k = 1:numel(filelist.mat)   % HAVEN'T UPDATED FORMAT STRING YET - NOT SURE IF THIS IS THE BEST APPROACH ANYWAY
-      files(k,:) = sscanf(filelist.mat{k}, '%*s %d %d %*s', [1, inf]);  % strfind might be easier
+  for k = 1:size(fileT,1)
+    fileT.stimtype(k,:) = strncmp(filelist.mat{k}, stimuli, min(cellfun(@numel,stimuli)));  % strfind might be easier
     end
     for ch = 1:numel(allchs)
-    trlinfo = unique(data1ch.trialinfo,'rows','stable');
-    trlinfo = trlinfo(~ismember(trlinfo,[0 0 2],'rows'),:);   % remove context
-    for tr = 1:size(trlinfo,1)
-      %% define & check for outputfile
-      
-      tn = trlinfo(tr,1);   % tone number within phase & stimulus type
-      s = trlinfo(tr,2);    % stimulus type
-      p = trlinfo(tr,3);    % phase
-      
-      outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
+    [datafolder num2str(ratT.ratnums(r)) filesep ...
         stimuli{s} num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
         allchs{ch} 'Spectrogram.mat'];
       
-      %% stop here to avoid continue
-      if exist(outputfile2,'file')
-        disp(['Loading freq data for ' stimuli{s} ' #' ...
+      disp(['Loading freq data for ' stimuli{s} ' #' ...
           num2str(tn) ' of ' phases{p} ', Rat #' ...
           num2str(ratT.ratnums(r)) ', ' allchs{ch}])
         S = load(outputfile2,'freq');
@@ -43,8 +33,8 @@ for r = 1:size(ratT,1)
       
       for f = 1:numel(foi)
         for t = 1:numel(smtoi)
-          newpowspctrm(1, f, t) = 10*log10(mean(freq.powspctrm(1, f, ...
-            abs(freq.time - smtoi(t)) < tshift), 'omitnan'));
+          newpowspctrm(1, f, t) = mean(10*log10(freq.powspctrm(1, f, ...
+            abs(freq.time - smtoi(t)) < tshift)), 'omitnan');
         end
       end
       

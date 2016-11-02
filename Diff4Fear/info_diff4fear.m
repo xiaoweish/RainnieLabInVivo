@@ -61,8 +61,8 @@ notes{6,2} = '358 lost headcap before recall';
 
 foi = 1.1.^(0:49);  % 50 frequencies from 1 to 107, increasing by 10%/step
 tapsmofrq = foi/10;     % smoothed by +/-10%
-for f = find(tapsmofrq < 0.25)
-  tapsmofrq(f) = 0.25;  % keeps max window length under 8
+for f = find(tapsmofrq < 0.5)
+  tapsmofrq(f) = 0.5;  % keeps max window length under 4
 end
 t_ftimwin = 2./tapsmofrq;       % for 3 tapers (K=3), T=2/W
 toi = -30:min(t_ftimwin)/2:60;  % time windows overlap by at least 50%
@@ -117,6 +117,8 @@ rtchs  = {'AD15','AD08'; ...  % farthest right array configuration, where
   'AD14','AD05'; ...  % BLA/CA3 if implanted on right,
   'AD12','AD03'; ...  % mPFC if implanted on left
   'AD10','AD01'};
+
+allchs = sort([lftchs(:); rtchs(:)]);
 
 if exist([configfolder 'elec_' MWA '_Right.mat'],'file') && ...
     exist([configfolder 'layout_' MWA '_Left.mat'],'file')

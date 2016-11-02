@@ -2,17 +2,17 @@
 
 info_diff4fear            % load all background info & final parameters
 
-allchs = sort([lftchs(:); rtchs(:)]);
+plt = true;               % to plot and save spectrogram figures
 
 %% full loop
 
 for r = 1:size(ratT,1)
   %% loop through all channels
-  parfor ch = 1:numel(allchs)
-    %% define & check for outputfile 
+  parfor ch = 1:numel(allchs) %#ok<USENS> defined in info script
+    %% define & check for outputfile
     % keeping this step in here in case baseline is run before other TFA
     
-    % could easily merge into main TFA script 
+    % could easily merge into main TFA script
     outputfile1 = [datafolder num2str(ratT.ratnums(r)) filesep 'Clean' ...
       allchs{ch} 'SubTrialData_' num2str(ratT.ratnums(r)) 'Merged.mat'];
     
@@ -111,12 +111,88 @@ for r = 1:size(ratT,1)
     cfg.foi         = foi;
     cfg.tapsmofrq   = tapsmofrq;
     cfg.t_ftimwin   = t_ftimwin;
-    cfg.toi         = '50%';
+    cfg.toi         = -300:min(t_ftimwin)/2:-30;
     cfg.pad         = 'nextpow2';
     cfg.outputfile  = outputfile2;
-    cfg.trials      = find(ismember(data1ch.trialinfo, ...
-      data1ch.trialinfo(1,:), 'rows') & data1ch.time{:}(1) < -30);
+    cfg.trials      = find(ismember(data1ch.trialinfo, data1ch.trialinfo(1,:), ...
+      'rows'));   % subtrials whose trialinfo matches the 1st
     
     freq = ft_freqanalysis(cfg,data1ch);
+    
+    if any(all(isnan(freq.powspctrm),3))
+      error('Power spectrum is all NaNs for at least one frequency.')
+    end
+  end
+  
+  %% plot complete baseline spectrogram, if desired
+  if plt
+    %% loop through all channels
+    for ch = 1:numel(allchs)  % can't use parfor with this FT function
+      %% define & check for inputfile
+      % reusing previous variable name to avoid confusion
+      
+      outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
+        'BaselineSpectrogram' num2str(ratT.ratnums(r)) allchs{ch} '.mat'];
+      
+      %% stop here to avoid continue
+      if ~exist(outputfile2,'file')
+        warning(['Baseline analysis not conducted for Rat #' ...
+          num2str(ratT.ratnums(r)) ', ' allchs{ch} '. Skipping plot.'])
+        continue
+      end
+      
+      %% load freq data
+      
+      disp(['Loading Baseline Spectrogram for rat #' ...
+        num2str(ratT.ratnums(r)) ', ' allchs{ch}])
+      S = load(outputfile2,'freq');
+      freq = S.freq;
+      S = [];
+      
+      %% plot spectrogram
+      
+      cfg                 = [];
+      cfg.parameter       = 'powspctrm';
+      cfg.colormap        = jet;
+      
+      fig = figure(2); clf; fig.WindowStyle = 'docked';
+      
+      ft_singleplotTFR(cfg,freq);   % cfg.inputfile doesn't work
+      
+      xlabel('Time Before First Tone Onset (s)')
+      ylabel('Frequency (Hz)')
+      title(['Rat #' num2str(ratT.ratnums(r)) ', Raw ' allchs{ch} ...
+        ' Baseline Spectrogram'])
+      print(fig,[figurefolder 'BaselineSpectrogram' ...
+        num2str(ratT.ratnums(r)) allchs{ch}],'-dpng','-r300');
+      
+      %% calculate mean & standard deviation over time, to use for z-scores
+      
+%       rawMeanBLpower = mean(freq.powspctrm,3,'omitnan');
+%       rawStdBLpower = std(freq.powspctrm,[],3,'omitnan');
+      dBMeanBLpower = mean(10.*log10(freq.powspctrm),3,'omitnan');  % BEST
+      dBStdBLpower = std(10.*log10(freq.powspctrm),[],3,'omitnan');  % BEST
+%       Mean_dB_BLpower = 10.*log10(mean(freq.powspctrm,3,'omitnan'));
+%       Std_dB_BLpower = 10.*log10(std(freq.powspctrm,[],3,'omitnan'));
+      
+%       figure;
+%       h1 = plot_vector_TEM(rawMeanBLpower', freq.freq, 'l', ...
+%         [rawMeanBLpower-rawStdBLpower; rawMeanBLpower+rawStdBLpower]);
+%       figure;
+%       h2 = plot_vector_TEM([dBMeanBLpower' Mean_dB_BLpower'], ...
+%         freq.freq, 'n', cat(3, ...
+%         [dBMeanBLpower-dBStdBLpower; dBMeanBLpower+dBStdBLpower], ...
+%         [Mean_dB_BLpower-Std_dB_BLpower; Mean_dB_BLpower+Std_dB_BLpower]));
+    fig = figure(3);
+      h = plot_vector_TEM(dBMeanBLpower', freq.freq, 'n', ...
+        [dBMeanBLpower-dBStdBLpower; dBMeanBLpower+dBStdBLpower]);
+      h.XScale = 'log';
+      h.XTick = unique(round(foi(1:4:end),2,'significant'));
+      ylabel('Mean Power +/- StdDev (after dB conversion of each time bin)')
+      title(['Rat #' num2str(ratT.ratnums(r)) ', ' allchs{ch} ...
+        ' Pre-Habituation Baseline Power Spectrum'])
+      print(fig,[figurefolder 'MeanPreHabitBLPower' ...
+        num2str(ratT.ratnums(r)) allchs{ch}],'-dpng','-r300');
+    end
   end
 end
