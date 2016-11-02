@@ -9,7 +9,7 @@ for r = 1:size(ratT,1)
   foldername = [datafolder num2str(ratT.ratnums(r))];
   filelist = what(foldername);
   %% loop through all files
-  for k = 1:size(fileS,1)
+  for k = 1:numel(filelist.mat)
     %% parse filename to ID data
     s = find(strncmp(filelist.mat{k}, stimuli, ...
       min(cellfun(@numel,stimuli))));
