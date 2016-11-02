@@ -18,7 +18,7 @@ for r = 1:size(ratT,1)
       disp(['Loading sub-trial data for rat #' num2str(ratT.ratnums(r))])
       S = load(outputfile1,'data');
       data1ch = S.data;
-      S = [];
+      S = [];   % use empty set instead of clearvars inside parfor loop
     else
       %% load single channel file w/ NaNs for artifacts
       
