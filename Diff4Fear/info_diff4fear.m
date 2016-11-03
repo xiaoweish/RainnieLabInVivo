@@ -32,6 +32,23 @@ phases = {'Conditioning', 'Context', 'Recall', 'Extinction', 'Baseline'};
 % added Baseline last to avoid re-numbering files, etc.
 abbr = {'FC', 'Cont', 'Ext1', 'Ext2', 'BL'};  % for filenames
 
+% baseline normalization types
+BLtype = {'PreTone','PreHabit','LastVI-60'};   % time used as baseline
+
+% FieldTrip refers to the following as cfg.baselinetype = ...
+normtype = {'X-mean(BL)'; ...         % 'absolute'
+  'X./mean(BL)'; ...                  % 'relative'
+  '(X-mean(BL))./mean(BL)'; ...       % 'relchange'
+  '(X-mean(BL))./(X+mean(BL))'; ...   % 'normchange' or 'vssum'
+  '10.*log10(X./mean(BL))'; ...       % 'db'
+  '10.*log10(X-mean(BL))'; ...          % not FT supported from here down
+  '10.*log10(X)-mean(10.*log10(BL))'; ... 	% ask FT listserv about dB before mean
+  '10.*log10(X)./mean(10.*log10(BL))'; ...  % this doesn't make much sense in dB form (loses units, but still in log-transformed form)
+  '(10.*log10(X)-mean(10.*log10(BL)))./mean(10.*log10(BL))'; ... 	% same here
+  '(10.*log10(X)-mean(10.*log10(BL)))./(10.*log10(X)+mean(10.*log10(BL)))'; ... % same
+  '(10.*log10(X)-mean(10.*log10(BL)))./std(10.*log10(BL))'; ... % this is the only unitless one that makes sense to me, because it leverages the normal distribution of the log-transformed data.  Need to ask FT listserv about it.
+  'X'; '10.*log10(X)'};   % cfg.baseline = 'no'; for these (i.e., raw or dB-transformed raw)
+
 % each row # here corresponds to the numerical code that will be saved in
 % trl and data.trialinfo to identify which subtrials correspond to which
 % interval types (4th column of trl & 1st column of data.trialinfo is

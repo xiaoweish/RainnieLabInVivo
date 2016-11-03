@@ -1,4 +1,7 @@
-%% Calculate raw spectrograms and coherograms for each channel & trial
+%% Plots & saves raw spectrograms for each channel & trial
+
+CleanSlate  % provides a clean slate to start working with new data/scripts
+% by clearing all variables, functions, figures, and the command window
 
 info_diff4fear            % load all background info & final parameters
 
