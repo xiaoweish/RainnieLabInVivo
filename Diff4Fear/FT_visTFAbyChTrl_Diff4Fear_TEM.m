@@ -4,7 +4,7 @@ info_diff4fear            % load all background info & final parameters
 
 %% full loop
 
-for r = 1:size(ratT,1)
+for r = 4:size(ratT,1)
   %% find available spectrogram files
   foldername = [datafolder num2str(ratT.ratnums(r))];
   filelist = what(foldername);
