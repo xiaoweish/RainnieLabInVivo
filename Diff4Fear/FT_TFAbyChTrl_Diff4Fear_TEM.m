@@ -1,6 +1,8 @@
 %% Calculate raw spectrograms and coherograms for each channel & trial
 % will take about 48 hours for all 11 rats, assuming similar parameters
 
+CleanSlate
+
 info_diff4fear            % load all background info & final parameters
 
 zthresh = 15;   % analyze data cleaned using this artifact threshold
@@ -12,7 +14,7 @@ for r = 1:size(ratT,1)
   parfor ch = 1:numel(allchs) %#ok<USENS> defined in info_diff4fear
     %% define & check for outputfile
     outputfile1 = [datafolder num2str(ratT.ratnums(r)) filesep ...
-      'Clean_z' num2str(zthresh) '_' data.label{ch} 'SubTrialData_' ...
+      'Clean_z' num2str(zthresh) '_' allchs{ch} 'SubTrialData_' ...
       num2str(ratT.ratnums(r)) 'Merged.mat'];
     
     %% stop here to avoid continue
@@ -25,7 +27,7 @@ for r = 1:size(ratT,1)
       %% load single channel file w/ NaNs for artifacts
       
       inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-        'Clean_z' num2str(zthresh) '_' data.label{ch} 'TrialData_' ...
+        'Clean_z' num2str(zthresh) '_' allchs{ch} 'TrialData_' ...
         num2str(ratT.ratnums(r)) 'Merged.mat'];
       
       %% stop here to avoid continue
