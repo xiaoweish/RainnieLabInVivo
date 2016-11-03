@@ -28,9 +28,9 @@ ratT = table(ratnums, excluded, side, CSplus, CSminus, finalch);
 clearvars ratn* excluded side finalch CS*
 
 % each column # here corresponds to cell column (2nd dim) in other variables
-phases = {'Conditioning', 'Context', 'Recall', 'Extinction'};
+phases = {'Conditioning', 'Context', 'Recall', 'Extinction', 'Baseline'};
 
-abbr = {'FC', 'Cont', 'Ext1', 'Ext2'};  % for filenames
+abbr = {'FC', 'Cont', 'Ext1', 'Ext2', 'BL'};  % for filenames
 
 % each row # here corresponds to the numerical code that will be saved in
 % trl and data.trialinfo to identify which subtrials correspond to which
@@ -55,14 +55,14 @@ notes = cell(size(ratT,1),numel(phases));
 nexfile = cell(size(ratT,1),numel(phases));
 
 % any extra comments about each rat/session
-notes{6,2} = '358 lost headcap before recall';
+notes{6,2} = '358 lost headcap before during first shock in FC';
 
 %% final frequency analysis parameters
 
 foi = 1.1.^(0:49);  % 50 frequencies from 1 to 107, increasing by 10%/step
 tapsmofrq = foi/10;     % smoothed by +/-10%
-for f = find(tapsmofrq < 0.25)
-  tapsmofrq(f) = 0.25;  % keeps max window length under 8
+for f = find(tapsmofrq < 0.5)
+  tapsmofrq(f) = 0.5;  % keeps max window length under 4
 end
 t_ftimwin = 2./tapsmofrq;       % for 3 tapers (K=3), T=2/W
 toi = -30:min(t_ftimwin)/2:60;  % time windows overlap by at least 50%
@@ -117,6 +117,8 @@ rtchs  = {'AD15','AD08'; ...  % farthest right array configuration, where
   'AD14','AD05'; ...  % BLA/CA3 if implanted on right,
   'AD12','AD03'; ...  % mPFC if implanted on left
   'AD10','AD01'};
+
+allchs = sort([lftchs(:); rtchs(:)]);
 
 if exist([configfolder 'elec_' MWA '_Right.mat'],'file') && ...
     exist([configfolder 'layout_' MWA '_Left.mat'],'file')
@@ -259,6 +261,33 @@ goodchs{12} = {'AD*', '-AD01', '-AD02', '-AD04', '-AD06', '-AD08', ...
 ratT.finalch(12) = false;
 
 %% filenames
+
+% Baseline @VI-60 recording before FC day
+nexfile{1,5} = [tserver 'PlexonData Backup' filesep '347' filesep ...
+  '347_151102_0001-aligned.nex'];
+nexfile{2,5} = [tserver 'PlexonData Backup' filesep '348' filesep ...
+  '348_151030_0000-aligned.nex'];
+nexfile{3,5} = [tserver 'PlexonData Backup' filesep '349' filesep ...
+  '349_151102_0003-aligned.nex'];
+nexfile{4,5} = [tserver 'PlexonData Backup' filesep '350' filesep ...
+  '350_151102_0002-aligned.nex'];
+nexfile{5,5} = [tserver 'PlexonData Backup' filesep '357' filesep ...
+  '357_160314_0002-aligned.nex'];
+nexfile{7,5} = [tserver 'PlexonData Backup' filesep '359' filesep ...
+  '359_160314_0000-aligned.nex'];
+nexfile{8,5} = [tserver 'PlexonData Backup' filesep '360' filesep ...
+  '360_160314_0001-aligned.nex'];
+nexfile{9,5} = [tserver 'PlexonData Backup' filesep '373' filesep ...
+  '373_160808_0000-aligned.nex'];
+nexfile{10,5} = [tserver 'PlexonData Backup' filesep '374' filesep ...
+  '374_160808_0001-aligned.nex'];
+nexfile{11,5} = {[tserver 'PlexonData Backup' filesep '375' filesep ...
+  '375_160808_0002-aligned.nex'];[tserver 'PlexonData Backup' filesep '375' filesep ...
+  '375_160808_0003-aligned.nex']};
+nexfile{12,5} = [tserver 'PlexonData Backup' filesep '376' filesep ...
+  '376_160808_0004-aligned.nex'];
+
+
 % Habituation & Acquisition (fear conditioning)
 nexfile{1,1} = {[tserver 'PlexonData Backup' filesep '347' filesep ...
   '347_151103_0001-aligned.nex']};
@@ -290,8 +319,8 @@ nexfile{1,2} = {[tserver 'PlexonData Backup' filesep '347' filesep ...
   '347_151104_0002-aligned.nex']};
 nexfile{2,2} = {[tserver 'PlexonData Backup' filesep '348' filesep ...
   '348_151101_0000-aligned.nex']};
-% nexfile{3,2} = {[tserver 'PlexonData Backup' filesep '349' filesep ...
-%   '349_151104_0003-aligned.nex']};  % only original file, not aligned
+nexfile{3,2} = {[tserver 'PlexonData Backup' filesep '349' filesep ...
+  '349_151104_0003-aligned.nex']};
 nexfile{4,2} = {[tserver 'PlexonData Backup' filesep '350' filesep ...
   '350_151104_0004-aligned.nex']};
 nexfile{5,2} = {[tserver 'PlexonData Backup' filesep '357' filesep ...
