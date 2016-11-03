@@ -3,8 +3,6 @@
 CleanSlate  % provides a clean slate to start working with new data/scripts
 % by clearing all variables, functions, figures, and the command window
 
-CleanSlate
-
 info_diff4fear            % load all background info & final parameters
 
 %% full loop
