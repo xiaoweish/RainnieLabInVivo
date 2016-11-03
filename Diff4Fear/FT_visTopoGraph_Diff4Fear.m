@@ -54,9 +54,9 @@ for r = 1:size(ratT,1)
                     allchs{ch} 'Spectrogram.mat'];
                 if exist (inputfile,'file')
                     load(inputfile,'freq')
-                    if  size(freq.freq,2) < 50
+                    if  size(freq.freq,2) ~= 50 || size(freq.time,2) ~= 961
                         FileNotExist(r,t,s,ch) = 2;
-                        disp([inputfile ' has not enought freq in freq.freq'])
+                        disp([inputfile ' has not enough entries in freq.freq or freq.time'])
                     else
                         % Decibel transformation
                         newpowspctrm = nan(1, numel(freq.freq), numel(freq.time));
