@@ -1,10 +1,13 @@
-%% Calculate raw spectrograms and coherograms for each channel & trial
+%% Plots & saves raw spectrograms for each channel & trial
+
+CleanSlate  % provides a clean slate to start working with new data/scripts
+% by clearing all variables, functions, figures, and the command window
 
 info_diff4fear            % load all background info & final parameters
 
 %% full loop
 
-for r = 1:size(ratT,1)
+for r = 6:size(ratT,1)
   %% find available spectrogram files
   foldername = [datafolder num2str(ratT.ratnums(r))];
   filelist = what(foldername);
@@ -42,11 +45,21 @@ for r = 1:size(ratT,1)
     freq = S.freq;
     S = [];
     
+    %% check for altered foi, warn & flag image
+    
+    if numel(freq.freq) ~= numel(foi)
+      warning(['Spectrogram output has ' num2str(numel(freq.freq)) ...
+        ' of ' num2str(numel(foi)) ' foi.'])
+      maxfdiff = inf;
+    else
+      maxfdiff = max(abs(freq.freq - foi));
+    end
+    
     %% reduce time axis & convert to dB for easier visualization
     
     newpowspctrm = nan(1, numel(freq.freq), numel(smtoi));
     
-    for f = 1:numel(foi)
+    for f = 1:numel(freq.freq)
       for t = 1:numel(smtoi)
         newpowspctrm(1, f, t) = mean(10*log10(freq.powspctrm(1, f, ...
           abs(freq.time - smtoi(t)) < tshift)), 'omitnan');
@@ -87,7 +100,8 @@ for r = 1:size(ratT,1)
     xlabel('Time from Tone Onset (s)')
     ylabel('Frequency (Hz)')
     title([stimuli{s} ' #' num2str(tn) ' of ' phases{p} ', Rat #' ...
-      num2str(ratT.ratnums(r)) ', Simple ' allchs{ch} ' Spectrogram'])
+      num2str(ratT.ratnums(r)) ', Simple ' allchs{ch} ...
+      ' Spectrogram, maxfdiff = ' num2str(maxfdiff)])
     print(fig,[figurefolder stimuli{s} num2str(tn) 'of' phases{p} '_' ...
       num2str(ratT.ratnums(r)) allchs{ch} 'Spectrogram'],'-dpng','-r300');
   end
