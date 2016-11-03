@@ -3,13 +3,11 @@
 
 info_diff4fear            % load all background info & final parameters
 
-allchs = sort([lftchs(:); rtchs(:)]);
-
 %% full loop
 
 for r = 1:size(ratT,1)
   %% loop through all channels
-  parfor ch = 1:numel(allchs)
+  parfor ch = 1:numel(allchs) %#ok<USENS> defined in info_diff4fear
     %% define & check for outputfile
     outputfile1 = [datafolder num2str(ratT.ratnums(r)) filesep 'Clean' ...
       allchs{ch} 'SubTrialData_' num2str(ratT.ratnums(r)) 'Merged.mat'];

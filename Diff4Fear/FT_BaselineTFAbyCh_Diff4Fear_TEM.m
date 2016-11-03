@@ -1,4 +1,5 @@
 %% Calculate raw spectrograms and coherograms for each channel & trial
+% Teresa's version
 
 info_diff4fear            % load all background info & final parameters
 

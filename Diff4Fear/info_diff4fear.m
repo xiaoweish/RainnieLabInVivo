@@ -29,7 +29,7 @@ clearvars ratn* excluded side finalch CS*
 
 % each column # here corresponds to cell column (2nd dim) in other variables
 phases = {'Conditioning', 'Context', 'Recall', 'Extinction', 'Baseline'};
-
+% added Baseline last to avoid re-numbering files, etc.
 abbr = {'FC', 'Cont', 'Ext1', 'Ext2', 'BL'};  % for filenames
 
 % each row # here corresponds to the numerical code that will be saved in
@@ -55,6 +55,7 @@ notes = cell(size(ratT,1),numel(phases));
 nexfile = cell(size(ratT,1),numel(phases));
 
 % any extra comments about each rat/session
+notes{6,1} = '358 had broken connector, so we never recorded from him';
 notes{6,2} = '358 lost headcap before during first shock in FC';
 
 %% final frequency analysis parameters

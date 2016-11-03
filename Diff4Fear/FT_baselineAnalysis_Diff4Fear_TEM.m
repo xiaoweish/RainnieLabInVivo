@@ -1,4 +1,5 @@
 %% Calculate baseline spectrograms and coherograms for each rat
+% Jeffrey's version
 
 info_diff4fear            % load all background info (filenames, etc)
 
