@@ -3,14 +3,17 @@
 
 info_diff4fear            % load all background info & final parameters
 
+zthresh = 15;   % analyze data cleaned using this artifact threshold
+
 %% full loop
 
 for r = 1:size(ratT,1)
   %% loop through all channels
   parfor ch = 1:numel(allchs) %#ok<USENS> defined in info_diff4fear
     %% define & check for outputfile
-    outputfile1 = [datafolder num2str(ratT.ratnums(r)) filesep 'Clean' ...
-      allchs{ch} 'SubTrialData_' num2str(ratT.ratnums(r)) 'Merged.mat'];
+    outputfile1 = [datafolder num2str(ratT.ratnums(r)) filesep ...
+      'Clean_z' num2str(zthresh) '_' data.label{ch} 'SubTrialData_' ...
+      num2str(ratT.ratnums(r)) 'Merged.mat'];
     
     %% stop here to avoid continue
     if exist(outputfile1,'file')
@@ -21,8 +24,9 @@ for r = 1:size(ratT,1)
     else
       %% load single channel file w/ NaNs for artifacts
       
-      inputfile = [datafolder num2str(ratT.ratnums(r)) filesep 'Clean' ...
-        allchs{ch} 'TrialData_' num2str(ratT.ratnums(r)) 'Merged.mat'];
+      inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+      'Clean_z' num2str(zthresh) '_' data.label{ch} 'TrialData_' ...
+      num2str(ratT.ratnums(r)) 'Merged.mat'];
       
       %% stop here to avoid continue
       if ~exist(inputfile,'file')
@@ -95,7 +99,7 @@ for r = 1:size(ratT,1)
       
       outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
         stimuli{s} num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
-        allchs{ch} 'Spectrogram.mat']; %#ok<PFBNS> each worker needs all
+        allchs{ch} '_z' num2str(zthresh) '_Spectrogram.mat']; %#ok<PFBNS> each worker needs all
       
       %% stop here to avoid continue
       if exist(outputfile2,'file')
