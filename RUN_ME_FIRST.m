@@ -2,7 +2,7 @@
 % renamed from startup.m to avoid running on parallel pool workers
 
 dbstop if error   % preferred debugging options
-warning('on') 
+warning('on')  %#ok<WNON> I want all warnings on by default.
 warning('off','verbose')
 warning('on','backtrace')
 
@@ -37,3 +37,11 @@ switch button
   case 'No'
     clearvars   % gets rid of any leftover variables from this script
 end
+
+%% this should be copied into a QuickAccess Shortcut (icon 1)
+
+% % Execute this file every time Matlab starts
+% % up to set debug defaults and offer to 
+% % refresh git and/or load previously saved 
+% % workspace variables
+% RUN_ME_FIRST
