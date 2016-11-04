@@ -84,11 +84,11 @@ for f = find(tapsmofrq < 0.5)
 end
 t_ftimwin = 2./tapsmofrq;       % for 3 tapers (K=3), T=2/W
 toi = -30:min(t_ftimwin)/2:60;  % time windows overlap by at least 50%
+pad = 2^nextpow2(maxtrldur*fsample)/fsample;  % 'nextpow2' is too inconsistent
 
 % alternative parameters for most complete spectrogram (least averaging)
 fsample = 1000;       % Hz
 maxtrldur = 90;       % s
-alt.pad = 2^nextpow2(maxtrldur*fsample)/fsample;  % seconds -> samples -> seconds
 alt.foi = 1:(1/3):300;
 alt.tapsmofrq = sqrt(alt.foi)/3;
 alt.t_ftimwin = 2./alt.tapsmofrq;       % for 3 tapers (K=3), T=2/W

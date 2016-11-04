@@ -1,13 +1,13 @@
 %% Calculate raw spectrograms and coherograms for each channel & trial
 % will take about 48 hours for all 11 rats, assuming similar parameters
 
-% CleanSlate
+CleanSlate  % provides a clean slate to start working with new data/scripts
 
 info_diff4fear            % load all background info & final parameters
 
 zthresh = 15;   % analyze data cleaned using this artifact threshold
 
-errlog = cell(1);   % preallocate empty & add cells as errors occur
+errlog = cell(size(ratT,1),numel(allchs));   % MEs saved w/in tr# cells
 
 %% full loop
 
@@ -109,11 +109,15 @@ for r = 1:size(ratT,1)
             phases{p} '_' num2str(ratT.ratnums(r)) allchs{ch} '_z' ...
             num2str(zthresh) '_wavSpectrogram.mat']; %#ok<PFBNS> each worker needs all
           cfg.toi 	= wav.BLtoi;  % toi;
+          cfg.pad   = max(pad, ...  % nextpow2 max trial length, or at least 90s
+            2^nextpow2(max(cellfun(@range,data1ch.time))*data1ch.fsample)...
+            /data1ch.fsample);
         else
           outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
             stimuli{s} num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
             allchs{ch} '_z' num2str(zthresh) '_wavSpectrogram.mat']; %#ok<PFBNS> each worker needs all
           cfg.toi   = wav.toi;    % toi;
+          cfg.pad   = pad;
         end
         
         %% stop here to avoid continue
@@ -138,8 +142,7 @@ for r = 1:size(ratT,1)
         freq = ft_freqanalysis(cfg,data1ch);
       catch ME
         warning(ME.message);
-        ME.r = r;   ME.ch = ch;   ME.tr = tr;
-        errlog = [errlog {ME}];
+        errlog{r,ch}{tr} = ME;
       end
     end
   end

@@ -1,10 +1,7 @@
 %% Calculate raw spectrograms and coherograms for each channel & trial
 % will take about 48 hours for all 11 rats, assuming similar parameters
 
-% CleanSlate
-clc         % clear command window
-clearvars 	% clear workspace variables (use "clear all" to clear global variables & functions)
-close all   % close all figures (use "close all force" if any are not responding)
+CleanSlate  % provides a clean slate to start working with new data/scripts
 
 info_diff4fear            % load all background info & final parameters
 
