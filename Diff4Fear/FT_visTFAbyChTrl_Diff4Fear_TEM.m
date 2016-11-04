@@ -7,7 +7,7 @@ info_diff4fear            % load all background info & final parameters
 
 %% full loop
 
-for r = 6:size(ratT,1)
+for r = 12:size(ratT,1)
   %% find available spectrogram files
   foldername = [datafolder num2str(ratT.ratnums(r))];
   filelist = what(foldername);
@@ -64,6 +64,10 @@ for r = 6:size(ratT,1)
         newpowspctrm(1, f, t) = mean(10*log10(freq.powspctrm(1, f, ...
           abs(freq.time - smtoi(t)) < tshift)), 'omitnan');
       end
+    end
+    
+    if any(all(isnan(newpowspctrm),3))
+      continue  % skip this file
     end
     
     freq.time = smtoi;
