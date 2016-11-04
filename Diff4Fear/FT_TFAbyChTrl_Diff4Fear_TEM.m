@@ -1,16 +1,23 @@
 %% Calculate raw spectrograms and coherograms for each channel & trial
 % will take about 48 hours for all 11 rats, assuming similar parameters
 
+CleanSlate
+
 info_diff4fear            % load all background info & final parameters
+
+zthresh = 15;   % analyze data cleaned using this artifact threshold
+
+errlog = cell(size(ratT,1),numel(allchs),18*3+2);   % est. # of trials
 
 %% full loop
 
 for r = 1:size(ratT,1)
   %% loop through all channels
-  parfor ch = 1:numel(allchs) %#ok<USENS> defined in info_diff4fear
+  parfor ch = 1:numel(allchs)
     %% define & check for outputfile
-    outputfile1 = [datafolder num2str(ratT.ratnums(r)) filesep 'Clean' ...
-      allchs{ch} 'SubTrialData_' num2str(ratT.ratnums(r)) 'Merged.mat'];
+    outputfile1 = [datafolder num2str(ratT.ratnums(r)) filesep ...
+      'Clean_z' num2str(zthresh) '_' allchs{ch} 'SubTrialData_' ...
+      num2str(ratT.ratnums(r)) 'Merged.mat'];
     
     %% stop here to avoid continue
     if exist(outputfile1,'file')
@@ -21,8 +28,9 @@ for r = 1:size(ratT,1)
     else
       %% load single channel file w/ NaNs for artifacts
       
-      inputfile = [datafolder num2str(ratT.ratnums(r)) filesep 'Clean' ...
-        allchs{ch} 'TrialData_' num2str(ratT.ratnums(r)) 'Merged.mat'];
+      inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+        'Clean_z' num2str(zthresh) '_' allchs{ch} 'TrialData_' ...
+        num2str(ratT.ratnums(r)) 'Merged.mat'];
       
       %% stop here to avoid continue
       if ~exist(inputfile,'file')
@@ -85,17 +93,27 @@ for r = 1:size(ratT,1)
     
     %% loop through all tone trials
     trlinfo = unique(data1ch.trialinfo,'rows','stable');
-    trlinfo = trlinfo(~ismember(trlinfo,[0 0 2],'rows'),:);   % remove context
     for tr = 1:size(trlinfo,1)
+      try
       %% define & check for outputfile
       
       tn = trlinfo(tr,1);   % tone number within phase & stimulus type
       s = trlinfo(tr,2);    % stimulus type
       p = trlinfo(tr,3);    % phase
       
-      outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
-        stimuli{s} num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
-        allchs{ch} 'Spectrogram.mat']; %#ok<PFBNS> each worker needs all
+      cfg             = [];
+      
+      if tn == 0 || s == 0  % context extinction or baseline VI-60
+        outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
+          phases{p} '_' num2str(ratT.ratnums(r)) allchs{ch} '_z' ...
+          num2str(zthresh) '_altSpectrogram.mat']; %#ok<PFBNS> each worker needs all
+        cfg.toi 	= alt.BLtoi;  % toi;
+      else
+        outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
+          stimuli{s} num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
+          allchs{ch} '_z' num2str(zthresh) '_altSpectrogram.mat']; %#ok<PFBNS> each worker needs all
+        cfg.toi   = alt.toi;    % toi;
+      end
       
       %% stop here to avoid continue
       if exist(outputfile2,'file')
@@ -107,20 +125,21 @@ for r = 1:size(ratT,1)
       
       %% calculate spectrogram
       
-      cfg             = [];
-      
       cfg.method      = 'mtmconvol';
       cfg.output      = 'pow';
       cfg.keeptrials  = 'no';
-      cfg.foi         = foi;
-      cfg.tapsmofrq   = tapsmofrq;
-      cfg.t_ftimwin   = t_ftimwin;
-      cfg.toi         = toi;
-      cfg.pad         = 'nextpow2';
+      cfg.foi         = alt.foi;        % foi;
+      cfg.tapsmofrq   = alt.tapsmofrq;  % tapsmofrq;
+      cfg.t_ftimwin   = alt.t_ftimwin;  % t_ftimwin;
+      cfg.pad         = alt.pad;        % 'nextpow2';
       cfg.outputfile  = outputfile2;
       cfg.trials = find(ismember(data1ch.trialinfo,trlinfo(tr,:),'rows'));
       
       freq = ft_freqanalysis(cfg,data1ch);
+      catch ME
+        warning(ME.message);
+        errlog{r,ch,tr} = ME;
+      end
     end
   end
 end

@@ -20,11 +20,7 @@ for r = 1:size(ratT,1)
   % Clean LFP data with individual channel artifacts replaced with NaNs,
   % remerged to include all channels
   outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-    'AllClean_z' num2str(zthresh) '_LFPTrialData_' ...
-    num2str(ratT.ratnums(r)) 'Merged.mat'];
-  
-%   next = 1;   % overwrite figures from previous rat
-  
+    'AllClean_z' num2str(zthresh) '_LFPTrialData_' ... 
   %% check for output file
   if exist(outputfile,'file')
     warning(['Skipping rat #' num2str(ratT.ratnums(r)) ' because ' ...
@@ -166,7 +162,7 @@ for r = 1:size(ratT,1)
       excludech(ch) = true;                       % exclude this channel
     end
     
-    nancnt(r,ch) = sum(isnan([data1ch.trial{:}]));
+    nancnt{r,ch} = sum(isnan([data1ch.trial{:}])); %change made here by JH 10:14 11/2/16
     
     %% parse trials to remove NaNs (for individual channel analyses)
     
