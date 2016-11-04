@@ -13,7 +13,7 @@ errlog = cell(size(ratT,1),numel(allchs));   % MEs saved w/in tr# cells
 
 for r = 1:size(ratT,1)
   %% loop through all channels
-  parfor ch = 1:numel(allchs) %#ok<USENS> set in info file
+  parfor ch = 1:numel(allchs)
     %% define & check for outputfile
     outputfile1 = [datafolder num2str(ratT.ratnums(r)) filesep ...
       'Clean_z' num2str(zthresh) '_' allchs{ch} 'SubTrialData_' ...
