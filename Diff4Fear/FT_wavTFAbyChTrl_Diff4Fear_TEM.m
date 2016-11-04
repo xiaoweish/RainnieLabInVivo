@@ -1,7 +1,7 @@
 %% Calculate raw spectrograms and coherograms for each channel & trial
 % will take about 48 hours for all 11 rats, assuming similar parameters
 
-CleanSlate
+% CleanSlate
 
 info_diff4fear            % load all background info & final parameters
 
@@ -21,7 +21,8 @@ for r = 1:size(ratT,1)
     
     %% stop here to avoid continue
     if exist(outputfile1,'file')
-      disp(['Loading sub-trial data for rat #' num2str(ratT.ratnums(r))])
+      disp(['Loading sub-trial data for rat #' num2str(ratT.ratnums(r)) ...
+        ', ' allchs{ch}])
       S = load(outputfile1,'data');
       data1ch = S.data;
       S = [];   % use empty set instead of clearvars inside parfor loop
