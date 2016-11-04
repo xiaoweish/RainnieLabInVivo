@@ -107,7 +107,7 @@ end
 
 %% identify trial data of interest
 
-dat = ;   % raw trial data
+dat = freq;   % raw trial data
 
 %% if normalization is desired, identify the baseline data now
 
@@ -116,9 +116,9 @@ if BL
   
   switch cfg.baseline
     case 'Trial1Pre'
-      bld = ;   % raw baseline data
+      bld = freq;     % raw baseline data
     case 'BLfreq'
-      bld = ;   % raw baseline data
+      bld = BLfreq; 	% raw baseline data
     otherwise
       error('unsupported cfg.baseline')
   end
@@ -179,4 +179,10 @@ if trans
     end
   end
 end
+
+%% reconstruct output
+
+freq = dat;
+freq.cfg = cfg;
+
 end
