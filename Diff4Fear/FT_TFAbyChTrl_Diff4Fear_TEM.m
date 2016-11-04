@@ -10,13 +10,13 @@ info_diff4fear            % load all background info & final parameters
 
 zthresh = 15;   % analyze data cleaned using this artifact threshold
 
-errlog = cell(1);   % start empty, add cells as errors occur
+errlog = cell(size(ratT,1),numel(allchs));   % MEs saved w/in tr# cells
 
 %% full loop
 
 for r = 1:size(ratT,1)
   %% loop through all channels
-  parfor ch = 1:numel(allchs) %#ok<USENS> defined in info script
+  parfor ch = 1:numel(allchs) % defined in info script
     %% define & check for outputfile
     outputfile1 = [datafolder num2str(ratT.ratnums(r)) filesep ...
       'Clean_z' num2str(zthresh) '_' allchs{ch} 'SubTrialData_' ...
@@ -141,8 +141,7 @@ for r = 1:size(ratT,1)
       freq = ft_freqanalysis(cfg,data1ch);
       catch ME
         warning(ME.message);
-        ME.r = r;   ME.ch = ch;   ME.tr = tr;
-        errlog = [errlog {ME}];
+        errlog{r,ch}{tr} = ME;
       end
     end
   end
