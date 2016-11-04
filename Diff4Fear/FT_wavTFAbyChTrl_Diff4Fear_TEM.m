@@ -1,7 +1,7 @@
 %% Calculate raw spectrograms and coherograms for each channel & trial
 % will take about 48 hours for all 11 rats, assuming similar parameters
 
-CleanSlate
+% CleanSlate
 
 info_diff4fear            % load all background info & final parameters
 
