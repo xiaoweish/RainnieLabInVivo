@@ -7,11 +7,13 @@ info_diff4fear            % load all background info & final parameters
 
 zthresh = 15;   % analyze data cleaned using this artifact threshold
 
+errlog = cell(size(ratT,1),numel(allchs),18*3+2);   % est. # of trials
+
 %% full loop
 
 for r = 1:size(ratT,1)
   %% loop through all channels
-  parfor ch = 1:numel(allchs) %#ok<USENS> defined in info_diff4fear
+  parfor ch = 1:numel(allchs)
     %% define & check for outputfile
     outputfile1 = [datafolder num2str(ratT.ratnums(r)) filesep ...
       'Clean_z' num2str(zthresh) '_' allchs{ch} 'SubTrialData_' ...
@@ -92,6 +94,7 @@ for r = 1:size(ratT,1)
     %% loop through all tone trials
     trlinfo = unique(data1ch.trialinfo,'rows','stable');
     for tr = 1:size(trlinfo,1)
+      try
       %% define & check for outputfile
       
       tn = trlinfo(tr,1);   % tone number within phase & stimulus type
@@ -104,12 +107,12 @@ for r = 1:size(ratT,1)
         outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
           phases{p} '_' num2str(ratT.ratnums(r)) allchs{ch} '_z' ...
           num2str(zthresh) '_altSpectrogram.mat']; %#ok<PFBNS> each worker needs all
-        cfg.toi 	= 'all';    % every sample in the file!
+        cfg.toi 	= alt.BLtoi;  % toi;
       else
         outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
           stimuli{s} num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
           allchs{ch} '_z' num2str(zthresh) '_altSpectrogram.mat']; %#ok<PFBNS> each worker needs all
-        cfg       = alt.toi;  % toi;
+        cfg.toi   = alt.toi;    % toi;
       end
       
       %% stop here to avoid continue
@@ -133,6 +136,10 @@ for r = 1:size(ratT,1)
       cfg.trials = find(ismember(data1ch.trialinfo,trlinfo(tr,:),'rows'));
       
       freq = ft_freqanalysis(cfg,data1ch);
+      catch ME
+        warning(ME.message);
+        errlog{r,ch,tr} = ME;
+      end
     end
   end
 end

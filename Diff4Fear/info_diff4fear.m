@@ -88,14 +88,19 @@ toi = -30:min(t_ftimwin)/2:60;  % time windows overlap by at least 50%
 % alternative parameters for most complete spectrogram (least averaging)
 fsample = 1000;       % Hz
 maxtrldur = 90;       % s
-alt.pad = 2^nextpow2(maxtrldur*fsample)/fsample;
-foilim = [0.7 300]; 	% full frequency range of hardware filters
-fboilim = round(foilim .* alt.pad) + 1;   fboi = fboilim(1):1:fboilim(2);
-alt.foi = (fboi-1) ./ alt.pad;
-cyclenum = 5;                       % cycles per t_ftimwin
-alt.t_ftimwin = cyclenum ./ alt.foi;
-alt.tapsmofrq = 2./alt.t_ftimwin;   % for 3 tapers (K=3), T=2/W
-alt.toi = -30:1/fsample:60;         % a time window per sample!
+alt.pad = 2^nextpow2(maxtrldur*fsample)/fsample;  % seconds -> samples -> seconds
+alt.foi = 1:(1/3):300;
+alt.tapsmofrq = sqrt(alt.foi)/3;
+alt.t_ftimwin = 2./alt.tapsmofrq;       % for 3 tapers (K=3), T=2/W
+alt.toi = -30:min(alt.t_ftimwin)/2:60;  % time windows overlap by at least 50%
+alt.BLtoi = 0:min(alt.t_ftimwin)/2:600; 	% for baseline & context files
+
+wav.foi = logspace(log10(alt.foi(1)),log10(alt.foi(end)),numel(alt.foi));
+wav.width = 17;  % cycles per frequency
+wav.gwidth = 11;   % length of wavelet in std of implicit gaussian?
+sf = wav.foi ./ wav.width;   st = 1 ./ (2*pi .* sf);
+wav.toi = -30:min(st)*wav.gwidth:60;  % time windows overlap by at least 50%
+wav.BLtoi = 0:min(st)*wav.gwidth:600; 	% for baseline & context files
 
 % for smoothed visualization & less memory use
 tshift = 1;             % shift time windows by tshift
