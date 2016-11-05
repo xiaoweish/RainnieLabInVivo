@@ -75,7 +75,7 @@ for r = 1:size(ratT,1)
     %% check for altered foi, warn & flag image
     
     orig.foi = foi;
-    switch spectype
+    switch remain(1:4)
       case 'wavS'
         foi = wav.foi;
       case 'altS'
