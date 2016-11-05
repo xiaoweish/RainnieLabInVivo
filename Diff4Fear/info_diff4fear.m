@@ -82,10 +82,10 @@ wav.width = 17;  % cycles per frequency
 wav.gwidth = 11;   % length of wavelet in std of implicit gaussian?
 sf = wav.foi ./ wav.width;   st = 1 ./ (2*pi .* sf);
 wav.toi = -30:min(st)*wav.gwidth:60;  % time windows overlap by at least 50%
-wav.BLtoi = 0:min(st)*wav.gwidth:600; 	% for baseline & context files
+wav.BLtoi = 0:min(st)*wav.gwidth:600;   % for baseline & context files
 
 % for smoothed visualization & less memory use
-tshift = 1;             % shift time windows by tshift
+tshift = 0.5;           % shift time windows by tshift
 smtoi = -30:tshift:60;  % average powspctrm within +/- tshift of each
 
 %% temp storage locations
