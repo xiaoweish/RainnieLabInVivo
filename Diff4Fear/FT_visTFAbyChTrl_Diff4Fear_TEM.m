@@ -55,8 +55,8 @@ for r = 1:size(ratT,1)
       z = str2double(remain(indx(1)+2:indx(2)-1));  % skip '_z', stop before '_'
       remain = remain(indx(2)+1:end);   % skip after 2nd '_'
     end
-    indx = strfind(remain,'.');
-    remain = remain(1:indx-1);
+    indx = strfind(remain,'.'); % save the last part (except file
+    remain = remain(1:indx-1);  % extension) to use in titles and filenames
     
     %% determine whether this file meets criteria
     
