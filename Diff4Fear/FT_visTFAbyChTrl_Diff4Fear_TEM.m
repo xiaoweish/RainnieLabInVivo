@@ -1,19 +1,28 @@
-%% Plots & saves raw spectrograms for each channel & trial
+%% Plots & saves raw or normalized spectrograms for each channel & trial
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
-% by clearing all variables, functions, figures, and the command window
+% by clearing all variables, figures, and the command window
 
 info_diff4fear            % load all background info & final parameters
 
+%% to find specific file(s)
+
+zthresh = 15;       % which artifact threshold to use the data from
+spectype = {'wavS','altS'};  %  or 'Spec'
+
 %% full loop
 
-for r = 12:size(ratT,1)
+for r = 1:size(ratT,1)
   %% find available spectrogram files
+  
   foldername = [datafolder num2str(ratT.ratnums(r))];
   filelist = what(foldername);
+  
   %% loop through all files
+  
   for k = 1:numel(filelist.mat)
     %% parse filename to ID data
+    
     s = find(strncmp(filelist.mat{k}, stimuli, ...
       min(cellfun(@numel,stimuli))));
     if isempty(s)
@@ -33,22 +42,50 @@ for r = 12:size(ratT,1)
     if isempty(p)
       continue
     end
-    remain = remain(numel(phases{p})+5:end);  % skip 3-digit ratnum
+    remain = remain(numel(phases{p})+5:end);  % skip '_' & 3-digit ratnum
     ch = find(strncmp(remain, allchs, min(cellfun(@numel,allchs))));
-    assert(numel(ch) == 1)
+    if numel(ch) ~= 1
+      continue
+    end
+    remain = remain(numel(allchs{ch})+1:end);
+    indx = strfind(remain,'_');
+    if numel(indx) < 2
+      z = 10; % starting value, before I added zthresh to filename
+    else
+      z = str2double(remain(indx(1)+2:indx(2)-1));  % skip '_z', stop before '_'
+      remain = remain(indx(2)+1:end);   % skip after 2nd '_'
+    end
+    indx = strfind(remain,'.'); % save the last part (except file
+    remain = remain(1:indx-1);  % extension) to use in titles and filenames
+    
+    %% determine whether this file meets criteria
+    
+    if ~any(strncmpi(remain, spectype, min(cellfun(@numel,spectype)))) ...
+        || z ~= zthresh
+      continue
+    end
     
     %% if it made it this far, this is a relevant freq file, so load it
-    disp(['Loading freq data for ' stimuli{s} ' #' ...
-      num2str(tn) ' of ' phases{p} ', Rat #' ...
-      num2str(ratT.ratnums(r)) ', ' allchs{ch}])
+    
+    disp(['Loading freq data from ' filelist.mat{k}])
     S = load([foldername filesep filelist.mat{k}],'freq');
     freq = S.freq;
     S = [];
     
     %% check for altered foi, warn & flag image
     
+    orig.foi = foi;
+    switch remain(1:4)
+      case 'wavS'
+        foi = wav.foi;
+      case 'altS'
+        foi = alt.foi;
+      case 'Spec'
+        foi = orig.foi;
+    end
+    
     if numel(freq.freq) ~= numel(foi)
-      warning(['Spectrogram output has ' num2str(numel(freq.freq)) ...
+      warning([remain ' output has ' num2str(numel(freq.freq)) ...
         ' of ' num2str(numel(foi)) ' foi.'])
       maxfdiff = inf;
     else
@@ -100,14 +137,14 @@ for r = 12:size(ratT,1)
     ft_singleplotTFR(cfg, freq);
     
     ax = gca;
-    ax.XTick = smtoi(1:5:numel(smtoi));
+    ax.XTick = -30:10:60;
     xlabel('Time from Tone Onset (s)')
     ylabel('Frequency (Hz)')
     title([stimuli{s} ' #' num2str(tn) ' of ' phases{p} ', Rat #' ...
       num2str(ratT.ratnums(r)) ', Simple ' allchs{ch} ...
-      ' Spectrogram, maxfdiff = ' num2str(maxfdiff)])
+      ' ' remain ', maxfdiff = ' num2str(maxfdiff)])
     print(fig,[figurefolder stimuli{s} num2str(tn) 'of' phases{p} '_' ...
-      num2str(ratT.ratnums(r)) allchs{ch} 'Spectrogram'],'-dpng','-r300');
+      num2str(ratT.ratnums(r)) allchs{ch} remain],'-dpng','-r300');
   end
   
   %   %% normalize scales across trials

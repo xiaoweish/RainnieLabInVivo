@@ -1,0 +1,188 @@
+function freq = BLnorm(cfg,freq,BLfreq)
+%BLnorm normalizes and/or transforms time-frequency data according to
+% preferences specified in cfg structure as follows (similar to those of
+% ft_freqbaseline):
+%
+%     cfg.parameter = field of freq for which to apply baseline
+%           normalization, or cell array of strings to specify multiple
+%           fields to normalize (default = 'powspctrm')
+%
+%   The time period to be used as baseline can be specified as:
+%     cfg.baseline = [begin end] (time range within each trial, as for
+%           pre-tone), 'Trial1Pre' (average over all time before the 1st
+%           stimulus event in freq), 'BLfreq' (average over all time in
+%           optional 3rd input variable, typically output of
+%           ft_freqanalysis for last VI-60 recording), or 'no' (default)
+%
+%   The type of normalization can be specified as:
+%     cfg.baselinetype = 'absolute' (default), 'relative', 'relchange', or
+%           'vssum' (each as defined by FieldTrip), or 'z-score' (which I
+%           may add 'z-score' to FieldTrip after we figure out this
+%           question of how/when to transform the data relative to
+%           normalization)
+%         Note:  ft_freqbaseline's cfg.baselinetype = 'dB' is
+%             equivalent to this function's
+%                                           cfg.baselinetype = 'relative';
+%                                           cfg.transtype = 'dB';
+%                                           cfg.transorder = 'after'
+%
+%   The data can be optionally transformed using any of these methods:
+%     cfg.transtype = 'no' (default), 'dB', 'sqrt' (experimental, since
+%           units of power spectra are V^2), or 'log2' (experimental, as an
+%           arbitrary way to normalize the distribution of power values
+%           over time before using mean and/or std)
+%
+%   Specify whether to perform the transformation before or after normalization:
+%     cfg.transorder = 'before' or 'after' (default) -- I think
+%           transforming the data before normalizing it makes more sense
+%           (because mean is not a good representation of the central
+%           tendency for the skewed distribution of power values over
+%           time), but now I understand that this is a dB conversion of the
+%           power ratio (V^2/V^2), so I'm not sure if it *ever* makes sense
+%           to use dB *without* dividing one condition by another.
+%
+% written by TEM on 11/4/16
+
+%% check inputs, create flags
+
+if nargin < 2 && (~isfield(cfg,'inputfile') || isempty(cfg.inputfile))
+  error('freq input variable is required')
+end
+
+if nargin < 3 && isfield(cfg,'baselinetype') && ...
+    ~isempty(cfg.baselinetype) && strncmpi(cfg.baselinetype,'BL',2)
+  error('3rd input variable is required when cfg.baselinetype = ''BLfreq'';')
+end
+
+if ~isfield(cfg,'baseline') || isempty(cfg.baseline) || ...
+    (ischar(cfg.baseline) && strncmpi(cfg.baseline,'no',2))
+  BL = false;   % default
+else
+  BL = true;
+  if ~isfield(cfg,'baselinetype') || isempty(cfg.baselinetype)
+    cfg.baselinetype = 'absolute';  % default
+  end
+  if isnumeric(cfg.baseline) && isrow(cfg.baseline) && numel(cfg.baseline) == 2
+    forward = true;
+    warning('Processing will be forwarded to ft_freqbaseline.')
+  else
+    forward = false;
+  end
+end
+
+if ~isfield(cfg,'transtype') || isempty(cfg.transtype) ...
+    || strncmpi(cfg.transtype,'no',2)
+  trans = false; 	% default
+else
+  trans = true;
+  if BL && (~isfield(cfg,'transorder') || isempty(cfg.transorder))
+    cfg.transorder = 'after'; 	% default
+  end
+end
+
+if ~BL && ~trans
+  error('no normalization or transformation requested')
+end
+
+%% if different baselines are used for each trial, send to ft_freqbaseline
+
+if forward
+  if strncmpi(cfg.baselinetype, 'z', 1)  % BL already must be true
+    error('z-score normalization not yet implemented for within trial baselines')
+  end
+  if trans 	% BL already must be true
+    if strcmpi(cfg.baselinetype,'relative') && ...
+        strcmpi(cfg.transtype,'dB') && strcmpi(cfg.transorder,'after')
+      % convert to ft_freqbaseline terms & remove trans fields
+      cfg.baselinetype = 'dB';
+      cfg = rmfield(cfg,{'transtype','transorder'});
+    else
+      error('data transforms not yet implemented for within trial baselines')
+    end
+  end
+  freq = ft_freqbaseline(cfg, freq);
+  warning('Output variable is freq from ft_freqbaseline.')
+  return  % output of that function becomes output of this function
+end
+
+%% identify trial data of interest
+
+dat = freq;   % raw trial data
+
+%% if normalization is desired, identify the baseline data now
+
+if BL
+  %% identify baseline freq data
+  
+  switch cfg.baseline
+    case 'Trial1Pre'
+      bld = freq;     % raw baseline data
+    case 'BLfreq'
+      bld = BLfreq; 	% raw baseline data
+    otherwise
+      error('unsupported cfg.baseline')
+  end
+  
+  %% if transform is desired before normalization, transform both now
+  
+  if trans && strncmpi(cfg.transorder,'b',1)
+    %% transform data
+    
+    switch cfg.transtype
+      case 'dB'
+        dat = 10.*log10(dat);   % transformed trial data
+        bld = 10.*log10(bld);   % transformed baseline data
+      case 'sqrt'
+        dat = sqrt(dat);
+        bld = sqrt(bld);
+      case 'log2'
+        dat = log2(dat);
+        bld = log2(bld);
+      otherwise
+        error('unsupported cfg.transtype')
+    end
+  end
+  
+  %% normalize freq data
+  
+  switch cfg.baselinetype
+    case 'absolute'
+      dat = dat - mean(bld);
+    case 'relative'
+      dat = dat ./ mean(bld);
+    case 'relchange'
+      dat = (dat - mean(bld)) ./ mean(bld);
+    case {'normchange','vssum'}
+      dat = (dat - mean(bld)) ./ (dat + mean(bld));
+    case 'z-score'
+      dat = (dat - mean(bld)) ./ std(bld);
+    otherwise
+      error('unsupported cfg.baselinetype');
+  end
+end
+
+%% if transform is desired after or without normalization, do it now
+
+if trans
+  if ~BL || (BL && strncmpi(cfg.transorder,'a',1))
+    %% transform data
+    
+    switch cfg.transtype
+      case 'dB'
+        dat = 10.*log10(dat);   % transformed trial data
+      case 'sqrt'
+        dat = sqrt(dat);
+      case 'log2'
+        dat = log2(dat);
+      otherwise
+        error('unsupported cfg.transtype')
+    end
+  end
+end
+
+%% reconstruct output
+
+freq = dat;
+freq.cfg = cfg;
+
+end
