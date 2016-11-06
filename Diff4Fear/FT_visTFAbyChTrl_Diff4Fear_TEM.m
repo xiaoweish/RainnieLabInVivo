@@ -9,7 +9,7 @@ errlog = cell(size(ratT,1),1);   % MEs saved w/in k# cells
 %% to find specific file(s)
 
 zthresh = 15;       % which artifact threshold to use the data from
-spectype = {'fast'};
+spectype = {'faster'};
 
 %% full loop
 
@@ -64,6 +64,15 @@ for r = 1:size(ratT,1)
       
       if ~any(strncmpi(remain, spectype, min(cellfun(@numel,spectype)))) ...
           || z ~= zthresh
+        continue
+      end
+      
+      %% check for printed figure
+      
+      outputfig = [figurefolder stimuli{s} num2str(tn) 'of' phases{p} '_' ...
+        num2str(ratT.ratnums(r)) allchs{ch} remain '_logf'];
+      
+      if exist([outputfig '.png'],'file')
         continue
       end
       
@@ -143,17 +152,23 @@ for r = 1:size(ratT,1)
       
       fig = gcf; clf; fig.WindowStyle = 'docked';
       
-      ft_singleplotTFR(cfg, freq);
-      
+%       ft_singleplotTFR(cfg, freq);
+%       plot_matrix_TEM(freq.(cfg.parameter), freq.time, freq.freq, 'n') 
+      imagesc(freq.time, 1:numel(freq.freq), squeeze(freq.(cfg.parameter))); 
+      axis xy; colorbar; colormap(cfg.colormap);
+      P = unique(nextpow2(freq.freq));
+      fticks = (2.^P(1:end-1))';   % for labeling log scale frequency axes
+      fticklocs = (log(fticks) ./ log(base)) + 1; 	% convert to freq.freq indices
       ax = gca;
       ax.XTick = -30:10:60;
+      ax.YTick = fticklocs;
+      ax.YTickLabel = {num2str(fticks)};
       xlabel('Time from Tone Onset (s)')
       ylabel('Frequency (Hz)')
       title([stimuli{s} ' #' num2str(tn) ' of ' phases{p} ', Rat #' ...
         num2str(ratT.ratnums(r)) ', Simple ' allchs{ch} ...
         ' ' remain ', maxfdiff = ' num2str(maxfdiff)])
-      print(fig,[figurefolder stimuli{s} num2str(tn) 'of' phases{p} '_' ...
-        num2str(ratT.ratnums(r)) allchs{ch} remain],'-dpng','-r300');
+      print(fig, outputfig, '-dpng', '-r300');
     catch ME
       warning(ME.message);
       errlog{r}(k,:) = {ME,filelist.mat{k}};
