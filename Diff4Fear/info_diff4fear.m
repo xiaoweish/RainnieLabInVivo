@@ -77,12 +77,25 @@ alt.t_ftimwin = 2./alt.tapsmofrq;       % for 3 tapers (K=3), T=2/W
 alt.toi = -30:min(alt.t_ftimwin)/2:60;  % time windows overlap by at least 50%
 alt.BLtoi = 0:min(alt.t_ftimwin)/2:600; 	% for baseline & context files
 
+% wavelet parameters for most complete spectrogram (least averaging)
 wav.foi = logspace(log10(alt.foi(1)),log10(alt.foi(end)),numel(alt.foi));
 wav.width = 17;  % cycles per frequency
 wav.gwidth = 11;   % length of wavelet in std of implicit gaussian?
 sf = wav.foi ./ wav.width;   st = 1 ./ (2*pi .* sf);
 wav.toi = -30:min(st)*wav.gwidth:60;  % time windows overlap by at least 50%
 wav.BLtoi = 0:min(st)*wav.gwidth:600;   % for baseline & context files
+
+% wavelet parameters for faster spectrogram (wav had unnecessary frequency
+% resolution & excessive wavelet length)
+foilim = [foi(1),foi(end)];
+fastwav.width = 11;  % cycles per frequency (also, freqs have stdev of 100/width percent & increase by 1 stdev per step)
+base = (fastwav.width+1)/fastwav.width;
+fastwav.foi = base.^(fix(log(foilim(1))/log(base)):fix(log(foilim(2))/log(base)));
+sf = fastwav.foi ./ fastwav.width;   st = 1 ./ (2*pi .* sf);
+fastwav.gwidth = 11;   % 2*pi here makes the wavelet length = the period of each frequency * the # of cycles specified in width
+wavlen = fastwav.gwidth ./ (2*pi .* fastwav.foi ./ fastwav.width);
+fastwav.toi = -30:min(wavlen)/2:60;  % time windows overlap by at least 50%
+fastwav.BLtoi = 0:min(wavlen)/2:600; % for baseline & context files
 
 % for smoothed visualization & less memory use
 tshift = 0.5;           % shift time windows by tshift
