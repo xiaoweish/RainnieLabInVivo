@@ -82,20 +82,21 @@ wav.foi = logspace(log10(alt.foi(1)),log10(alt.foi(end)),numel(alt.foi));
 wav.width = 17;  % cycles per frequency
 wav.gwidth = 11;   % length of wavelet in std of implicit gaussian?
 sf = wav.foi ./ wav.width;   st = 1 ./ (2*pi .* sf);
-wav.toi = -30:min(st)*wav.gwidth:60;  % time windows overlap by at least 50%
+wav.toi = -30:min(st)*wav.gwidth:60;  % time windows don't overlap!
 wav.BLtoi = 0:min(st)*wav.gwidth:600;   % for baseline & context files
 
-% wavelet parameters for faster spectrogram (wav had unnecessary frequency
-% resolution & excessive wavelet length)
-foilim = [0.7,180];
-fastwav.width = 17;  % cycles per frequency (also, freqs have stdev of 100/width percent & increase by 1 stdev per step)
-base = (fastwav.width+1)/fastwav.width;
-fastwav.foi = base.^(fix(log(foilim(1))/log(base)):fix(log(foilim(2))/log(base)));
-sf = fastwav.foi ./ fastwav.width;   st = 1 ./ (2*pi .* sf);
-fastwav.gwidth = 7;   % 2*pi here makes the wavelet length = the period of each frequency * the # of cycles specified in width
-wavlen = fastwav.gwidth ./ (2*pi .* fastwav.foi ./ fastwav.width);
-fastwav.toi = -30:min(st)*fastwav.gwidth:60;  % time windows overlap by at least 50%
-fastwav.BLtoi = 0:min(st)*fastwav.gwidth:600; % for baseline & context files
+% wavelet parameters for faster/better spectrogram (wav had unnecessary
+% frequency resolution & excessive wavelet length - wav & fastwav had
+% non-overlapping time steps in toi)
+foilim = [foi(1),foi(end)];
+fasterwav.width = 11;  % cycles per frequency (also, freqs have stdev of 100/width percent & increase by 1 stdev per step)
+base = (fasterwav.width+1)/fasterwav.width;
+fasterwav.foi = base.^(fix(log(foilim(1))/log(base)):fix(log(foilim(2))/log(base)));
+sf = fasterwav.foi ./ fasterwav.width;   st = 1 ./ (2*pi .* sf);
+fasterwav.gwidth = 11;   % 2*pi here makes the wavelet length = the period of each frequency * the # of cycles specified in width
+wavlen = fasterwav.gwidth ./ (2*pi .* fasterwav.foi ./ fasterwav.width);
+fasterwav.toi = -30:min(wavlen)/2:60;  % time windows overlap by at least 50%
+fasterwav.BLtoi = 0:min(wavlen)/2:600; % for baseline & context files
 
 % for smoothed visualization & less memory use
 tshift = 0.5;           % shift time windows by tshift
