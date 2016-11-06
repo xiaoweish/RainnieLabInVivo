@@ -89,7 +89,8 @@ for r = 1:size(ratT,1)
         case 'Spectrogram'
           foi = orig.foi;
         otherwise
-          warning('unknown label -> unknown requested foi')
+          warning('unknown label -> comparing freq.freq to freq.cfg.foi')
+          foi = freq.cfg.foi;
       end
       
       if numel(freq.freq) ~= numel(foi)
