@@ -116,14 +116,14 @@ fasterwav.BLtoi = 0:min(wavlen)/2:600; % for baseline & context files
 % minres = 2;   % using res = 1 makes width = 1, so each f is smoothed all the way down to 0
 % maxres = 21; 	% highest # of values per power of 2 that keeps maxwavlen < 29.5 with gwidth = 3 (min)
 % clearvars totnumel maxwavlen sm60 aspectr
-res = 10;     % 9 is lowest integer (to include rounded powers of 2) w/ sm60 < +/-5 Hz
+res = 10;     % 9 is lowest integer (to include rounded powers of 2) value w/ sm60 < +/-5 Hz
 % for res = minres:maxres  % values per power of 2
   optwav.foi = 2.^(0:(1/res):7);  % 1-128 Hz
-  optwav.width = 1/((optwav.foi(2)/optwav.foi(1))-1);  % freqs increase by 1 stdev (f/width) per step
+  optwav.width = floor(1/((optwav.foi(2)/optwav.foi(1))-1));  % floor is just to be able to report an integer, and for freqs to smooth at least as far as next step
   sf = optwav.foi ./ optwav.width;   st = 1 ./ (2*pi .* sf);
 %   for gw = 1:100
 %     optwav.gwidth = (gw/10)+2.9;   % pi here makes the wavelet length = 1/foi * width # of cycles (higher values increase temporal smoothing w/o decreasing frequency res)
-    optwav.gwidth = 2*pi;  % 7.4 is highest value (minimizing numel) w/ maxwavlen < 29.5 @ res = 9 (6.6 @ res = 10)
+    optwav.gwidth = 7; % 7.4 is highest value (minimizing numel) w/ maxwavlen < 29.5 @ res = 9 (6.6 @ res = 10, up to 7.1 with floor(width))
     wavlen = (optwav.gwidth .* optwav.width) ./ (pi .* optwav.foi); 	% original calculation appeared to be +/- from toi
     optwav.toi = -30:min(wavlen)/2:60;  % time windows overlap by at least 50%
     optwav.BLtoi = 0:min(wavlen)/2:600; % for baseline & context files
@@ -131,7 +131,7 @@ res = 10;     % 9 is lowest integer (to include rounded powers of 2) w/ sm60 < +
 %     maxwavlen(gw) = max(wavlen);   % duration of noise-free signal required to show lowest frequency
 %     aspectr(gw) = numel(optwav.toi)/numel(optwav.foi);
 %   end
-%   sm60(res) = 60/optwav.width;  % smoothing bandwidth @ 60 Hz, preferrably < 5 Hz (res >= 9)
+%   sm60(res) = 60/optwav.width;  % smoothing bandwidth @ 60 Hz, preferrably < 5 Hz (width >= 12)
 % end
 % totnumel(maxwavlen > 29.5) = NaN;
 % % totnumel(sm60 > 5,:) = NaN;
