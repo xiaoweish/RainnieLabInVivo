@@ -9,7 +9,7 @@ errlog = cell(size(ratT,1),1);   % MEs saved w/in k# cells
 %% to find specific file(s)
 
 zthresh = 15;       % which artifact threshold to use the data from
-spectype = {'wavS','altS'};  %  or 'Spec'
+spectype = {'fast'};
 
 %% full loop
 
@@ -77,18 +77,24 @@ for r = 1:size(ratT,1)
       %% check for altered foi, warn & flag image
       
       orig.foi = foi;
-      switch remain(1:4)
-        case 'wavS'
+      switch remain(1:11)
+        case 'fasterwavSp'
+          foi = fasterwav.foi;
+        case 'fastwavSpec'
+          foi = fastwav.foi;
+        case 'wavSpectrog'
           foi = wav.foi;
-        case 'altS'
+        case 'altSpectrog'
           foi = alt.foi;
-        case 'Spec'
+        case 'Spectrogram'
           foi = orig.foi;
+        otherwise
+          warning('unknown label -> unknown requested foi')
       end
       
       if numel(freq.freq) ~= numel(foi)
         warning([remain ' output has ' num2str(numel(freq.freq)) ...
-          ' of ' num2str(numel(foi)) ' foi.'])
+          ' of ' num2str(numel(foi)) ' requested foi.'])
         maxfdiff = inf;
       else
         maxfdiff = max(abs(freq.freq - foi));
