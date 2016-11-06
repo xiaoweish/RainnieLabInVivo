@@ -107,17 +107,13 @@ for r = 1:size(ratT,1)
         if tn == 0 || s == 0  % context extinction or baseline VI-60
           outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
             phases{p} '_' num2str(ratT.ratnums(r)) allchs{ch} '_z' ...
-            num2str(zthresh) '_fastwavSpectrogram.mat']; %#ok<PFBNS> each worker needs all
-          cfg.toi 	= fastwav.BLtoi;  % toi;
-          cfg.pad   = max(pad, ...  % nextpow2 max trial length, or at least 90s
-            2^nextpow2(max(cellfun(@range,data1ch.time))*data1ch.fsample)...
-            /data1ch.fsample);
+            num2str(zthresh) '_fasterwavSpectrogram.mat']; %#ok<PFBNS> each worker needs all
+          cfg.toi 	= fasterwav.BLtoi;  % toi;
         else
           outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
             stimuli{s} num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
-            allchs{ch} '_z' num2str(zthresh) '_fastwavSpectrogram.mat']; %#ok<PFBNS> each worker needs all
-          cfg.toi   = fastwav.toi;    % toi;
-          cfg.pad   = pad;
+            allchs{ch} '_z' num2str(zthresh) '_fasterwavSpectrogram.mat']; %#ok<PFBNS> each worker needs all
+          cfg.toi   = fasterwav.toi;    % toi;
         end
         
         %% stop here to avoid continue
@@ -133,9 +129,12 @@ for r = 1:size(ratT,1)
         cfg.method      = 'wavelet';
         cfg.output      = 'pow';
         cfg.keeptrials  = 'no';
-        cfg.foi         = fastwav.foi;
-        cfg.width       = fastwav.width;
-        cfg.gwidth      = fastwav.gwidth;
+        cfg.pad   = max(pad, ...  % nextpow2 max trial length, or at least 90s
+          2^nextpow2(max(cellfun(@range,data1ch.time))*data1ch.fsample)...
+          /data1ch.fsample);
+        cfg.foi         = fasterwav.foi;
+        cfg.width       = fasterwav.width;
+        cfg.gwidth      = fasterwav.gwidth;
         cfg.outputfile  = outputfile2;
         cfg.trials = find(ismember(data1ch.trialinfo,trlinfo(tr,:),'rows'));
         
