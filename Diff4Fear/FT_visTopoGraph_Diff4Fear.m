@@ -377,41 +377,41 @@ if plot
                         AvgmPFCRawPower(r,t,s,fb) = mean(RawAvg(r,t,s,1:16,fb),'omitnan');
                         AvgBLARawPower(r,t,s,fb) = mean(RawAvg(r,t,s,17:32,fb),'omitnan');
                         
-                        mPFCdB(1,1) = dBAvg(r,t,s,15,fb); %lateral
+                        mPFCdB(1,1) = dBAvg(r,t,s,15,fb); %lateral/anterior
                         mPFCdB(2,1) = dBAvg(r,t,s,13,fb);
                         mPFCdB(3,1) = dBAvg(r,t,s,11,fb);
                         mPFCdB(4,1) = dBAvg(r,t,s,9,fb);
                         mPFCdB(5,1) = dBAvg(r,t,s,16,fb);
                         mPFCdB(6,1) = dBAvg(r,t,s,14,fb);
                         mPFCdB(7,1) = dBAvg(r,t,s,12,fb);
-                        mPFCdB(8,1) = dBAvg(r,t,s,10,fb);
+                        mPFCdB(8,1) = dBAvg(r,t,s,10,fb);%lateral/posterior
                         
-                        mPFCdB(1,2) = dBAvg(r,t,s,8,fb); %medial
+                        mPFCdB(1,2) = dBAvg(r,t,s,8,fb); %medial/anterior
                         mPFCdB(2,2) = dBAvg(r,t,s,6,fb);
                         mPFCdB(3,2) = dBAvg(r,t,s,4,fb);
                         mPFCdB(4,2) = dBAvg(r,t,s,2,fb);
                         mPFCdB(5,2) = dBAvg(r,t,s,7,fb);
                         mPFCdB(6,2) = dBAvg(r,t,s,5,fb);
                         mPFCdB(7,2) = dBAvg(r,t,s,3,fb);
-                        mPFCdB(8,2) = dBAvg(r,t,s,1,fb);
+                        mPFCdB(8,2) = dBAvg(r,t,s,1,fb); %medial/posterior
                         
-                        BLAdB(1,1) = dBAvg(r,t,s,24,fb); %lateral
+                        BLAdB(1,1) = dBAvg(r,t,s,24,fb); %lateral/anterior
                         BLAdB(2,1) = dBAvg(r,t,s,22,fb);
                         BLAdB(3,1) = dBAvg(r,t,s,20,fb);
                         BLAdB(4,1) = dBAvg(r,t,s,18,fb);
                         BLAdB(5,1) = dBAvg(r,t,s,23,fb);
                         BLAdB(6,1) = dBAvg(r,t,s,21,fb);
                         BLAdB(7,1) = dBAvg(r,t,s,19,fb);
-                        BLAdB(8,1) = dBAvg(r,t,s,17,fb);
+                        BLAdB(8,1) = dBAvg(r,t,s,17,fb);%lateral/posterior
                         
-                        BLAdB(1,2) = dBAvg(r,t,s,31,fb); %medial
+                        BLAdB(1,2) = dBAvg(r,t,s,31,fb); %medial/anterior
                         BLAdB(2,2) = dBAvg(r,t,s,29,fb);
                         BLAdB(3,2) = dBAvg(r,t,s,27,fb);
                         BLAdB(4,2) = dBAvg(r,t,s,25,fb);
                         BLAdB(5,2) = dBAvg(r,t,s,32,fb);
                         BLAdB(6,2) = dBAvg(r,t,s,30,fb);
                         BLAdB(7,2) = dBAvg(r,t,s,28,fb);
-                        BLAdB(8,2) = dBAvg(r,t,s,26,fb);
+                        BLAdB(8,2) = dBAvg(r,t,s,26,fb);%medial/posterior
                         
                         mPFCRaw(1,1) = RawAvg(r,t,s,15,fb); %lateral
                         mPFCRaw(2,1) = RawAvg(r,t,s,13,fb);
