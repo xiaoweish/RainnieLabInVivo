@@ -104,7 +104,7 @@ fasterwav.width = 11;  % cycles per frequency?
 % freqs have stdev of 100/width percent & increase by 1 stdev per step)
 base = (fasterwav.width+1)/fasterwav.width;
 fasterwav.foi = base.^(fix(log(foi(1))/log(base)):fix(log(foi(end))/log(base)));
-sf = fasterwav.foi ./ fasterwav.width;   st = 1 ./ (2*pi .* sf);
+% sf = fasterwav.foi ./ fasterwav.width;   st = 1 ./ (2*pi .* sf);
 fasterwav.gwidth = 11;   % 2*pi here makes the wavelet length = the period of each frequency * the # of cycles specified in width
 wavlen = fasterwav.gwidth ./ (2*pi .* fasterwav.foi ./ fasterwav.width);
 fasterwav.toi = -30:min(wavlen)/2:60;  % time windows overlap by at least 50%
@@ -118,15 +118,15 @@ fasterwav.BLtoi = 0:min(wavlen)/2:600; % for baseline & context files
 % clearvars totnumel maxwavlen sm60 aspectr
 res = 10;     % 9 is lowest integer (to include rounded powers of 2) value w/ sm60 < +/-5 Hz
 % for res = minres:maxres  % values per power of 2
-  optwav.foi = 2.^(0:(1/res):7);  % 1-128 Hz
-  optwav.width = floor(1/((optwav.foi(2)/optwav.foi(1))-1));  % floor is just to be able to report an integer, and for freqs to smooth at least as far as next step
-  sf = optwav.foi ./ optwav.width;   st = 1 ./ (2*pi .* sf);
+optwav.foi = 2.^(0:(1/res):7);  % 1-128 Hz
+optwav.width = floor(1/((optwav.foi(2)/optwav.foi(1))-1));  % floor is just to be able to report an integer, and for freqs to smooth at least as far as next step
+%   sf = optwav.foi ./ optwav.width;   st = 1 ./ (2*pi .* sf);
 %   for gw = 1:100
 %     optwav.gwidth = (gw/10)+2.9;   % pi here makes the wavelet length = 1/foi * width # of cycles (higher values increase temporal smoothing w/o decreasing frequency res)
-    optwav.gwidth = 7; % 7.4 is highest value (minimizing numel) w/ maxwavlen < 29.5 @ res = 9 (6.6 @ res = 10, up to 7.1 with floor(width))
-    wavlen = (optwav.gwidth .* optwav.width) ./ (pi .* optwav.foi); 	% original calculation appeared to be +/- from toi
-    optwav.toi = -30:min(wavlen)/2:60;  % time windows overlap by at least 50%
-    optwav.BLtoi = 0:min(wavlen)/2:600; % for baseline & context files
+optwav.gwidth = 7; % 7.4 is highest value (minimizing numel) w/ maxwavlen < 29.5 @ res = 9 (6.6 @ res = 10, up to 7.1 with floor(width))
+wavlen = (optwav.gwidth .* optwav.width) ./ (pi .* optwav.foi); 	% original calculation appeared to be +/- from toi
+optwav.toi = -30:min(wavlen)/2:60;  % time windows overlap by at least 50%
+optwav.BLtoi = 0:min(wavlen)/2:600; % for baseline & context files
 %     totnumel(gw) = numel(optwav.foi)*numel(optwav.toi);  % total # of elements in calculated spectrogram
 %     maxwavlen(gw) = max(wavlen);   % duration of noise-free signal required to show lowest frequency
 %     aspectr(gw) = numel(optwav.toi)/numel(optwav.foi);
@@ -137,7 +137,7 @@ res = 10;     % 9 is lowest integer (to include rounded powers of 2) value w/ sm
 % % totnumel(sm60 > 5,:) = NaN;
 % gwidth = ((1:100)./10)+2.9;
 % clf; yyaxis right; plot(gwidth,totnumel);  hold all;
-% yyaxis left; plot(gwidth,maxwavlen); plot(gwidth,aspectr);  % plot(sm60); 
+% yyaxis left; plot(gwidth,maxwavlen); plot(gwidth,aspectr);  % plot(sm60);
 % legend('maxwavlen','aspectr','totnumel'); xlabel('gwidth');
 % clf; imagesc(1:res,1:gw,totnumel');
 

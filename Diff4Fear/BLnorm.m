@@ -9,7 +9,8 @@ function freq = BLnorm(cfg,freq,BLfreq)
 %
 %   The time period to be used as baseline can be specified as:
 %     cfg.baseline = [begin end] (time range within each trial, as for
-%           pre-tone), 'Trial1Pre' (average over all time before the 1st
+%           pre-tone - will be passed to FieldTrip's ft_freqbaseline for
+%           now), 'Trial1Pre' (average over all time before the 1st
 %           stimulus event in freq), 'BLfreq' (average over all time in
 %           optional 3rd input variable, typically output of
 %           ft_freqanalysis for last VI-60 recording), or 'no' (default)

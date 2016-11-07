@@ -9,7 +9,7 @@ errlog = cell(size(ratT,1),1);   % MEs saved w/in k# cells
 %% to find specific file(s)
 
 zthresh = 15;       % which artifact threshold to use the data from
-spectype = {'faster'};
+spectype = {'faster','optwav'};
 
 %% full loop
 
@@ -91,6 +91,8 @@ for r = 1:size(ratT,1)
           foi = fasterwav.foi;
         case 'fastwavSpec'
           foi = fastwav.foi;
+        case 'optwavSpect'
+          foi = optwav.foi;
         case 'wavSpectrog'
           foi = wav.foi;
         case 'altSpectrog'
