@@ -29,7 +29,7 @@ function freq = BLnorm(cfg,freq,BLfreq)
 %
 %   The data can be optionally transformed using any of these methods:
 %     cfg.transtype = 'no' (default), 'dB', 'sqrt' (experimental, since
-%           units of power spectra are V^2), or 'log2' (experimental, as an
+%           units of power spectra are V^2), or 'ln' (experimental, as an
 %           arbitrary way to normalize the distribution of power values
 %           over time before using mean and/or std)
 %
@@ -136,9 +136,9 @@ if BL
       case 'sqrt'
         dat = sqrt(dat);
         bld = sqrt(bld);
-      case 'log2'
-        dat = log2(dat);
-        bld = log2(bld);
+      case 'ln'
+        dat = log(dat);
+        bld = log(bld);
       otherwise
         error('unsupported cfg.transtype')
     end
@@ -173,8 +173,8 @@ if trans
         dat = 10.*log10(dat);   % transformed trial data
       case 'sqrt'
         dat = sqrt(dat);
-      case 'log2'
-        dat = log2(dat);
+      case 'ln'
+        dat = log(dat);
       otherwise
         error('unsupported cfg.transtype')
     end
