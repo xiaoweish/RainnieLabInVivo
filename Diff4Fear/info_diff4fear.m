@@ -70,14 +70,14 @@ toi = -30:min(t_ftimwin)/2:60;  % time windows overlap by at least 50%
 fsample = 1000;   % Hz
 pad = 2^nextpow2(range(toi)*fsample)/fsample;  % 'nextpow2' is too inconsistent
 
-% alternative parameters for most complete spectrogram (least averaging)
+%% alternative parameters for most complete spectrogram (least averaging)
 alt.foi = 1:(1/3):300;
 alt.tapsmofrq = sqrt(alt.foi)/3;
 alt.t_ftimwin = 2./alt.tapsmofrq;       % for 3 tapers (K=3), T=2/W
 alt.toi = -30:min(alt.t_ftimwin)/2:60;  % time windows overlap by at least 50%
 alt.BLtoi = 0:min(alt.t_ftimwin)/2:600; 	% for baseline & context files
 
-% wavelet parameters for most complete spectrogram (least averaging)
+%% wavelet parameters for most complete spectrogram (least averaging)
 wav.foi = logspace(log10(alt.foi(1)),log10(alt.foi(end)),numel(alt.foi));
 wav.width = 17;  % cycles per frequency
 wav.gwidth = 11;   % length of wavelet in std of implicit gaussian?
@@ -85,7 +85,7 @@ sf = wav.foi ./ wav.width;   st = 1 ./ (2*pi .* sf);
 wav.toi = -30:min(st)*wav.gwidth:60;  % time windows don't overlap!
 wav.BLtoi = 0:min(st)*wav.gwidth:600;   % for baseline & context files
 
-% wavelet parameters for faster spectrogram (wav had unnecessary frequency
+%% wavelet parameters for faster spectrogram (wav had unnecessary frequency
 % resolution & excessive wavelet length) - started at 4pm on 11/5, but
 % flawed, replaced by fasterwav below @10pm
 foilim = [0.7,180];
@@ -97,7 +97,7 @@ fastwav.gwidth = 7;   % 2*pi here makes the wavelet length = the period of each 
 fastwav.toi = -30:min(st)*fastwav.gwidth:60;  % time windows don't overlap!
 fastwav.BLtoi = 0:min(st)*fastwav.gwidth:600; % for baseline & context files
 
-% wavelet parameters for faster/better spectrogram (wav had unnecessary
+%% wavelet parameters for faster/better spectrogram (wav had unnecessary
 % frequency resolution & excessive wavelet length - wav & fastwav had
 % non-overlapping time steps in toi)
 fasterwav.width = 11;  % cycles per frequency?
@@ -140,6 +140,16 @@ optwav.BLtoi = 0:min(wavlen)/2:600; % for baseline & context files
 % yyaxis left; plot(gwidth,maxwavlen); plot(gwidth,aspectr);  % plot(sm60);
 % legend('maxwavlen','aspectr','totnumel'); xlabel('gwidth');
 % clf; imagesc(1:res,1:gw,totnumel');
+
+%% timeless params for calculation of power & coherence only during tones
+timeless.method   = 'mtmfft';
+timeless.output   = 'powandcsd';
+timeless.foilim   = [0.7, 300];   % full frequency range of preamp filters
+timeless.toilim   = [0, 29.5];
+timeless.pad = (2^nextpow2(range(timeless.toilim)*fsample)-1)/fsample;  % next LOWER power of 2
+timeless.toilim   = [timeless.toilim(1)+timeless.pad/2, ...
+  timeless.toilim(2)-timeless.pad/2];   % shrink time range to keep full window length within tone
+timeless.tapsmofrq = max(0.25, 2./range(timeless.toilim));  % don't care about bands narrower than 2*this
 
 %% for smoothed visualization & less memory use (may be unnecessary w/ optwav)
 tshift = 0.25;          % shift time windows by tshift

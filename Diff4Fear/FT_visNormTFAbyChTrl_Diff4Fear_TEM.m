@@ -12,7 +12,8 @@ cfg = [];
 cfg.parameter = 'powspctrm';
 cfg.baseline = 'BLfreq';
 
-% standard (based on FieldTrip's cfg.baselinetype = 'dB'
+% standard (based on FieldTrip's cfg.baselinetype = 'dB'; decibel transform
+% of power ratio)
 cfg.baselinetype = 'relative';
 cfg.transtype = 'dB';
 cfg.transorder = 'after';
@@ -25,7 +26,7 @@ cfg.transorder = 'after';
 %% to plot only specific file(s)
 
 zthresh = 15;       % which artifact threshold to use the data from
-spectype = {'faster','optwav'};
+spectype = {'faster'};
 
 %% full loop
 
