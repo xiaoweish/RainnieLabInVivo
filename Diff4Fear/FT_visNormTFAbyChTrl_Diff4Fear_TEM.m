@@ -4,7 +4,7 @@ CleanSlate  % provides a clean slate to start working with new data/scripts
 % by clearing all variables, figures, and the command window
 
 info_diff4fear            % load all background info & final parameters
-errlog = cell(size(ratT,1),numel(allchs));   % MEs saved w/in tr# cells
+errlog = cell(size(ratT,1),numel(allchs)); 	% MEs saved w/in structure and/or tr# cells
 
 %% to normalize data using custom BLnorm function before plotting
 
@@ -12,21 +12,21 @@ cfg = [];
 cfg.parameter = 'powspctrm';
 cfg.baseline = 'BLfreq';
 
-% standard (based on FieldTrip's cfg.baselinetype = 'dB'; decibel transform
-% of power ratio)
+normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
+% decibel transform of power ratio
 cfg.baselinetype = 'relative';
 cfg.transtype = 'dB';
 cfg.transorder = 'after';
 
-% experimental (what I think makes the most sense)
+% normtype = 'experimental';  % what I think makes the most sense
 % cfg.baselinetype = 'z-score';
-% cfg.transtype = 'log2';
+% cfg.transtype = 'ln';
 % cfg.transorder = 'before';
 
 %% to plot only specific file(s)
 
 zthresh = 15;       % which artifact threshold to use the data from
-spectype = {'faster'};
+spectype = 'faster';
 
 %% full loop
 
@@ -41,8 +41,7 @@ for r = 1:size(ratT,1)
   pndx = cell(numel(filelist.mat),numel(phases));
   chndx = cell(numel(filelist.mat),numel(allchs));
   sndx = cell(numel(filelist.mat),numel(stimuli));
-  remain = cell(size(filelist.mat));    % whatever is left of the string
-
+  
   %% find indices of relevant info in all filenames
   
   for p = 1:numel(phases)
@@ -54,14 +53,14 @@ for r = 1:size(ratT,1)
   for s = 1:numel(stimuli)
     sndx(:,s) = strfind(filelist.mat,stimuli{s});
   end
-  zndx = [strfind(filelist.mat,'_z'), strfind(filelist.mat,'_')];
   tndx = strfind(filelist.mat,'of');
+  zndx = strfind(filelist.mat,['_z' num2str(zthresh) '_']); % only finds desired files
+  stndx = strfind(filelist.mat,spectype); % only finds desired files
   
   %% put file info in a more legible format
   
-  fileS = cell2struct([filelist.mat, pndx, chndx, sndx, zndx, ...
-    cell(size(tndx)),tndx], [{'filename'}; phases(:); allchs; ...
-    {'CSplus'; 'CSminus'; 'preZ'; 'postZ'; 'preT'; 'postT'}], 2);
+  fileS = cell2struct([filelist.mat, pndx, chndx, sndx, tndx, zndx, stndx], ...
+    [{'filename'}; phases(:); allchs; {'CSplus'; 'CSminus'; 'tndx'; 'zndx'; 'stndx'}], 2);
   
   %% loop through channels
   
@@ -69,165 +68,163 @@ for r = 1:size(ratT,1)
     %% identify baseline file
     
     filenums = find(~arrayfun(@(x) isempty(x.(allchs{ch})),fileS) & ...
-        ~arrayfun(@(x) isempty(x.Baseline),fileS));
+      ~arrayfun(@(x) isempty(x.Baseline),fileS) & ...
+      ~arrayfun(@(x) isempty(x.zndx),fileS) & ...
+      ~arrayfun(@(x) isempty(x.stndx),fileS));
+    
+    %% stop here to avoid continue
+    
+    if numel(filenums) < 1
+      errlog{r,ch}.baseline = ['No baseline freq file found for rat #' ...
+        num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+      warning(errlog{r,ch}.baseline)
+      continue
+    elseif numel(filenums) > 1
+      errlog{r,ch}.baseline = ['More than one baseline freq file found for rat #' ...
+        num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+      warning(errlog{r,ch}.baseline)
+      keyboard  % select one? narrow criteria?
+    else
+      %% load baseline freq file
       
-      if numel(filenums) == 1
-        baselinefile = fileS(filenums).filename;
-      elseif numel(filenums) == 0
-        warning(['No baseline freq file found for rat #' ...
-          num2str(ratT.ratnums(r)) ', ' allchs{ch}])
-        continue
-      else
-        warning(['More than one baseline freq file found for rat #' ...
-          num2str(ratT.ratnums(r)) ', ' allchs{ch}])
-        keyboard  % select one?
-      end
-      
-      %% loop through all phases
-    for p = 1:numel(phases)
-      filenums = find(~arrayfun(@(x) isempty(x.(allchs{ch})),fileS) & ...
-        ~arrayfun(@(x) isempty(x.(phases{p})),fileS));
-      
-      %% loop through all freq files, IDing stimulus type, tone #, etc.
-      for k = 1:numel(filenums)
-        remain = fileS(filenums(k));
-      end
-    end
-  end
-end
-
-  z = str2double(fileS(indx(1)+2:indx(2)-1));  % between '_z' & '_'
-  tn = str2double(remain(1:indx-1)); % between 'of' & pndx
-       
-      %% determine whether this file meets criteria
-      
-      if ~any(strncmpi(remain, spectype, min(cellfun(@numel,spectype)))) ...
-          || z ~= zthresh
-        continue
-      end
-      
-      %% check for printed figure
-      
-      outputfig = [figurefolder stimuli{s} num2str(tn) 'of' phases{p} '_' ...
-        num2str(ratT.ratnums(r)) allchs{ch} remain '_logf'];
-      
-      if exist([outputfig '.png'],'file')
-        continue
-      end
-      
-      %% if it made it this far, this is a relevant freq file, so load it
-      
-      disp(['Loading freq data from ' filelist.mat{k}])
-      S = load([foldername filesep filelist.mat{k}],'freq');
-      freq = S.freq;
+      baselinefile = [foldername filesep fileS(filenums).filename];
+      disp(['Loading baseline freq data for rat #' ...
+        num2str(ratT.ratnums(r)) ', ' allchs{ch}])
+      S = load(baselinefile,'freq');
+      freqBL = S.freq;
       S = [];
-      
-      %% check for altered foi, warn & flag image
-      
-      orig.foi = foi;
-      switch remain(1:11)
-        case 'fasterwavSp'
-          foi = fasterwav.foi;
-        case 'fastwavSpec'
-          foi = fastwav.foi;
-        case 'optwavSpect'
-          foi = optwav.foi;
-        case 'wavSpectrog'
-          foi = wav.foi;
-        case 'altSpectrog'
-          foi = alt.foi;
-        case 'Spectrogram'
-          foi = orig.foi;
-        otherwise
-          warning('unknown label -> comparing freq.freq to freq.cfg.foi')
-          foi = freq.cfg.foi;
-      end
-      
-      if numel(freq.freq) ~= numel(foi)
-        warning([remain ' output has ' num2str(numel(freq.freq)) ...
-          ' of ' num2str(numel(foi)) ' requested foi.'])
-        maxfdiff = inf;
-      else
-        maxfdiff = max(abs(freq.freq - foi));
-      end
-      
-      %% reduce time axis & convert to dB for easier visualization
-      
-      newpowspctrm = nan(1, numel(freq.freq), numel(smtoi));
-      
-      for f = 1:numel(freq.freq)
-        for t = 1:numel(smtoi)
-          newpowspctrm(1, f, t) = mean(10*log10(freq.powspctrm(1, f, ...
-            abs(freq.time - smtoi(t)) < tshift)), 'omitnan');
+    end
+    
+    %% loop through all phases & both stimulus types
+    
+    for p = 1:numel(phases)
+      for s = 1:numel(stimuli)
+        if s == 1
+          st = 'CSplus';
+        elseif s == 2
+          st = 'CSminus';
+        end
+        
+        filenums = find(~arrayfun(@(x) isempty(x.(allchs{ch})),fileS) & ...
+          ~arrayfun(@(x) isempty(x.(phases{p})),fileS) & ...
+          ~arrayfun(@(x) isempty(x.(st)),fileS) & ...
+          ~arrayfun(@(x) isempty(x.zndx),fileS) & ...
+          ~arrayfun(@(x) isempty(x.stndx),fileS));
+        
+        %% stop here to avoid continue
+        
+        if numel(filenums) < 9   % spectrograms don't exist for all 9 tones
+          errlog{r,ch}.(phases{p}.(st)) = ['Fewer than 9 ' ...
+            stimuli{s} ' freq files found during ' phases{p} ' for rat #' ...
+            num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+          warning(errlog{r,ch}.(phases{p}).(st))
+          continue
+        end
+        
+        %% loop through all freq files, IDing tone # -- PROBLEM HERE -- THIS COMES UP WITH NANS
+        
+        tonenum = NaN(size(filenums));
+        for k = 1:numel(filenums)
+          tonenum(k) = str2double(fileS(filenums(k)).filename(numel(stimuli{s})+1:...
+            fileS(filenums(k)).tndx));
+        end
+        
+        %% check for duplicates or >9
+        
+        if numel(tonenum) > numel(unique(tonenum))
+          errlog{r,ch}.(phases{p}.(st)) = ['Duplicate ' ...
+            stimuli{s} ' tone #s found during ' phases{p} ' for rat #' ...
+            num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+          warning(errlog{r,ch}.(phases{p}).(st))
+          keyboard  % select one? narrow criteria?
+        end
+        
+        if max(tonenum) > 9
+          errlog{r,ch}.(phases{p}.(st)) = [stimuli{s} ...
+            ' tone #s >9 found during ' phases{p} ' for rat #' ...
+            num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+          warning(errlog{r,ch}.(phases{p}).(st))
+          keyboard  % select one? narrow criteria?
+        end
+        
+        %% loop through blocks of 3 tones, averaging
+        
+        for b = 1:3
+          %% check for averaged/normalized freq file
+          
+          groupoutput = [foldername filesep normtype 'NormBlock' ...
+            num2str(b) stimuli{s} 'of' phases{p} '_' ...
+            num2str(ratT.ratnums(r)) allchs{ch} '.mat'];
+          
+          %% stop here to avoid continue
+          
+          if exist(groupoutput,'file')
+            errlog{r,ch}.(phases{p}.(st)).block{b} = ['Already averaged ' ...
+              normtype ' normalized data for ' stimuli{s} ' block ' ...
+              num2str(b) ' of ' phases{p} ' for rat #' ...
+              num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+            warning(errlog{r,ch}.(phases{p}).(st).block{b})
+            continue
+          end
+          
+          %% loop through 3 tones per block, normalizing
+          
+          for t = 1:3
+            %% check for normalized freq file
+            
+            tn = t + 3*(b-1);
+            
+            outputfile = [foldername filesep normtype 'Norm' ...
+              stimuli{s} num2str(tn) 'of' phases{p} '_' ...
+              num2str(ratT.ratnums(r)) allchs{ch} '.mat'];
+            
+            %% stop here to avoid continue
+            
+            if exist(outputfile,'file')
+              errlog{r,ch}.(phases{p}.(st)).block{b}.tone{tn} = ...
+                ['Already calculated ' normtype ' normalized data for ' ...
+                stimuli{s} ' ' num2str(tn) ' of ' phases{p} ' for rat #' ...
+                num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+              warning(errlog{r,ch}.(phases{p}).(st).block{b}.tone{tn})
+              continue
+            end
+            
+            %% load the raw freq file
+            
+            rawfile = [foldername filesep fileS(filenums(tonenum(k))).filename];
+      disp(['Loading baseline freq data for rat #' ...
+        num2str(ratT.ratnums(r)) ', ' allchs{ch}])
+      S = load(baselinefile,'freq');
+      freqBL = S.freq;
+      S = [];
+            
+            %% verify sufficiently similar foi to baseline
+            
+            
+            
+            %% check for all NaNs for any frequency before, during, or after tone
+            
+            
+            
+            %% normalize the raw freq file by baseline
+            
+            
+            
+          end
+          %% verify that all 3 tones were normalized
+          
+          
+          
+          %% average the block of 3 tones
+          
+          
+          
+          %% check for errors
+          
+          
+          
         end
       end
-      
-      if any(all(isnan(newpowspctrm),3))
-        continue  % skip this file
-      end
-      
-      freq.time = smtoi;
-      freq.powspctrm = newpowspctrm;
-      
-      %     %% save color scales
-      %
-      %     if tr > 10 && tr < 18   % during shocks
-      %       powrange(tr,:) = [min(min(newpowspctrm(1,:,[1:29 33:51]))) ...
-      %         max(max(newpowspctrm(1,:,[1:29 33:51])))];
-      %     else
-      %       powrange(tr,:) = [min(min(newpowspctrm(1,:,:))) ...
-      %         max(max(newpowspctrm(1,:,:)))];
-      %     end
-      
-      %% plot spectrogram (maybe change to keep log axis?)
-      % can plot_matrix_TEM do that already?
-      
-      % how about adding z-score normalization, either to pre-tone:
-      % [-30+(tshift+max(t_ftimwin)) 0-(tshift+max(t_ftimwin))]
-      % or true baseline (calculated with another run through freq_analysis):
-      % [data1ch.time{1}(1)+(tshift+max(t_ftimwin)) -30-(tshift+max(t_ftimwin))]
-      
-      cfg                 = [];
-      cfg.parameter       = 'powspctrm';
-      cfg.colormap        = jet;
-      
-      fig = gcf; clf; fig.WindowStyle = 'docked';
-      
-      %       ft_singleplotTFR(cfg, freq);
-      %       plot_matrix_TEM(freq.(cfg.parameter), freq.time, freq.freq, 'n')
-      imagesc(freq.time, 1:numel(freq.freq), squeeze(freq.(cfg.parameter)));
-      axis xy; colorbar; colormap(cfg.colormap);
-      P = unique(nextpow2(freq.freq));
-      fticks = (2.^P(1:end-1))';   % for labeling log scale frequency axes
-      fticklocs = (log(fticks) ./ log(base)) + 1; 	% convert to freq.freq indices
-      ax = gca;
-      ax.XTick = -30:10:60;
-      ax.YTick = fticklocs;
-      ax.YTickLabel = {num2str(fticks)};
-      xlabel('Time from Tone Onset (s)')
-      ylabel('Frequency (Hz)')
-      title([stimuli{s} ' #' num2str(tn) ' of ' phases{p} ', Rat #' ...
-        num2str(ratT.ratnums(r)) ', Simple ' allchs{ch} ...
-        ' ' remain ', maxfdiff = ' num2str(maxfdiff)])
-      print(fig, outputfig, '-dpng', '-r300');
-    catch ME
-      warning(ME.message);
-      errlog{r}(k,:) = {ME,filelist.mat{k}};
     end
   end
-  
-  %   %% normalize scales across trials
-  %
-  %   powrange = [min(powrange(:,1)) max(powrange(:,2))];
-  %   for tr = 1:size(trls,1)
-  %     fig = figure(tr+1);
-  %     for ch = 1:ncomp
-  %       subplot(nw,nh,ch);
-  %
-  %     end
-  %
-  %     %% save figure
-  %
-  %     print(fig,[figurefolder num2str(ratT.ratnums(r)) 'Merged_t' ...
-  %       num2str(tr) 'ICA_Spectrograms'],'-dpng','-r300')
 end
