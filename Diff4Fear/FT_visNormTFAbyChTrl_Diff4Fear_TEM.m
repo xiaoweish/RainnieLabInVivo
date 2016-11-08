@@ -62,10 +62,39 @@ for r = 1:size(ratT,1)
     cell(size(tndx)),tndx], [{'filename'}; phases(:); allchs; ...
     {'CSplus'; 'CSminus'; 'preZ'; 'postZ'; 'preT'; 'postT'}], 2);
   
-  %% loop through channels, phases, stimulus types, & tone #s
+  %% loop through channels
   
   for ch = 1:numel(allchs)
-    filenums = find(fileS.(allchs{ch}));
+    %% identify baseline file
+    
+    filenums = find(~arrayfun(@(x) isempty(x.(allchs{ch})),fileS) & ...
+        ~arrayfun(@(x) isempty(x.Baseline),fileS));
+      
+      if numel(filenums) == 1
+        baselinefile = fileS(filenums).filename;
+      elseif numel(filenums) == 0
+        warning(['No baseline freq file found for rat #' ...
+          num2str(ratT.ratnums(r)) ', ' allchs{ch}])
+        continue
+      else
+        warning(['More than one baseline freq file found for rat #' ...
+          num2str(ratT.ratnums(r)) ', ' allchs{ch}])
+        keyboard  % select one?
+      end
+      
+      %% loop through all phases
+    for p = 1:numel(phases)
+      filenums = find(~arrayfun(@(x) isempty(x.(allchs{ch})),fileS) & ...
+        ~arrayfun(@(x) isempty(x.(phases{p})),fileS));
+      
+      %% loop through all freq files, IDing stimulus type, tone #, etc.
+      for k = 1:numel(filenums)
+        remain = fileS(filenums(k));
+      end
+    end
+  end
+end
+
   z = str2double(fileS(indx(1)+2:indx(2)-1));  % between '_z' & '_'
   tn = str2double(remain(1:indx-1)); % between 'of' & pndx
        
