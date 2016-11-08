@@ -13,7 +13,7 @@ spectype = {'faster','optwav'};
 
 %% full loop
 
-for r = 1:size(ratT,1)
+for r = 2:size(ratT,1)
   %% find available spectrogram files
   
   foldername = [datafolder num2str(ratT.ratnums(r))];
