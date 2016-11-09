@@ -70,14 +70,14 @@ toi = -30:min(t_ftimwin)/2:60;  % time windows overlap by at least 50%
 fsample = 1000;   % Hz
 pad = 2^nextpow2(range(toi)*fsample)/fsample;  % 'nextpow2' is too inconsistent
 
-% alternative parameters for most complete spectrogram (least averaging)
+%% alternative parameters for most complete spectrogram (least averaging)
 alt.foi = 1:(1/3):300;
 alt.tapsmofrq = sqrt(alt.foi)/3;
 alt.t_ftimwin = 2./alt.tapsmofrq;       % for 3 tapers (K=3), T=2/W
 alt.toi = -30:min(alt.t_ftimwin)/2:60;  % time windows overlap by at least 50%
 alt.BLtoi = 0:min(alt.t_ftimwin)/2:600; 	% for baseline & context files
 
-% wavelet parameters for most complete spectrogram (least averaging)
+%% wavelet parameters for most complete spectrogram (least averaging)
 wav.foi = logspace(log10(alt.foi(1)),log10(alt.foi(end)),numel(alt.foi));
 wav.width = 17;  % cycles per frequency
 wav.gwidth = 11;   % length of wavelet in std of implicit gaussian?
@@ -85,32 +85,73 @@ sf = wav.foi ./ wav.width;   st = 1 ./ (2*pi .* sf);
 wav.toi = -30:min(st)*wav.gwidth:60;  % time windows don't overlap!
 wav.BLtoi = 0:min(st)*wav.gwidth:600;   % for baseline & context files
 
-% wavelet parameters for faster spectrogram (wav had unnecessary frequency
+%% wavelet parameters for faster spectrogram (wav had unnecessary frequency
 % resolution & excessive wavelet length) - started at 4pm on 11/5, but
 % flawed, replaced by fasterwav below @10pm
 foilim = [0.7,180];
 fastwav.width = 17;  % cycles per frequency (also, freqs have stdev of 100/width percent & increase by 1 stdev per step)
-base = (fastwav.width+1)/fastwav.width;                                         
+base = (fastwav.width+1)/fastwav.width;
 fastwav.foi = base.^(fix(log(foilim(1))/log(base)):fix(log(foilim(2))/log(base)));
-sf = fastwav.foi ./ fastwav.width;   st = 1 ./ (2*pi .* sf);                    
+sf = fastwav.foi ./ fastwav.width;   st = 1 ./ (2*pi .* sf);
 fastwav.gwidth = 7;   % 2*pi here makes the wavelet length = the period of each frequency * the # of cycles specified in width
 fastwav.toi = -30:min(st)*fastwav.gwidth:60;  % time windows don't overlap!
 fastwav.BLtoi = 0:min(st)*fastwav.gwidth:600; % for baseline & context files
 
-% wavelet parameters for faster/better spectrogram (wav had unnecessary
+%% wavelet parameters for faster/better spectrogram (wav had unnecessary
 % frequency resolution & excessive wavelet length - wav & fastwav had
 % non-overlapping time steps in toi)
 fasterwav.width = 11;  % cycles per frequency?
 % freqs have stdev of 100/width percent & increase by 1 stdev per step)
 base = (fasterwav.width+1)/fasterwav.width;
 fasterwav.foi = base.^(fix(log(foi(1))/log(base)):fix(log(foi(end))/log(base)));
-sf = fasterwav.foi ./ fasterwav.width;   st = 1 ./ (2*pi .* sf);
+% sf = fasterwav.foi ./ fasterwav.width;   st = 1 ./ (2*pi .* sf);
 fasterwav.gwidth = 11;   % 2*pi here makes the wavelet length = the period of each frequency * the # of cycles specified in width
 wavlen = fasterwav.gwidth ./ (2*pi .* fasterwav.foi ./ fasterwav.width);
 fasterwav.toi = -30:min(wavlen)/2:60;  % time windows overlap by at least 50%
 fasterwav.BLtoi = 0:min(wavlen)/2:600; % for baseline & context files
 
-% for smoothed visualization & less memory use
+%% optimal (I hope!) wavelet parameters
+% (wavelet length is apparently twice as long as I thought, and total numel
+% actually decreases w/ increasing freq resolution using these formulas!)
+% minres = 2;   % using res = 1 makes width = 1, so each f is smoothed all the way down to 0
+% maxres = 21; 	% highest # of values per power of 2 that keeps maxwavlen < 29.5 with gwidth = 3 (min)
+% clearvars totnumel maxwavlen sm60 aspectr
+res = 10;     % 9 is lowest integer (to include rounded powers of 2) value w/ sm60 < +/-5 Hz
+% for res = minres:maxres  % values per power of 2
+optwav.foi = 2.^(0:(1/res):7);  % 1-128 Hz
+optwav.width = floor(1/((optwav.foi(2)/optwav.foi(1))-1));  % floor is just to be able to report an integer, and for freqs to smooth at least as far as next step
+%   sf = optwav.foi ./ optwav.width;   st = 1 ./ (2*pi .* sf);
+%   for gw = 1:100
+%     optwav.gwidth = (gw/10)+2.9;   % pi here makes the wavelet length = 1/foi * width # of cycles (higher values increase temporal smoothing w/o decreasing frequency res)
+optwav.gwidth = 7; % 7.4 is highest value (minimizing numel) w/ maxwavlen < 29.5 @ res = 9 (6.6 @ res = 10, up to 7.1 with floor(width))
+wavlen = (optwav.gwidth .* optwav.width) ./ (pi .* optwav.foi); 	% original calculation appeared to be +/- from toi
+optwav.toi = -30:min(wavlen)/2:60;  % time windows overlap by at least 50%
+optwav.BLtoi = 0:min(wavlen)/2:600; % for baseline & context files
+%     totnumel(gw) = numel(optwav.foi)*numel(optwav.toi);  % total # of elements in calculated spectrogram
+%     maxwavlen(gw) = max(wavlen);   % duration of noise-free signal required to show lowest frequency
+%     aspectr(gw) = numel(optwav.toi)/numel(optwav.foi);
+%   end
+%   sm60(res) = 60/optwav.width;  % smoothing bandwidth @ 60 Hz, preferrably < 5 Hz (width >= 12)
+% end
+% totnumel(maxwavlen > 29.5) = NaN;
+% % totnumel(sm60 > 5,:) = NaN;
+% gwidth = ((1:100)./10)+2.9;
+% clf; yyaxis right; plot(gwidth,totnumel);  hold all;
+% yyaxis left; plot(gwidth,maxwavlen); plot(gwidth,aspectr);  % plot(sm60);
+% legend('maxwavlen','aspectr','totnumel'); xlabel('gwidth');
+% clf; imagesc(1:res,1:gw,totnumel');
+
+%% timeless params for calculation of power & coherence only during tones
+timeless.method   = 'mtmfft';
+timeless.output   = 'powandcsd';
+timeless.foilim   = [0.7, 300];   % full frequency range of preamp filters
+timeless.toilim   = [0, 29.5];
+timeless.pad = (2^nextpow2(range(timeless.toilim)*fsample)-1)/fsample;  % next LOWER power of 2
+timeless.toilim   = [timeless.toilim(1)+timeless.pad/2, ...
+  timeless.toilim(2)-timeless.pad/2];   % shrink time range to keep full window length within tone
+timeless.tapsmofrq = max(0.25, 2./range(timeless.toilim));  % don't care about bands narrower than 2*this
+
+%% for smoothed visualization & less memory use (may be unnecessary w/ optwav)
 tshift = 0.25;          % shift time windows by tshift
 smtoi = -30:tshift:60;  % average powspctrm within +/- tshift of each
 
@@ -224,32 +265,32 @@ bestchs.CA3{1} = 'AD19';  % for artifacts are lower than usual
 ratT.finalch(1) = false;
 
 goodchs{2} = {'AD*', '-AD26', '-AD28', '-AD30', '-AD31', '-AD32'};
-% bestchs.IL{2} = '';     
-% bestchs.PrL{2} = '';    
-% bestchs.BLA{2} = '';    
-% bestchs.CA3{2} = '';    
+% bestchs.IL{2} = '';
+% bestchs.PrL{2} = '';
+% bestchs.BLA{2} = '';
+% bestchs.CA3{2} = '';
 ratT.finalch(2) = false;
 
 goodchs{3} = {'AD*', '-AD04', '-AD06', '-AD16', ...
   '-AD21', '-AD30'};
-% bestchs.IL{3} = '';     
-% bestchs.PrL{3} = '';    
-% bestchs.BLA{3} = '';    
-% bestchs.CA3{3} = '';    
+% bestchs.IL{3} = '';
+% bestchs.PrL{3} = '';
+% bestchs.BLA{3} = '';
+% bestchs.CA3{3} = '';
 ratT.finalch(3) = false;
 
 goodchs{4} = {'AD*', };
 % bestchs.IL{4} = '';     % all but 5 channels (10-15?) are pretty equally
 % bestchs.PrL{4} = '';    % terrible
-% bestchs.BLA{4} = '';    
-% bestchs.CA3{4} = '';    
+% bestchs.BLA{4} = '';
+% bestchs.CA3{4} = '';
 ratT.finalch(4) = false;
 
 goodchs{5} = {'AD*', '-AD15', '-AD25', '-AD31'};
-% bestchs.IL{5} = '';     
-% bestchs.PrL{5} = '';    
-% bestchs.BLA{5} = '';    
-% bestchs.CA3{5} = '';    
+% bestchs.IL{5} = '';
+% bestchs.PrL{5} = '';
+% bestchs.BLA{5} = '';
+% bestchs.CA3{5} = '';
 ratT.finalch(5) = false;
 
 goodchs{7} = {'AD*', ...
@@ -258,39 +299,39 @@ goodchs{7} = {'AD*', ...
 % bestchs.IL{7} = '';     % more artifacts at <3 than 3-5
 % bestchs.PrL{7} = '';    % need to compare the 2 values on this rat - DONE
 % bestchs.BLA{7} = '';    % threshold @ 3 does a terrible job, so keep 5
-% bestchs.CA3{7} = '';    
+% bestchs.CA3{7} = '';
 ratT.finalch(7) = false;
 
 goodchs{8} = {'AD*', '-AD09', '-AD11', '-AD13', '-AD15', ...
   '-AD18', '-AD27', '-AD29', '-AD31'};
-% bestchs.IL{8} = '';     
-% bestchs.PrL{8} = '';    
-% bestchs.BLA{8} = '';    
-% bestchs.CA3{8} = '';    
+% bestchs.IL{8} = '';
+% bestchs.PrL{8} = '';
+% bestchs.BLA{8} = '';
+% bestchs.CA3{8} = '';
 ratT.finalch(8) = false;
 
 goodchs{9} = {'AD*', '-AD15', ...
   '-AD17', '-AD18', '-AD25', '-AD27', '-AD29', '-AD32'};
-% bestchs.IL{9} = '';     
-% bestchs.PrL{9} = '';    
-% bestchs.BLA{9} = '';    
-% bestchs.CA3{9} = '';    
+% bestchs.IL{9} = '';
+% bestchs.PrL{9} = '';
+% bestchs.BLA{9} = '';
+% bestchs.CA3{9} = '';
 ratT.finalch(9) = false;
 
 goodchs{10} = {'AD*', '-AD11', '-AD15', ...
   '-AD18', '-AD20', '-AD22', '-AD29'};
-% bestchs.IL{10} = '';     
-% bestchs.PrL{10} = '';    
-% bestchs.BLA{10} = '';    
-% bestchs.CA3{10} = '';    
+% bestchs.IL{10} = '';
+% bestchs.PrL{10} = '';
+% bestchs.BLA{10} = '';
+% bestchs.CA3{10} = '';
 ratT.finalch(10) = false;
 
 goodchs{11} = {'AD*', '-AD01', '-AD02', '-AD03', ...
   '-AD17', '-AD18', '-AD22', '-AD30', '-AD32'};
-% bestchs.IL{11} = '';     
-% bestchs.PrL{11} = '';    
-% bestchs.BLA{11} = '';    
-% bestchs.CA3{11} = '';    
+% bestchs.IL{11} = '';
+% bestchs.PrL{11} = '';
+% bestchs.BLA{11} = '';
+% bestchs.CA3{11} = '';
 ratT.finalch(11) = false;
 
 goodchs{12} = {'AD*', '-AD01', '-AD02', '-AD04', '-AD06', '-AD08', ...
@@ -440,7 +481,7 @@ nexfile{12,4} = {[tserver 'PlexonData Backup' filesep '376' filesep ...
 % 2)  FT_AutoArtReject_Diff4Fear_TEM - consider adding interpolation to
 %     "repair" data lost to artifacts
 % 3)  FT_ica_Diff4Fear_TEM !!!!!skipped - come back here after setting up the plotting loop!!!!!
-% 4)  FT_TFAbyChTrl_Diff4Fear_TEM.m - calculates (and working on plotting) 
+% 4)  FT_TFAbyChTrl_Diff4Fear_TEM.m - calculates (and working on plotting)
 %     spectrograms & coherence for each channel & trial individually
 % 5)  compare to behavior
 % 6)  grand average

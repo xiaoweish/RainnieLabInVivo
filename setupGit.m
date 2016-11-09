@@ -3,6 +3,10 @@
 % work without it until the MATLAB-git wrapper is installed and added to
 % the Matlab path.
 
+% you can run this command to check whether git is already installed on
+% your machine:
+!git
+
 %% (1) install git according to Matlab's instructions:
 disp('<a href = "http://www.mathworks.com/help/matlab/matlab_prog/set-up-git-source-control.html">Set up git source control (Matlab)</a>')
 disp('Restart Matlab after installing Git!')
@@ -10,7 +14,15 @@ disp('Restart Matlab after installing Git!')
 %% (2) copy files from S:\Teresa\Software\Git\userdir\ 
 %       into C:\Users\[YOUR USER NAME]\
 
-serverdir = [tserver 'Software' filesep 'Git' filesep 'userdir' filesep];
+if ispc
+    tdir = 'S:\Teresa\';
+elseif ismac
+    tdir = '/Volumes/yerkes2/DRLab/Teresa/';
+else
+  error('operating system not supported')
+end
+
+serverdir = [tdir 'Software' filesep 'Git' filesep 'userdir' filesep];
     
 userdir = fileparts(userpath);
 userdir = userdir(1:(end-9));   % removes 'Documents'

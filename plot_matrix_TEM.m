@@ -1,15 +1,20 @@
 function plot_matrix_TEM(X,t,f,plt,Xerr)
-% Function to plot a time-frequency matrix X. Time and frequency axes are in t and f.
-% If error bars are specified in Xerr,
-% it also plots them. Xerr contains upper and lower confidence intervals
-% on X.
-% Usage: plot_matrix(X,t,f,plt,Xerr)
-% Inputs:
-% X: input vector as a function of time and frequency (t x f)
-% t: t axis grid for plot. Default [1:size(X,1)]
-% f: f axis grid for plot. Default. [1:size(X,2)]
-% plt: 'l' for log, 'n' for no log.
-% Xerr: lower and upper confidence intervals for X1: lower/upper x t x f.
+% Function to plot a time-frequency matrix X (as output from Chronux).
+%
+% Time and frequency axes are in t and f. If upper and lower confidence
+% intervals for X are specified in Xerr, it also plots them.
+%
+%   Usage: plot_matrix_TEM(X,t,f,plt,Xerr) 
+%
+%   Inputs: 
+%     X: input matrix as a function of time and frequency (t x f) 
+%     t: t axis grid for plot. Default [1:size(X,1)] 
+%     f: f axis grid for plot. Default. [1:size(X,2)] 
+%     plt: 'l' for log, 'n' for no log. 
+%     Xerr: lower and upper confidence intervals for X 
+%           size(Xerr) == [2,numel(t),numel(f)]
+%
+
 if nargin < 1;                      error('Need data');                 end
 [NT,NF,e]=size(X);
 if e > 1;   error('plot each trial separately or turn on trialave');    end
