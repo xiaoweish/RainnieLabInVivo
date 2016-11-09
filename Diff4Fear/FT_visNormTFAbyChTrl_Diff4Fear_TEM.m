@@ -6,7 +6,7 @@ CleanSlate  % provides a clean slate to start working with new data/scripts
 info_diff4fear            % load all background info & final parameters
 errlog = cell2struct(cell(size(ratT,1),numel(allchs)),allchs,2); 	% MEs saved w/in nested structure
 
-%% to normalize data using custom BLnorm function before plotting
+%% to select data normalized by custom BLnorm function
 
 cfg = [];
 cfg.parameter = 'powspctrm';
@@ -147,12 +147,13 @@ for r = 1:size(ratT,1)
                 
                 for b = blocknum'
                   try
-                    %% check for averaged/normalized freq file
+                    %% define input & output files
                     
                     inputfile = [foldername filesep ...
                       filelist.mat{filenums(blocknum == b)}];
                     
-                    %% check for already printed figure
+                    outputfile = [foldername filesep 'Smooth' ...
+                      filelist.mat{filenums(blocknum == b)}];
                     
                     outputfig = [figurefolder normtype 'NormBlock' ...
                       num2str(b) stimuli{s} 'of' phases{p} '_' ...
@@ -160,11 +161,13 @@ for r = 1:size(ratT,1)
                     
                     %% stop here to avoid continue
                     
-                    if exist([outputfig '.png'],'file')
+                    if exist([outputfig '.png'],'file') && ...
+                        exist(outputfile,'file')
                       errlog(r).(allchs{ch}).(phases{p}).(st).block(b).warning = ...
-                        ['Already plotted averaged ' normtype ' normalized data for ' ...
-                        stimuli{s} ' block ' num2str(b) ' of ' phases{p} ...
-                        ' for rat #' num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+                        ['Already plotted & reseaved averaged ' normtype ...
+                        ' normalized data for ' stimuli{s} ' block ' ...
+                        num2str(b) ' of ' phases{p} ' for rat #' ...
+                        num2str(ratT.ratnums(r)) ', ' allchs{ch}];
                       warning(errlog(r).(allchs{ch}).(phases{p}).(st).block(b).warning)
                       continue
                     end
@@ -196,8 +199,13 @@ for r = 1:size(ratT,1)
                       continue
                     end
                     
+                    %% finish smoothing & resave data
+                    % prep for remerging channels & plotting topographically
+                    
                     freq.time = smtoi;
                     freq.powspctrm = newpowspctrm;
+                    
+                    save(outputfile,'freq');
                     
                     %% display averaged normalized spectrogram
                     
