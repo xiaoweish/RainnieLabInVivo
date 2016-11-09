@@ -352,3 +352,9 @@ for r = 1:size(ratT,1)
     warning(errlog(r).error.message)
   end
 end
+
+%% save errlog
+
+disp('Analysis complete!  Saving errlog.')
+save([foldername filesep 'errlog' datestr(now,29) ...
+  'FT_NormTFAbyChTrl_Diff4Fear_TEM'],'errlog')
