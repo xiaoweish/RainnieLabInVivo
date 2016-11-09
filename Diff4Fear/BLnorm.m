@@ -145,19 +145,23 @@ if BL
     end
   end
   
+  %% average & repeat baseline data
+  
+  mbld = repmat(mean(bld,3,'omitnan'),1,1,size(dat,3));
+  
   %% normalize freq data
   
   switch cfg.baselinetype
     case 'absolute'
-      dat = dat - mean(bld);
+      dat = dat - mbld;
     case 'relative'
-      dat = dat ./ mean(bld);
+      dat = dat ./ mbld;
     case 'relchange'
-      dat = (dat - mean(bld)) ./ mean(bld);
+      dat = (dat - mbld) ./ mbld;
     case {'normchange','vssum'}
-      dat = (dat - mean(bld)) ./ (dat + mean(bld));
+      dat = (dat - mbld) ./ (dat + mbld);
     case 'z-score'
-      dat = (dat - mean(bld)) ./ std(bld);
+      dat = (dat - mbld) ./ std(bld);
     otherwise
       error('unsupported cfg.baselinetype');
   end
@@ -184,7 +188,8 @@ end
 
 %% reconstruct output
 
-freq = dat;
+freq.(cfg.parameter) = dat;
+freq.previous.cfg = freq.cfg;
 freq.cfg = cfg;
 
 end

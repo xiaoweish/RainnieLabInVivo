@@ -157,7 +157,7 @@ for r = 10:size(ratT,1)
 %       ft_singleplotTFR(cfg, freq);
 %       plot_matrix_TEM(freq.(cfg.parameter), freq.time, freq.freq, 'n') 
       imagesc(freq.time, 1:numel(freq.freq), squeeze(freq.(cfg.parameter))); 
-      axis xy; colorbar; colormap(cfg.colormap);
+      axis xy; colorbar; %colormap(cfg.colormap);
       P = unique(nextpow2(freq.freq));
       fticks = (2.^P(1:end-1))';   % for labeling log scale frequency axes
       fticklocs = (log(fticks) ./ log(base)) + 1; 	% convert to freq.freq indices
