@@ -108,7 +108,7 @@ end
 
 %% identify trial data of interest
 
-dat = freq;   % raw trial data
+dat = freq.(cfg.parameter);   % raw trial data
 
 %% if normalization is desired, identify the baseline data now
 
@@ -116,10 +116,11 @@ if BL
   %% identify baseline freq data
   
   switch cfg.baseline
-    case 'Trial1Pre'
-      bld = freq;     % raw baseline data
+    case 'Trial1Pre'  % requires trial-separated freq data
+      warning('''Trial1Pre'' not yet fully supported.')
+      bld = freq.(cfg.parameter){1}(freq.time < 0);     % raw baseline data
     case 'BLfreq'
-      bld = BLfreq; 	% raw baseline data
+      bld = BLfreq.(cfg.parameter); 	% raw baseline data
     otherwise
       error('unsupported cfg.baseline')
   end
