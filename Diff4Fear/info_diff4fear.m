@@ -217,10 +217,10 @@ end
 %% channels to use for each rat, defaults to 'AD*' if empty
 goodchs{1} = {'AD*', '-AD02', '-AD03', '-AD07', ...
   '-AD20', '-AD22', '-AD25', '-AD27'};
-% bestchs.IL{1} = '';     % terrible connection on conditioning day, so
-% bestchs.PrL{1} = '';    % channels to invalidate were selected based on
-% bestchs.BLA{1} = '';    % extinction recordings, and z-score thresholds
-% bestchs.CA3{1} = '';    % for artifacts are lower than usual 
+bestchs.IL{1} = 'AD02';   % terrible connection on conditioning day, so
+bestchs.PrL{1} = 'AD16';  % channels to invalidate were selected based on
+bestchs.BLA{1} = 'AD24';  % extinction recordings, and z-score thresholds
+bestchs.CA3{1} = 'AD19';  % for artifacts are lower than usual 
 ratT.finalch(1) = false;
 
 goodchs{2} = {'AD*', '-AD26', '-AD28', '-AD30', '-AD31', '-AD32'};
