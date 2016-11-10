@@ -197,8 +197,8 @@ for r = 1:size(ratT,1)
           
           %% check for averaged/normalized freq file
           
-          groupoutput = [foldername filesep normtype 'NormBlock' ...
-            num2str(b) rev stimuli{so} 'of' phases{p} '_' ...
+          groupoutput = [foldername filesep 'omitnan_' normtype ...
+            'NormBlock' num2str(b) rev stimuli{so} 'of' phases{p} '_' ...
             num2str(ratT.ratnums(r)) allchs{ch} '.mat'];
           
           %% stop here to avoid continue
@@ -279,27 +279,6 @@ for r = 1:size(ratT,1)
               continue
             end
             
-%             %% remember toi to compare before averaging across trials
-%             
-%             toi{t} = freq.time;
-%             
-            %                         %% check for all NaNs for any frequency before, during, or after tone
-            %
-            %                         if any(all(isnan(freq.powspctrm(1,:,freq.time > 0 & freq.time < 30)),3))
-            %                           errlog(r).(allchs{ch}).(phases{p}).(st).block(b).tone(t).warning = ...
-            %                             'At least one foi is all NaNs during the tone.';
-            %                           warning(errlog(r).(allchs{ch}).(phases{p}).(st).block(b).tone(t).warning)
-            %                           continue
-            %                         end
-            %
-            %                         if any(all(isnan(freq.powspctrm(1,:,freq.time < 0)),3)) || ...
-            %                             any(all(isnan(freq.powspctrm(1,:,freq.time > 30)),3))
-            %                           errlog(r).(allchs{ch}).(phases{p}).(st).block(b).tone(t).warning = ...
-            %                             'At least one foi is all NaNs before and/or after the tone.';
-            %                           warning(errlog(r).(allchs{ch}).(phases{p}).(st).block(b).tone(t).warning)
-            %                           continue
-            %                         end
-            
             %% normalize the raw freq file by baseline
             
             freq = BLnorm(cfg,freq,BLfreq);
@@ -325,20 +304,19 @@ for r = 1:size(ratT,1)
             continue
           end
           
-%           if ~isequal(toi{:})   % this doesn't work right when they're loaded from file instead of just normalized
-%             errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).warning = ...
-%               'Tone trials have unequal toi.';
-%             warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).warning)
-%             continue
-%           end
+          %% aggregate the block of 3 tones
           
-          %% average the block of 3 tones
-          
-          cfgblock              = [];
-          cfgblock.inputfile    = outputfile;
-          cfgblock.outputfile   = groupoutput;
+          cfgblock                  = [];
+          cfgblock.keepindividual 	= 'yes';  % no built in option to 'omitnan', so I'll do that as a 2nd step
+          cfgblock.inputfile        = outputfile;
           
           grandavg = ft_freqgrandaverage(cfgblock);
+          
+          %% average the block, omitting NaNs, and re-save
+          
+          freq.(cfg.parameter) = squeeze(mean(grandavg.(cfg.parameter), ...
+            1, 'omitnan'));
+          keyboard  % adjust dimord
           
             %% if during Acquisition, verify CS+ shocks
             
