@@ -10,23 +10,6 @@ errlog = cell2struct(cell(size(ratT,1),numel(allchs)),allchs,2); 	% MEs saved w/
 revCS = false(size(ratT,1),1);
 revCS([5 7]) = true;
 
-%% to normalize data using custom BLnorm function before plotting
-
-cfg = [];
-cfg.parameter = 'powspctrm';
-cfg.baseline = 'BLfreq';
-
-normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
-% decibel transform of power ratio
-cfg.baselinetype = 'relative';
-cfg.transtype = 'dB';
-cfg.transorder = 'after';
-
-% normtype = 'experimental';  % what I think makes the most sense
-% cfg.baselinetype = 'z-score';
-% cfg.transtype = 'ln';
-% cfg.transorder = 'before';
-
 %% to plot only specific file(s)
 
 zthresh = 15;       % which artifact threshold to use the data from
@@ -178,8 +161,8 @@ parfor r = 1:size(ratT,1)
             ' tone #s >9 found during ' phases{p} ' for rat #' ...
             num2str(ratT.ratnums(r)) ', ' allchs{ch}];
           warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).warning)
-            %                   continue
-%           keyboard  % select one? narrow criteria?
+          %                   continue
+          %           keyboard  % select one? narrow criteria?
           filenums(tonenum < max(tonenum)-8) = [];
           tonenum(tonenum < max(tonenum)-8) = [];
           tonenum = tonenum-min(tonenum)+1;
@@ -283,6 +266,20 @@ parfor r = 1:size(ratT,1)
             
             %% normalize the raw freq file by baseline
             
+            cfg = [];
+            cfg.parameter = 'powspctrm';
+            cfg.baseline = 'BLfreq';
+            
+            normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
+            % decibel transform of power ratio
+            cfg.baselinetype = 'relative';
+            cfg.transtype = 'dB';
+            cfg.transorder = 'after';
+            
+            % normtype = 'experimental';  % what I think makes the most sense
+            % cfg.baselinetype = 'z-score';
+            % cfg.transtype = 'ln';
+            % cfg.transorder = 'before';
             cfg.outputfile = outputfile{t};
             
             freq = BLnorm(cfg,freq,BLfreq);
@@ -301,39 +298,27 @@ parfor r = 1:size(ratT,1)
             continue
           end
           
-          %% aggregate the block of 3 tones
+          %% average the block of 3 tones, omitting NaNs, & save output
           
           cfgblock                  = [];
-          cfgblock.keepindividual 	= 'yes';  % no built in option to 'omitnan', so I'll do that as a 2nd step
           cfgblock.inputfile        = outputfile;
+          cfgblock.outputfile       = groupoutput;
           
-          grandavg = ft_freqgrandaverage(cfgblock);
+          freq = meanfreqomitnan(cfgblock)
           
-          %% average the block, omitting NaNs, adjust dimord, and re-save %%% MAKE THIS A FUNCTION
+          %% if during Acquisition, verify CS+ shocks
           
-          dimtok = strsplit(grandavg.dimord,'_');
-          dimnum = size(grandavg.(cfg.parameter));
-          
-          freq = grandavg;
-          freq.(cfg.parameter) = shiftdim(mean(grandavg.(cfg.parameter), ...
-            1, 'omitnan'),1);
-          freq.dimord = strjoin(dimtok(2:end),'_');
-          
-          save(groupoutput,'freq');
-          
-            %% if during Acquisition, verify CS+ shocks
-            
-            if p == 1 && b > 1 && so == 1
-              if ~all(all(isnan(freq.powspctrm(1,:,abs(freq.time - 29.75) < 0.2))))
-                errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning = ...
-                  ['Shock time is NOT all NaNs for ' stimuli{so} ' block ' ...
-                  num2str(b) ' of ' phases{p} ' for rat #' ...
-                  num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-                warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning)
-                keyboard  % reverse the stimuli
-              end
+          if p == 1 && b > 1 && so == 1
+            if ~all(all(isnan(freq.powspctrm(1,:,abs(freq.time - 29.75) < 0.2))))
+              errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning = ...
+                ['Shock time is NOT all NaNs for ' stimuli{so} ' block ' ...
+                num2str(b) ' of ' phases{p} ' for rat #' ...
+                num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+              warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning)
+              keyboard  % reverse the stimuli
             end
-            
+          end
+          
           %% check for errors & if none, remember this as a good channel
           
           if any(all(isnan(freq.powspctrm(1,:,freq.time > 0 & freq.time < 30)),3))
