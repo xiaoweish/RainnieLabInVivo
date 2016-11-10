@@ -124,6 +124,7 @@ parfor r = 1:size(ratT,1)
   
   cfg.trials    = find(data4ch.trialinfo(:,1) ~= 0);
   cfg.toilim    = timeless.toilim;
+  cfg.minlength = timeless.minlength;
   
   tonedata = ft_redefinetrial(cfg, data4ch);
   
