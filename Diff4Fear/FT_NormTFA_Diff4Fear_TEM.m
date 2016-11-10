@@ -14,7 +14,8 @@ revCS([5 7]) = true;
 
 zthresh = 15;       % which artifact threshold to use the data from
 spectype = 'faster';
-
+normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
+            
 %% full loop
 
 parfor r = 1:size(ratT,1)
@@ -270,7 +271,7 @@ parfor r = 1:size(ratT,1)
             cfg.parameter = 'powspctrm';
             cfg.baseline = 'BLfreq';
             
-            normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
+            % normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
             % decibel transform of power ratio
             cfg.baselinetype = 'relative';
             cfg.transtype = 'dB';

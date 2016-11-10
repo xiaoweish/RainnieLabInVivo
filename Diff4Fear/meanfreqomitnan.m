@@ -14,7 +14,11 @@ if isfield(cfg,'outputfile') && ~isempty(cfg.outputfile)
 end
 cfg.keepindividual 	= 'yes';
 
-freq = ft_freqgrandaverage(cfg,varargin);
+if isempty(varargin)
+  freq = ft_freqgrandaverage(cfg);
+else
+  freq = ft_freqgrandaverage(cfg,varargin);
+end
 
 dimtok = strsplit(freq.dimord,'_');
 

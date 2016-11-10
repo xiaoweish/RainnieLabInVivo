@@ -199,7 +199,7 @@ freq.cfg = cfg;
 
 if isfield(cfg,'outputfile') && ~isempty(cfg.outputfile)
   disp(['Saving normalized data to ' cfg.outputfile])
-  save(outputfile,'freq')
+  save(cfg.outputfile,'freq')
 end
 
 end
