@@ -150,6 +150,7 @@ timeless.foilim   = [0.7, 300];   % full frequency range of preamp filters
 timeless.toilim   = [0, 29.5];
 timeless.pad      = (2^nextpow2(range(timeless.toilim)*fsample))/fsample;
 timeless.tapsmofrq = max(0.25, 2./range(timeless.toilim));  % don't care about bands narrower than 2*this
+timeless.minlength = 8;   % in each artifact-free subtrial, ndatsample must be >= 2/W
 
 %% for smoothed visualization & less memory use (may be unnecessary w/ optwav)
 
