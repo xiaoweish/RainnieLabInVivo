@@ -7,7 +7,7 @@ info_diff4fear            % load all background info & final parameters
 
 zthresh = 15;   % analyze data cleaned using this artifact threshold
 
-errlog = cell(size(ratT,1),numel(allchs));   % MEs saved w/in tr# cells
+errlog = cell(size(ratT,1),numel(allchs));   % this is the only way that works with parfor
 
 %% full loop
 
@@ -15,15 +15,15 @@ for r = 1:size(ratT,1)
   %% loop through all channels
   parfor ch = 1:numel(allchs)
     %% define & check for outputfile
-    outputfile1 = [datafolder num2str(ratT.ratnums(r)) filesep ...
-      'Clean_z' num2str(zthresh) '_' allchs{ch} 'SubTrialData_' ...
-      num2str(ratT.ratnums(r)) 'Merged.mat'];
+    outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+            stimuli{s} num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
+            allchs{ch} '_z' num2str(zthresh) '_coarsewavSpectrogram.mat'];
     
     %% stop here to avoid continue
-    if exist(outputfile1,'file')
+    if exist(outputfile,'file')
       disp(['Loading sub-trial data for rat #' num2str(ratT.ratnums(r)) ...
         ', ' allchs{ch}])
-      S = load(outputfile1,'data');
+      S = load(outputfile,'data');
       data1ch = S.data;
       S = [];   % use empty set instead of clearvars inside parfor loop
     else
@@ -87,7 +87,7 @@ for r = 1:size(ratT,1)
       cfg                         = [];
       cfg.artfctdef.nan.artifact  = nanarts;
       cfg.artfctdef.reject        = 'partial';
-      cfg.outputfile              = outputfile1;
+      cfg.outputfile              = outputfile;
       
       data1ch = ft_rejectartifact(cfg,data1ch);
     end
@@ -107,17 +107,13 @@ for r = 1:size(ratT,1)
         if tn == 0 || s == 0  % context extinction or baseline VI-60
           outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
             phases{p} '_' num2str(ratT.ratnums(r)) allchs{ch} '_z' ...
-            num2str(zthresh) '_fastwavSpectrogram.mat']; %#ok<PFBNS> each worker needs all
-          cfg.toi 	= fastwav.BLtoi;  % toi;
-          cfg.pad   = max(pad, ...  % nextpow2 max trial length, or at least 90s
-            2^nextpow2(max(cellfun(@range,data1ch.time))*data1ch.fsample)...
-            /data1ch.fsample);
+            num2str(zthresh) '_coarsewavSpectrogram.mat']; %#ok<PFBNS> each worker needs all
+          cfg.toi 	= coarsewav.BLtoi;  % toi;
         else
           outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
             stimuli{s} num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
-            allchs{ch} '_z' num2str(zthresh) '_fastwavSpectrogram.mat']; %#ok<PFBNS> each worker needs all
-          cfg.toi   = fastwav.toi;    % toi;
-          cfg.pad   = pad;
+            allchs{ch} '_z' num2str(zthresh) '_coarsewavSpectrogram.mat']; %#ok<PFBNS> each worker needs all
+          cfg.toi   = coarsewav.toi;    % toi;
         end
         
         %% stop here to avoid continue
@@ -133,9 +129,12 @@ for r = 1:size(ratT,1)
         cfg.method      = 'wavelet';
         cfg.output      = 'pow';
         cfg.keeptrials  = 'no';
-        cfg.foi         = fastwav.foi;
-        cfg.width       = fastwav.width;
-        cfg.gwidth      = fastwav.gwidth;
+        cfg.pad   = max(pad, ...  % nextpow2 max trial length, or at least 90s
+          2^nextpow2(max(cellfun(@range,data1ch.time))*data1ch.fsample)...
+          /data1ch.fsample);
+        cfg.foi         = coarsewav.foi;
+        cfg.width       = coarsewav.width;
+        cfg.gwidth      = coarsewav.gwidth;
         cfg.outputfile  = outputfile2;
         cfg.trials = find(ismember(data1ch.trialinfo,trlinfo(tr,:),'rows'));
         

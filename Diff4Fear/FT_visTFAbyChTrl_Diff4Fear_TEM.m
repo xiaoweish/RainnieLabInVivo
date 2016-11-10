@@ -9,11 +9,11 @@ errlog = cell(size(ratT,1),1);   % MEs saved w/in k# cells
 %% to find specific file(s)
 
 zthresh = 15;       % which artifact threshold to use the data from
-spectype = {'wavS','altS'};  %  or 'Spec'
+spectype = {'faster','optwav'};
 
 %% full loop
 
-for r = 1:size(ratT,1)
+for r = 10:size(ratT,1)
   %% find available spectrogram files
   
   foldername = [datafolder num2str(ratT.ratnums(r))];
@@ -67,6 +67,15 @@ for r = 1:size(ratT,1)
         continue
       end
       
+      %% check for printed figure
+      
+      outputfig = [figurefolder stimuli{s} num2str(tn) 'of' phases{p} '_' ...
+        num2str(ratT.ratnums(r)) allchs{ch} remain '_logf'];
+      
+      if exist([outputfig '.png'],'file')
+        continue
+      end
+      
       %% if it made it this far, this is a relevant freq file, so load it
       
       disp(['Loading freq data from ' filelist.mat{k}])
@@ -77,18 +86,27 @@ for r = 1:size(ratT,1)
       %% check for altered foi, warn & flag image
       
       orig.foi = foi;
-      switch remain(1:4)
-        case 'wavS'
+      switch remain(1:11)
+        case 'fasterwavSp'
+          foi = fasterwav.foi;
+        case 'fastwavSpec'
+          foi = fastwav.foi;
+        case 'optwavSpect'
+          foi = optwav.foi;
+        case 'wavSpectrog'
           foi = wav.foi;
-        case 'altS'
+        case 'altSpectrog'
           foi = alt.foi;
-        case 'Spec'
+        case 'Spectrogram'
           foi = orig.foi;
+        otherwise
+          warning('unknown label -> comparing freq.freq to freq.cfg.foi')
+          foi = freq.cfg.foi;
       end
       
       if numel(freq.freq) ~= numel(foi)
         warning([remain ' output has ' num2str(numel(freq.freq)) ...
-          ' of ' num2str(numel(foi)) ' foi.'])
+          ' of ' num2str(numel(foi)) ' requested foi.'])
         maxfdiff = inf;
       else
         maxfdiff = max(abs(freq.freq - foi));
@@ -136,17 +154,23 @@ for r = 1:size(ratT,1)
       
       fig = gcf; clf; fig.WindowStyle = 'docked';
       
-      ft_singleplotTFR(cfg, freq);
-      
+%       ft_singleplotTFR(cfg, freq);
+%       plot_matrix_TEM(freq.(cfg.parameter), freq.time, freq.freq, 'n') 
+      imagesc(freq.time, 1:numel(freq.freq), squeeze(freq.(cfg.parameter))); 
+      axis xy; colorbar; %colormap(cfg.colormap);
+      P = unique(nextpow2(freq.freq));
+      fticks = (2.^P(1:end-1))';   % for labeling log scale frequency axes
+      fticklocs = (log(fticks) ./ log(base)) + 1; 	% convert to freq.freq indices
       ax = gca;
       ax.XTick = -30:10:60;
+      ax.YTick = fticklocs;
+      ax.YTickLabel = {num2str(fticks)};
       xlabel('Time from Tone Onset (s)')
       ylabel('Frequency (Hz)')
       title([stimuli{s} ' #' num2str(tn) ' of ' phases{p} ', Rat #' ...
         num2str(ratT.ratnums(r)) ', Simple ' allchs{ch} ...
         ' ' remain ', maxfdiff = ' num2str(maxfdiff)])
-      print(fig,[figurefolder stimuli{s} num2str(tn) 'of' phases{p} '_' ...
-        num2str(ratT.ratnums(r)) allchs{ch} remain],'-dpng','-r300');
+      print(fig, outputfig, '-dpng', '-r300');
     catch ME
       warning(ME.message);
       errlog{r}(k,:) = {ME,filelist.mat{k}};

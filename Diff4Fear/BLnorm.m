@@ -9,7 +9,8 @@ function freq = BLnorm(cfg,freq,BLfreq)
 %
 %   The time period to be used as baseline can be specified as:
 %     cfg.baseline = [begin end] (time range within each trial, as for
-%           pre-tone), 'Trial1Pre' (average over all time before the 1st
+%           pre-tone - will be passed to FieldTrip's ft_freqbaseline for
+%           now), 'Trial1Pre' (average over all time before the 1st
 %           stimulus event in freq), 'BLfreq' (average over all time in
 %           optional 3rd input variable, typically output of
 %           ft_freqanalysis for last VI-60 recording), or 'no' (default)
@@ -28,7 +29,7 @@ function freq = BLnorm(cfg,freq,BLfreq)
 %
 %   The data can be optionally transformed using any of these methods:
 %     cfg.transtype = 'no' (default), 'dB', 'sqrt' (experimental, since
-%           units of power spectra are V^2), or 'log2' (experimental, as an
+%           units of power spectra are V^2), or 'ln' (experimental, as an
 %           arbitrary way to normalize the distribution of power values
 %           over time before using mean and/or std)
 %
@@ -40,6 +41,9 @@ function freq = BLnorm(cfg,freq,BLfreq)
 %           time), but now I understand that this is a dB conversion of the
 %           power ratio (V^2/V^2), so I'm not sure if it *ever* makes sense
 %           to use dB *without* dividing one condition by another.
+%
+%   The output can be saved to a file using:
+%     cfg.outputfile = full path string
 %
 % written by TEM on 11/4/16
 
@@ -107,7 +111,7 @@ end
 
 %% identify trial data of interest
 
-dat = freq;   % raw trial data
+dat = freq.(cfg.parameter);   % raw trial data
 
 %% if normalization is desired, identify the baseline data now
 
@@ -115,10 +119,11 @@ if BL
   %% identify baseline freq data
   
   switch cfg.baseline
-    case 'Trial1Pre'
-      bld = freq;     % raw baseline data
+    case 'Trial1Pre'  % requires trial-separated freq data
+      warning('''Trial1Pre'' not yet fully supported.')
+      bld = freq.(cfg.parameter){1}(freq.time < 0);     % raw baseline data
     case 'BLfreq'
-      bld = BLfreq; 	% raw baseline data
+      bld = BLfreq.(cfg.parameter); 	% raw baseline data
     otherwise
       error('unsupported cfg.baseline')
   end
@@ -135,27 +140,31 @@ if BL
       case 'sqrt'
         dat = sqrt(dat);
         bld = sqrt(bld);
-      case 'log2'
-        dat = log2(dat);
-        bld = log2(bld);
+      case 'ln'
+        dat = log(dat);
+        bld = log(bld);
       otherwise
         error('unsupported cfg.transtype')
     end
   end
   
+  %% average & repeat baseline data
+  
+  mbld = repmat(mean(bld,3,'omitnan'),1,1,size(dat,3));
+  
   %% normalize freq data
   
   switch cfg.baselinetype
     case 'absolute'
-      dat = dat - mean(bld);
+      dat = dat - mbld;
     case 'relative'
-      dat = dat ./ mean(bld);
+      dat = dat ./ mbld;
     case 'relchange'
-      dat = (dat - mean(bld)) ./ mean(bld);
+      dat = (dat - mbld) ./ mbld;
     case {'normchange','vssum'}
-      dat = (dat - mean(bld)) ./ (dat + mean(bld));
+      dat = (dat - mbld) ./ (dat + mbld);
     case 'z-score'
-      dat = (dat - mean(bld)) ./ std(bld);
+      dat = (dat - mbld) ./ std(bld);
     otherwise
       error('unsupported cfg.baselinetype');
   end
@@ -172,8 +181,8 @@ if trans
         dat = 10.*log10(dat);   % transformed trial data
       case 'sqrt'
         dat = sqrt(dat);
-      case 'log2'
-        dat = log2(dat);
+      case 'ln'
+        dat = log(dat);
       otherwise
         error('unsupported cfg.transtype')
     end
@@ -182,7 +191,15 @@ end
 
 %% reconstruct output
 
-freq = dat;
+freq.(cfg.parameter) = dat;
+freq.previous.cfg = freq.cfg;
 freq.cfg = cfg;
+
+%% save output, if desired
+
+if isfield(cfg,'outputfile') && ~isempty(cfg.outputfile)
+  disp(['Saving normalized data to ' cfg.outputfile])
+  save(cfg.outputfile,'freq')
+end
 
 end
