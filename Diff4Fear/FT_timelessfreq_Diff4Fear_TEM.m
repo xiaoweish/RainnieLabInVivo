@@ -40,7 +40,9 @@ parfor r = 1:size(ratT,1)
   %% load inputfile
   
   disp(['Loading clean merged data for rat #' num2str(ratT.ratnums(r))])
-  load(inputfile,'data');
+  S = load(inputfile,'data');
+  data = S.data;
+  S = [];
   
   %% isolate 4 preferred channels
   
