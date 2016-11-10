@@ -20,7 +20,7 @@ normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
 % parpool
 
 %% full loop
-parfor r = 1:size(ratT,1)
+for r = 8
   %   try
   %% find available spectrogram files
   
@@ -91,23 +91,23 @@ parfor r = 1:size(ratT,1)
     S = [];
     %% change freq labels to regions
     
-    indxIL = strcmp(bestchs.IL{r},BLfreq.label);
-    indxPrL = strcmp(bestchs.PrL{r},BLfreq.label);
-    indxBLA = strcmp(bestchs.BLA{r},BLfreq.label);
-    indxvHPC = strcmp(bestchs.vHPC{r},BLfreq.label);
+    indxIL = strcmp(bestchs(r).IL,BLfreq.label);
+    indxPrL = strcmp(bestchs(r).PrL,BLfreq.label);
+    indxBLA = strcmp(bestchs(r).BLA,BLfreq.label);
+    indxvHPC = strcmp(bestchs(r).vHPC,BLfreq.label);
     
-    BLfreq.label{indxIL} = 'IL'
-    BLfreq.label{indxPrL} = 'PrL'
-    BLfreq.label{indxBLA} = 'BLA'
-    BLfreq.label{indxvHPC} = 'vHPC'
+    BLfreq.label{indxIL} = 'IL';
+    BLfreq.label{indxPrL} = 'PrL';
+    BLfreq.label{indxBLA} = 'BLA';
+    BLfreq.label{indxvHPC} = 'vHPC';
     
     
     for i = 1:size(BLfreq.labelcmb,1)
       for j = 1:size(BLfreq.labelcmb,2)
-        indxILcmb = strcmp(bestchs.IL{r},BLfreq.labelcmb(i,j));
-        indxPrLcmb = strcmp(bestchs.PrL{r},BLfreq.labelcmb(i,j));
-        indxBLAcmb = strcmp(bestchs.BLA{r},BLfreq.labelcmb(i,j));
-        indxvHPCcmb = strcmp(bestchs.vHPC{r},BLfreq.labelcmb(i,j));
+        indxILcmb = strcmp(bestchs(r).IL,BLfreq.labelcmb(i,j));
+        indxPrLcmb = strcmp(bestchs(r).PrL,BLfreq.labelcmb(i,j));
+        indxBLAcmb = strcmp(bestchs(r).BLA,BLfreq.labelcmb(i,j));
+        indxvHPCcmb = strcmp(bestchs(r).vHPC,BLfreq.labelcmb(i,j));
         
         if indxILcmb == 1
           BLfreq.labelcmb{i,j} = 'IL';
@@ -357,12 +357,23 @@ parfor r = 1:size(ratT,1)
           end
           
           %% calculate coherence
+          
+              indxIL = strcmp(bestchs(r).IL,freq.label);
+    indxPrL = strcmp(bestchs(r).PrL,freq.label);
+    indxBLA = strcmp(bestchs(r).BLA,freq.label);
+    indxvHPC = strcmp(bestchs(r).vHPC,freq.label);
+    
+   freq.label{indxIL} = 'IL';
+    freq.label{indxPrL} = 'PrL';
+    freq.label{indxBLA} = 'BLA';
+    freq.label{indxvHPC} = 'vHPC';
+          
           for i = 1:size(freq.labelcmb,1)
             for j = 1:size(freq.labelcmb,2)
-              indxILcmb = strcmp(bestchs.IL{r},freq.labelcmb(i,j));
-              indxPrLcmb = strcmp(bestchs.PrL{r},freq.labelcmb(i,j));
-              indxBLAcmb = strcmp(bestchs.BLA{r},freq.labelcmb(i,j));
-              indxvHPCcmb = strcmp(bestchs.vHPC{r},freq.labelcmb(i,j));
+              indxILcmb = strcmp(bestchs(r).IL,freq.labelcmb(i,j));
+              indxPrLcmb = strcmp(bestchs(r).PrL,freq.labelcmb(i,j));
+              indxBLAcmb = strcmp(bestchs(r).BLA,freq.labelcmb(i,j));
+              indxvHPCcmb = strcmp(bestchs(r).vHPC,freq.labelcmb(i,j));
               
               if indxILcmb == 1
                 freq.labelcmb{i,j} = 'IL';
@@ -470,7 +481,7 @@ parfor r = 1:size(ratT,1)
         cfgblock.inputfile        = outputfile;
         cfgblock.outputfile       = groupoutput;
         
-        freq = meanfreqomitnan(cfgblock)
+        freq = meanfreqomitnan(cfgblock);
         
         %% if during Acquisition, verify CS+ shocks
         
