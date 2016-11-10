@@ -6,7 +6,24 @@ info_diff4fear               % load all background info (filenames, etc)
 
 plt = true;
 
+% rats 357 & 359 need their CS+/- reversed between input & output files
+revCS = false(size(ratT,1),1);
+revCS([5 7]) = true;
+          if revCS(r)
+            rev = 'Rev';  % to mark file as having reversed CS+/-
+          else
+            rev = '';     % to leave it off
+          end
+          
+
 %% Average and Merge PT normalized data
+for r = 1:(size(ratT,1),1)
+
+inputfile = [foldername filesep 'omitnan_' normtype ...
+            'NormBlock' num2str(b) rev stimuli{so} 'of' phases{p} '_' ...
+            num2str(ratT.ratnums(r)) allchs{ch} '.mat'];
+
+
 for g = 1:size(treatment,1)
   for b = 1:numel(bk2cal)
     freq2merge = cell(numel(eval([treatment{g} 'group'])),1);
