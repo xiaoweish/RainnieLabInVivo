@@ -148,9 +148,7 @@ timeless.method   = 'mtmfft';
 timeless.output   = 'powandcsd';
 timeless.foilim   = [0.7, 300];   % full frequency range of preamp filters
 timeless.toilim   = [0, 29.5];
-timeless.pad = (2^nextpow2(range(timeless.toilim)*fsample)-1)/fsample;  % next LOWER power of 2
-timeless.toilim   = [timeless.toilim(1)+timeless.pad/2, ...
-  timeless.toilim(2)-timeless.pad/2];   % shrink time range to keep full window length within tone
+timeless.pad      = (2^nextpow2(range(timeless.toilim)*fsample))/fsample;
 timeless.tapsmofrq = max(0.25, 2./range(timeless.toilim));  % don't care about bands narrower than 2*this
 
 %% for smoothed visualization & less memory use (may be unnecessary w/ optwav)
@@ -268,10 +266,10 @@ bestchs.vHPC{1} = 'AD19';  % for artifacts are lower than usual
 ratT.finalch(1) = false;
 
 goodchs{2} = {'AD*', '-AD26', '-AD28', '-AD30', '-AD31', '-AD32'};
-% bestchs.IL{2} = '';
-% bestchs.PrL{2} = '';
-% bestchs.BLA{2} = '';
-% bestchs.vHPC{2} = '';
+bestchs.IL{2} = 'AD16';
+bestchs.PrL{2} = 'AD03';
+bestchs.BLA{2} = 'AD24';
+bestchs.vHPC{2} = 'AD17';
 ratT.finalch(2) = false;
 
 goodchs{3} = {'AD*', '-AD04', '-AD06', '-AD16', ...
@@ -325,24 +323,24 @@ goodchs{10} = {'AD*', '-AD11', '-AD15', ...
   '-AD18', '-AD20', '-AD22', '-AD29'};
 bestchs.IL{10} = 'AD12';
 bestchs.PrL{10} = 'AD16';
-bestchs.BLA{10} = 'AD24';   % this should be right next to 19 in vHPC??
+bestchs.BLA{10} = 'AD24';   % this should be right next to 19 in vHPC?? No, the channel you are talking about it 28? 24 is the top left electrode.
 bestchs.vHPC{10} = 'AD19';
 ratT.finalch(10) = false;
 
 goodchs{11} = {'AD*', '-AD01', '-AD02', '-AD03', ...
   '-AD17', '-AD18', '-AD22', '-AD30', '-AD32'};
-bestchs.IL{11} = 'AD32';  % this one is PrL for sure and not far from
-bestchs.PrL{11} = 'AD26';   % this, which appears to be PrL/MO?
-bestchs.BLA{11} = 'AD13';
+bestchs.IL{11} = 'AD26';  % this one is PrL for sure and not far from 
+bestchs.PrL{11} = 'AD32';   % this, which appears to be PrL/MO?
+bestchs.BLA{11} = 'AD13';   % the original order for IL and PL were reveresed too. 
 bestchs.vHPC{11} = 'AD03';
 ratT.finalch(11) = false;
 
 goodchs{12} = {'AD*', '-AD01', '-AD02', '-AD04', '-AD06', '-AD08', ...
   '-AD10', '-AD12', '-AD14', '-AD15', '-AD16', ... % 7, 11, & 25 also pretty bad
-  '-AD17', '-AD18', '-AD20', '-AD22', '-AD24', ...
+  '-AD17', '-AD18', '-AD20', '-AD22', '-AD24', ...  % Changed PrL to AD13
   '-AD26', '-AD27', '-AD28', '-AD29', '-AD30', '-AD31', '-AD32'};
 bestchs.IL{12} = 'AD03';    % determine these based on spectrograms
-bestchs.PrL{12} = 'AD07';   % plotted in a topographical layout
+bestchs.PrL{12} = 'AD13';   % plotted in a topographical layout
 bestchs.BLA{12} = 'AD31';
 bestchs.vHPC{12} = 'AD19';
 ratT.finalch(12) = false;
