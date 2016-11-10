@@ -97,9 +97,9 @@ fastwav.gwidth = 7;   % 2*pi here makes the wavelet length = the period of each 
 fastwav.toi = -30:min(st)*fastwav.gwidth:60;  % time windows don't overlap!
 fastwav.BLtoi = 0:min(st)*fastwav.gwidth:600; % for baseline & context files
 
-%% wavelet parameters for faster/better spectrogram (wav had unnecessary
-% frequency resolution & excessive wavelet length - wav & fastwav had
-% non-overlapping time steps in toi)
+%% wavelet parameters for faster/better spectrogram
+% (wav had unnecessary frequency resolution & excessive wavelet length -
+% wav & fastwav had non-overlapping time steps in toi)
 fasterwav.width = 11;  % cycles per frequency?
 % freqs have stdev of 100/width percent & increase by 1 stdev per step)
 base = (fasterwav.width+1)/fasterwav.width;
@@ -153,6 +153,7 @@ timeless.toilim   = [timeless.toilim(1)+timeless.pad/2, ...
 timeless.tapsmofrq = max(0.25, 2./range(timeless.toilim));  % don't care about bands narrower than 2*this
 
 %% for smoothed visualization & less memory use (may be unnecessary w/ optwav)
+
 tshift = 0.25;          % shift time windows by tshift
 smtoi = -30:tshift:60;  % average powspctrm within +/- tshift of each
 
