@@ -8,6 +8,8 @@ errlog = cell2struct(cell(size(ratT,1),numel(allchs)),allchs,2); 	% MEs saved w/
 
 %% to select data normalized by custom BLnorm function
 
+recalc = false;   % don't redo analysis unless there's a problem
+
 cfg = [];
 cfg.parameter = 'powspctrm';
 cfg.baseline = 'BLfreq';
@@ -42,16 +44,23 @@ for r = 1:size(ratT,1)
   %% check for old errors/warnings
   
   if isfield(olderrlog(r),'error')
-    warning(['Error: ' olderrlog(r).error.message])
+    warning(['Rat #' num2str(ratT.ratnums(r)) ' Error: ' olderrlog(r).error.message])
   end
   if isfield(olderrlog(r),'warning')
-    warning(['Warning: ' olderrlog(r).warning.message])
+    warning(['Rat #' num2str(ratT.ratnums(r)) ' Warning: ' olderrlog(r).warning.message])
   end
   
   %% collect good channel/phase/block info
   
   good = NaN(numel(allchs),1);
   for ch = 1:numel(allchs)
+    if ~isfield(olderrlog(r).(allchs{ch}),'good')
+      errlog(r).(allchs{ch}).warning = ...
+        ['No previous info on good blocks for r = ' num2str(r) ...
+        ', ch = ' allchs{ch}];
+      warning(errlog(r).(allchs{ch}).warning)
+      recalc = true;
+    end
     good(ch) = sum(olderrlog(r).(allchs{ch}).good(:));
   end
   
@@ -127,10 +136,10 @@ for r = 1:size(ratT,1)
         %% stop here to avoid continue
         
         if isempty(filenums)
-          errlog(r).(allchs{ch}).(phases{p}).(st).block(b).warning = ...
-            ['Averaged, ' normtype ' normalized data for ' ...
-            stimuli{s} ' block ' num2str(b) ' of ' phases{p} ...
-            ' not found for rat #' num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+          errlog(r).(allchs{ch}).(phases{p}).(st).warning = ...
+            ['Averaged, ' normtype ' normalized data for ' phases{p} ...
+            ' ' stimuli{s} ' not found for rat #' ...
+            num2str(ratT.ratnums(r)) ', ' allchs{ch}];
           warning(errlog(r).(allchs{ch}).(phases{p}).(st).block(b).warning)
           continue
         end
