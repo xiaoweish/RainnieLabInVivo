@@ -34,7 +34,7 @@ spectype = 'faster';
 
 %% full loop
 
-for r = 1:size(ratT,1)
+parfor r = 1:size(ratT,1)
   %   try
   %% find available spectrogram files
   
@@ -245,7 +245,9 @@ for r = 1:size(ratT,1)
             disp(['Loading trial freq data for ' stimuli{si} ' ' ...
               num2str(tn) ' of ' phases{p} ' for rat #' ...
               num2str(ratT.ratnums(r)) ', ' allchs{ch}])
-            load(rawfile,'freq');
+            S = load(rawfile,'freq');
+            freq = S.freq;
+            S = [];
             
             %% if during Acquisition, verify CS+ shocks
             
@@ -281,14 +283,9 @@ for r = 1:size(ratT,1)
             
             %% normalize the raw freq file by baseline
             
+            cfg.outputfile = outputfile{t};
+            
             freq = BLnorm(cfg,freq,BLfreq);
-            
-            %% save the output
-            
-            disp(['Saving ' normtype ' normalized data for ' ...
-              stimuli{so} ' ' num2str(tn) ' of ' phases{p} ...
-              ' for rat #' num2str(ratT.ratnums(r)) ', ' allchs{ch}])
-            save(outputfile{t},'freq');
             
             %             catch ME
             %               errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).error = ME;
@@ -312,11 +309,17 @@ for r = 1:size(ratT,1)
           
           grandavg = ft_freqgrandaverage(cfgblock);
           
-          %% average the block, omitting NaNs, and re-save
+          %% average the block, omitting NaNs, adjust dimord, and re-save %%% MAKE THIS A FUNCTION
           
-          freq.(cfg.parameter) = squeeze(mean(grandavg.(cfg.parameter), ...
-            1, 'omitnan'));
-          keyboard  % adjust dimord
+          dimtok = strsplit(grandavg.dimord,'_');
+          dimnum = size(grandavg.(cfg.parameter));
+          
+          freq = grandavg;
+          freq.(cfg.parameter) = shiftdim(mean(grandavg.(cfg.parameter), ...
+            1, 'omitnan'),1);
+          freq.dimord = strjoin(dimtok(2:end),'_');
+          
+          save(groupoutput,'freq');
           
             %% if during Acquisition, verify CS+ shocks
             
@@ -333,15 +336,15 @@ for r = 1:size(ratT,1)
             
           %% check for errors & if none, remember this as a good channel
           
-          if any(all(isnan(grandavg.powspctrm(1,:,grandavg.time > 0 & grandavg.time < 30)),3))
+          if any(all(isnan(freq.powspctrm(1,:,freq.time > 0 & freq.time < 30)),3))
             errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning = ...
               'After averaging, at least one foi is all NaNs during the tone.';
             warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning)
             continue
           end
           
-          if any(all(isnan(grandavg.powspctrm(1,:,grandavg.time < 0)),3)) || ...
-              any(all(isnan(grandavg.powspctrm(1,:,grandavg.time > 30)),3))
+          if any(all(isnan(freq.powspctrm(1,:,freq.time < 0)),3)) || ...
+              any(all(isnan(freq.powspctrm(1,:,freq.time > 30)),3))
             errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning = ...
               'After averaging, at least one foi is all NaNs before and/or after the tone.';
             warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning)
