@@ -6,10 +6,6 @@ CleanSlate  % provides a clean slate to start working with new data/scripts
 info_diff4fear            % load all background info & final parameters
 errlog = cell2struct(cell(size(ratT,1),numel(allchs)),allchs,2); 	% MEs saved w/in nested structure
 
-% rats 357 & 359 need their CS+/- reversed between input & output files
-revCS = false(size(ratT,1),1);
-revCS([5 7]) = true;  
-
 %% to normalize data by custom BLnorm function
 
 cfg = [];

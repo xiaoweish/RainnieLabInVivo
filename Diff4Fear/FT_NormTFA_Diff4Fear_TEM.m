@@ -279,10 +279,10 @@ for r = 1:size(ratT,1)
               continue
             end
             
-            %% remember toi to compare before averaging across trials
-            
-            toi{t} = freq.time;
-            
+%             %% remember toi to compare before averaging across trials
+%             
+%             toi{t} = freq.time;
+%             
             %                         %% check for all NaNs for any frequency before, during, or after tone
             %
             %                         if any(all(isnan(freq.powspctrm(1,:,freq.time > 0 & freq.time < 30)),3))
@@ -340,6 +340,19 @@ for r = 1:size(ratT,1)
           
           grandavg = ft_freqgrandaverage(cfgblock);
           
+            %% if during Acquisition, verify CS+ shocks
+            
+            if p == 1 && b > 1 && so == 1
+              if ~all(all(isnan(freq.powspctrm(1,:,abs(freq.time - 29.75) < 0.2))))
+                errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning = ...
+                  ['Shock time is NOT all NaNs for ' stimuli{so} ' block ' ...
+                  num2str(b) ' of ' phases{p} ' for rat #' ...
+                  num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+                warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning)
+                keyboard  % reverse the stimuli
+              end
+            end
+            
           %% check for errors & if none, remember this as a good channel
           
           if any(all(isnan(grandavg.powspctrm(1,:,grandavg.time > 0 & grandavg.time < 30)),3))
