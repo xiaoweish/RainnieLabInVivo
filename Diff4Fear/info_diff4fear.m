@@ -142,6 +142,7 @@ optwav.BLtoi = 0:min(wavlen)/2:600; % for baseline & context files
 % clf; imagesc(1:res,1:gw,totnumel');
 
 %% timeless params for calculation of power & coherence only during tones
+% wavelet seems to only have time-frequency representations
 timeless.method   = 'mtmfft';
 timeless.output   = 'powandcsd';
 timeless.foilim   = [0.7, 300];   % full frequency range of preamp filters
@@ -313,10 +314,10 @@ ratT.finalch(8) = false;
 
 goodchs{9} = {'AD*', '-AD15', ...
   '-AD17', '-AD18', '-AD25', '-AD27', '-AD29', '-AD32'};
-% bestchs.IL{9} = '';
-% bestchs.PrL{9} = '';
-% bestchs.BLA{9} = '';
-% bestchs.CA3{9} = '';
+bestchs.IL{9} = 'AD28';
+bestchs.PrL{9} = 'AD23';
+bestchs.BLA{9} = 'AD08';
+bestchs.CA3{9} = 'AD12';
 ratT.finalch(9) = false;
 
 goodchs{10} = {'AD*', '-AD11', '-AD15', ...
