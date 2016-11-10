@@ -130,7 +130,8 @@ parfor r = 1:size(ratT,1)
   
   %% remerge baseline & tone data
   
-  cfg   = [];
+  cfg             = [];
+  cfg.outputfile  = outputfile1;
   
   data4ch = ft_appenddata(cfg,tonedata,BLdata);
   

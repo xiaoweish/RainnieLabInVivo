@@ -383,4 +383,4 @@ end
 
 disp('Analysis complete!  Saving errlog.')
 save([datafolder 'errlog' datestr(now,29) ...
-  '_FT_NormTFAbyChTrl_Diff4Fear_TEM'],'errlog')
+  '_FT_NormTFA_Diff4Fear_TEM'],'errlog')
