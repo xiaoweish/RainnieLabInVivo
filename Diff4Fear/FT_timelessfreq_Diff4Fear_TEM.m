@@ -149,6 +149,8 @@ parfor r = 1:size(ratT,1)
     
     cfg             = [];
     
+    %% stop here to avoid continue
+    
     if p == 2  % context extinction
       errlog{r}{tr} = ['skipping context trial with trlinfo: ' ...
         num2str(trlinfo(tr,:))];
