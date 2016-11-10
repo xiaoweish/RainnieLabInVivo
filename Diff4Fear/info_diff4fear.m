@@ -37,11 +37,12 @@ abbr = {'FC', 'Cont', 'Ext1', 'Ext2', 'BL'};  % for filenames
 % interval types (4th column of trl & 1st column of data.trialinfo is
 % original tone number, last column of each is phase number)
 stimuli = {'CS+'; 'CS-'};                   % 2nd column of data.trialinfo
+stimstr = {'CSplus';'CSminus'};   % for variable names, fieldnames, etc.
 intervals = {'Before'; 'During'; 'After'};  % 3rd column of data.trialinfo
 
 % each row # here corresponds to the numerical code that will represent
 % which region's data is being used for phase or amplitude source data
-regions = {'PrL'; 'IL'; 'BLA'; 'CA3'};
+regions = {'PrL'; 'IL'; 'BLA'; 'vHPC'};
 
 % add table columns for single best channel in each region to use for
 % cross-regional measures
@@ -142,13 +143,12 @@ optwav.BLtoi = 0:min(wavlen)/2:600; % for baseline & context files
 % clf; imagesc(1:res,1:gw,totnumel');
 
 %% timeless params for calculation of power & coherence only during tones
+% wavelet seems to only have time-frequency representations
 timeless.method   = 'mtmfft';
 timeless.output   = 'powandcsd';
 timeless.foilim   = [0.7, 300];   % full frequency range of preamp filters
 timeless.toilim   = [0, 29.5];
-timeless.pad = (2^nextpow2(range(timeless.toilim)*fsample)-1)/fsample;  % next LOWER power of 2
-timeless.toilim   = [timeless.toilim(1)+timeless.pad/2, ...
-  timeless.toilim(2)-timeless.pad/2];   % shrink time range to keep full window length within tone
+timeless.pad      = (2^nextpow2(range(timeless.toilim)*fsample))/fsample;
 timeless.tapsmofrq = max(0.25, 2./range(timeless.toilim));  % don't care about bands narrower than 2*this
 
 %% for smoothed visualization & less memory use (may be unnecessary w/ optwav)
@@ -191,7 +191,7 @@ lftchs = {'AD24','AD31'; ...  % farthest left array configuration, where
   'AD18','AD25'; ...  % indicate those ordered L -> R
   'AD23','AD32'; ...
   'AD21','AD30'; ...  % mPFC if implanted on right,
-  'AD19','AD28'; ...  % BLA/CA3 if implanted on left
+  'AD19','AD28'; ...  % BLA/vHPC if implanted on left
   'AD17','AD26'};
 
 rtchs  = {'AD15','AD08'; ...  % farthest right array configuration, where
@@ -199,7 +199,7 @@ rtchs  = {'AD15','AD08'; ...  % farthest right array configuration, where
   'AD11','AD04'; ...  % ordered A -> P, and increasing columns
   'AD09','AD02'; ...  % indicate those ordered L -> R
   'AD16','AD07'; ...
-  'AD14','AD05'; ...  % BLA/CA3 if implanted on right,
+  'AD14','AD05'; ...  % BLA/vHPC if implanted on right,
   'AD12','AD03'; ...  % mPFC if implanted on left
   'AD10','AD01'};
 
@@ -262,87 +262,87 @@ goodchs{1} = {'AD*', '-AD02', '-AD03', '-AD07', ...
 bestchs.IL{1} = 'AD03';   % terrible connection on conditioning day, so
 bestchs.PrL{1} = 'AD16';  % channels to invalidate were selected based on
 bestchs.BLA{1} = 'AD24';  % extinction recordings, and z-score thresholds
-bestchs.CA3{1} = 'AD19';  % for artifacts are lower than usual 
+bestchs.vHPC{1} = 'AD19';  % for artifacts are lower than usual 
 ratT.finalch(1) = false;
 
 goodchs{2} = {'AD*', '-AD26', '-AD28', '-AD30', '-AD31', '-AD32'};
-% bestchs.IL{2} = '';
-% bestchs.PrL{2} = '';
-% bestchs.BLA{2} = '';
-% bestchs.CA3{2} = '';
+bestchs.IL{2} = 'AD16';
+bestchs.PrL{2} = 'AD03';
+bestchs.BLA{2} = 'AD24';
+bestchs.vHPC{2} = 'AD17';
 ratT.finalch(2) = false;
 
 goodchs{3} = {'AD*', '-AD04', '-AD06', '-AD16', ...
   '-AD21', '-AD30'};
-bestchs.IL{3} = 'AD20';
-bestchs.PrL{3} = 'AD26';
+bestchs.IL{3} = 'AD26';
+bestchs.PrL{3} = 'AD20';
 bestchs.BLA{3} = 'AD06';
-bestchs.CA3{3} = 'AD01';
+bestchs.vHPC{3} = 'AD01';
 ratT.finalch(3) = false;
 
 goodchs{4} = {'AD*', };
 bestchs.IL{4} = 'AD32';     % all but 5 channels (10-15?) are pretty equally
 bestchs.PrL{4} = 'AD26';    % terrible
 bestchs.BLA{4} = 'AD08';
-bestchs.CA3{4} = 'AD01';
+bestchs.vHPC{4} = 'AD01';
 ratT.finalch(4) = false;
 
 goodchs{5} = {'AD*', '-AD15', '-AD25', '-AD31'};
-bestchs.IL{5} = 'AD13';
-bestchs.PrL{5} = 'AD12';
+bestchs.IL{5} = 'AD12';
+bestchs.PrL{5} = 'AD13';
 bestchs.BLA{5} = 'AD29';
-bestchs.CA3{5} = 'AD17';
+bestchs.vHPC{5} = 'AD17';
 ratT.finalch(5) = false;
 
 goodchs{7} = {'AD*', ...
   '-AD02', '-AD04', '-AD06', '-AD09', '-AD11', '-AD13', '-AD14', '-AD15', ...
   '-AD21', '-AD25', '-AD27', '-AD29', '-AD31'};
-bestchs.IL{7} = 'AD06';     % more artifacts at <3 than 3-5
-bestchs.PrL{7} = 'AD02';    % need to compare the 2 values on this rat - DONE
+bestchs.IL{7} = 'AD02';     % more artifacts at <3 than 3-5
+bestchs.PrL{7} = 'AD06';    % need to compare the 2 values on this rat - DONE
 bestchs.BLA{7} = 'AD18';    % threshold @ 3 does a terrible job, so keep 5
-bestchs.CA3{7} = 'AD26';
+bestchs.vHPC{7} = 'AD26';
 ratT.finalch(7) = false;
 
 goodchs{8} = {'AD*', '-AD09', '-AD11', '-AD13', '-AD15', ...
   '-AD18', '-AD27', '-AD29', '-AD31'};
-bestchs.IL{8} = 'AD23';
-bestchs.PrL{8} = 'AD19';
+bestchs.IL{8} = 'AD19';
+bestchs.PrL{8} = 'AD23';
 bestchs.BLA{8} = 'AD06';
-bestchs.CA3{8} = 'AD03';
+bestchs.vHPC{8} = 'AD03';
 ratT.finalch(8) = false;
 
 goodchs{9} = {'AD*', '-AD15', ...
   '-AD17', '-AD18', '-AD25', '-AD27', '-AD29', '-AD32'};
-bestchs.IL{9} = 'AD23';
-bestchs.PrL{9} = 'AD19';
+bestchs.IL{9} = 'AD19';
+bestchs.PrL{9} = 'AD23';
 bestchs.BLA{9} = 'AD08';
-bestchs.CA3{9} = 'AD03';
+bestchs.vHPC{9} = 'AD03';
 ratT.finalch(9) = false;
 
 goodchs{10} = {'AD*', '-AD11', '-AD15', ...
   '-AD18', '-AD20', '-AD22', '-AD29'};
-bestchs.IL{10} = 'AD16';
-bestchs.PrL{10} = 'AD12';
-bestchs.BLA{10} = 'AD24';
-bestchs.CA3{10} = 'AD19';
+bestchs.IL{10} = 'AD12';
+bestchs.PrL{10} = 'AD16';
+bestchs.BLA{10} = 'AD24';   % this should be right next to 19 in vHPC?? No, the channel you are talking about it 28? 24 is the top left electrode.
+bestchs.vHPC{10} = 'AD19';
 ratT.finalch(10) = false;
 
 goodchs{11} = {'AD*', '-AD01', '-AD02', '-AD03', ...
   '-AD17', '-AD18', '-AD22', '-AD30', '-AD32'};
-bestchs.IL{11} = 'AD32';
-bestchs.PrL{11} = 'AD26';
-bestchs.BLA{11} = 'AD13';
-bestchs.CA3{11} = 'AD03';
+bestchs.IL{11} = 'AD26';  % this one is PrL for sure and not far from 
+bestchs.PrL{11} = 'AD32';   % this, which appears to be PrL/MO?
+bestchs.BLA{11} = 'AD13';   % the original order for IL and PL were reveresed too. 
+bestchs.vHPC{11} = 'AD03';
 ratT.finalch(11) = false;
 
 goodchs{12} = {'AD*', '-AD01', '-AD02', '-AD04', '-AD06', '-AD08', ...
   '-AD10', '-AD12', '-AD14', '-AD15', '-AD16', ... % 7, 11, & 25 also pretty bad
-  '-AD17', '-AD18', '-AD20', '-AD22', '-AD24', ...
+  '-AD17', '-AD18', '-AD20', '-AD22', '-AD24', ...  % Changed PrL to AD13
   '-AD26', '-AD27', '-AD28', '-AD29', '-AD30', '-AD31', '-AD32'};
-bestchs.IL{12} = 'AD07';    % determine these based on spectrograms
-bestchs.PrL{12} = 'AD03';   % plotted in a topographical layout
+bestchs.IL{12} = 'AD03';    % determine these based on spectrograms
+bestchs.PrL{12} = 'AD13';   % plotted in a topographical layout
 bestchs.BLA{12} = 'AD31';
-bestchs.CA3{12} = 'AD19';
+bestchs.vHPC{12} = 'AD19';
 ratT.finalch(12) = false;
 
 %% filenames
