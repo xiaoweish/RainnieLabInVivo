@@ -1,43 +1,59 @@
-%% Calculate raw spectrograms and coherograms for each channel & trial
-% will take about 48 hours for all 11 rats, assuming similar parameters
+%% Calculate raw power spectra and coherence during tones for each channel
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
-info_diff4fear            % load all background info & final parameters
+info_diff4fear        % load all background info & final parameters
 
-zthresh = 15;   % analyze data cleaned using this artifact threshold
+zthresh = 15;         % analyze data cleaned using this artifact threshold
+spectype = 'timeless';
 
-errlog = cell(size(ratT,1),numel(allchs));   % this is the only way that works with parfor
+errlog = cell(size(ratT,1),1); % only way that works with parfor
 
-%% full loop
+%% loop through all rats
 
-for r = 1:size(ratT,1)
-  %% loop through all channels
-  parfor ch = 1:numel(allchs)
-    %% define & check for inputfile
-    inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-      'Clean_z' num2str(zthresh) '_' allchs{ch} 'SubTrialData_' ...
-      num2str(ratT.ratnums(r)) 'Merged.mat'];
+for r = 9 % 1:size(ratT,1)
+  %% define inputfile
+  
+  inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+    'AllClean_z' num2str(zthresh) '_LFPTrialData_' ...
+    num2str(ratT.ratnums(r)) 'Merged.mat'];
     
     %% stop here to avoid continue
     if ~exist(inputfile,'file')
-      errlog{r,ch}{1} = ['clean sub-trial data file not found: ' inputfile];
-      warning(errlog{r,ch}{1})
+      errlog{r}{1} = ['clean merged data file not found: ' inputfile];
+      warning(errlog{r}{1})
       continue
     end
     
     %% load inputfile
-      disp(['Loading sub-trial data for rat #' num2str(ratT.ratnums(r)) ...
-        ', ' allchs{ch}])
-      S = load(inputfile,'data');
-      data1ch = S.data;
-      S = [];   % use empty set instead of clearvars inside parfor loop
-    
-    
+      disp(['Loading clean merged data for rat #' num2str(ratT.ratnums(r))])
+      load(inputfile,'data');
+        
+      %% redefine baseline trials (break into arbitrary 29.5s chunks)
+      
+      cfg           = [];
+      cfg.trials    = find(data.trialinfo(:,3) == 5);
+      cfg.length    = 29.5;
+      cfg.overlap   = 0;
+      
+      BLdata = ft_redefinetrial(cfg, data);
+      
+      cfg           = [];
+      cfg.offset    = BLdata.time{:}(1);
+      
+      BLdata = ft_redefinetrial(cfg, BLdata);
+      
+  %% isolate 4 preferred channels & toilim times
+      
+  cfg         = [];
+  cfg.channel = {bestchs.IL{r}; bestchs.PrL{r}; bestchs.BLA{r}; bestchs.vHPC{r}};
+  cfg.latency = [0 29.5];
+      
+      
     %% loop through all tone trials
     trlinfo = unique(data1ch.trialinfo,'rows','stable');
     for tr = 1:size(trlinfo,1)
-      try
+%       try
         %% define & check for outputfile
         
         tn = trlinfo(tr,1);   % tone number within phase & stimulus type
@@ -46,45 +62,46 @@ for r = 1:size(ratT,1)
         
         cfg             = [];
         
-        if tn == 0 || s == 0  % context extinction or baseline VI-60
+        if p == 2  % context extinction
+          errlog{r,ch}{tr} = ['skipping context trial with trlinfo: ' ...
+            num2str(trlinfo(tr,:))];
+      warning(errlog{r,ch}{tr})
+      continue
+        elseif p == 5   % baseline VI-60
           outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
             phases{p} '_' num2str(ratT.ratnums(r)) allchs{ch} '_z' ...
-            num2str(zthresh) '_coarsewavSpectrogram.mat']; %#ok<PFBNS> each worker needs all
-          cfg.toi 	= coarsewav.BLtoi;  % toi;
+            num2str(zthresh) '_timeless_powandcsd.mat'];
         else
           outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
             stimuli{s} num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
-            allchs{ch} '_z' num2str(zthresh) '_coarsewavSpectrogram.mat']; %#ok<PFBNS> each worker needs all
-          cfg.toi   = coarsewav.toi;    % toi;
+            allchs{ch} '_z' num2str(zthresh) '_timeless_powandcsd.mat'];
         end
         
         %% stop here to avoid continue
         if exist(outputfile2,'file')
-          disp(['freq analysis already conducted for ' stimuli{s} ' #' ...
-            num2str(tn) ' of ' phases{p} ', Rat #' ...
-            num2str(ratT.ratnums(r)) ', ' allchs{ch} '. Skipping.'])
+          disp(['freq analysis already conducted for trial #' ...
+            num2str(tr) ', Rat #' num2str(ratT.ratnums(r)) ', ' ...
+            allchs{ch} '. Skipping.'])
           continue
         end
         
         %% calculate spectrogram
         
-        cfg.method      = 'wavelet';
-        cfg.output      = 'pow';
+        cfg.method      = 'mtmfft';
+        cfg.output      = 'powandcsd';
         cfg.keeptrials  = 'no';
-        cfg.pad   = max(pad, ...  % nextpow2 max trial length, or at least 90s
-          2^nextpow2(max(cellfun(@range,data1ch.time))*data1ch.fsample)...
-          /data1ch.fsample);
-        cfg.foi         = coarsewav.foi;
-        cfg.width       = coarsewav.width;
-        cfg.gwidth      = coarsewav.gwidth;
+        cfg.foilim      = timeless.foilim;
+        cfg.toilim      = timeless.toilim;
+        cfg.pad         = timeless.pad;
+        cfg.tapsmofrq   = timeless.tapsmofrq;
         cfg.outputfile  = outputfile2;
         cfg.trials = find(ismember(data1ch.trialinfo,trlinfo(tr,:),'rows'));
         
         freq = ft_freqanalysis(cfg,data1ch);
-      catch ME
-        warning(ME.message);
-        errlog{r,ch}{tr} = ME;
-      end
+%       catch ME
+%         warning(ME.message);
+%         errlog{r,ch}{tr} = ME;
+%       end
     end
   end
 end
