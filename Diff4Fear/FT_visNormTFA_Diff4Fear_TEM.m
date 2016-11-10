@@ -59,29 +59,20 @@ for r = 1:size(ratT,1)
   zndx = strfind(filelist.mat,['_z' num2str(zthresh) '_']); % only finds desired files
   stndx = strfind(filelist.mat,spectype); % only finds desired files
   ntndx = strfind(filelist.mat,normtype); % only finds desired files
+  smndx = strfind(filelist.mat,'Smooth'); % to EXCLUDE already smoothed files
   
   %% put file info in a more legible format
   
   fileS = cell2struct(...
-    [filelist.mat, pndx, chndx, sndx, tndx, bndx, zndx, stndx, ntndx], ...
+    [filelist.mat, pndx, chndx, sndx, tndx, bndx, zndx, stndx, ntndx, smndx], ...
     [{'filename'}; phases(:); allchs; ...
-    {'CSplus'; 'CSminus'; 'tndx'; 'bndx'; 'zndx'; 'stndx'; 'ntndx'}], 2);
+    {'CSplus'; 'CSminus'; 'tndx'; 'bndx'; 'zndx'; 'stndx'; 'ntndx'; 'smndx'}], 2);
   
-  %% loop through channels
+  %% loop through all channels
   
   for ch = 1:numel(allchs)
     %       try
-    %% don't bother if it's in the bottom half of channels for this rat
-    
-    if good(ch) < median(good)
-      errlog(r).(allchs{ch}).warning = ...
-        ['Fewer useable tone-blocks than most channels for ' ...
-        allchs{ch} ' - skipping.'];
-      warning(errlog(r).(allchs{ch}).warning)
-      continue
-    end
-    
-    %% loop through all phases
+    %% & all phases
     
     for p = 1:numel(phases)
       %       try
@@ -99,7 +90,8 @@ for r = 1:size(ratT,1)
           ~arrayfun(@(x) isempty(x.(phases{p})),fileS) & ...
           ~arrayfun(@(x) isempty(x.(st)),fileS) & ...
           ~arrayfun(@(x) isempty(x.bndx),fileS) & ...
-          ~arrayfun(@(x) isempty(x.ntndx),fileS));
+          ~arrayfun(@(x) isempty(x.ntndx),fileS) & ...
+          arrayfun(@(x) isempty(x.smndx),fileS));
         
         %% stop here to avoid continue
         
@@ -108,7 +100,7 @@ for r = 1:size(ratT,1)
             ['Averaged, ' normtype ' normalized data for ' phases{p} ...
             ' ' stimuli{s} ' not found for rat #' ...
             num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-          warning(errlog(r).(allchs{ch}).(phases{p}).(st).block(b).warning)
+          warning(errlog(r).(allchs{ch}).(phases{p}).(st).warning)
           continue
         end
         
@@ -141,7 +133,7 @@ for r = 1:size(ratT,1)
           if exist([outputfig '.png'],'file') && ...
               exist(outputfile,'file')
             errlog(r).(allchs{ch}).(phases{p}).(st).block(b).warning = ...
-              ['Already plotted & reseaved averaged ' normtype ...
+              ['Already plotted & resaved averaged ' normtype ...
               ' normalized data for ' stimuli{s} ' block ' ...
               num2str(b) ' of ' phases{p} ' for rat #' ...
               num2str(ratT.ratnums(r)) ', ' allchs{ch}];
