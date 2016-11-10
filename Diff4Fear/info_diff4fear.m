@@ -266,10 +266,10 @@ bestchs.vHPC{1} = 'AD19';  % for artifacts are lower than usual
 ratT.finalch(1) = false;
 
 goodchs{2} = {'AD*', '-AD26', '-AD28', '-AD30', '-AD31', '-AD32'};
-% bestchs.IL{2} = '';
-% bestchs.PrL{2} = '';
-% bestchs.BLA{2} = '';
-% bestchs.vHPC{2} = '';
+bestchs.IL{2} = 'AD16';
+bestchs.PrL{2} = 'AD03';
+bestchs.BLA{2} = 'AD24';
+bestchs.vHPC{2} = 'AD17';
 ratT.finalch(2) = false;
 
 goodchs{3} = {'AD*', '-AD04', '-AD06', '-AD16', ...

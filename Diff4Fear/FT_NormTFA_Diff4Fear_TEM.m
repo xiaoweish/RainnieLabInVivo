@@ -199,7 +199,7 @@ parfor r = 1:size(ratT,1)
           %% loop through 3 tones per block, normalizing
           
           outputfile = cell(3,1);
-          toi = cell(3,1);
+%           toi = cell(3,1);
           
           for t = 1:3
             %                       try
@@ -219,11 +219,24 @@ parfor r = 1:size(ratT,1)
                 stimuli{so} ' ' num2str(tn) ' of ' phases{p} ' for rat #' ...
                 num2str(ratT.ratnums(r)) ', ' allchs{ch}];
               warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).tone(t).warning)
+              continue % to next tone
+            end
+            
+            %% check for raw freq file
+            
+            k = filenums(tonenum == tn);
+            
+            if isempty(k)
+              errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).warning = ...
+                ['No inputfile found for ' stimuli{si} ' #' tn ' of ' ...
+                phases{p} ' for rat #' num2str(ratT.ratnums(r)) ', ' ...
+                allchs{ch}];
+              warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).warning)
               continue
             end
             
             %% load the raw freq file
-            
+                        
             rawfile = [foldername filesep ...
               fileS(filenums(tonenum == tn)).filename];
             disp(['Loading trial freq data for ' stimuli{si} ' ' ...
