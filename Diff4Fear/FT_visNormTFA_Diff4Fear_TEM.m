@@ -77,55 +77,9 @@ for r = 1:size(ratT,1)
   
   for ch = 1:numel(allchs)
     %       try
-    %% assume channels are bad, add 1 for each good stimulus type
-        
-        errlog(r).(allchs{ch}).good = zeros(numel(phases),3);  % 3 blocks/phase
-        
-        %% identify baseline file
-        
-        filenums = find(~arrayfun(@(x) isempty(x.(allchs{ch})),fileS) & ...
-          ~arrayfun(@(x) isempty(x.Baseline),fileS) & ...
-          ~arrayfun(@(x) isempty(x.zndx),fileS) & ...
-          ~arrayfun(@(x) isempty(x.stndx),fileS));
-        
-        %% stop here to avoid continue
-        
-        if numel(filenums) < 1
-          errlog(r).(allchs{ch}).Baseline = ...
-            ['No baseline freq file found for rat #' ...
-            num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-          warning(errlog(r).(allchs{ch}).Baseline)
-          continue  % to next channel
-        elseif numel(filenums) > 1
-          errlog(r).(allchs{ch}).Baseline = ...
-            ['More than one baseline freq file found for rat #' ...
-            num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-          warning(errlog(r).(allchs{ch}).Baseline)
-          continue  % to next channel
-%           keyboard  % select one? narrow criteria?
-        else
-          %% load baseline freq file
-          
-          baselinefile = [foldername filesep fileS(filenums).filename];
-          disp(['Loading baseline freq data for rat #' ...
-            num2str(ratT.ratnums(r)) ', ' allchs{ch}])
-          S = load(baselinefile,'freq');
-          BLfreq = S.freq;
-          S = [];
-        end
-        
-        %% check for all NaNs in any frequency
-        
-        if any(all(isnan(BLfreq.powspctrm),3))
-          errlog(r).(allchs{ch}).Baseline = ...
-            'At least one foi is all NaNs in baseline file.';
-          warning(errlog(r).(allchs{ch}).Baseline)
-          continue  % to next channel
-        end
-        
-        %% loop through all phases
-        
-        for p = 1:numel(phases)
+    %% & all phases
+    
+    for p = 1:numel(phases)
       %       try
       %%  & both stimulus types
       

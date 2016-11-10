@@ -37,6 +37,7 @@ abbr = {'FC', 'Cont', 'Ext1', 'Ext2', 'BL'};  % for filenames
 % interval types (4th column of trl & 1st column of data.trialinfo is
 % original tone number, last column of each is phase number)
 stimuli = {'CS+'; 'CS-'};                   % 2nd column of data.trialinfo
+stimstr = {'CSplus';'CSminus'};   % for variable names, fieldnames, etc.
 intervals = {'Before'; 'During'; 'After'};  % 3rd column of data.trialinfo
 
 % each row # here corresponds to the numerical code that will represent
