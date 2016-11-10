@@ -360,5 +360,5 @@ end
 %% save errlog
 
 disp('Analysis complete!  Saving errlog.')
-save([foldername filesep 'errlog' datestr(now,29) ...
-  'FT_NormTFAbyChTrl_Diff4Fear_TEM'],'errlog')
+save([datafolder 'errlog' datestr(now,29) ...
+  '_FT_NormTFAbyChTrl_Diff4Fear_TEM'],'errlog')

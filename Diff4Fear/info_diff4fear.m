@@ -18,10 +18,10 @@ finalch = false(size(ratnums));
 
 % Event007 for 2 kHz, Event008 for 6 kHz
 CSplus = {'Event007'; 'Event008'; 'Event007'; 'Event008'; ...
-  'Event008'; 'Event007'; 'Event007'; 'Event008'; ...
+  'Event007'; 'Event007'; 'Event008'; 'Event008'; ...   % 357 & 359 had these stimuli reversed until 11/10/16
   'Event007'; 'Event007'; 'Event008'; 'Event008'};
 CSminus = {'Event008'; 'Event007'; 'Event008'; 'Event007'; ...
-  'Event007'; 'Event008'; 'Event008'; 'Event007'; ...
+  'Event008'; 'Event008'; 'Event007'; 'Event007'; ...   % verify anything calculated before this date!
   'Event008'; 'Event008'; 'Event007'; 'Event007'};
 
 ratT = table(ratnums, excluded, side, CSplus, CSminus, finalch);
@@ -97,9 +97,9 @@ fastwav.gwidth = 7;   % 2*pi here makes the wavelet length = the period of each 
 fastwav.toi = -30:min(st)*fastwav.gwidth:60;  % time windows don't overlap!
 fastwav.BLtoi = 0:min(st)*fastwav.gwidth:600; % for baseline & context files
 
-%% wavelet parameters for faster/better spectrogram (wav had unnecessary
-% frequency resolution & excessive wavelet length - wav & fastwav had
-% non-overlapping time steps in toi)
+%% wavelet parameters for faster/better spectrogram
+% (wav had unnecessary frequency resolution & excessive wavelet length -
+% wav & fastwav had non-overlapping time steps in toi)
 fasterwav.width = 11;  % cycles per frequency?
 % freqs have stdev of 100/width percent & increase by 1 stdev per step)
 base = (fasterwav.width+1)/fasterwav.width;
@@ -142,6 +142,7 @@ optwav.BLtoi = 0:min(wavlen)/2:600; % for baseline & context files
 % clf; imagesc(1:res,1:gw,totnumel');
 
 %% timeless params for calculation of power & coherence only during tones
+% wavelet seems to only have time-frequency representations
 timeless.method   = 'mtmfft';
 timeless.output   = 'powandcsd';
 timeless.foilim   = [0.7, 300];   % full frequency range of preamp filters
@@ -152,6 +153,7 @@ timeless.toilim   = [timeless.toilim(1)+timeless.pad/2, ...
 timeless.tapsmofrq = max(0.25, 2./range(timeless.toilim));  % don't care about bands narrower than 2*this
 
 %% for smoothed visualization & less memory use (may be unnecessary w/ optwav)
+
 tshift = 0.25;          % shift time windows by tshift
 smtoi = -30:tshift:60;  % average powspctrm within +/- tshift of each
 
@@ -312,10 +314,10 @@ ratT.finalch(8) = false;
 
 goodchs{9} = {'AD*', '-AD15', ...
   '-AD17', '-AD18', '-AD25', '-AD27', '-AD29', '-AD32'};
-% bestchs.IL{9} = '';
-% bestchs.PrL{9} = '';
-% bestchs.BLA{9} = '';
-% bestchs.CA3{9} = '';
+bestchs.IL{9} = 'AD28';
+bestchs.PrL{9} = 'AD23';
+bestchs.BLA{9} = 'AD08';
+bestchs.CA3{9} = 'AD12';
 ratT.finalch(9) = false;
 
 goodchs{10} = {'AD*', '-AD11', '-AD15', ...
