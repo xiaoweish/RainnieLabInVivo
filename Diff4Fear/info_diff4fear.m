@@ -54,6 +54,7 @@ ratT = [ratT table(cell(size(ratT,1)),cell(size(ratT,1)), ...
 goodchs = cell(size(ratT,1),1);  % cell array of strings can't be contained within one cell of a table
 notes = cell(size(ratT,1),numel(phases));
 nexfile = cell(size(ratT,1),numel(phases));
+bestchs = cell2struct(cell(size(ratT,1),4),regions,2);
 
 % any extra comments about each rat/session
 notes{6,1} = '358 had broken connector, so we never recorded from him';
@@ -260,90 +261,90 @@ end
 %% channels to use for each rat, defaults to 'AD*' if empty
 goodchs{1} = {'AD*', '-AD02', '-AD03', '-AD07', ...
   '-AD20', '-AD22', '-AD25', '-AD27'};
-bestchs.IL{1} = 'AD03';   % terrible connection on conditioning day, so
-bestchs.PrL{1} = 'AD16';  % channels to invalidate were selected based on
-bestchs.BLA{1} = 'AD24';  % extinction recordings, and z-score thresholds
-bestchs.vHPC{1} = 'AD19';  % for artifacts are lower than usual 
+bestchs(1).IL = 'AD03';   % terrible connection on conditioning day, so
+bestchs(1).PrL = 'AD16';  % channels to invalidate were selected based on
+bestchs(1).BLA = 'AD24';  % extinction recordings, and z-score thresholds
+bestchs(1).vHPC = 'AD19';  % for artifacts are lower than usual 
 ratT.finalch(1) = false;
 
 goodchs{2} = {'AD*', '-AD26', '-AD28', '-AD30', '-AD31', '-AD32'};
-bestchs.IL{2} = 'AD16';
-bestchs.PrL{2} = 'AD03';
-bestchs.BLA{2} = 'AD24';
-bestchs.vHPC{2} = 'AD17';
+bestchs(2).IL = 'AD16';
+bestchs(2).PrL = 'AD03';
+bestchs(2).BLA = 'AD24';
+bestchs(2).vHPC = 'AD17';
 ratT.finalch(2) = false;
 
 goodchs{3} = {'AD*', '-AD04', '-AD06', '-AD16', ...
   '-AD21', '-AD30'};
-bestchs.IL{3} = 'AD26';
-bestchs.PrL{3} = 'AD20';
-bestchs.BLA{3} = 'AD06';
-bestchs.vHPC{3} = 'AD01';
+bestchs(3).IL = 'AD26';
+bestchs(3).PrL = 'AD20';
+bestchs(3).BLA = 'AD06';
+bestchs(3).vHPC = 'AD01';
 ratT.finalch(3) = false;
 
 goodchs{4} = {'AD*', };
-bestchs.IL{4} = 'AD32';     % all but 5 channels (10-15?) are pretty equally
-bestchs.PrL{4} = 'AD26';    % terrible
-bestchs.BLA{4} = 'AD08';
-bestchs.vHPC{4} = 'AD01';
+bestchs(4).IL = 'AD32';     % all but 5 channels (10-15?) are pretty equally
+bestchs(4).PrL = 'AD26';    % terrible
+bestchs(4).BLA = 'AD08';
+bestchs(4).vHPC = 'AD01';
 ratT.finalch(4) = false;
 
 goodchs{5} = {'AD*', '-AD15', '-AD25', '-AD31'};
-bestchs.IL{5} = 'AD12';
-bestchs.PrL{5} = 'AD13';
-bestchs.BLA{5} = 'AD29';
-bestchs.vHPC{5} = 'AD17';
+bestchs(5).IL = 'AD12';
+bestchs(5).PrL = 'AD13';
+bestchs(5).BLA = 'AD29';
+bestchs(5).vHPC = 'AD17';
 ratT.finalch(5) = false;
 
 goodchs{7} = {'AD*', ...
   '-AD02', '-AD04', '-AD06', '-AD09', '-AD11', '-AD13', '-AD14', '-AD15', ...
   '-AD21', '-AD25', '-AD27', '-AD29', '-AD31'};
-bestchs.IL{7} = 'AD02';     % more artifacts at <3 than 3-5
-bestchs.PrL{7} = 'AD06';    % need to compare the 2 values on this rat - DONE
-bestchs.BLA{7} = 'AD18';    % threshold @ 3 does a terrible job, so keep 5
-bestchs.vHPC{7} = 'AD26';
+bestchs(7).IL = 'AD02';     % more artifacts at <3 than 3-5
+bestchs(7).PrL = 'AD06';    % need to compare the 2 values on this rat - DONE
+bestchs(7).BLA = 'AD18';    % threshold @ 3 does a terrible job, so keep 5
+bestchs(7).vHPC = 'AD26';
 ratT.finalch(7) = false;
 
 goodchs{8} = {'AD*', '-AD09', '-AD11', '-AD13', '-AD15', ...
   '-AD18', '-AD27', '-AD29', '-AD31'};
-bestchs.IL{8} = 'AD19';
-bestchs.PrL{8} = 'AD23';
-bestchs.BLA{8} = 'AD06';
-bestchs.vHPC{8} = 'AD03';
+bestchs(8).IL = 'AD19';
+bestchs(8).PrL = 'AD23';
+bestchs(8).BLA = 'AD06';
+bestchs(8).vHPC = 'AD03';
 ratT.finalch(8) = false;
 
 goodchs{9} = {'AD*', '-AD15', ...
   '-AD17', '-AD18', '-AD25', '-AD27', '-AD29', '-AD32'};
-bestchs.IL{9} = 'AD19';
-bestchs.PrL{9} = 'AD23';
-bestchs.BLA{9} = 'AD08';
-bestchs.vHPC{9} = 'AD03';
+bestchs(9).IL = 'AD19';
+bestchs(9).PrL = 'AD23';
+bestchs(9).BLA = 'AD08';
+bestchs(9).vHPC = 'AD03';
 ratT.finalch(9) = false;
 
 goodchs{10} = {'AD*', '-AD11', '-AD15', ...
   '-AD18', '-AD20', '-AD22', '-AD29'};
-bestchs.IL{10} = 'AD12';
-bestchs.PrL{10} = 'AD16';
-bestchs.BLA{10} = 'AD24';   % this should be right next to 19 in vHPC?? No, the channel you are talking about it 28? 24 is the top left electrode.
-bestchs.vHPC{10} = 'AD19';
+bestchs(10).IL = 'AD12';
+bestchs(10).PrL = 'AD16';
+bestchs(10).BLA = 'AD24';   % sorry, you're right :)
+bestchs(10).vHPC = 'AD19';
 ratT.finalch(10) = false;
 
 goodchs{11} = {'AD*', '-AD01', '-AD02', '-AD03', ...
   '-AD17', '-AD18', '-AD22', '-AD30', '-AD32'};
-bestchs.IL{11} = 'AD26';  % this one is PrL for sure and not far from 
-bestchs.PrL{11} = 'AD32';   % this, which appears to be PrL/MO?
-bestchs.BLA{11} = 'AD13';   % the original order for IL and PL were reveresed too. 
-bestchs.vHPC{11} = 'AD03';
+bestchs(11).IL = 'AD26';  % nvm.  I'm clearly sleep deprived.  ;-P
+bestchs(11).PrL = 'AD32';
+bestchs(11).BLA = 'AD13';
+bestchs(11).vHPC = 'AD03';
 ratT.finalch(11) = false;
 
 goodchs{12} = {'AD*', '-AD01', '-AD02', '-AD04', '-AD06', '-AD08', ...
   '-AD10', '-AD12', '-AD14', '-AD15', '-AD16', ... % 7, 11, & 25 also pretty bad
   '-AD17', '-AD18', '-AD20', '-AD22', '-AD24', ...  % Changed PrL to AD13
   '-AD26', '-AD27', '-AD28', '-AD29', '-AD30', '-AD31', '-AD32'};
-bestchs.IL{12} = 'AD03';    % determine these based on spectrograms
-bestchs.PrL{12} = 'AD13';   % plotted in a topographical layout
-bestchs.BLA{12} = 'AD31';
-bestchs.vHPC{12} = 'AD19';
+bestchs(12).IL = 'AD03';    % determine these based on spectrograms
+bestchs(12).PrL = 'AD13';   % plotted in a topographical layout
+bestchs(12).BLA = 'AD31';
+bestchs(12).vHPC = 'AD19';
 ratT.finalch(12) = false;
 
 %% filenames
