@@ -148,9 +148,7 @@ timeless.method   = 'mtmfft';
 timeless.output   = 'powandcsd';
 timeless.foilim   = [0.7, 300];   % full frequency range of preamp filters
 timeless.toilim   = [0, 29.5];
-timeless.pad = (2^nextpow2(range(timeless.toilim)*fsample)-1)/fsample;  % next LOWER power of 2
-timeless.toilim   = [timeless.toilim(1)+timeless.pad/2, ...
-  timeless.toilim(2)-timeless.pad/2];   % shrink time range to keep full window length within tone
+timeless.pad      = (2^nextpow2(range(timeless.toilim)*fsample))/fsample;
 timeless.tapsmofrq = max(0.25, 2./range(timeless.toilim));  % don't care about bands narrower than 2*this
 
 %% for smoothed visualization & less memory use (may be unnecessary w/ optwav)
