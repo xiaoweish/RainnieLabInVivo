@@ -42,6 +42,9 @@ function freq = BLnorm(cfg,freq,BLfreq)
 %           power ratio (V^2/V^2), so I'm not sure if it *ever* makes sense
 %           to use dB *without* dividing one condition by another.
 %
+%   The output can be saved to a file using:
+%     cfg.outputfile = full path string
+%
 % written by TEM on 11/4/16
 
 %% check inputs, create flags
@@ -191,5 +194,12 @@ end
 freq.(cfg.parameter) = dat;
 freq.previous.cfg = freq.cfg;
 freq.cfg = cfg;
+
+%% save output, if desired
+
+if isfield(cfg,'outputfile') && ~isempty(cfg.outputfile)
+  disp(['Saving normalized data to ' cfg.outputfile])
+  save(cfg.outputfile,'freq')
+end
 
 end
