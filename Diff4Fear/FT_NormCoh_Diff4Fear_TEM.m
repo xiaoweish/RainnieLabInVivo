@@ -4,7 +4,7 @@ CleanSlate  % provides a clean slate to start working with new data/scripts
 % by clearing all variables, figures, and the command window
 
 info_diff4fear            % load all background info & final parameters
-errlog = cell2struct(cell(size(ratT,1),numel(allchs)),allchs,2); 	% MEs saved w/in nested structure
+errlog = cell2struct(cell(size(ratT,1),numel(allchs)),2); 	% MEs saved w/in nested structure
 
 % rats 357 & 359 need their CS+/- reversed between input & output files
 revCS = false(size(ratT,1),1);
@@ -12,10 +12,9 @@ revCS([5 7]) = true;
 
 %% to plot only specific file(s)
 
-zthresh = 15;       % which artifact threshold to use the data from
-spectype = 'faster';
 normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
-            
+
+
 %% full loop
 
 parfor r = 1:size(ratT,1)
@@ -26,7 +25,9 @@ parfor r = 1:size(ratT,1)
   filelist = what(foldername);
   
   %% preallocate variables
-  
+  %   [datafolder num2str(ratT.ratnums(r)) filesep ...
+  %         stimuli{s} num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
+  %         '_4ch_timeless_powandcsd.mat']
   pndx = cell(numel(filelist.mat),numel(phases));
   chndx = cell(numel(filelist.mat),numel(allchs));
   sndx = cell(numel(filelist.mat),numel(stimuli));
@@ -44,33 +45,26 @@ parfor r = 1:size(ratT,1)
   end
   tndx = strfind(filelist.mat,'of');      % to find tone #
   bndx = strfind(filelist.mat,'Block');   % to find block #
-  zndx = strfind(filelist.mat,['_z' num2str(zthresh) '_']); % only finds desired files
-  stndx = strfind(filelist.mat,spectype); % only finds desired files
   ntndx = strfind(filelist.mat,normtype); % only finds desired files
-  smndx = strfind(filelist.mat,'Smooth'); % to EXCLUDE already smoothed files
+  FourChndx = strfind(filelist.mat,'4ch'); % only finds 4ch_timeless files
   rndx = strfind(filelist.mat,'Rev');   % to indicate CS+/- have already been reversed
   
   %% put file info in a more legible format
   
   fileS = cell2struct(...
-    [filelist.mat, pndx, chndx, sndx, tndx, bndx, zndx, stndx, ntndx, smndx, rndx], ...
+    [filelist.mat, pndx, chndx, sndx, tndx, bndx, ntndx, FourChndx, rndx], ...
     [{'filename'}; phases(:); allchs; ...
-    {'CSplus'; 'CSminus'; 'tndx'; 'bndx'; 'zndx'; 'stndx'; 'ntndx'; 'smndx'; 'rndx'}], 2);
+    {'CSplus'; 'CSminus'; 'tndx'; 'bndx'; 'ntndx'; 'FourChndx'; 'rndx'}], 2);
   
-  %% loop through channels
-  
-  for ch = 1:numel(allchs)
-    %       try
+
     %% assume channels are bad, add 1 for each good stimulus type
     
-    errlog(r).(allchs{ch}).good = zeros(numel(phases),3);  % 3 blocks/phase
+    errlog(r).good = zeros(numel(phases),3);  % 3 blocks/phase
     
     %% identify baseline file
     
-    filenums = find(~arrayfun(@(x) isempty(x.(allchs{ch})),fileS) & ...
-      ~arrayfun(@(x) isempty(x.Baseline),fileS) & ...
-      ~arrayfun(@(x) isempty(x.zndx),fileS) & ...
-      ~arrayfun(@(x) isempty(x.stndx),fileS));
+    filenums = find(~arrayfun(@(x) isempty(x.Baseline),fileS) & ...
+      ~arrayfun(@(x) isempty(x.FourChndx),fileS));
     
     %% stop here to avoid continue
     
@@ -91,11 +85,95 @@ parfor r = 1:size(ratT,1)
       %% load baseline freq file
       
       baselinefile = [foldername filesep fileS(filenums).filename];
-      disp(['Loading baseline freq data for rat #' ...
-        num2str(ratT.ratnums(r)) ', ' allchs{ch}])
+      disp(['Loading 4ch baseline freq data for rat #' ...
+        num2str(ratT.ratnums(r))])
       S = load(baselinefile,'freq');
       BLfreq = S.freq;
       S = [];
+      %% change freq labels to regions
+      
+      indxIL = strcmp(bestchs.IL{r},BLfreq.label);
+      indxPrL = strcmp(bestchs.PrL{r},BLfreq.label);
+      indxBLA = strcmp(bestchs.BLA{r},BLfreq.label);
+      indxvHPC = strcmp(bestchs.vHPC{r},BLfreq.label);
+      
+      BLfreq.label{indxIL} = 'IL'
+      BLfreq.label{indxPrL} = 'PrL'
+      BLfreq.label{indxBLA} = 'BLA'
+      BLfreq.label{indxvHPC} = 'vHPC'
+      
+      
+      for i = 1:size(BLfreq.labelcmb,1)
+        for j = 1:size(BLfreq.labelcmb,2)
+          indxILcmb = strcmp(bestchs.IL{r},BLfreq.labelcmb(i,j));
+          indxPrLcmb = strcmp(bestchs.PrL{r},BLfreq.labelcmb(i,j));
+          indxBLAcmb = strcmp(bestchs.BLA{r},BLfreq.labelcmb(i,j));
+          indxvHPCcmb = strcmp(bestchs.vHPC{r},BLfreq.labelcmb(i,j));
+          
+          if indxILcmb == 1
+            BLfreq.labelcmb{i,j} = 'IL';
+          elseif indxPrLcmb == 1
+            BLfreq.labelcmb{i,j} = 'PrL';
+          elseif indxBLAcmb == 1
+            BLfreq.labelcmb{i,j} = 'BLA';
+          elseif indxvHPCcmb == 1
+            BLfreq.labelcmb{i,j} = 'vHPC';
+          end
+        end
+      end
+      
+      for i = 1:size(BLfreq.labelcmb,1)
+        switch BLfreq.labelcmb{i,1}
+          case 'IL'
+            switch BLfreq.labelcmb{i,2}
+              case 'PrL'
+                BLfreq.label{i+4} = 'PrL-IL';
+              case 'BLA'
+                BLfreq.label{i+4} = 'PrL-BLA';
+              case 'vHPC'
+                BLfreq.label{i+4} = 'PrL-vHPC';
+            end
+          case 'PrL'
+            switch BLfreq.labelcmb{i,2}
+              case 'IL'
+                BLfreq.label{i+4} = 'PrL-IL';
+              case 'BLA'
+                BLfreq.label{i+4} = 'IL-BLA';
+              case 'vHPC'
+                BLfreq.label{i+4} = 'IL-vHPC';
+            end
+          case 'BLA'
+            switch BLfreq.labelcmb{i,2}
+              case 'IL'
+                BLfreq.label{i+4} = 'IL-BLA';
+              case 'PrL'
+                BLfreq.label{i+4} = 'PrL-BLA';
+              case 'vHPC'
+                BLfreq.label{i+4} = 'BLA-vHPC';
+            end
+          case 'vHPC'
+            switch BLfreq.labelcmb{i,2}
+              case 'IL'
+                BLfreq.label{i+4} = 'IL-vHPC';
+              case 'BLA'
+                BLfreq.label{i+4} = 'BLA-vHPC';
+              case 'PrL'
+                BLfreq.label{i+4} = 'PrL-vHPC';
+            end
+        end
+        
+        % find 1st ch index
+        indx1 = strcmp(BLfreq.labelcmb(i,1),BLfreq.label);
+        
+        % find 2nd ch index
+        indx2 = strcmp(BLfreq.labelcmb(i,2),BLfreq.label);
+        
+        BLfreq.powspctrm(i+4,:,:) = abs(BLfreq.crsspctrm(i,:,:)./ ...
+          sqrt(BLfreq.powspctrm(indx1,:,:).* ...
+          BLfreq.powspctrm(indx2,:,:)));
+      end
+      
+
     end
     
     %% check for all NaNs in any frequency
@@ -121,11 +199,9 @@ parfor r = 1:size(ratT,1)
           so = si;
         end
         
-        filenums = find(~arrayfun(@(x) isempty(x.(allchs{ch})),fileS) & ...
+        filenums = find(~arrayfun(@(x) isempty(x.FourChndx),fileS) & ...
           ~arrayfun(@(x) isempty(x.(phases{p})),fileS) & ...
-          ~arrayfun(@(x) isempty(x.(stimstr{si})),fileS) & ...
-          ~arrayfun(@(x) isempty(x.zndx),fileS) & ...
-          ~arrayfun(@(x) isempty(x.stndx),fileS));
+          ~arrayfun(@(x) isempty(x.(stimstr{si})),fileS));
         
         %% stop here to avoid continue
         
@@ -148,20 +224,20 @@ parfor r = 1:size(ratT,1)
         
         %% check for duplicates or >9
         
-        if numel(tonenum) > numel(unique(tonenum))
-          errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).warning = ['Duplicate ' ...
-            stimuli{si} ' tone #s found during ' phases{p} ' for rat #' ...
-            num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-          warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).warning)
-          %                   continue
-          keyboard  % select one? narrow criteria?
-        end
-        
+%         if numel(tonenum) > numel(unique(tonenum))
+%           errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).warning = ['Duplicate ' ...
+%             stimuli{si} ' tone #s found during ' phases{p} ' for rat #' ...
+%             num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+%           warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).warning)
+%           %                   continue
+%           keyboard  % select one? narrow criteria?
+%         end
+%         
         if max(tonenum) > 9
           errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).warning = [stimuli{si} ...
             ' tone #s >9 found during ' phases{p} ' for rat #' ...
             num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-          warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).warning)
+          warning(errlog(r).(phases{p}).(stimstr{si}).warning)
           %                   continue
           %           keyboard  % select one? narrow criteria?
           filenums(tonenum < max(tonenum)-8) = [];
@@ -181,25 +257,25 @@ parfor r = 1:size(ratT,1)
           
           %% check for averaged/normalized freq file
           
-          groupoutput = [foldername filesep 'omitnan_' normtype ...
+          groupoutput = [foldername filesep 'omitnan_Coherence' normtype ...
             'NormBlock' num2str(b) rev stimuli{so} 'of' phases{p} '_' ...
-            num2str(ratT.ratnums(r)) allchs{ch} '.mat'];
+            num2str(ratT.ratnums(r)) '_4ch.mat'];
           
           %% stop here to avoid continue
           
           if exist(groupoutput,'file')
-            errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning = ...
+            errlog(r).(phases{p}).(stimstr{so}).block(b).warning = ...
               ['Already averaged ' normtype ' normalized data for ' ...
               stimuli{so} ' block ' num2str(b) ' of ' phases{p} ...
               ' for rat #' num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-            warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning)
+            warning(errlog(r).(phases{p}).(stimstr{so}).block(b).warning)
             continue
           end
           
           %% loop through 3 tones per block, normalizing
           
           outputfile = cell(3,1);
-%           toi = cell(3,1);
+          %           toi = cell(3,1);
           
           for t = 1:3
             %                       try
@@ -207,18 +283,19 @@ parfor r = 1:size(ratT,1)
             
             tn = t + 3*(b-1);
             
-            outputfile{t} = [foldername filesep normtype 'Norm' rev ...
+            outputfile{t} = [foldername filesep normtype 'omitnan_Coherence_Norm' rev ...
               stimuli{so} num2str(tn) 'of' phases{p} '_' ...
-              num2str(ratT.ratnums(r)) allchs{ch} '.mat'];
+              num2str(ratT.ratnums(r)) '_4ch.mat'];
+            
             
             %% stop here to avoid continue
             
             if exist(outputfile{t},'file')
-              errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).tone(t).warning = ...
+              errlog(r).(phases{p}).(stimstr{so}).block(b).tone(t).warning = ...
                 ['Already calculated ' normtype ' normalized data for ' ...
                 stimuli{so} ' ' num2str(tn) ' of ' phases{p} ' for rat #' ...
                 num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-              warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).tone(t).warning)
+              warning(errlog(r).(phases{p}).(stimstr{so}).block(b).tone(t).warning)
               continue % to next tone
             end
             
@@ -236,7 +313,7 @@ parfor r = 1:size(ratT,1)
             end
             
             %% load the raw freq file
-                        
+            
             rawfile = [foldername filesep ...
               fileS(filenums(tonenum == tn)).filename];
             disp(['Loading trial freq data for ' stimuli{si} ' ' ...
@@ -377,7 +454,7 @@ parfor r = 1:size(ratT,1)
   %     errlog(r).error = ME;
   %     warning(errlog(r).error.message)
   %   end
-end
+
 
 %% save errlog
 
