@@ -36,6 +36,7 @@ S = load([datafolder 'errlog' datestr(now,29) ...
   '_FT_NormTFAbyChTrl_Diff4Fear_TEM'],'errlog');
 olderrlog = S.errlog;
 S = [];
+good = NaN(numel(allchs),size(ratT,1));
 
 %% full loop
 
@@ -52,7 +53,6 @@ for r = 1:size(ratT,1)
   
   %% collect good channel/phase/block info
   
-  good = NaN(numel(allchs),1);
   for ch = 1:numel(allchs)
     if ~isfield(olderrlog(r).(allchs{ch}),'good')
       errlog(r).(allchs{ch}).warning = ...
@@ -60,8 +60,9 @@ for r = 1:size(ratT,1)
         ', ch = ' allchs{ch}];
       warning(errlog(r).(allchs{ch}).warning)
       recalc = true;
+    else
+      good(ch,r) = sum(olderrlog(r).(allchs{ch}).good(:));
     end
-    good(ch) = sum(olderrlog(r).(allchs{ch}).good(:));
   end
   
   %% find available spectrogram files

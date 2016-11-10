@@ -130,7 +130,8 @@ parfor r = 1:size(ratT,1)
   
   %% remerge baseline & tone data
   
-  cfg   = [];
+  cfg             = [];
+  cfg.outputfile  = outputfile1;
   
   data4ch = ft_appenddata(cfg,tonedata,BLdata);
   
@@ -148,6 +149,8 @@ parfor r = 1:size(ratT,1)
     p = trlinfo(tr,3);    % phase
     
     cfg             = [];
+    
+    %% stop here to avoid continue
     
     if p == 2  % context extinction
       errlog{r}{tr} = ['skipping context trial with trlinfo: ' ...
@@ -183,6 +186,13 @@ parfor r = 1:size(ratT,1)
     cfg.trials = find(ismember(data4ch.trialinfo,trlinfo(tr,:),'rows'));
     
     freq = ft_freqanalysis(cfg,data4ch);
+    
+    %% test coherence plot (off the top of my head...double-check the formula!)
+    
+    figure;
+    plot(freq.freq,sqrt(freq.crsspctrm(1,:).^2 ./ ...
+      (freq.powspctrm(1,:) .* freq.powspctrm(2,:))))
+    
     %       catch ME
     %         warning(ME.message);
     %         errlog{r,ch}{tr} = ME;
