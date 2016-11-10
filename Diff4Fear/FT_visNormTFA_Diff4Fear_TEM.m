@@ -6,6 +6,10 @@ CleanSlate  % provides a clean slate to start working with new data/scripts
 info_diff4fear            % load all background info & final parameters
 errlog = cell2struct(cell(size(ratT,1),numel(allchs)),allchs,2); 	% MEs saved w/in nested structure
 
+% rats 357 & 359 need their CS+/- reversed between input & output files
+revCS = false(size(ratT,1),1);
+revCS([5 7]) = true;  
+
 %% to normalize data by custom BLnorm function
 
 cfg = [];
@@ -60,13 +64,14 @@ for r = 1:size(ratT,1)
   stndx = strfind(filelist.mat,spectype); % only finds desired files
   ntndx = strfind(filelist.mat,normtype); % only finds desired files
   smndx = strfind(filelist.mat,'Smooth'); % to EXCLUDE already smoothed files
+  rndx = strfind(filelist.mat,'Rev');   % to indicate CS+/- have already been reversed
   
   %% put file info in a more legible format
   
   fileS = cell2struct(...
-    [filelist.mat, pndx, chndx, sndx, tndx, bndx, zndx, stndx, ntndx, smndx], ...
+    [filelist.mat, pndx, chndx, sndx, tndx, bndx, zndx, stndx, ntndx, smndx, rndx], ...
     [{'filename'}; phases(:); allchs; ...
-    {'CSplus'; 'CSminus'; 'tndx'; 'bndx'; 'zndx'; 'stndx'; 'ntndx'; 'smndx'}], 2);
+    {'CSplus'; 'CSminus'; 'tndx'; 'bndx'; 'zndx'; 'stndx'; 'ntndx'; 'smndx'; 'rndx'}], 2);
   
   %% loop through all channels
   
@@ -80,7 +85,8 @@ for r = 1:size(ratT,1)
       
       for s = 1:numel(stimuli)
         %           try
-        if s == 1
+       
+        if s == 1   % this is for input - should not be reversed
           st = 'CSplus';
         elseif s == 2
           st = 'CSminus';
@@ -147,6 +153,19 @@ for r = 1:size(ratT,1)
           S = load(inputfile,'grandavg');
           freq = S.grandavg;
           S = [];
+          
+          %% if during Acquisition, verify CS+ shocks
+          
+          if p == 1 && b > 1 && s == 1
+            if ~all(all(isnan(freq.powspctrm(1,:,abs(freq.time - 29.75) < 0.2))))
+              errlog(r).(allchs{ch}).(phases{p}).(st).block(b).warning = ...
+              ['Shock time is NOT all NaNs for ' stimuli{s} ' block ' ...
+              num2str(b) ' of ' phases{p} ' for rat #' ...
+              num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+            warning(errlog(r).(allchs{ch}).(phases{p}).(st).block(b).warning)
+            keyboard  % reverse the stimuli
+            end
+          end
           
           %% reduce time axis for easier visualization & smaller file size
           

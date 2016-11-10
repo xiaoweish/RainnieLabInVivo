@@ -37,6 +37,7 @@ abbr = {'FC', 'Cont', 'Ext1', 'Ext2', 'BL'};  % for filenames
 % interval types (4th column of trl & 1st column of data.trialinfo is
 % original tone number, last column of each is phase number)
 stimuli = {'CS+'; 'CS-'};                   % 2nd column of data.trialinfo
+stimstr = {'CSplus';'CSminus'};   % for variable names, fieldnames, etc.
 intervals = {'Before'; 'During'; 'After'};  % 3rd column of data.trialinfo
 
 % each row # here corresponds to the numerical code that will represent
@@ -260,7 +261,7 @@ end
 %% channels to use for each rat, defaults to 'AD*' if empty
 goodchs{1} = {'AD*', '-AD02', '-AD03', '-AD07', ...
   '-AD20', '-AD22', '-AD25', '-AD27'};
-bestchs.IL{1} = 'AD02';   % terrible connection on conditioning day, so
+bestchs.IL{1} = 'AD03';   % terrible connection on conditioning day, so
 bestchs.PrL{1} = 'AD16';  % channels to invalidate were selected based on
 bestchs.BLA{1} = 'AD24';  % extinction recordings, and z-score thresholds
 bestchs.vHPC{1} = 'AD19';  % for artifacts are lower than usual 
@@ -275,75 +276,75 @@ ratT.finalch(2) = false;
 
 goodchs{3} = {'AD*', '-AD04', '-AD06', '-AD16', ...
   '-AD21', '-AD30'};
-% bestchs.IL{3} = '';
-% bestchs.PrL{3} = '';
-% bestchs.BLA{3} = '';
-% bestchs.vHPC{3} = '';
+bestchs.IL{3} = 'AD26';
+bestchs.PrL{3} = 'AD20';
+bestchs.BLA{3} = 'AD06';
+bestchs.vHPC{3} = 'AD01';
 ratT.finalch(3) = false;
 
 goodchs{4} = {'AD*', };
-% bestchs.IL{4} = '';     % all but 5 channels (10-15?) are pretty equally
-% bestchs.PrL{4} = '';    % terrible
-% bestchs.BLA{4} = '';
-% bestchs.vHPC{4} = '';
+bestchs.IL{4} = 'AD32';     % all but 5 channels (10-15?) are pretty equally
+bestchs.PrL{4} = 'AD26';    % terrible
+bestchs.BLA{4} = 'AD08';
+bestchs.vHPC{4} = 'AD01';
 ratT.finalch(4) = false;
 
 goodchs{5} = {'AD*', '-AD15', '-AD25', '-AD31'};
-% bestchs.IL{5} = '';
-% bestchs.PrL{5} = '';
-% bestchs.BLA{5} = '';
-% bestchs.vHPC{5} = '';
+bestchs.IL{5} = 'AD12';
+bestchs.PrL{5} = 'AD13';
+bestchs.BLA{5} = 'AD29';
+bestchs.vHPC{5} = 'AD17';
 ratT.finalch(5) = false;
 
 goodchs{7} = {'AD*', ...
   '-AD02', '-AD04', '-AD06', '-AD09', '-AD11', '-AD13', '-AD14', '-AD15', ...
   '-AD21', '-AD25', '-AD27', '-AD29', '-AD31'};
-% bestchs.IL{7} = '';     % more artifacts at <3 than 3-5
-% bestchs.PrL{7} = '';    % need to compare the 2 values on this rat - DONE
-% bestchs.BLA{7} = '';    % threshold @ 3 does a terrible job, so keep 5
-% bestchs.vHPC{7} = '';
+bestchs.IL{7} = 'AD02';     % more artifacts at <3 than 3-5
+bestchs.PrL{7} = 'AD06';    % need to compare the 2 values on this rat - DONE
+bestchs.BLA{7} = 'AD18';    % threshold @ 3 does a terrible job, so keep 5
+bestchs.vHPC{7} = 'AD26';
 ratT.finalch(7) = false;
 
 goodchs{8} = {'AD*', '-AD09', '-AD11', '-AD13', '-AD15', ...
   '-AD18', '-AD27', '-AD29', '-AD31'};
-% bestchs.IL{8} = '';
-% bestchs.PrL{8} = '';
-% bestchs.BLA{8} = '';
-% bestchs.vHPC{8} = '';
+bestchs.IL{8} = 'AD19';
+bestchs.PrL{8} = 'AD23';
+bestchs.BLA{8} = 'AD06';
+bestchs.vHPC{8} = 'AD03';
 ratT.finalch(8) = false;
 
 goodchs{9} = {'AD*', '-AD15', ...
   '-AD17', '-AD18', '-AD25', '-AD27', '-AD29', '-AD32'};
-bestchs.IL{9} = 'AD28';
+bestchs.IL{9} = 'AD19';
 bestchs.PrL{9} = 'AD23';
 bestchs.BLA{9} = 'AD08';
-bestchs.vHPC{9} = 'AD12';
+bestchs.vHPC{9} = 'AD03';
 ratT.finalch(9) = false;
 
 goodchs{10} = {'AD*', '-AD11', '-AD15', ...
   '-AD18', '-AD20', '-AD22', '-AD29'};
-% bestchs.IL{10} = '';
-% bestchs.PrL{10} = '';
-% bestchs.BLA{10} = '';
-% bestchs.vHPC{10} = '';
+bestchs.IL{10} = 'AD12';
+bestchs.PrL{10} = 'AD16';
+bestchs.BLA{10} = 'AD24';   % this should be right next to 19 in vHPC??
+bestchs.vHPC{10} = 'AD19';
 ratT.finalch(10) = false;
 
 goodchs{11} = {'AD*', '-AD01', '-AD02', '-AD03', ...
   '-AD17', '-AD18', '-AD22', '-AD30', '-AD32'};
-% bestchs.IL{11} = '';
-% bestchs.PrL{11} = '';
-% bestchs.BLA{11} = '';
-% bestchs.vHPC{11} = '';
+bestchs.IL{11} = 'AD32';  % this one is PrL for sure and not far from
+bestchs.PrL{11} = 'AD26';   % this, which appears to be PrL/MO?
+bestchs.BLA{11} = 'AD13';
+bestchs.vHPC{11} = 'AD03';
 ratT.finalch(11) = false;
 
 goodchs{12} = {'AD*', '-AD01', '-AD02', '-AD04', '-AD06', '-AD08', ...
   '-AD10', '-AD12', '-AD14', '-AD15', '-AD16', ... % 7, 11, & 25 also pretty bad
   '-AD17', '-AD18', '-AD20', '-AD22', '-AD24', ...
   '-AD26', '-AD27', '-AD28', '-AD29', '-AD30', '-AD31', '-AD32'};
-% bestchs.IL{12} = '';    % determine these based on spectrograms
-% bestchs.PrL{12} = '';   % plotted in a topographical layout
-% bestchs.BLA{12} = '';
-% bestchs.vHPC{12} = '';
+bestchs.IL{12} = 'AD03';    % determine these based on spectrograms
+bestchs.PrL{12} = 'AD07';   % plotted in a topographical layout
+bestchs.BLA{12} = 'AD31';
+bestchs.vHPC{12} = 'AD19';
 ratT.finalch(12) = false;
 
 %% filenames
