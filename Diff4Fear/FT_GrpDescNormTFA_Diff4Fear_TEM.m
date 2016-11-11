@@ -30,9 +30,17 @@ for p = 1:numel(phases)
     for b = 1:3
       cfggrp = [];  % clear group config before starting on individual rats
       
-      groupoutput = [ratfolder filesep 'GrpAve_' normtype ...
+      %% real
+%       groupoutput = [ratfolder filesep 'GrpAve_' normtype ...
+%         'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '.mat'];
+      %% fake testcase
+      groupoutput = [datafolder 'fakeGrpAve_' normtype ...
         'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '.mat'];
-      outputfig = [figurefolder 'GrpAve_' normtype 'NormBlock' ...
+      %% real
+%       outputfig = [figurefolder 'GrpAve_' normtype 'NormBlock' ...
+%         num2str(b) stimuli{s} 'of' phases{p} '_Spectrograms'];
+      %% fake testcase
+      outputfig = [figurefolder 'fakeGrpAve_' normtype 'NormBlock' ...
         num2str(b) stimuli{s} 'of' phases{p} '_Spectrograms'];
       
       %% ...and finally through rats
@@ -65,6 +73,7 @@ for p = 1:numel(phases)
         
         if exist(cfgr.outputfile,'file')
           warning(['outputfile already exists: ' cfgr.outputfile]);
+          cfggrp.inputfile{r} = cfgr.outputfile;
           continue
         end
         
@@ -103,12 +112,14 @@ for p = 1:numel(phases)
           
           %% save merged rat freq file
           
-          save(outputfile,'freq');
-          
+          save(cfgr.outputfile,'freq');
+          cfggrp.inputfile{r} = cfgr.outputfile;
+        
         end
       end
       %% use ft_freqgrandaverage to aggregate all rats into 1 freq file
       
+      cfggrp.inputfile = cfggrp.inputfile(cellfun(@exist,cfggrp.inputfile,'file'));
       cfggrp.keepindividual = 'yes';
       
       freq = ft_freqgrandaverage(cfggrp);
@@ -147,11 +158,17 @@ for p = 1:numel(phases)
     
     for b = 1:3
       cfggrp = [];
-      
-      groupoutput = [ratfolder filesep 'GrpAve_' normtype ...
+      %% real
+%       groupoutput = [ratfolder filesep 'GrpAve_' normtype ...
+%         'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '.mat'];
+      %% fake testcase
+      groupoutput = [datafolder 'fakeGrpAve_' normtype ...
         'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '.mat'];
-      
-      outputfig = [figurefolder 'GrpAve_' normtype 'NormBlock' ...
+      %% real
+%       outputfig = [figurefolder 'GrpAve_' normtype 'NormBlock' ...
+%         num2str(b) stimuli{s} 'of' phases{p} '_Spectrograms'];
+      %% fake testcase
+      outputfig = [figurefolder 'fakeGrpAve_' normtype 'NormBlock' ...
         num2str(b) stimuli{s} 'of' phases{p} '_Spectrograms'];
       
       if exist(outputfig,'file')
