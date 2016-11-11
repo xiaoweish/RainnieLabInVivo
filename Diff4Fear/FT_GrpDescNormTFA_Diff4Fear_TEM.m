@@ -119,7 +119,15 @@ for p = 1:numel(phases)
       end
       %% use ft_freqgrandaverage to aggregate all rats into 1 freq file
       
-      cfggrp.inputfile = cfggrp.inputfile(cellfun(@exist,cfggrp.inputfile,'file'));
+      goodfiles = cellfun(@exist, cfggrp.inputfile, ...
+        repelem({'file'}, size(cfggrp.inputfile,2)));
+      
+      if ~any(goodfiles)
+        warning('There are no good files for this block of tones/stimuli.')
+        continue
+      end
+      
+      cfggrp.inputfile = cfggrp.inputfile(goodfiles);
       cfggrp.keepindividual = 'yes';
       
       freq = ft_freqgrandaverage(cfggrp);
