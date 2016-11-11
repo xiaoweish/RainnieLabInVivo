@@ -7,6 +7,10 @@ CleanSlate  % provides a clean slate to start working with new data/scripts
 info_diff4fear            % load all background info & final parameters
 errlog = cell2struct(cell(size(ratT,1),numel(allchs)),allchs,2); 	% MEs saved w/in nested structure
 
+% rats 357 & 359 need their CS+/- reversed between input & output files
+revCS = false(size(ratT,1),1);
+revCS([5 7]) = true;
+
 %% which freq files to group
 
 normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
@@ -25,19 +29,26 @@ for p = 1:numel(phases)
       for r = 1:size(ratT,1)
         foldername = [datafolder num2str(ratT.ratnums(r))];
         if revCS(r)
-            rev = 'Rev';  % to find files marked as having reversed CS+/-
-          else
-            rev = '';     % to leave it off
-          end
-          
+          rev = 'Rev';  % to find files marked as having reversed CS+/-
+        else
+          rev = '';     % to leave it off
+        end
+        
         %% aggregate the 4 region-representative channels
         
         cfg = [];
-        cfg.inputfile = [foldername filesep 'omitnan_' normtype ...
+        
+        for rrc = 1:numel(regions)
+          cfg.inputfile{rrc} = [foldername filesep 'omitnan_' normtype ...
             'NormBlock' num2str(b) rev stimuli{so} 'of' phases{p} '_' ...
-            num2str(ratT.ratnums(r)) allchs{ch} '.mat'];
+            num2str(ratT.ratnums(r)) bestchs(r).(regions{rrc}) '.mat'];
+        end
         
         combined = ft_appendfreq(cfg, freq1, freq2);
+        
+        %% rename each channel to the region it represents
+        
+        
         
       end
     end
