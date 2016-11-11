@@ -57,7 +57,7 @@ for p = 1:numel(phases)
         
         cfgr = [];
         cfgr.parameter = 'powspctrm';
-        cfgr.tolerance = 1e-3;
+        cfgr.tolerance = 0.1;
         %% this is the real one to run when I have server access again
         cfgr.outputfile = [ratfolder filesep 'omitnan_' normtype ...
           'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '_' ...
@@ -123,32 +123,33 @@ for p = 1:numel(phases)
       
       goodfiles = cellfun(@exist, cfggrp.inputfile, ...
         repelem({'file'}, size(cfggrp.inputfile,2)));
-      
+      goodfiles = logical(goodfiles);
       if ~any(goodfiles)
         warning('There are no good files for this block of tones/stimuli.')
         continue
       end
       
       cfggrp.inputfile = cfggrp.inputfile(goodfiles);
-      cfggrp.keepindividual = 'yes';
-      
-      freq = ft_freqgrandaverage(cfggrp);
-      
-      %% use ft_freqdescriptives to get variance & average across all rats
-      
-      cfggrp = [];
-      
-      cfggrp.variance     = 'yes';
-      cfggrp.jackknife    = 'yes';
-      cfggrp.keeptrials   = 'no';
       cfggrp.outputfile   = groupoutput;
+%       cfggrp.keepindividual = 'yes';
+%       cfggrp.keepindividual = 'all'
+      freq = meanfreqomitnan(cfggrp);
       
-      freq = ft_freqdescriptives(cfggrp, freq);
+%       %% use ft_freqdescriptives to get variance & average across all rats
+%       
+%       cfggrp = [];
+%       
+%       cfggrp.variance     = 'yes';
+%       cfggrp.jackknife    = 'yes';
+%       cfggrp.keeptrials   = 'no';
+      
+%       
+%       freq = ft_freqdescriptives(cfggrp, freq);
       
       %% save max & min for later clims
       
-      clims(p,s,b,1) = min(freq.powspctrm(:),'omitnan');
-      clims(p,s,b,2) = max(freq.powspctrm(:),'omitnan');
+      clims(p,s,b,1) = min(min(freq.powspctrm(:,:),[],'omitnan'),[],'omitnan');
+      clims(p,s,b,2) = min(max(freq.powspctrm(:,:),[],'omitnan'),[],'omitnan');
       
     end
   end
@@ -186,14 +187,14 @@ for p = 1:numel(phases)
         warning(['group averaged output file not found: ' groupoutput])
         continue
       end
-      
+      load(groupoutput)
       %% load & plot group average spectrograms (1 subplot per region)
       
       fig = gcf; clf; fig.WindowStyle = 'docked';
       
       for rrc = 1:numel(regions)
         subplot(2,2,rrc)
-        imagesc(freq.time, 1:numel(freq.freq), squeeze(freq.(cfgr.parameter)));
+        imagesc(freq.time, 1:numel(freq.freq), squeeze(freq.(cfgr.parameter)(rrc,:,:)));
         
         axis xy; colorbar; colormap(jet);
         
@@ -206,7 +207,17 @@ for p = 1:numel(phases)
         ax.XTick = -30:10:60;
         ax.YTick = fticklocs;
         ax.YTickLabel = {num2str(fticks)};
-        ax.CLim = [min(clims(:),'omitnan') max(clims(:),'omitnan')];
+%         switch rrc
+%           case 1
+%              ax.CLim = [min(min(min(min(clims(:,:,:,:),[],'omitnan'),[],'omitnan'),[],'omitnan'),[],'omitnan')...
+%           max(max(max(max(clims(:,:,:,:),[],'omitnan'),[],'omitnan'),[],'omitnan'),[],'omitnan')];
+%           case 2
+%           case 3
+%           case 4
+%         end
+        
+            
+        ax.CLim = [-3 3];
         xlabel('Time from Tone Onset (s)')
         ylabel('Frequency (Hz)')
         title(['Block #' num2str(b) ' of 3 ' stimuli{s} 's during ' ...
