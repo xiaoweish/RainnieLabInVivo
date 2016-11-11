@@ -4,7 +4,7 @@ CleanSlate  % provides a clean slate to start working with new data/scripts
 % by clearing all variables, figures, and the command window
 
 info_diff4fear            % load all background info & final parameters
-errlog = cell2struct(cell(size(ratT,1)),2); 	% MEs saved w/in nested structure
+errlog = struct('e',{[],[],[],[],[],[],[],[],[],[],[],[]}); 	% MEs saved w/in nested structure
 
 % rats 357 & 359 need their CS+/- reversed between input & output files
 revCS = false(size(ratT,1),1);
@@ -12,15 +12,15 @@ revCS([5 7]) = true;
 
 %% to plot only specific file(s)
 
-normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
-
+normtype = 'Raw';  % based on FieldTrip's cfg.baselinetype = 'absolute';
+% normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
 
 
 %% initialize workers
-parpool
+% parpool
 
 %% full loop
-parfor r = 1:size(ratT,1)
+for r = 1:5
   %   try
   %% find available spectrogram files
   
@@ -51,7 +51,7 @@ parfor r = 1:size(ratT,1)
   %% put file info in a more legible format
   
   fileS = cell2struct(...
-    [filelist.mat, pndx, chndx, sndx, tndx, bndx, ntndx, FourChndx, rndx], ...
+    [filelist.mat, pndx, sndx, tndx, bndx, ntndx, FourChndx, rndx], ...
     [{'filename'}; phases(:);  ...
     {'CSplus'; 'CSminus'; 'tndx'; 'bndx'; 'ntndx'; 'FourChndx'; 'rndx'}], 2);
   
@@ -91,23 +91,23 @@ parfor r = 1:size(ratT,1)
     S = [];
     %% change freq labels to regions
     
-    indxIL = strcmp(bestchs.IL{r},BLfreq.label);
-    indxPrL = strcmp(bestchs.PrL{r},BLfreq.label);
-    indxBLA = strcmp(bestchs.BLA{r},BLfreq.label);
-    indxvHPC = strcmp(bestchs.vHPC{r},BLfreq.label);
+    indxIL = strcmp(bestchs(r).IL,BLfreq.label);
+    indxPrL = strcmp(bestchs(r).PrL,BLfreq.label);
+    indxBLA = strcmp(bestchs(r).BLA,BLfreq.label);
+    indxvHPC = strcmp(bestchs(r).vHPC,BLfreq.label);
     
-    BLfreq.label{indxIL} = 'IL'
-    BLfreq.label{indxPrL} = 'PrL'
-    BLfreq.label{indxBLA} = 'BLA'
-    BLfreq.label{indxvHPC} = 'vHPC'
+    BLfreq.label{indxIL} = 'IL';
+    BLfreq.label{indxPrL} = 'PrL';
+    BLfreq.label{indxBLA} = 'BLA';
+    BLfreq.label{indxvHPC} = 'vHPC';
     
     
     for i = 1:size(BLfreq.labelcmb,1)
       for j = 1:size(BLfreq.labelcmb,2)
-        indxILcmb = strcmp(bestchs.IL{r},BLfreq.labelcmb(i,j));
-        indxPrLcmb = strcmp(bestchs.PrL{r},BLfreq.labelcmb(i,j));
-        indxBLAcmb = strcmp(bestchs.BLA{r},BLfreq.labelcmb(i,j));
-        indxvHPCcmb = strcmp(bestchs.vHPC{r},BLfreq.labelcmb(i,j));
+        indxILcmb = strcmp(bestchs(r).IL,BLfreq.labelcmb(i,j));
+        indxPrLcmb = strcmp(bestchs(r).PrL,BLfreq.labelcmb(i,j));
+        indxBLAcmb = strcmp(bestchs(r).BLA,BLfreq.labelcmb(i,j));
+        indxvHPCcmb = strcmp(bestchs(r).vHPC,BLfreq.labelcmb(i,j));
         
         if indxILcmb == 1
           BLfreq.labelcmb{i,j} = 'IL';
@@ -306,7 +306,7 @@ parfor r = 1:size(ratT,1)
           k = filenums(tonenum == tn);
           
           if isempty(k)
-            errlog(r).((phases{p}).(stimstr{si}).block(b).tone(t).warning = ...
+            errlog(r).(phases{p}).(stimstr{si}).block(b).tone(t).warning = ...
               ['No inputfile found for 4Ch' stimuli{si} ' #' tn ' of ' ...
               phases{p} ' for rat #' num2str(ratT.ratnums(r))];
             warning(errlog(r).(phases{p}).(stimstr{si}).block(b).tone(t).warning)
@@ -326,16 +326,16 @@ parfor r = 1:size(ratT,1)
           
           %% if during Acquisition, verify CS+ shocks
           
-          if p == 1 && b > 1 && so == 1
-            if ~all(all(isnan(freq.powspctrm(1,:,abs(freq.time - 29.75) < 0.2))))
-              errlog(r).(phases{p}).(stimstr{so}).block(b).warning = ...
-                ['Shock time is NOT all NaNs for 4Ch ' stimuli{so} ' block ' ...
-                num2str(b) ' of ' phases{p} ' for rat #' ...
-                num2str(ratT.ratnums(r))];
-              warning(errlog(r).(phases{p}).(stimstr{so}).block(b).warning)
-              keyboard  % reverse the stimuli
-            end
-          end
+          %           if p == 1 && b > 1 && so == 1
+          %             if ~all(all(isnan(freq.powspctrm(1,:,abs(freq.time - 29.75) < 0.2))))
+          %               errlog(r).(phases{p}).(stimstr{so}).block(b).warning = ...
+          %                 ['Shock time is NOT all NaNs for 4Ch ' stimuli{so} ' block ' ...
+          %                 num2str(b) ' of ' phases{p} ' for rat #' ...
+          %                 num2str(ratT.ratnums(r))];
+          %               warning(errlog(r).(phases{p}).(stimstr{so}).block(b).warning)
+          %               keyboard  % reverse the stimuli
+          %             end
+          %           end
           
           %% verify sufficiently similar foi to baseline
           
@@ -357,12 +357,23 @@ parfor r = 1:size(ratT,1)
           end
           
           %% calculate coherence
+          
+          indxIL = strcmp(bestchs(r).IL,freq.label);
+          indxPrL = strcmp(bestchs(r).PrL,freq.label);
+          indxBLA = strcmp(bestchs(r).BLA,freq.label);
+          indxvHPC = strcmp(bestchs(r).vHPC,freq.label);
+          
+          freq.label{indxIL} = 'IL';
+          freq.label{indxPrL} = 'PrL';
+          freq.label{indxBLA} = 'BLA';
+          freq.label{indxvHPC} = 'vHPC';
+          
           for i = 1:size(freq.labelcmb,1)
             for j = 1:size(freq.labelcmb,2)
-              indxILcmb = strcmp(bestchs.IL{r},freq.labelcmb(i,j));
-              indxPrLcmb = strcmp(bestchs.PrL{r},freq.labelcmb(i,j));
-              indxBLAcmb = strcmp(bestchs.BLA{r},freq.labelcmb(i,j));
-              indxvHPCcmb = strcmp(bestchs.vHPC{r},freq.labelcmb(i,j));
+              indxILcmb = strcmp(bestchs(r).IL,freq.labelcmb(i,j));
+              indxPrLcmb = strcmp(bestchs(r).PrL,freq.labelcmb(i,j));
+              indxBLAcmb = strcmp(bestchs(r).BLA,freq.labelcmb(i,j));
+              indxvHPCcmb = strcmp(bestchs(r).vHPC,freq.labelcmb(i,j));
               
               if indxILcmb == 1
                 freq.labelcmb{i,j} = 'IL';
@@ -430,30 +441,36 @@ parfor r = 1:size(ratT,1)
             freq.label(1) = [];
             freq.powspctrm(1,:) = [];
           end
-          %% normalize the raw freq file by baseline
-          
-          cfg = [];
-          cfg.parameter = 'powspctrm';
-          cfg.baseline = 'BLfreq';
-          
-          % normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
-          % decibel transform of power ratio
-          cfg.baselinetype = 'relative';
-          cfg.transtype = 'dB';
-          cfg.transorder = 'after';
-          
-          % normtype = 'experimental';  % what I think makes the most sense
-          % cfg.baselinetype = 'z-score';
-          % cfg.transtype = 'ln';
-          % cfg.transorder = 'before';
-          cfg.outputfile = outputfile{t};
-          
-          freq = BLnorm(cfg,freq,BLfreq);
-          
-          %             catch ME
-          %               errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).error = ME;
-          %               warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).error.message)
-          %           end
+          save(outputfile,'freq')
+%           %% normalize the raw freq file by baseline
+%           
+%           cfg = [];
+%           cfg.parameter = 'powspctrm';
+%           cfg.baseline = 'BLfreq';
+%           
+%           % normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
+%           % decibel transform of power ratio
+%           cfg.baselinetype = 'relative';
+%           cfg.transtype = 'no';
+%           cfg.transorder = [];
+%           
+% %           cfg.baselinetype = 'relative';
+% %           cfg.transtype = 'dB';
+% %           cfg.transorder = after;
+% %           
+%           
+%           % normtype = 'experimental';  % what I think makes the most sense
+%           % cfg.baselinetype = 'z-score';
+%           % cfg.transtype = 'ln';
+%           % cfg.transorder = 'before';
+%           cfg.outputfile = outputfile{t};
+%           
+%           freq = BLnorm(cfg,freq,BLfreq);
+%           
+%           %             catch ME
+%           %               errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).error = ME;
+%           %               warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).error.message)
+%           %           end
         end
         %% verify that all 3 tones were normalized & have similar toi
         
@@ -470,37 +487,37 @@ parfor r = 1:size(ratT,1)
         cfgblock.inputfile        = outputfile;
         cfgblock.outputfile       = groupoutput;
         
-        freq = meanfreqomitnan(cfgblock)
+        freq = meanfreqomitnan(cfgblock);
         
         %% if during Acquisition, verify CS+ shocks
         
-        if p == 1 && b > 1 && so == 1
-          if ~all(all(isnan(freq.powspctrm(1,:,abs(freq.time - 29.75) < 0.2))))
-            errlog(r).(phases{p}).(stimstr{so}).block(b).warning = ...
-              ['Shock time is NOT all NaNs for 4Ch ' stimuli{so} ' block ' ...
-              num2str(b) ' of ' phases{p} ' for rat #' ...
-              num2str(ratT.ratnums(r))];
-            warning(errlog(r).(phases{p}).(stimstr{so}).block(b).warning)
-            keyboard  % reverse the stimuli
-          end
-        end
-        
-        %% check for errors & if none, remember this as a good channel
-        
-        if any(all(isnan(freq.powspctrm(1,:,freq.time > 0 & freq.time < 30)),3))
-          errlog(r).(phases{p}).(stimstr{so}).block(b).warning = ...
-            'After averaging, at least one foi is all NaNs during the tone.';
-          warning(errlog(r).(phases{p}).(stimstr{so}).block(b).warning)
-          continue
-        end
-        
-        if any(all(isnan(freq.powspctrm(1,:,freq.time < 0)),3)) || ...
-            any(all(isnan(freq.powspctrm(1,:,freq.time > 30)),3))
-          errlog(r).(phases{p}).(stimstr{so}).block(b).warning = ...
-            'After averaging, at least one foi is all NaNs before and/or after the tone.';
-          warning(errlog(r).(phases{p}).(stimstr{so}).block(b).warning)
-          continue
-        end
+        %         if p == 1 && b > 1 && so == 1
+        %           if ~all(all(isnan(freq.powspctrm(1,:,abs(freq.time - 29.75) < 0.2))))
+        %             errlog(r).(phases{p}).(stimstr{so}).block(b).warning = ...
+        %               ['Shock time is NOT all NaNs for 4Ch ' stimuli{so} ' block ' ...
+        %               num2str(b) ' of ' phases{p} ' for rat #' ...
+        %               num2str(ratT.ratnums(r))];
+        %             warning(errlog(r).(phases{p}).(stimstr{so}).block(b).warning)
+        %             keyboard  % reverse the stimuli
+        %           end
+        %         end
+        %
+        %         %% check for errors & if none, remember this as a good channel
+        %
+        %         if any(all(isnan(freq.powspctrm(1,:,freq.time > 0 & freq.time < 30)),3))
+        %           errlog(r).(phases{p}).(stimstr{so}).block(b).warning = ...
+        %             'After averaging, at least one foi is all NaNs during the tone.';
+        %           warning(errlog(r).(phases{p}).(stimstr{so}).block(b).warning)
+        %           continue
+        %         end
+        %
+        %         if any(all(isnan(freq.powspctrm(1,:,freq.time < 0)),3)) || ...
+        %             any(all(isnan(freq.powspctrm(1,:,freq.time > 30)),3))
+        %           errlog(r).(phases{p}).(stimstr{so}).block(b).warning = ...
+        %             'After averaging, at least one foi is all NaNs before and/or after the tone.';
+        %           warning(errlog(r).(phases{p}).(stimstr{so}).block(b).warning)
+        %           continue
+        %         end
         
         errlog(r).good(p,b) = ...
           errlog(r).good(p,b) + 1;
