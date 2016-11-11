@@ -119,8 +119,8 @@ for p = 1:numel(phases)
       end
       %% use ft_freqgrandaverage to aggregate all rats into 1 freq file
       
-      goodfiles = cellfun(@exist, cfggrp.inputfile, ...
-        repelem({'file'}, size(cfggrp.inputfile,2)));
+      goodfiles = logical(cellfun(@exist, cfggrp.inputfile, ...
+        repelem({'file'}, size(cfggrp.inputfile,2))));
       
       if ~any(goodfiles)
         warning('There are no good files for this block of tones/stimuli.')
@@ -191,7 +191,7 @@ for p = 1:numel(phases)
       
       for rrc = 1:numel(regions)
         subplot(2,2,rrc)
-        imagesc(freq.time, 1:numel(freq.freq), squeeze(freq.(cfg.parameter)));
+        imagesc(freq.time, 1:numel(freq.freq), squeeze(freq.(cfg.parameter)(rrc,:,:)));
         
         axis xy; colorbar; colormap(jet);
         
