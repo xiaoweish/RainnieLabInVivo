@@ -23,12 +23,21 @@ for p = 1:numel(phases)
       %% ...and finally through rats
       
       for r = 1:size(ratT,1)
+        foldername = [datafolder num2str(ratT.ratnums(r))];
+        if revCS(r)
+            rev = 'Rev';  % to find files marked as having reversed CS+/-
+          else
+            rev = '';     % to leave it off
+          end
+          
         %% aggregate the 4 region-representative channels
         
         cfg = [];
-        cfg.inputfile = struct2cell(bestchs(r));
+        cfg.inputfile = [foldername filesep 'omitnan_' normtype ...
+            'NormBlock' num2str(b) rev stimuli{so} 'of' phases{p} '_' ...
+            num2str(ratT.ratnums(r)) allchs{ch} '.mat'];
         
-        combined = ft_appendfreq(cfg, freq1, freq2, ...)
+        combined = ft_appendfreq(cfg, freq1, freq2);
         
       end
     end
@@ -222,7 +231,7 @@ parfor r = 1:size(ratT,1)
           
           for t = 1:3
             %                       try
-            %% check for normalized freq file
+            %% check for normalized single tone freq file
             
             tn = t + 3*(b-1);
             
