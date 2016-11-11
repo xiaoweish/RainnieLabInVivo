@@ -12,7 +12,7 @@ revCS([5 7]) = true;
 
 %% to plot only specific file(s)
 
-normtype = 'absolute';  % based on FieldTrip's cfg.baselinetype = 'absolute';
+normtype = 'Raw';  % based on FieldTrip's cfg.baselinetype = 'absolute';
 % normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
 
 
@@ -441,35 +441,36 @@ for r = 1:5
             freq.label(1) = [];
             freq.powspctrm(1,:) = [];
           end
-          %% normalize the raw freq file by baseline
-          
-          cfg = [];
-          cfg.parameter = 'powspctrm';
-          cfg.baseline = 'BLfreq';
-          
-          % normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
-          % decibel transform of power ratio
-          cfg.baselinetype = 'relative';
-          cfg.transtype = 'no';
-          cfg.transorder = [];
-          
-%           cfg.baselinetype = 'relative';
-%           cfg.transtype = 'dB';
-%           cfg.transorder = after;
+          save(outputfile,'freq')
+%           %% normalize the raw freq file by baseline
 %           
-          
-          % normtype = 'experimental';  % what I think makes the most sense
-          % cfg.baselinetype = 'z-score';
-          % cfg.transtype = 'ln';
-          % cfg.transorder = 'before';
-          cfg.outputfile = outputfile{t};
-          
-          freq = BLnorm(cfg,freq,BLfreq);
-          
-          %             catch ME
-          %               errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).error = ME;
-          %               warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).error.message)
-          %           end
+%           cfg = [];
+%           cfg.parameter = 'powspctrm';
+%           cfg.baseline = 'BLfreq';
+%           
+%           % normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
+%           % decibel transform of power ratio
+%           cfg.baselinetype = 'relative';
+%           cfg.transtype = 'no';
+%           cfg.transorder = [];
+%           
+% %           cfg.baselinetype = 'relative';
+% %           cfg.transtype = 'dB';
+% %           cfg.transorder = after;
+% %           
+%           
+%           % normtype = 'experimental';  % what I think makes the most sense
+%           % cfg.baselinetype = 'z-score';
+%           % cfg.transtype = 'ln';
+%           % cfg.transorder = 'before';
+%           cfg.outputfile = outputfile{t};
+%           
+%           freq = BLnorm(cfg,freq,BLfreq);
+%           
+%           %             catch ME
+%           %               errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).error = ME;
+%           %               warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).error.message)
+%           %           end
         end
         %% verify that all 3 tones were normalized & have similar toi
         
