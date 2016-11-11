@@ -17,11 +17,11 @@ normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
 
 %% preallocate variable to store max & min of each spectrogram for use as clims
 
-clims = NaN(numel(phases), numel(stimuli), 3, 2);  % min & max for 3 blocks of 3 per phase & stimtype
+clims = NaN(numel(regions), numel(phases), numel(stimuli), 3, 2);  % min & max for 3 blocks per region, phase, & stimtype
 
 %% loop through phases
 
-for p = 1:numel(phases)
+for p = [1 3 4]   % skip context & baseline
   %% ...and both stimulus types
   
   for s = 1:numel(stimuli)
@@ -30,16 +30,29 @@ for p = 1:numel(phases)
     for b = 1:3
       cfggrp = [];  % clear group config before starting on individual rats
       
-      groupoutput = [ratfolder filesep 'GrpAve_' normtype ...
+      cfggrp.inputfile = cell(1,size(ratT,1));
+      
+      cfggrp.outputfile = [ratfolder 'GrpAve_' normtype ...
         'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '.mat'];
       
       outputfig = [figurefolder 'GrpAve_' normtype 'NormBlock' ...
         num2str(b) stimuli{s} 'of' phases{p} '_Spectrograms'];
       
+      if exist([outputfig '.png'],'file')
+        warning(['figure already printed: ' outputfig]);
+%         continue % to next block % redo/overwrite
+      end
+      
+      if exist(cfggrp.outputfile,'file')
+        warning(['grpavg output file already computed: ' cfggrp.outputfile])
+%         continue % to next block % redo/overwrite
+      end
+      
       %% ...and finally through rats
       
-      for r = 1:size(ratT,1)
-        ratfolder = [datafolder num2str(ratT.ratnums(r))];
+      for r = find(~ratT.excluded)'
+        ratfolder = [datafolder num2str(ratT.ratnums(r)) filesep];
+        
         if revCS(r)
           rev = 'Rev';  % to find files marked as having reversed CS+/-
         else
@@ -52,22 +65,22 @@ for p = 1:numel(phases)
         cfgr.parameter = 'powspctrm';
         cfgr.tolerance = 0.1;
         
-        outputfile = [ratfolder filesep 'omitnan_' normtype ...
-          'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '_' ...
-          num2str(ratT.ratnums(r)) '_4ch.mat']; % we don't actually want appendfreq to save this before we change channel names
+        outputfile = [ratfolder 'omitnan_' normtype 'NormBlock' ...
+          num2str(b) stimuli{s} 'of' phases{p} '_' ...
+          num2str(ratT.ratnums(r)) '_4ch.mat']; % removed from cfgr because we don't actually want appendfreq to save this before we change channel names
         
         %% stop here to avoid continue
         
         if exist(outputfile,'file')
           warning(['outputfile already exists: ' outputfile]);
           cfggrp.inputfile{r} = outputfile; % this output will be input to groupavg
-          continue  % to next rat
+%           continue  % to next rat % redo/overwrite
         end
         
         %% append single channel freqs into one freq file per rat/block
         
         for rrc = 1:numel(regions)
-          cfgr.inputfile{rrc} = [ratfolder filesep 'omitnan_' normtype ...
+          cfgr.inputfile{rrc} = [ratfolder 'omitnan_' normtype ...
             'NormBlock' num2str(b) rev stimuli{s} 'of' phases{p} '_' ...
             num2str(ratT.ratnums(r)) bestchs(r).(regions{rrc}) '.mat'];
         end
@@ -75,7 +88,6 @@ for p = 1:numel(phases)
         if ~exist(cfgr.inputfile{rrc},'file')
           error(['inputfile missing: ' cfgr.inputfile{rrc}]);
           % consider changing rrc or remove this rat
-%           continue  % to next rat
         end
         
         freq = ft_appendfreq(cfgr);
@@ -92,7 +104,46 @@ for p = 1:numel(phases)
         save(outputfile,'freq');
         cfggrp.inputfile{r} = outputfile;
         
-        %         end
+        %% plot individual rat's 4-region spectrograms
+        
+        outputfig = [figurefolder normtype 'NormBlock' ...
+          num2str(b) stimuli{s} 'of' phases{p} '_' ...
+          num2str(ratT.ratnums(r)) '_4chSpectrograms'];
+      
+      if exist(outputfig,'file')
+        warning(['figure already printed: ' outputfig]);
+%         continue % to next rat % redo/overwrite
+      end
+      
+      %% plot each rat's 4-channel spectrograms (1 subplot per region)
+      
+      fig = gcf; clf; fig.WindowStyle = 'docked';
+      
+      for rrc = 1:numel(regions)
+        subplot(2,2,rrc)
+        imagesc(freq.time, 1:numel(freq.freq), squeeze(freq.(cfgr.parameter)(rrc,:,:)));
+        
+        axis xy; colorbar; colormap(jet);
+        
+        P = unique(nextpow2(freq.freq));
+        fticks = (2.^P(1:end-1))';   % for labeling log scale frequency axes
+        base = mean(freq.freq(2:end) ./ freq.freq(1:end-1));  % ratio between foi
+        fticklocs = (log(fticks) ./ log(base)) + 1; 	% convert to freq.freq indices
+        
+        ax = gca;
+        ax.XTick = -30:10:60;
+        ax.YTick = fticklocs;
+        ax.YTickLabel = {num2str(fticks)};
+%         ax.CLim = [-3 3]; % [-max(clims(:),[],'omitnant') max(clims(:),[],'omitnant')];
+        xlabel('Time from Tone Onset (s)')
+        ylabel('Frequency (Hz)')
+        title(regions{rrc})
+      end
+      
+      %% save figure
+      
+      print(fig, outputfig, '-dpng', '-r300');
+        
       end
       %% use meanfreqomitnan to average all rats into 1 freq file
       
@@ -100,12 +151,15 @@ for p = 1:numel(phases)
         repelem({'file'}, size(cfggrp.inputfile,2))));
       
       if ~any(goodfiles)
-        warning('There are no good files for this block of tones/stimuli.')
-        continue
+        error('There are no good files for this block of tones/stimuli.')
+%         continue
+      end
+      
+      if sum(goodfiles) < sum(~ratT.excluded)
+        error('Some rats are missing data.')
       end
       
       cfggrp.inputfile = cfggrp.inputfile(goodfiles);
-      cfggrp.outputfile   = groupoutput;
 % cfggrp.keepindividual = 'yes';  % needed to get variance in next section
 % freq = ft_freqgrandaverage(cfggrp);
       freq = meanfreqomitnan(cfggrp);
@@ -140,7 +194,7 @@ for p = 1:numel(phases)
     for b = 1:3
       cfggrp = [];
       
-      groupoutput = [ratfolder filesep 'GrpAve_' normtype ...
+      groupoutput = [ratfolder 'GrpAve_' normtype ...
         'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '.mat'];
       
       outputfig = [figurefolder 'GrpAve_' normtype 'NormBlock' ...
@@ -148,12 +202,12 @@ for p = 1:numel(phases)
       
       if exist(outputfig,'file')
         warning(['figure already printed: ' outputfig]);
-        continue
+%         continue % to next block % redo/overwrite
       end
       
       if ~exist(groupoutput,'file')
         error(['group averaged output file not found: ' groupoutput])
-%         continue
+%         continue % to next block
       end
       
       load(groupoutput)
