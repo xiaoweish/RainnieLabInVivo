@@ -31,17 +31,17 @@ for p = 1:numel(phases)
       cfggrp = [];  % clear group config before starting on individual rats
       
       %% real
-%       groupoutput = [ratfolder filesep 'GrpAve_' normtype ...
-%         'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '.mat'];
-      %% fake testcase
-      groupoutput = [datafolder 'fakeGrpAve_' normtype ...
+      groupoutput = [ratfolder filesep 'GrpAve_' normtype ...
         'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '.mat'];
-      %% real
-%       outputfig = [figurefolder 'GrpAve_' normtype 'NormBlock' ...
-%         num2str(b) stimuli{s} 'of' phases{p} '_Spectrograms'];
       %% fake testcase
-      outputfig = [figurefolder 'fakeGrpAve_' normtype 'NormBlock' ...
+%       groupoutput = [datafolder 'fakeGrpAve_' normtype ...
+%         'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '.mat'];
+      %% real
+      outputfig = [figurefolder 'GrpAve_' normtype 'NormBlock' ...
         num2str(b) stimuli{s} 'of' phases{p} '_Spectrograms'];
+      %% fake testcase
+%       outputfig = [figurefolder 'fakeGrpAve_' normtype 'NormBlock' ...
+%         num2str(b) stimuli{s} 'of' phases{p} '_Spectrograms'];
       
       %% ...and finally through rats
       
@@ -58,14 +58,14 @@ for p = 1:numel(phases)
         cfgr = [];
         
         %% this is the real one to run when I have server access again
-        %         cfg.outputfile = [ratfolder filesep 'omitnan_' normtype ...
-        %           'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '_' ...
-        %           num2str(ratT.ratnums(r)) '_4ch.mat'];
+                cfg.outputfile = [ratfolder filesep 'omitnan_' normtype ...
+                  'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '_' ...
+                  num2str(ratT.ratnums(r)) '_4ch.mat'];
         
         %% this is a fake one to play with for now
-        cfgr.outputfile = [datafolder 'fake_' normtype ...
-          'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '_' ...
-          num2str(ratT.ratnums(r)) '_4ch.mat'];
+%         cfgr.outputfile = [datafolder 'fake_' normtype ...
+%           'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '_' ...
+%           num2str(ratT.ratnums(r)) '_4ch.mat'];
         
         cfggrp.inputfile{r} = cfgr.outputfile;
         
@@ -78,29 +78,29 @@ for p = 1:numel(phases)
         end
         
         %% this is the real one to run when I have server access again
-        %         for rrc = 1:numel(regions)
-        %           cfg.inputfile{rrc} = [ratfolder filesep 'omitnan_' normtype ...
-        %             'NormBlock' num2str(b) rev stimuli{s} 'of' phases{p} '_' ...
-        %             num2str(ratT.ratnums(r)) bestchs(r).(regions{rrc}) '.mat'];
-        %           if ~exist(cfg.inputfile{rrc},'file')
-        %             warning(['inputfile missing: ' cfg.inputfile{rrc}]);
-        %             % consider changing rrc
-        %           end
-        %         end
+                for rrc = 1:numel(regions)
+                  cfg.inputfile{rrc} = [ratfolder filesep 'omitnan_' normtype ...
+                    'NormBlock' num2str(b) rev stimuli{s} 'of' phases{p} '_' ...
+                    num2str(ratT.ratnums(r)) bestchs(r).(regions{rrc}) '.mat'];
+                  if ~exist(cfg.inputfile{rrc},'file')
+                    warning(['inputfile missing: ' cfg.inputfile{rrc}]);
+                    % consider changing rrc
+                  end
+                end
         
         %% this is a fake one to play with for now
-        next = 1;   % start with 1st cell & fill as many as possible
-        for ch = 1:numel(allchs)
-          cfgr.inputfile{next} = [datafolder 'omitnan_' normtype ...
-            'NormBlock' num2str(b) rev stimuli{s} 'of' phases{p} '_' ...
-            num2str(ratT.ratnums(r)) allchs{ch} '.mat'];
-          if exist(cfgr.inputfile{next},'file')
-            disp(['Yay! I have inputfile: ' cfgr.inputfile{next}]);
-            next = next + 1;
-          end
-        end
-        
-        if next > 2
+%         next = 1;   % start with 1st cell & fill as many as possible
+%         for ch = 1:numel(allchs)
+%           cfgr.inputfile{next} = [datafolder 'omitnan_' normtype ...
+%             'NormBlock' num2str(b) rev stimuli{s} 'of' phases{p} '_' ...
+%             num2str(ratT.ratnums(r)) allchs{ch} '.mat'];
+%           if exist(cfgr.inputfile{next},'file')
+%             disp(['Yay! I have inputfile: ' cfgr.inputfile{next}]);
+%             next = next + 1;
+%           end
+%         end
+%         
+%         if next > 2
           freq = ft_appendfreq(cfgr);
           
           %% rename each channel to the region it represents
@@ -115,7 +115,7 @@ for p = 1:numel(phases)
           save(cfgr.outputfile,'freq');
           cfggrp.inputfile{r} = cfgr.outputfile;
         
-        end
+%         end
       end
       %% use ft_freqgrandaverage to aggregate all rats into 1 freq file
       
@@ -132,7 +132,7 @@ for p = 1:numel(phases)
       
       freq = ft_freqgrandaverage(cfggrp);
       
-      %% use ft_freqdescriptives to get variance estimate across all rats
+      %% use ft_freqdescriptives to get variance & average across all rats
       
       cfggrp = [];
       
@@ -142,10 +142,6 @@ for p = 1:numel(phases)
       cfggrp.outputfile   = groupoutput;
       
       freq = ft_freqdescriptives(cfggrp, freq);
-      
-      %% average all rats together
-      
-      
       
       %% save max & min for later clims
       
@@ -167,17 +163,17 @@ for p = 1:numel(phases)
     for b = 1:3
       cfggrp = [];
       %% real
-%       groupoutput = [ratfolder filesep 'GrpAve_' normtype ...
-%         'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '.mat'];
-      %% fake testcase
-      groupoutput = [datafolder 'fakeGrpAve_' normtype ...
+      groupoutput = [ratfolder filesep 'GrpAve_' normtype ...
         'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '.mat'];
-      %% real
-%       outputfig = [figurefolder 'GrpAve_' normtype 'NormBlock' ...
-%         num2str(b) stimuli{s} 'of' phases{p} '_Spectrograms'];
       %% fake testcase
-      outputfig = [figurefolder 'fakeGrpAve_' normtype 'NormBlock' ...
+%       groupoutput = [datafolder 'fakeGrpAve_' normtype ...
+%         'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '.mat'];
+      %% real
+      outputfig = [figurefolder 'GrpAve_' normtype 'NormBlock' ...
         num2str(b) stimuli{s} 'of' phases{p} '_Spectrograms'];
+      %% fake testcase
+%       outputfig = [figurefolder 'fakeGrpAve_' normtype 'NormBlock' ...
+%         num2str(b) stimuli{s} 'of' phases{p} '_Spectrograms'];
       
       if exist(outputfig,'file')
         warning(['figure already printed: ' outputfig]);
