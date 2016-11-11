@@ -160,27 +160,42 @@ smtoi = -30:tshift:60;  % average powspctrm within +/- tshift of each
 
 %% temp storage locations
 
-datafolder    = [tserver 'Analyses' filesep 'TempData' filesep ...
-  'Diff4Fear' filesep];
-if ~exist(datafolder,'dir')
-  mkdir(datafolder)
+if ~isdir(tserver)
+  disp('You do not appear to be connected to the S drive.')
+  warning('Inputs may not be accessible, and outputs will be stored locally.')
+  
+  datafolder = [fileparts(userpath) filesep 'TempData' filesep];
+  
+  if ~exist(datafolder,'dir')
+    mkdir(datafolder)
+  end
+  
+  figurefolder  = [fileparts(userpath) filesep 'TempFigures' filesep];
+else
+  datafolder    = [tserver 'Analyses' filesep 'TempData' filesep ...
+    'Diff4Fear' filesep];
+  
+  if ~exist(datafolder,'dir')
+    mkdir(datafolder)
+  end
+  
+  for r = 1:size(ratT,1)
+    % put intermediate data files in a folder named by rat #
+    ratfolder  = [datafolder num2str(ratT.ratnums(r)) filesep];
+    if ~exist(ratfolder,'dir')
+      mkdir(ratfolder)
+    end
+  end
+  
+  configfolder  = [tserver 'Analyses' filesep 'MWAconfigs' filesep];
+  
+  % put new figures in a folder named by date, in the format 'yyyy-mm-dd'
+  figurefolder  = [tserver 'Figures' filesep 'TempFigures' filesep ...
+    datestr(now,29) filesep];
 end
 
-configfolder  = [tserver 'Analyses' filesep 'MWAconfigs' filesep];
-
-% put new figures in a folder named by date, in the format 'yyyy-mm-dd'
-figurefolder  = [tserver 'Figures' filesep 'TempFigures' filesep ...
-  datestr(now,29) filesep];
 if ~exist(figurefolder,'dir')
   mkdir(figurefolder)
-end
-
-for r = 1:size(ratT,1)
-  % put intermediate data files in a folder named by rat #
-  ratfolder  = [datafolder num2str(ratT.ratnums(r)) filesep];
-  if ~exist(ratfolder,'dir')
-    mkdir(ratfolder)
-  end
 end
 
 %% define MWA configuration(s)
@@ -207,55 +222,59 @@ rtchs  = {'AD15','AD08'; ...  % farthest right array configuration, where
 
 allchs = sort([lftchs(:); rtchs(:)]);
 
-if exist([configfolder 'elec_' MWA '_Right.mat'],'file') && ...
-    exist([configfolder 'layout_' MWA '_Left.mat'],'file')
-  disp('using existing elec & layout files')
+if ~isdir(tserver)
+  warning('MWA config files are not currently accessible.  They can be recreated locally if necessary.')
 else
-  cfg = [];
-  
-  % array & target info
-  cfg.atlascoord = [3.2, 0.40, -5.50; ... 	% AP/ML/DV relative to bregma
-    -3.6, 4.80, -9.00];      % dim 1/2/3 for below
-  cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
-  cfg.angledim  = [2; 2];   % both probes angled along ML dim
-  cfg.elecspac  = [0.25, 0.375; ... 	% in AP dim, then ML dim, for each probe
-    0.25, 0.375];      % in mm
-  
-  cfg.shorter = {[1.5, 1.5; ...  % mPFC array
-    1.0, 1.0; ...
-    0.5, 0.5; ...  % how much shorter (in mm) each wire is than
-    0.0, 0.0; ...  % the longest used for measuring bregma
-    1.5, 1.5; ...
-    1.0, 1.0; ...  % in same arrangement as labels
-    0.5, 0.5; ...
-    0.0, 0.0]; ...
-    [0.0, 0.0; ...  % BLA array
-    0.5, 0.5; ...
-    1.0, 1.0; ...  % how much shorter (in mm) each wire is than
-    0.0, 0.0; ...  % the longest used for measuring bregma
-    0.5, 0.5; ...
-    1.0, 1.0; ...  % in same arrangement as labels
-    1.5, 1.5; ...
-    2.0, 2.0]};
-  
-  cfg.bregmaPt = [4, 1.5; ... 	% in row #, then column # for each array
-    4, 1.5];      % 1.5 means centered btwn columns 1 & 2
-  
-  %% for rats implanted on right side of brain
-  
-  cfg.label = {lftchs; rtchs}; 	% mPFC array on left side of connector & vv
-  cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
-  
-  % calculate sensor positions & define layout
-  MWAlayout(cfg,[MWA '_Right'],configfolder);
-  
-  %% for rats implanted on left side of brain
-  
-  cfg.label = {rtchs; lftchs}; 	% mPFC array on right side of connector & vv
-  cfg.side = {'Left';'Left'};   % which side of the brain each probe was on
-  
-  % calculate sensor positions & define layout
-  MWAlayout(cfg,[MWA '_Left'],configfolder);
+  if exist([configfolder 'elec_' MWA '_Right.mat'],'file') && ...
+      exist([configfolder 'layout_' MWA '_Left.mat'],'file')
+    disp('using existing elec & layout files')
+  else
+    cfg = [];
+    
+    % array & target info
+    cfg.atlascoord = [3.2, 0.40, -5.50; ... 	% AP/ML/DV relative to bregma
+      -3.6, 4.80, -9.00];      % dim 1/2/3 for below
+    cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
+    cfg.angledim  = [2; 2];   % both probes angled along ML dim
+    cfg.elecspac  = [0.25, 0.375; ... 	% in AP dim, then ML dim, for each probe
+      0.25, 0.375];      % in mm
+    
+    cfg.shorter = {[1.5, 1.5; ...  % mPFC array
+      1.0, 1.0; ...
+      0.5, 0.5; ...  % how much shorter (in mm) each wire is than
+      0.0, 0.0; ...  % the longest used for measuring bregma
+      1.5, 1.5; ...
+      1.0, 1.0; ...  % in same arrangement as labels
+      0.5, 0.5; ...
+      0.0, 0.0]; ...
+      [0.0, 0.0; ...  % BLA array
+      0.5, 0.5; ...
+      1.0, 1.0; ...  % how much shorter (in mm) each wire is than
+      0.0, 0.0; ...  % the longest used for measuring bregma
+      0.5, 0.5; ...
+      1.0, 1.0; ...  % in same arrangement as labels
+      1.5, 1.5; ...
+      2.0, 2.0]};
+    
+    cfg.bregmaPt = [4, 1.5; ... 	% in row #, then column # for each array
+      4, 1.5];      % 1.5 means centered btwn columns 1 & 2
+    
+    %% for rats implanted on right side of brain
+    
+    cfg.label = {lftchs; rtchs}; 	% mPFC array on left side of connector & vv
+    cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
+    
+    % calculate sensor positions & define layout
+    MWAlayout(cfg,[MWA '_Right'],configfolder);
+    
+    %% for rats implanted on left side of brain
+    
+    cfg.label = {rtchs; lftchs}; 	% mPFC array on right side of connector & vv
+    cfg.side = {'Left';'Left'};   % which side of the brain each probe was on
+    
+    % calculate sensor positions & define layout
+    MWAlayout(cfg,[MWA '_Left'],configfolder);
+  end
 end
 
 %% channels to use for each rat, defaults to 'AD*' if empty
@@ -264,7 +283,7 @@ goodchs{1} = {'AD*', '-AD02', '-AD03', '-AD07', ...
 bestchs(1).IL = 'AD03';   % terrible connection on conditioning day, so
 bestchs(1).PrL = 'AD16';  % channels to invalidate were selected based on
 bestchs(1).BLA = 'AD24';  % extinction recordings, and z-score thresholds
-bestchs(1).vHPC = 'AD19';  % for artifacts are lower than usual 
+bestchs(1).vHPC = 'AD19';  % for artifacts are lower than usual
 ratT.finalch(1) = false;
 
 goodchs{2} = {'AD*', '-AD26', '-AD28', '-AD30', '-AD31', '-AD32'};
