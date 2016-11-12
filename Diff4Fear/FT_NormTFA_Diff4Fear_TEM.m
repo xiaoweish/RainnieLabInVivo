@@ -308,7 +308,7 @@ for r = find(~ratT.excluded)'
                 cfg.transtype = 'dB';
                 cfg.transorder = 'after';
                 
-              case 'experimental'  % what I think makes the most sense
+              case 'z-score'  % what I think makes the most sense
                 cfg.baselinetype = 'z-score';
                 cfg.transtype = 'ln';
                 cfg.transorder = 'before';
