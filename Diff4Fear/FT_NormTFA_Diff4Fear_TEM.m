@@ -1,6 +1,6 @@
 %% Normalizes trial spectrograms & averages them in blocks of 3
 
-% CleanSlate  % provides a clean slate to start working with new data/scripts
+CleanSlate  % provides a clean slate to start working with new data/scripts
 % by clearing all variables, figures, and the command window
 
 info_diff4fear            % load all background info & final parameters

@@ -13,7 +13,7 @@ revCS([5 7]) = true;
 
 %% which freq files to group
 
-normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
+normtype = 'z-score';  % my proposal
 
 %% preallocate variable to store max & min of each spectrogram for use as clims
 
@@ -40,7 +40,7 @@ for p = [1 3 4]   % skip context & baseline
       
       if exist([outputfig '.png'],'file')
         warning(['figure already printed: ' outputfig]);
-%         continue % to next block % redo/overwrite
+        continue % to next block
       end
       
       if exist(cfggrp.outputfile,'file')
@@ -74,7 +74,7 @@ for p = [1 3 4]   % skip context & baseline
         if exist(outputfile,'file')
           warning(['outputfile already exists: ' outputfile]);
           cfggrp.inputfile{r} = outputfile; % this output will be input to groupavg
-%           continue  % to next rat % redo/overwrite
+          continue  % to next rat
         end
         
         %% append single channel freqs into one freq file per rat/block
@@ -112,7 +112,7 @@ for p = [1 3 4]   % skip context & baseline
       
       if exist(outputfig,'file')
         warning(['figure already printed: ' outputfig]);
-%         continue % to next rat % redo/overwrite
+        continue % to next rat
       end
       
       %% plot each rat's 4-channel spectrograms (1 subplot per region)
