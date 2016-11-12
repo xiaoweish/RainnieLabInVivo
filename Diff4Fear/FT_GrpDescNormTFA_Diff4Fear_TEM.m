@@ -45,7 +45,7 @@ for p = [1 3 4]   % skip context & baseline
       
       if exist(cfggrp.outputfile,'file')
         warning(['grpavg output file already computed: ' cfggrp.outputfile])
-%         continue % to next block % redo/overwrite
+        continue % to next block
       end
       
       %% ...and finally through rats

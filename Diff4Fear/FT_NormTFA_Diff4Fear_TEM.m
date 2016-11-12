@@ -12,10 +12,11 @@ revCS([5 7]) = true;
 
 %% to normalize only specific file(s), in a specific way
 
-zthresh = 15;       % which artifact threshold to use the data from
+zthresh = 15;           % which artifact threshold to use the data from
 spectype = 'faster';
 % normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
-normtype = 'z-score';  % my proposal
+normtype = 'z-score'; 	% my proposal
+redo = true;            % to ignore pre-existing outputs and overwrite them
 
 %% full loop
 
@@ -100,9 +101,9 @@ for r = find(~ratT.excluded)'
       BLfreq = S.freq;
       S = [];
       
-%       figure(ch); clf;
-%       imagesc(BLfreq.time, 1:numel(BLfreq.freq), squeeze(BLfreq.powspctrm))
-%       title('raw baseline freq input')
+      figure(ch); clf;
+      imagesc(BLfreq.time, 1:numel(BLfreq.freq), squeeze(BLfreq.powspctrm))
+      title('raw baseline freq input')
     end
     
     %% check for all NaNs in any frequency
@@ -200,7 +201,9 @@ for r = find(~ratT.excluded)'
               stimuli{so} ' block ' num2str(b) ' of ' phases{p} ...
               ' for rat #' num2str(ratT.ratnums(r)) ', ' allchs{ch}];
             warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning)
-                        continue % to next block
+            if ~redo
+              continue % to next block
+            end
           end
           
           %% loop through 3 tones per block, normalizing
@@ -226,7 +229,9 @@ for r = find(~ratT.excluded)'
                 stimuli{so} ' ' num2str(tn) ' of ' phases{p} ' for rat #' ...
                 num2str(ratT.ratnums(r)) ', ' allchs{ch}];
               warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).tone(t).warning)
-                            continue % to next tone
+              if ~redo               
+                continue % to next tone
+              end
             end
             
             %% check for raw freq file
@@ -307,6 +312,9 @@ for r = find(~ratT.excluded)'
                 cfg.baselinetype = 'z-score';
                 cfg.transtype = 'ln';
                 cfg.transorder = 'before';
+                
+              otherwise
+                error('You need to define this normtype here.')
                 
             end
             
