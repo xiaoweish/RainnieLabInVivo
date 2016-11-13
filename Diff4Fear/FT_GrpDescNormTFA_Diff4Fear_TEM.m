@@ -14,6 +14,7 @@ revCS([5 7]) = true;
 %% which freq files to group
 
 normtype = 'z-score';  % my proposal
+redo = true;            % to ignore pre-existing outputs and overwrite them
 
 %% preallocate variable to store max & min of each spectrogram for use as clims
 
@@ -40,12 +41,16 @@ for p = [1 3 4]   % skip context & baseline
       
       if exist([outputfig '.png'],'file')
         warning(['figure already printed: ' outputfig]);
-        continue % to next block
+        if ~redo
+          continue % to next block
+        end
       end
       
       if exist(cfggrp.outputfile,'file')
         warning(['grpavg output file already computed: ' cfggrp.outputfile])
-        continue % to next block
+        if ~redo
+          continue % to next block
+        end
       end
       
       %% ...and finally through rats
@@ -73,8 +78,10 @@ for p = [1 3 4]   % skip context & baseline
         
         if exist(outputfile,'file')
           warning(['outputfile already exists: ' outputfile]);
-          cfggrp.inputfile{r} = outputfile; % this output will be input to groupavg
-          continue  % to next rat
+          if ~redo
+            cfggrp.inputfile{r} = outputfile; % this output will be input to groupavg
+            continue  % to next rat
+          end
         end
         
         %% append single channel freqs into one freq file per rat/block
@@ -112,7 +119,9 @@ for p = [1 3 4]   % skip context & baseline
       
       if exist(outputfig,'file')
         warning(['figure already printed: ' outputfig]);
-        continue % to next rat
+        if ~redo
+          continue % to next rat
+        end
       end
       
       %% plot each rat's 4-channel spectrograms (1 subplot per region)
@@ -202,7 +211,9 @@ for p = 1:numel(phases)
       
       if exist(outputfig,'file')
         warning(['figure already printed: ' outputfig]);
-%         continue % to next block % redo/overwrite
+        if ~redo
+          continue % to next block
+        end
       end
       
       if ~exist(groupoutput,'file')
