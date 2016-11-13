@@ -195,6 +195,10 @@ end
 
 %% plot all group averaged spectrograms, looping through phases
 
+if ~exist('cfgr','var')
+  cfgr.parameter = 'powspctrm';
+end
+
 for p = [1 3 4]
   %% ...and both stimulus types
   
