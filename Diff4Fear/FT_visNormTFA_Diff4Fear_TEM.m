@@ -12,7 +12,7 @@ cfg = [];
 cfg.parameter = 'powspctrm';
 cfg.baseline = 'BLfreq';
 
-normtype = 'experimental';  % what I think makes the most sense
+normtype = 'z-score';  % what I think makes the most sense
 
 %% to plot only specific file(s)
 
