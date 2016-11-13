@@ -14,7 +14,8 @@ revCS([5 7]) = true;
 %% which freq files to group
 
 normtype = 'z-score';  % my proposal
-redo = true;            % to ignore pre-existing outputs and overwrite them
+redoavg = false;            % to ignore pre-existing outputs and overwrite them
+redoplt = true;            % to ignore pre-existing outputs and overwrite them
 
 %% preallocate variable to store max & min of each spectrogram for use as clims
 
@@ -41,14 +42,14 @@ for p = [1 3 4]   % skip context & baseline
       
       if exist([outputfig '.png'],'file')
         warning(['figure already printed: ' outputfig]);
-        if ~redo
+        if ~redoplt
           continue % to next block
         end
       end
       
       if exist(cfggrp.outputfile,'file')
         warning(['grpavg output file already computed: ' cfggrp.outputfile])
-        if ~redo
+        if ~redoavg
           continue % to next block
         end
       end
@@ -78,7 +79,7 @@ for p = [1 3 4]   % skip context & baseline
         
         if exist(outputfile,'file')
           warning(['outputfile already exists: ' outputfile]);
-          if ~redo
+          if ~redoavg
             cfggrp.inputfile{r} = outputfile; % this output will be input to groupavg
             continue  % to next rat
           end
@@ -119,7 +120,7 @@ for p = [1 3 4]   % skip context & baseline
       
       if exist(outputfig,'file')
         warning(['figure already printed: ' outputfig]);
-        if ~redo
+        if ~redoplt
           continue % to next rat
         end
       end
@@ -194,7 +195,7 @@ end
 
 %% plot all group averaged spectrograms, looping through phases
 
-for p = 1:numel(phases)
+for p = [1 3 4]
   %% ...and both stimulus types
   
   for s = 1:numel(stimuli)
@@ -211,7 +212,7 @@ for p = 1:numel(phases)
       
       if exist(outputfig,'file')
         warning(['figure already printed: ' outputfig]);
-        if ~redo
+        if ~redoplt
           continue % to next block
         end
       end
