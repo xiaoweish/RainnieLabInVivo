@@ -164,7 +164,7 @@ if BL
     case {'normchange','vssum'}
       dat = (dat - mbld) ./ (dat + mbld);
     case 'z-score'
-      dat = (dat - mbld) ./ std(bld);
+      dat = (dat - mbld) ./ std(bld,[],3,'omitnan');
     otherwise
       error('unsupported cfg.baselinetype');
   end

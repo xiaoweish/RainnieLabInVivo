@@ -101,9 +101,9 @@ for r = find(~ratT.excluded)'
       BLfreq = S.freq;
       S = [];
       
-      figure(ch); clf;
-      imagesc(BLfreq.time, 1:numel(BLfreq.freq), squeeze(BLfreq.powspctrm))
-      title('raw baseline freq input')
+%       figure(ch); clf;
+%       imagesc(BLfreq.time, 1:numel(BLfreq.freq), squeeze(BLfreq.powspctrm))
+%       title('raw baseline freq input')
     end
     
     %% check for all NaNs in any frequency
