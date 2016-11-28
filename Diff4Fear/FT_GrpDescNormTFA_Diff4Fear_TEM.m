@@ -34,7 +34,7 @@ for p = [1 3 4]   % skip context & baseline
       
       cfggrp.inputfile = cell(1,size(ratT,1));
       
-      cfggrp.outputfile = [ratfolder 'GrpAve_' normtype ...
+      cfggrp.outputfile = [datafolder 'GrpAve_' normtype ...
         'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '.mat'];
       
       outputfig = [figurefolder 'GrpAve_' normtype 'NormBlock' ...
@@ -144,7 +144,7 @@ for p = [1 3 4]   % skip context & baseline
         ax.XTick = -30:10:60;
         ax.YTick = fticklocs;
         ax.YTickLabel = {num2str(fticks)};
-%         ax.CLim = [-3 3]; % [-max(clims(:),[],'omitnant') max(clims(:),[],'omitnant')];
+        ax.CLim = [-2 2]; % [-max(clims(:),[],'omitnant') max(clims(:),[],'omitnant')];
         xlabel('Time from Tone Onset (s)')
         ylabel('Frequency (Hz)')
         title(regions{rrc})
@@ -208,7 +208,7 @@ for p = [1 3 4]
     for b = 1:3
       cfggrp = [];
       
-      groupoutput = [ratfolder 'GrpAve_' normtype ...
+      groupoutput = [datafolder 'GrpAve_' normtype ...
         'NormBlock' num2str(b) stimuli{s} 'of' phases{p} '.mat'];
       
       outputfig = [figurefolder 'GrpAve_' normtype 'NormBlock' ...
@@ -230,7 +230,7 @@ for p = [1 3 4]
       
       %% load & plot group average spectrograms (1 subplot per region)
       
-      fig = gcf; clf; fig.WindowStyle = 'docked';
+      fig = figure; clf; fig.WindowStyle = 'docked';
       
       for rrc = 1:numel(regions)
         subplot(2,2,rrc)
@@ -247,7 +247,7 @@ for p = [1 3 4]
         ax.XTick = -30:10:60;
         ax.YTick = fticklocs;
         ax.YTickLabel = {num2str(fticks)};
-        ax.CLim = [-3 3]; % [-max(clims(:),[],'omitnant') max(clims(:),[],'omitnant')];
+        ax.CLim = [-1 1]; % [-max(clims(:),[],'omitnant') max(clims(:),[],'omitnant')];
         xlabel('Time from Tone Onset (s)')
         ylabel('Frequency (Hz)')
         title(regions{rrc})
