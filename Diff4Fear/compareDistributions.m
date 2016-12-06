@@ -19,12 +19,31 @@ N = NaN(numel(BLfreq.freq), numel(bins)-1);
 rawmeans = mean(BLfreq.powspctrm, 3, 'omitnan');
 rawstddevs = std(BLfreq.powspctrm, [], 3, 'omitnan');
 freqs = repmat(BLfreq.freq,[1,1,size(BLfreq.powspctrm,3)]);
-histogram2(freqs, BLfreq.powspctrm, 'Normalization','probability', ...
-  'FaceColor','flat')
 
+edges = 0;
 for f = 1:numel(BLfreq.freq)
-  N(f,:) = histcounts(BLfreq.powspctrm(1,f,:), bins);
+  edges(end+1) = mean([edges(end) BLfreq.freq(f)]);
 end
+edges(end+1) = inf;
 
-figure(1); clf;
-bar3(N','stacked'); hold all;
+figure(1); clf; subplot(2,1,1)
+histogram2(freqs, BLfreq.powspctrm, edges, bins)
+
+%% plot histograms of log power for each frequency
+
+logpow = log(BLfreq.powspctrm);
+logmeans = mean(logpow, 3, 'omitnan');
+logstddevs = std(logpow, [], 3, 'omitnan');
+
+subplot(2,1,2)
+histogram2(freqs, logpow)
+
+%% plot total histogram of raw power
+
+figure(2); clf; subplot(2,1,1)
+histogram(BLfreq.powspctrm);
+
+%% plot total histogram of log power
+
+subplot(2,1,2)
+histogram(logpow);
