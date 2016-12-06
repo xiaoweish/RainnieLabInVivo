@@ -308,7 +308,8 @@ bestchs(4).BLA = 'AD08';
 bestchs(4).vHPC = 'AD01';
 ratT.finalch(4) = false;
 
-goodchs{5} = {'AD*', '-AD15', '-AD25', '-AD31'};
+goodchs{5} = {'AD*', '-AD15', ...
+  '-AD25', '-AD31'};
 bestchs(5).IL = 'AD12';
 bestchs(5).PrL = 'AD13';
 bestchs(5).BLA = 'AD29';
