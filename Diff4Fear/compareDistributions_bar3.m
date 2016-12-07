@@ -18,20 +18,10 @@ bins = linspace(0, max(BLfreq.powspctrm(:))+1, 201);
 N = NaN(numel(BLfreq.freq), numel(bins)-1);
 rawmeans = mean(BLfreq.powspctrm, 3, 'omitnan');
 rawstddevs = std(BLfreq.powspctrm, [], 3, 'omitnan');
-freqs = repmat(BLfreq.freq,[1,1,size(BLfreq.powspctrm,3)]);
-
-figure(1); clf;
-histogram2(freqs, BLfreq.powspctrm, 'Normalization','probability', ...
-  'FaceColor','flat')
 
 for f = 1:numel(BLfreq.freq)
   N(f,:) = histcounts(BLfreq.powspctrm(1,f,:), bins);
 end
 
 figure(1); clf;
-bar3(N','stacked'); hold all;
-
-%% plot total histogram of raw power
-
-figure(1); clf;
-
+bar3(N); hold all;

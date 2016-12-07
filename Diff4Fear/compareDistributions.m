@@ -12,38 +12,112 @@ S = load(baselinefile,'freq');
 BLfreq = S.freq;
 S = [];
 
+%% shrink subset of frequencies
+
+foi = 2.^(0:6);
+fndx = zeros(size(foi));
+for f = 1:numel(foi)
+  [~,fndx(f)] = min(abs(foi(f)-BLfreq.freq));
+end 
+
+%% collect raw & log transformed power stats
+
+rawpow = BLfreq.powspctrm(1,fndx,:);
+rawmeans = mean(rawpow, 3, 'omitnan');
+rawstddevs = std(rawpow, [], 3, 'omitnan');
+rawbins = [-inf linspace(min(rawpow(:)),max(rawmeans+rawstddevs),50) inf];
+rawN = NaN(numel(rawbins)-1, numel(fndx));
+
+logpow = log(rawpow);
+logmeans = mean(logpow, 3, 'omitnan');
+logstddevs = std(logpow, [], 3, 'omitnan');
+logbins = [-inf linspace(min(logpow(:)),max(logpow(:)),50) inf];
+logN = NaN(numel(logbins)-1, numel(fndx));
+
+% freqs = repmat(BLfreq.freq(fndx), [1,1,size(rawpow,3)]);
+
+% edges = 0;
+for f = 1:numel(fndx)
+  rawN(:,f) = histcounts(rawpow(1,f,:), rawbins, ...
+    'Normalization', 'probability');
+  logN(:,f) = histcounts(logpow(1,f,:), logbins, ...
+    'Normalization', 'probability');
+%   edges(end+1) = mean([edges(end) BLfreq.freq(fndx(f))]);
+end
+% edges(end+1) = inf;
+
+% rawY = max(sum(rawN,2));
+% logY = max(sum(logN,2));
+
 %% plot histograms of raw power for each frequency
 
-bins = linspace(0, max(BLfreq.powspctrm(:))+1, 201);
-N = NaN(numel(BLfreq.freq), numel(bins)-1);
-rawmeans = mean(BLfreq.powspctrm, 3, 'omitnan');
-rawstddevs = std(BLfreq.powspctrm, [], 3, 'omitnan');
-freqs = repmat(BLfreq.freq,[1,1,size(BLfreq.powspctrm,3)]);
+figure(1); clf; subplot(2,1,1); hold all;
 
-edges = 0;
-for f = 1:numel(BLfreq.freq)
-  edges(end+1) = mean([edges(end) BLfreq.freq(f)]);
+colors = winter(numel(fndx));
+
+yyaxis left
+b1 = bar(rawbins(2:end-1), rawN(2:end,:), 1, 'grouped');
+for b = 1:numel(fndx)
+  b1(b).FaceColor = colors(b,:);
 end
-edges(end+1) = inf;
+ylabel('Probability');
 
-figure(1); clf; subplot(2,1,1)
-histogram2(freqs, BLfreq.powspctrm, edges, bins)
+yyaxis right
+h1 = plot(exp([logmeans-logstddevs; logmeans; logmeans+logstddevs]), ...
+  repmat(1:numel(fndx), [3,1])-0.1, '-+', ...
+  [rawmeans-rawstddevs; rawmeans; rawmeans+rawstddevs], ...
+  repmat(1:numel(fndx), [3,1])+0.1, '-+');
+for h = 1:numel(fndx)                         % log stats
+  h1(h).Color = (colors(h,:)+1)./2;           % lighter than bar colors
+end
+for h = 1:numel(fndx)                         % raw stats
+  h1(numel(fndx)+h).Color = colors(h,:)./2;   % darker than bar colors
+end
+ylabel({'Frequency (Hz)'; ...
+  'Lighter lines = exp(mean +/- std dev of log power)'; ...
+  'Darker lines = mean +/- std dev of raw power'});
+ax = gca;
+ax.YLim = [-7.5 numel(fndx)+0.5];
+ax.YTick = 1:numel(fndx);
+ax.YTickLabel = num2str(foi');
+
+xlim([min(rawmeans-rawstddevs)*1.1 rawbins(end-1)*1.02]);
+xlabel('Distribution of Raw Power'); 
+legend(num2str(foi'), 'Location','northeast');
 
 %% plot histograms of log power for each frequency
 
-logpow = log(BLfreq.powspctrm);
-logmeans = mean(logpow, 3, 'omitnan');
-logstddevs = std(logpow, [], 3, 'omitnan');
+lowerr = rawmeans-rawstddevs;
+lowerr(lowerr <= 0) = exp(logbins(2)-1);
 
-subplot(2,1,2)
-histogram2(freqs, logpow)
+subplot(2,1,2); hold all;
 
-%% plot total histogram of raw power
+yyaxis left
+b2 = bar(logbins(2:end-1), logN(2:end,:), 1, 'grouped');
+for b = 1:numel(fndx)
+  b2(b).FaceColor = colors(b,:);
+end
+ylabel('Probability');
 
-figure(2); clf; subplot(2,1,1)
-histogram(BLfreq.powspctrm);
+yyaxis right
+h2 = plot([logmeans-logstddevs; logmeans; logmeans+logstddevs], ...
+  repmat(1:numel(fndx), [3,1])-0.1, '-+b', ...
+  log([lowerr; rawmeans; rawmeans+rawstddevs]), ...
+  repmat(1:numel(fndx), [3,1])+0.1, '-+r');
+for h = 1:numel(fndx)                         % log stats
+  h2(h).Color = (colors(h,:)+1)./2;           % lighter than bar colors
+end
+for h = 1:numel(fndx)                         % raw stats
+  h2(numel(fndx)+h).Color = colors(h,:)./2;   % darker than bar colors
+end
+ylabel({'Frequency (Hz)'; ...
+  'Lighter lines = mean +/- std dev of log power'; ...
+  'Darker lines = log(mean +/- std dev of raw power)'});
+ax = gca;
+ax.YLim = [-7.5 numel(fndx)+0.5];
+ax.YTick = 1:numel(fndx);
+ax.YTickLabel = num2str(foi');
 
-%% plot total histogram of log power
-
-subplot(2,1,2)
-histogram(logpow);
+xlim([logbins(2) logbins(end-1)]);
+xlabel('Distribution of Natural Log Power'); 
+legend(num2str(foi'), 'Location','northeast');
