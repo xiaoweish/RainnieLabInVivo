@@ -14,7 +14,7 @@ S = [];
 
 %% shrink subset of frequencies
 
-foi = exp(0:6);
+foi = 2.^(0:6);
 fndx = zeros(size(foi));
 for f = 1:numel(foi)
   [~,fndx(f)] = min(abs(foi(f)-BLfreq.freq));
@@ -67,7 +67,8 @@ h1 = plot(...
 ... %   exp([logmeans-logstddevs; logmeans; logmeans+logstddevs]), ...
 ... %   repmat(1:numel(fndx), [3,1])-0.1, '-+', ...
   [rawmeans-rawstddevs; rawmeans; rawmeans+rawstddevs], ...
-  repmat(max(rawN(:))*(30+(1:numel(fndx)))/30, [3,1]), '-o');
+  repmat(max(rawN(:))*(30+(1:numel(fndx)))/30, [3,1]), '-o', ...
+  'MarkerSize',4);
 for h = 1:numel(fndx)
   h1(h).Color = colors(h,:);
 %   h1(h).Color = (colors(h,:)+1)./2;           % lighter than bar colors
@@ -103,10 +104,10 @@ ylabel('Probability');
 
 % yyaxis right
 h2 = plot([logmeans-logstddevs; logmeans; logmeans+logstddevs], ...
-  repmat(max(logN(:))*(30+(1:numel(fndx)))/30, [3,1]), '-o' ... %,
+  repmat(max(logN(:))*(30+(1:numel(fndx)))/30, [3,1]), '-o', ...
 ... %   log([lowerr; rawmeans; rawmeans+rawstddevs]), ...
-... %   repmat(1:numel(fndx), [3,1])+0.1, '-+' ...
-  );
+... %   repmat(1:numel(fndx), [3,1])+0.1, '-+', ...
+  'MarkerSize',4);
 for h = 1:numel(fndx)
   h2(h).Color = colors(h,:);
 %   h2(h).Color = (colors(h,:)+1)./2;   % log stats lighter than bar colors
@@ -131,4 +132,4 @@ legend([num2str(foi') repmat(' Hz',[numel(foi),1])], 'Location','northwest');
 %% save figure
 
 print(fig, 'S:\Teresa\Figures\Diff4Fear\RawVsLogPowerDistributions', ...
-  '-dpng', '-r300');
+  '-dpng', '-r150');
