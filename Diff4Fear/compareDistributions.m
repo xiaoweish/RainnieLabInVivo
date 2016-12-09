@@ -14,7 +14,7 @@ S = [];
 
 %% shrink subset of frequencies
 
-foi = 2.^(0:6);
+foi = exp(0:6);
 fndx = zeros(size(foi));
 for f = 1:numel(foi)
   [~,fndx(f)] = min(abs(foi(f)-BLfreq.freq));
@@ -25,7 +25,7 @@ end
 rawpow = BLfreq.powspctrm(1,fndx,:);
 rawmeans = mean(rawpow, 3, 'omitnan');
 rawstddevs = std(rawpow, [], 3, 'omitnan');
-rawbins = [-inf linspace(min(rawpow(:)),max(rawmeans+rawstddevs),50) inf];
+rawbins = [-inf linspace(min(rawpow(:)),max(rawmeans+rawstddevs)*1.2,50) inf];
 rawN = NaN(numel(rawbins)-1, numel(fndx));
 
 logpow = log(rawpow);
@@ -55,35 +55,37 @@ figure(1); clf; subplot(2,1,1); hold all;
 
 colors = winter(numel(fndx));
 
-yyaxis left
+% yyaxis left
 b1 = bar(rawbins(2:end-1), rawN(2:end,:), 1, 'grouped');
 for b = 1:numel(fndx)
   b1(b).FaceColor = colors(b,:);
 end
 ylabel('Probability');
 
-yyaxis right
-h1 = plot(exp([logmeans-logstddevs; logmeans; logmeans+logstddevs]), ...
-  repmat(1:numel(fndx), [3,1])-0.1, '-+', ...
+% yyaxis right
+h1 = plot(...
+... %   exp([logmeans-logstddevs; logmeans; logmeans+logstddevs]), ...
+... %   repmat(1:numel(fndx), [3,1])-0.1, '-+', ...
   [rawmeans-rawstddevs; rawmeans; rawmeans+rawstddevs], ...
-  repmat(1:numel(fndx), [3,1])+0.1, '-+');
-for h = 1:numel(fndx)                         % log stats
-  h1(h).Color = (colors(h,:)+1)./2;           % lighter than bar colors
+  repmat(max(rawN(:))*(30+(1:numel(fndx)))/30, [3,1]), '-o');
+for h = 1:numel(fndx)
+  h1(h).Color = colors(h,:);
+%   h1(h).Color = (colors(h,:)+1)./2;           % lighter than bar colors
+%   h1(numel(fndx)+h).Color = colors(h,:)./2;   % darker than bar colors
 end
-for h = 1:numel(fndx)                         % raw stats
-  h1(numel(fndx)+h).Color = colors(h,:)./2;   % darker than bar colors
-end
-ylabel({'Frequency (Hz)'; ...
-  'Lighter lines = exp(mean +/- std dev of log power)'; ...
-  'Darker lines = mean +/- std dev of raw power'});
-ax = gca;
-ax.YLim = [-7.5 numel(fndx)+0.5];
-ax.YTick = 1:numel(fndx);
-ax.YTickLabel = num2str(foi');
+% ylabel({'Frequency (Hz)'; ...
+%   'Lighter lines = exp(mean +/- std dev of log power)'; ...
+%   'Darker lines = mean +/- std dev of raw power'});
+% ax = gca;
+% ax.YLim = [-20 numel(fndx)+0.5];
+% ax.YTick = [];
+% ax.YTick = 1:numel(fndx);
+% ax.YTickLabel = num2str(foi');
 
+ylim([0, max(rawN(:))*(31+numel(fndx))/30]);
 xlim([min(rawmeans-rawstddevs)*1.1 rawbins(end-1)*1.02]);
-xlabel('Distribution of Raw Power'); 
-legend(num2str(foi'), 'Location','northeast');
+xlabel('Distribution of Raw Power w/in Each Frequency Band'); 
+legend([num2str(foi') repmat(' Hz',[numel(foi),1])], 'Location','northeast');
 
 %% plot histograms of log power for each frequency
 
@@ -92,32 +94,36 @@ lowerr(lowerr <= 0) = exp(logbins(2)-1);
 
 subplot(2,1,2); hold all;
 
-yyaxis left
+% yyaxis left
 b2 = bar(logbins(2:end-1), logN(2:end,:), 1, 'grouped');
 for b = 1:numel(fndx)
   b2(b).FaceColor = colors(b,:);
 end
 ylabel('Probability');
 
-yyaxis right
+% yyaxis right
 h2 = plot([logmeans-logstddevs; logmeans; logmeans+logstddevs], ...
-  repmat(1:numel(fndx), [3,1])-0.1, '-+b', ...
-  log([lowerr; rawmeans; rawmeans+rawstddevs]), ...
-  repmat(1:numel(fndx), [3,1])+0.1, '-+r');
-for h = 1:numel(fndx)                         % log stats
-  h2(h).Color = (colors(h,:)+1)./2;           % lighter than bar colors
+  repmat(max(logN(:))*(30+(1:numel(fndx)))/30, [3,1]), '-o' ... %,
+... %   log([lowerr; rawmeans; rawmeans+rawstddevs]), ...
+... %   repmat(1:numel(fndx), [3,1])+0.1, '-+' ...
+  );
+for h = 1:numel(fndx)
+  h2(h).Color = colors(h,:);
+%   h2(h).Color = (colors(h,:)+1)./2;   % log stats lighter than bar colors
+%   h2(numel(fndx)+h).Color = colors(h,:)./2; % raw stats darker than bar colors
 end
-for h = 1:numel(fndx)                         % raw stats
-  h2(numel(fndx)+h).Color = colors(h,:)./2;   % darker than bar colors
-end
-ylabel({'Frequency (Hz)'; ...
-  'Lighter lines = mean +/- std dev of log power'; ...
-  'Darker lines = log(mean +/- std dev of raw power)'});
-ax = gca;
-ax.YLim = [-7.5 numel(fndx)+0.5];
-ax.YTick = 1:numel(fndx);
-ax.YTickLabel = num2str(foi');
+% ylabel({'Frequency (Hz)'; ...
+%   'lines = mean +/- std dev of log power'
+% ... %   'Lighter lines = mean +/- std dev of log power'; ...
+% ... %   'Darker lines = log(mean +/- std dev of raw power)' ...
+%   });
+% ax = gca;
+% ax.YLim = [-20 numel(fndx)+0.5];
+% ax.YTick = [];
+% ax.YTick = 1:numel(fndx);
+% ax.YTickLabel = num2str(foi');
 
+ylim([0, max(logN(:))*(31+numel(fndx))/30]);
 xlim([logbins(2) logbins(end-1)]);
-xlabel('Distribution of Natural Log Power'); 
-legend(num2str(foi'), 'Location','northeast');
+xlabel('Distribution of Natural Log Power w/in Each Frequency Band'); 
+legend([num2str(foi') repmat(' Hz',[numel(foi),1])], 'Location','northwest');
