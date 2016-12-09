@@ -51,7 +51,7 @@ end
 
 %% plot histograms of raw power for each frequency
 
-figure(1); clf; subplot(2,1,1); hold all;
+fig = figure(1); clf; subplot(2,1,1); hold all;
 
 colors = winter(numel(fndx));
 
@@ -127,3 +127,8 @@ ylim([0, max(logN(:))*(31+numel(fndx))/30]);
 xlim([logbins(2) logbins(end-1)]);
 xlabel('Distribution of Natural Log Power w/in Each Frequency Band'); 
 legend([num2str(foi') repmat(' Hz',[numel(foi),1])], 'Location','northwest');
+
+%% save figure
+
+print(fig, 'S:\Teresa\Figures\Diff4Fear\RawVsLogPowerDistributions', ...
+  '-dpng', '-r300');
