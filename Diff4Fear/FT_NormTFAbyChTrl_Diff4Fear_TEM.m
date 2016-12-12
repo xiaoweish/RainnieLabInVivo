@@ -1,4 +1,5 @@
 %% Plots & saves normalized spectrograms for each channel & trial
+%% OLD!!!  DON'T USE!!!  Replaced by FT_NormTFA_Diff4Fear_TEM.m
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 % by clearing all variables, figures, and the command window

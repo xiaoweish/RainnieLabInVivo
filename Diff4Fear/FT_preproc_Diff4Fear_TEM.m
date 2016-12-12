@@ -24,7 +24,7 @@ for r = 1:size(ratT,1)
     %   else
     data2merge = cell(1);
     next = 1;   % put 1st recording's data in 1st cell
-    for p = 1:numel(phases)
+    for p = 1:numel(phases)   % includes baseline
         if isempty(nexfile{r,p})   % in case of missing files
             continue  % skip to next phase
         end
@@ -181,7 +181,7 @@ for r = 1:size(ratT,1)
             
             %% tone-triggered trials saved
             if bestfile == 1
-                if any(any(errcnt(r,[1 2 3 4 5],:)))  % don't worry if context is missing
+                if any(any(errcnt(r,[1 3 4 5],:)))  % don't worry if context is missing
                     warning(['errors were found with rat #' ...
                         num2str(ratT.ratnums(r)) ', data not merged'])
                     continue  % skip to next rat
@@ -202,7 +202,7 @@ for r = 1:size(ratT,1)
     end
     %% merge the data from all recordings
     
-    if any(any(errcnt(r,[1 2 3 4 5],:)))  % don't worry if context is missing
+    if any(any(errcnt(r,[1 3 4 5],:)))  % don't worry if context is missing
         warning(['errors were found with rat #' ...
             num2str(ratT.ratnums(r)) ', data not merged'])
         continue  % skip to next rat
