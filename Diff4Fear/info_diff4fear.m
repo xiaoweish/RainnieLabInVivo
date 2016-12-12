@@ -27,18 +27,25 @@ CSminus = {'Event008'; 'Event007'; 'Event008'; 'Event007'; ...
 ratT = table(ratnums, excluded, side, CSplus, CSminus, finalch);
 clearvars ratn* excluded side finalch CS*
 
+% column labels for data.trialinfo
+% (4th column of cfg.trl = 1st column of data.trialinfo)
+infotype = {'OrigTrialNum','StimulusType','PhaseNum','Intervals'};
+
+% each row # here corresponds to the numerical code that will be saved in
+% cfg.trl and data.trialinfo to identify which subtrials correspond to
+% which interval types
+stimuli = {'CS+'; 'CS-'};   % 2nd column of data.trialinfo
+stimstr = {'CSplus'; 'CSminus'};  % alternate strings for variable names, fieldnames, etc.
+intervals = {'Before'; 'During'; 'After'};  % when divided into subtrials relative to tone
+
 % each column # here corresponds to cell column (2nd dim) in other variables
+% also 3rd column of data.trialinfo
 phases = {'Conditioning', 'Context', 'Recall', 'Extinction', 'Baseline'};
 % added Baseline last to avoid re-numbering files, etc.
 abbr = {'FC', 'Cont', 'Ext1', 'Ext2', 'BL'};  % for filenames
 
-% each row # here corresponds to the numerical code that will be saved in
-% trl and data.trialinfo to identify which subtrials correspond to which
-% interval types (4th column of trl & 1st column of data.trialinfo is
-% original tone number, last column of each is phase number)
-stimuli = {'CS+'; 'CS-'};                   % 2nd column of data.trialinfo
-stimstr = {'CSplus';'CSminus'};   % for variable names, fieldnames, etc.
-intervals = {'Before'; 'During'; 'After'};  % 3rd column of data.trialinfo
+% expected # of tones per phase, for error checking
+expected = [17 0 15 15 0];
 
 % each row # here corresponds to the numerical code that will represent
 % which region's data is being used for phase or amplitude source data
