@@ -132,4 +132,4 @@ legend([num2str(foi') repmat(' Hz',[numel(foi),1])], 'Location','northwest');
 %% save figure
 
 print(fig, 'S:\Teresa\Figures\Diff4Fear\RawVsLogPowerDistributions', ...
-  '-dpng', '-r150');
+  '-dpng', '-r90');
