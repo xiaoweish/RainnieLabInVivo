@@ -1,29 +1,36 @@
 %% Calculate raw spectrograms and coherograms for each channel & trial
+% will take about 48 hours for all 11 rats, assuming similar parameters
+
+CleanSlate  % provides a clean slate to start working with new data/scripts
 
 info_diff4fear            % load all background info & final parameters
 
-allchs = sort([lftchs(:); rtchs(:)]);
+zthresh = 15;   % analyze data cleaned using this artifact threshold
+
+errlog = cell(size(ratT,1),numel(allchs));   % MEs saved w/in tr# cells
 
 %% full loop
 
 for r = 1:size(ratT,1)
   %% loop through all channels
-  parfor ch = 1:numel(allchs)
+  parfor ch = 1:numel(allchs) % defined in info script
     %% define & check for outputfile
-    outputfile1 = [datafolder num2str(ratT.ratnums(r)) filesep 'Clean' ...
-      allchs{ch} 'SubTrialData_' num2str(ratT.ratnums(r)) 'Merged.mat'];
+    outputfile1 = [datafolder num2str(ratT.ratnums(r)) filesep ...
+      'Clean_z' num2str(zthresh) '_' allchs{ch} 'SubTrialData_' ...
+      num2str(ratT.ratnums(r)) 'Merged.mat'];
     
     %% stop here to avoid continue
     if exist(outputfile1,'file')
       disp(['Loading sub-trial data for rat #' num2str(ratT.ratnums(r))])
       S = load(outputfile1,'data');
       data1ch = S.data;
-      clearvars S
+      S = [];   % use empty set instead of clearvars inside parfor loop
     else
       %% load single channel file w/ NaNs for artifacts
       
-      inputfile = [datafolder num2str(ratT.ratnums(r)) filesep 'Clean' ...
-        allchs{ch} 'TrialData_' num2str(ratT.ratnums(r)) 'Merged.mat'];
+      inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+        'Clean_z' num2str(zthresh) '_' allchs{ch} 'TrialData_' ...
+        num2str(ratT.ratnums(r)) 'Merged.mat'];
       
       %% stop here to avoid continue
       if ~exist(inputfile,'file')
@@ -36,7 +43,7 @@ for r = 1:size(ratT,1)
       disp(['Loading single channel data for rat #' num2str(ratT.ratnums(r))])
       S = load(inputfile,'data');
       data1ch = S.data;
-      clearvars S
+      S = [];
       
       %% mark NaNs as artifacts
       
@@ -86,108 +93,53 @@ for r = 1:size(ratT,1)
     
     %% loop through all tone trials
     trlinfo = unique(data1ch.trialinfo,'rows','stable');
-    trlinfo = trlinfo(~ismember(trlinfo,[0 0 2],'rows'),:);   % remove context
     for tr = 1:size(trlinfo,1)
+      try
       %% define & check for outputfile
       
       tn = trlinfo(tr,1);   % tone number within phase & stimulus type
       s = trlinfo(tr,2);    % stimulus type
       p = trlinfo(tr,3);    % phase
       
-      outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
-        stimuli{s} num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
-        allchs{ch} 'Spectrogram.mat']; %#ok<PFBNS> each worker needs all
+      cfg             = [];
+      
+      if tn == 0 || s == 0  % context extinction or baseline VI-60
+        outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
+          phases{p} '_' num2str(ratT.ratnums(r)) allchs{ch} '_z' ...
+          num2str(zthresh) '_altSpectrogram.mat']; %#ok<PFBNS> each worker needs all
+        cfg.toi 	= alt.BLtoi;  % toi;
+      else
+        outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
+          stimuli{s} num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
+          allchs{ch} '_z' num2str(zthresh) '_altSpectrogram.mat']; %#ok<PFBNS> each worker needs all
+        cfg.toi   = alt.toi;    % toi;
+      end
       
       %% stop here to avoid continue
       if exist(outputfile2,'file')
-        disp(['Loading freq data for ' stimuli{s} ' #' ...
+        disp(['freq analysis already conducted for ' stimuli{s} ' #' ...
           num2str(tn) ' of ' phases{p} ', Rat #' ...
-          num2str(ratT.ratnums(r)) ', ' allchs{ch}])
-        S = load(outputfile2,'freq');
-        freq = S.freq;
-        clearvars S
-      else
-        %% calculate spectrogram
-        
-        cfg             = [];
-        
-        cfg.method      = 'mtmconvol';
-        cfg.output      = 'pow';
-        cfg.keeptrials  = 'no';
-        cfg.foi         = foi;
-        cfg.tapsmofrq   = tapsmofrq;
-        cfg.t_ftimwin   = t_ftimwin;
-        cfg.toi         = toi;
-        cfg.pad         = 'nextpow2';
-        cfg.outputfile  = outputfile2;
-        cfg.trials = find(ismember(data1ch.trialinfo,trlinfo(tr,:),'rows'));
-        
-        freq = ft_freqanalysis(cfg,data1ch);
+          num2str(ratT.ratnums(r)) ', ' allchs{ch} '. Skipping.'])
+        continue
       end
       
-      %% reduce time axis & convert to dB for easier visualization
+      %% calculate spectrogram
       
-      newpowspctrm = nan(1, numel(freq.freq), numel(smtoi));
+      cfg.method      = 'mtmconvol';
+      cfg.output      = 'pow';
+      cfg.keeptrials  = 'no';
+      cfg.foi         = alt.foi;        % foi;
+      cfg.tapsmofrq   = alt.tapsmofrq;  % tapsmofrq;
+      cfg.t_ftimwin   = alt.t_ftimwin;  % t_ftimwin;
+      cfg.pad         = alt.pad;        % 'nextpow2';
+      cfg.outputfile  = outputfile2;
+      cfg.trials = find(ismember(data1ch.trialinfo,trlinfo(tr,:),'rows'));
       
-      for f = 1:numel(foi)
-        for t = 1:numel(smtoi)
-          newpowspctrm(1, f, t) = 10*log10(mean(freq.powspctrm(1, f, ...
-            abs(freq.time - smtoi(t)) < tshift), 'omitnan'));
-        end
+      freq = ft_freqanalysis(cfg,data1ch);
+      catch ME
+        warning(ME.message);
+        errlog{r,ch}{tr} = ME;
       end
-      
-      freq.time = smtoi;
-      freq.powspctrm = newpowspctrm;
-      
-      %     %% save color scales
-      %
-      %     if tr > 10 && tr < 18   % during shocks
-      %       powrange(tr,:) = [min(min(newpowspctrm(1,:,[1:29 33:51]))) ...
-      %         max(max(newpowspctrm(1,:,[1:29 33:51])))];
-      %     else
-      %       powrange(tr,:) = [min(min(newpowspctrm(1,:,:))) ...
-      %         max(max(newpowspctrm(1,:,:)))];
-      %     end
-      
-      %% plot spectrogram (maybe change to keep log axis?)
-      % can plot_matrix_TEM do that already?
-      
-      % how about adding z-score normalization, either to pre-tone:
-      % [-30+(tshift+max(t_ftimwin)) 0-(tshift+max(t_ftimwin))]
-      % or true baseline (calculated with another run through freq_analysis):
-      % [data1ch.time{1}(1)+(tshift+max(t_ftimwin)) -30-(tshift+max(t_ftimwin))]
-      
-      cfg                 = [];
-      cfg.parameter       = 'powspctrm';
-      cfg.colormap        = jet;
-      
-      fig = figure(tr); clf; fig.WindowStyle = 'docked';
-      
-      ft_singleplotTFR(cfg, freq);
-      
-      ax = gca;
-      ax.XTick = smtoi(1:5:numel(smtoi));
-      xlabel('Time from Tone Onset (s)')
-      ylabel('Frequency (Hz)')
-      title([stimuli{s} ' #' num2str(tn) ' of ' phases{p} ', Rat #' ...
-        num2str(ratT.ratnums(r)) ', Raw ' allchs{ch} ' Spectrogram'])
-      print(fig,[figurefolder stimuli{s} num2str(tn) 'of' phases{p} '_' ...
-        num2str(ratT.ratnums(r)) allchs{ch} 'Spectrogram'],'-dpng','-r300');
     end
-    
-    %   %% normalize scales across trials
-    %
-    %   powrange = [min(powrange(:,1)) max(powrange(:,2))];
-    %   for tr = 1:size(trls,1)
-    %     fig = figure(tr+1);
-    %     for ch = 1:ncomp
-    %       subplot(nw,nh,ch);
-    %
-    %     end
-    %
-    %     %% save figure
-    %
-    %     print(fig,[figurefolder num2str(ratT.ratnums(r)) 'Merged_t' ...
-    %       num2str(tr) 'ICA_Spectrograms'],'-dpng','-r300')
   end
 end

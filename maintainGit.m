@@ -12,7 +12,7 @@ git fetch --all --prune -v
 
 % update local master branch with changes made on another computer
 disp('     running "git pull origin master:master -v"')
-git pull origin master:master -v 
+git pull origin master:master -v
 
 % update local master branch to the latest official version of FieldTrip
 disp('     running "git pull upstream master:master -v"')
@@ -24,7 +24,7 @@ git merge master -v
 
 % update all branches of personal forked copy on GitHub (aka remote repo)
 disp('     running "git push origin --all -v"')
-git push origin --all -v 
+git push origin --all -v
 
 % list all local & remote branches
 disp('     running "git branch -a -v"')
@@ -56,7 +56,7 @@ git fetch --all --prune -v
 % the changes to master, using:
 % git reset --hard <last common commit with origin/master>
 disp('     running "git pull origin master:master -v"')
-git pull origin master:master -v 
+git pull origin master:master -v
 
 % update current WIP branch with any changes made to the master branch
 disp('     running "git merge master -v"')
@@ -66,7 +66,7 @@ git merge master -v
 % branch is protected - repo owner should push to it manually, using:
 % git push origin --all --prune -v
 disp('     running "git push origin -v"')
-git push origin -v 
+git push origin -v
 
 % list all local & remote branches
 disp('     running "git branch -a -v"')
@@ -77,7 +77,7 @@ disp('     running "git status"')
 git status
 
 %% if the GitLab repo ever starts giving 403 "Forbidden" errors...
-% % like this - 
+% % like this -
 % %             remote: Forbidden
 % %             fatal: unable to access
 % %               'https://gitlab.com/TEMadsen/RainnieLabInVivo.git/':
@@ -89,15 +89,15 @@ git status
 % % not do that anymore!  Use Matlab's git interface only for local
 % % operations like commit, revert, manage branches, compare versions...
 % % basically anything but push & fetch.
-% % 
+% %
 % % To fix this error, wait an hour or so and make sure you can reach
 % % gitlab.com in a web browser before trying something innocuous like:
-% git remote show origin 
-% % If it locks you out again, you may have to take one or more of the 
-% % troubleshooting steps I tried yesterday: 
-% git remote rm origin 
-% git remote add origin https://gitlab.com/TEMadsen/RainnieLabInVivo.git 
-% % and/or delete all gitlab-related credentials in: 
+% git remote show origin
+% % If it locks you out again, you may have to take one or more of the
+% % troubleshooting steps I tried yesterday:
+% git remote rm origin
+% git remote add origin https://gitlab.com/TEMadsen/RainnieLabInVivo.git
+% % and/or delete all gitlab-related credentials in:
 % %             Control Panel\User Accounts\Credential Manager
 % % Then wait another hour+ and try again.  It should prompt you for your
 % % password once and then remember it.
@@ -126,17 +126,21 @@ disp('Matlab search path updated')
 %% Make sure latest versions of maintainGit & setupGit are on the server
 
 serverdir = [tserver 'Software' filesep 'Git' filesep 'userdir' filesep];
-  
-[status,message] = copyfile('setupGit.m', serverdir(1:end-8));
-if status
-  disp(['Successfully copied ''setupGit.m'' to ' serverdir(1:end-8)])
-else
-  error(message)
-end
 
-[status,message] = copyfile('maintainGit.m', serverdir(1:end-8));
-if status
-  disp(['Successfully copied ''maintainGit.m'' to ' serverdir(1:end-8)])
+if ~isdir(serverdir)
+  warning('You may not be connected to the S drive.  Skipping file upload.')
 else
-  error(message)
+  [status,message] = copyfile('setupGit.m', serverdir(1:end-8));
+  if status
+    disp(['Successfully copied ''setupGit.m'' to ' serverdir(1:end-8)])
+  else
+    error(message)
+  end
+  
+  [status,message] = copyfile('maintainGit.m', serverdir(1:end-8));
+  if status
+    disp(['Successfully copied ''maintainGit.m'' to ' serverdir(1:end-8)])
+  else
+    error(message)
+  end
 end
