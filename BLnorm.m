@@ -1,51 +1,62 @@
 function freq = BLnorm(cfg,freq,BLfreq)
-%BLnorm normalizes and/or transforms time-frequency data according to
-% preferences specified in cfg structure as follows (similar to those of
-% ft_freqbaseline):
+% BLnorm - performs baseline "normalization" for time-frequency data and/or
+%   transforms it according to preferences specified in cfg structure as
+%   follows (similar to those of FieldTrip function ft_freqbaseline):
 %
-%     cfg.parameter = field of freq for which to apply baseline
-%           normalization, or cell array of strings to specify multiple
-%           fields to normalize (default = 'powspctrm')
+%     cfg.parameter = field of freq for which to apply transformation
+%       and/or baseline normalization, or cell array of strings to specify
+%       multiple fields (default = 'powspctrm')
 %
 %   The time period to be used as baseline can be specified as:
-%     cfg.baseline = [begin end] (time range within each trial, as for
-%           pre-tone - will be passed to FieldTrip's ft_freqbaseline for
-%           now), 'Trial1Pre' (average over all time before the 1st
-%           stimulus event in freq), 'BLfreq' (average over all time in
-%           optional 3rd input variable, typically output of
-%           ft_freqanalysis for last VI-60 recording), or 'no' (default)
+%     cfg.baseline = [begin end] (time range within each trial, e.g.,
+%           pre-stimulus period - will be passed to FieldTrip's
+%           ft_freqbaseline for now),
+%       'Trial1Pre' (average over all time before the 1st stimulus event in
+%           freq),
+%       'BLfreq' (average over all time in optional 3rd input variable,
+%           typically output of ft_freqanalysis for a separate baseline
+%           recording), or
+%       'no' (default)
+%         Note:  This function omits NaNs when calculating the mean
+%           baseline values, while ft_freqbaseline does not.
 %
-%   The type of normalization can be specified as:
+%   The type of baseline "normalization" can be specified as:
 %     cfg.baselinetype = 'absolute' (default), 'relative', 'relchange', or
-%           'vssum' (each as defined by FieldTrip), or 'z-score' (which I
-%           may add 'z-score' to FieldTrip after we figure out this
-%           question of how/when to transform the data relative to
-%           normalization)
-%         Note:  ft_freqbaseline's cfg.baselinetype = 'dB' is
-%             equivalent to this function's
-%                                           cfg.baselinetype = 'relative';
+%           'vssum' (each as defined by FieldTrip), or 
+%       'z-score' (the output freq data is expressed relative to the
+%           variance of the baseline freq data, in terms of standard
+%           deviations above or below the mean within each frequency)
+%         Note:  ft_freqbaseline's cfg.baselinetype = 'db' is equivalent to
+%           this function's:                cfg.baselinetype = 'relative';
 %                                           cfg.transtype = 'dB';
-%                                           cfg.transorder = 'after'
+%                                           cfg.transorder = 'after';
 %
-%   The data can be optionally transformed using any of these methods:
+%   The freq data can be optionally transformed using any of these methods:
 %     cfg.transtype = 'no' (default), 'dB', 'sqrt' (experimental, since
-%           units of power spectra are V^2), or 'ln' (experimental, as an
-%           arbitrary way to normalize the distribution of power values
+%           units of power spectra are V^2, but it doesn't do a very good
+%           job of normalizing the distribution), or 'ln' (experimental, as
+%           an arbitrary way to normalize the distribution of power values
 %           over time before using mean and/or std)
 %
-%   Specify whether to perform the transformation before or after normalization:
-%     cfg.transorder = 'before' or 'after' (default) -- I think
-%           transforming the data before normalizing it makes more sense
-%           (because mean is not a good representation of the central
-%           tendency for the skewed distribution of power values over
-%           time), but now I understand that this is a dB conversion of the
-%           power ratio (V^2/V^2), so I'm not sure if it *ever* makes sense
-%           to use dB *without* dividing one condition by another.
+%   Specify whether to perform the transformation before or after baseline
+%       "normalization" (only relevant if both procedures are requested):
+%     cfg.transorder = 'before' or 'after' (default) -- I think it makes
+%           more sense to transform the data (to achieve a more normal
+%           distribution of values) BEFORE "normalizing" it relative to
+%           baseline because the mean is not a good representation of the
+%           central tendency for the skewed distribution of power values
+%           over time.  However, I understand that FieldTrip's
+%           cfg.baselinetype = 'db'; is a standard decibel conversion of
+%           the power ratio (V^2/V^2), so I'm not sure if it *ever* makes
+%           sense to use dB *without* dividing one condition by another -
+%           it just seems better suited to single values per frequency, as
+%           with the output of ft_freqanalysis using cfg.method = 'mtmfft';
+%           which lacks a time dimension.
 %
 %   The output can be saved to a file using:
 %     cfg.outputfile = full path string
 %
-% written by TEM on 11/4/16
+% written Nov. 4, 2016, by Teresa E. Madsen, Ph.D.
 
 %% check inputs, create flags
 
@@ -66,7 +77,7 @@ else
   if ~isfield(cfg,'baselinetype') || isempty(cfg.baselinetype)
     cfg.baselinetype = 'absolute';  % default
   end
-  if isnumeric(cfg.baseline) && isrow(cfg.baseline) && numel(cfg.baseline) == 2
+  if isnumeric(cfg.baseline)
     forward = true;
     warning('Processing will be forwarded to ft_freqbaseline.')
   else
@@ -98,7 +109,7 @@ if forward
     if strcmpi(cfg.baselinetype,'relative') && ...
         strcmpi(cfg.transtype,'dB') && strcmpi(cfg.transorder,'after')
       % convert to ft_freqbaseline terms & remove trans fields
-      cfg.baselinetype = 'dB';
+      cfg.baselinetype = 'db';
       cfg = rmfield(cfg,{'transtype','transorder'});
     else
       error('data transforms not yet implemented for within trial baselines')
@@ -120,7 +131,7 @@ if BL
   
   switch cfg.baseline
     case 'Trial1Pre'  % requires trial-separated freq data
-      warning('''Trial1Pre'' not yet fully supported.')
+      warning('''Trial1Pre'' not yet fully supported - current only uses freq data from 1st trial with time < 0.')
       bld = freq.(cfg.parameter){1}(freq.time < 0);     % raw baseline data
     case 'BLfreq'
       bld = BLfreq.(cfg.parameter); 	% raw baseline data
@@ -148,7 +159,7 @@ if BL
     end
   end
   
-  %% average & repeat baseline data
+  %% average & replicate baseline data
   
   mbld = repmat(mean(bld,3,'omitnan'),1,1,size(dat,3));
   
