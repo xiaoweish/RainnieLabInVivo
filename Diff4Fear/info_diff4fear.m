@@ -33,7 +33,7 @@ infotype = {'OrigTrialNum','StimulusType','PhaseNum','Intervals'};
 
 % each row # here corresponds to the numerical code that will be saved in
 % cfg.trl and data.trialinfo to identify which subtrials correspond to
-% which interval types
+% which interval types (0 means no stimulus)
 stimuli = {'CS+'; 'CS-'};   % 2nd column of data.trialinfo
 stimstr = {'CSplus'; 'CSminus'};  % alternate strings for variable names, fieldnames, etc.
 intervals = {'Before'; 'During'; 'After'};  % when divided into subtrials relative to tone
@@ -44,8 +44,8 @@ phases = {'Conditioning', 'Context', 'Recall', 'Extinction', 'Baseline'};
 % added Baseline last to avoid re-numbering files, etc.
 abbr = {'FC', 'Cont', 'Ext1', 'Ext2', 'BL'};  % for filenames
 
-% expected # of tones per phase, for error checking
-expected = [17 0 15 15 0];
+% expected # of trials per phase, for error checking
+expected = [18 1 18 18 1];
 
 % each row # here corresponds to the numerical code that will represent
 % which region's data is being used for phase or amplitude source data

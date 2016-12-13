@@ -12,6 +12,11 @@ redo = true;    % set true to overwrite any old versions of outputfiles
 errcnt = false(size(ratT,1),numel(phases),2);
 errlog = cell(size(ratT,1),numel(phases),2);
 
+%% find phase # & tone # in columns of data.trialinfo
+
+pndx = find(contains(infotype,'phase', 'IgnoreCase',true));
+tndx = find(contains(infotype,'trial', 'IgnoreCase',true));
+
 %% full loop
 
 for r = 1:size(ratT,1)
@@ -118,7 +123,7 @@ for r = 1:size(ratT,1)
             data.infotype = infotype(1:3); % 'OrigTrialNum','StimulusType','PhaseNum'
             
             if ~isfield(data,'trialinfo') && numel(data.trial) == 1
-              data.trialinfo = [0 0 p];   % place holders for non-existant trial # & stimulus type
+              data.trialinfo = [1 0 p];   % place holders for non-existant trial # & stimulus type
             end
             
             %% mark NaNs as artifacts - this is way overcomplicated,
@@ -175,8 +180,6 @@ for r = 1:size(ratT,1)
           %% tone-triggered trials saved
           if bestfile == 1
             if fn > 1   % if this isn't the first file in this phase
-              pndx = contains(data.infotype,'phase','IgnoreCase',true);
-              tndx = contains(data.infotype,'tone','IgnoreCase',true);
               if p == data2merge{end}.trialinfo(end,pndx) % and previous trial belongs to same phase
                 data.trialinfo(:,tndx) = data.trialinfo(:,tndx) + ...
                   max(data2merge{end}.trialinfo(:,tndx)); % adjust trial #s
@@ -184,7 +187,6 @@ for r = 1:size(ratT,1)
             end
             data2merge{next} = data;
             next = next + 1;  % next recording will be saved in next cell
-            clearvars data
           end
         catch ME
           errcnt(r,p,fn) = true;
@@ -195,12 +197,18 @@ for r = 1:size(ratT,1)
           continue  % skips to next file
         end
       end
-      %% check for correct # of tones per phase
-  
-      if data2merge{end}.trialinfo(end,tndx) ~= expected(p)
-        error('Incorrect # of tones for this phase')
+      %% check for correct # of trials per phase
+      
+      numtrls = 0;   % to start
+      
+      for dn = 1:numel(data2merge)
+        numtrls = numtrls + sum(data2merge{dn}.trialinfo(:,pndx) == p);
       end
-  
+      
+      if ~isempty(data2merge{end}) && numtrls ~= expected(p)
+        error('Incorrect # of trials for this phase')
+      end
+      
     end
   end
   %% merge the data from all recordings
@@ -221,10 +229,10 @@ for r = 1:size(ratT,1)
     warning(['Only 1 phase of data present for rat #' ...
       num2str(ratT.ratnums(r)) '.  No merge performed.']);
   else
-    data = ft_appenddata(cfg, data2merge{:});
+    merged = ft_appenddata(cfg, data2merge{:});
   end
   
-  clearvars data data2merge
+  clearvars data data2merge merged
 end
 
 %% display errors again
