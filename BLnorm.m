@@ -57,16 +57,25 @@ function freq = BLnorm(cfg,freq,BLfreq)
 %           with the output of ft_freqanalysis using cfg.method = 'mtmfft';
 %           which lacks a time dimension.
 %
-%   The output can be saved to a file using:
-%     cfg.outputfile = full path string
+%   The 2nd input variable "freq" can be loaded from a file, using:
+%     cfg.inputfile     = full path string
+%   The 3rd input variable "BLfreq" can be loaded from a file, using:
+%     cfg.baselinefile  = full path string
+%   The output variable "freq" can be saved to a file, using:
+%     cfg.outputfile    = full path string
 %
 % written Nov. 4, 2016, by Teresa E. Madsen, Ph.D.
 
 %% check inputs, create flags, apply defaults
 
-if (nargin < 2 || isempty(freq)) && ...
-    (~isfield(cfg,'inputfile') || isempty(cfg.inputfile))
-  error('freq input variable is required')
+if nargin < 2 || isempty(freq)
+  if isfield(cfg,'inputfile') && ~isempty(cfg.inputfile)
+    S = load(cfg.inputfile,'freq');
+    freq = S.freq;
+    S = [];
+  else
+    error('2nd input variable freq or cfg.inputfile is required')
+  end
 end
 
 if ~isfield(cfg,'parameter') || isempty(cfg.parameter)
@@ -96,7 +105,13 @@ else
       end
     elseif strcmp(cfg.baseline,'BLfreq')
       if nargin < 3 || isempty(BLfreq)
-        error('3rd input variable is required when cfg.baselinetype = ''BLfreq'';')
+        if isfield(cfg,'baselinefile') && ~isempty(cfg.baselinefile)
+          S = load(cfg.baselinefile,'freq');
+          BLfreq = S.freq;
+          S = [];
+        else
+          error('3rd input variable BLfreq or cfg.baselinefile is required when cfg.baselinetype = ''BLfreq'';')
+        end
       end
       assert(isequal(freq.dimord,BLfreq.dimord));
       assert(isequal(freq.label,BLfreq.label));

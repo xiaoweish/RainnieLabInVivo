@@ -117,7 +117,7 @@ for r = 1 % find(~ratT.excluded)'
     
     %% loop through all phases of fear conditioning & extinction
     
-    for p = [1 3 4] % 1:numel(phases)
+    for p = 1 % [1 3 4] % 1:numel(phases)
       %           try
       %%  & both stimulus types
       
@@ -307,11 +307,13 @@ for r = 1 % find(~ratT.excluded)'
             switch normtype
               case 'standard'  % based on FieldTrip's cfg.baselinetype = 'dB';
                 % decibel transform of power ratio
+                cfg.baselinecent = 'mean';
                 cfg.baselinetype = 'relative';
                 cfg.transtype = 'dB';
                 cfg.transorder = 'after';
                 
               case 'z-score'  % what I think makes the most sense
+                cfg.baselinecent = 'mean';
                 cfg.baselinetype = 'z-score';
                 cfg.transtype = 'ln';
                 cfg.transorder = 'before';
@@ -323,12 +325,12 @@ for r = 1 % find(~ratT.excluded)'
             
             cfg.outputfile = outputfile{t};
             
-            [~] = BLnorm(cfg,freq,BLfreq);
+            normfreq = BLnorm(cfg,freq,BLfreq);
             
-            %               figure(3 + tn); clf;
-            %               imagesc(freq.time, 1:numel(freq.freq), squeeze(freq.powspctrm))
-            %               title('baseline normalized trial freq')
-            %             keyboard % pause to check output
+                          figure(3 + tn); clf;
+                          imagesc(normfreq.time, 1:numel(normfreq.freq), squeeze(normfreq.powspctrm{1}))
+                          title('baseline normalized trial freq')
+                        keyboard % pause to check output
             
             %             catch ME
             %               errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).error = ME;
