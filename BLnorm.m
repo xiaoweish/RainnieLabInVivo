@@ -11,23 +11,27 @@ function freq = BLnorm(cfg,freq,BLfreq)
 %     cfg.baseline = [begin end] (time range within each trial, e.g.,
 %           pre-stimulus period - will be passed to FieldTrip's
 %           ft_freqbaseline for now),
-%       'Trial1Pre' (average over all time before the 1st stimulus event in
-%           freq),
-%       'BLfreq' (average over all time in optional 3rd input variable,
-%           typically output of ft_freqanalysis for a separate baseline
-%           recording), or
+%       'prestim' (all time before the 1st stimulus event in freq),
+%       'BLfreq' (all time in optional 3rd input variable, typically output
+%           of ft_freqanalysis for a separate baseline recording),
+%       scalar (a single trial of freq that should be used as BLfreq), or
 %       'no' (default)
 %         Note:  This function omits NaNs when calculating the mean
 %           baseline values, while ft_freqbaseline does not.
 %
+%   Different measures can be used to represent the central tendency of the
+%       baseline freq data:
+%     cfg.baselinecent = 'mean' (default) or 'median'
+%
 %   The type of baseline "normalization" can be specified as:
 %     cfg.baselinetype = 'absolute' (default), 'relative', 'relchange', or
-%           'vssum' (each as defined by FieldTrip), or 
+%           'vssum' (each as defined by FieldTrip), or
 %       'z-score' (the output freq data is expressed relative to the
 %           variance of the baseline freq data, in terms of standard
 %           deviations above or below the mean within each frequency)
 %         Note:  ft_freqbaseline's cfg.baselinetype = 'db' is equivalent to
 %           this function's:                cfg.baselinetype = 'relative';
+%                                           cfg.baselinecent = 'mean';
 %                                           cfg.transtype = 'dB';
 %                                           cfg.transorder = 'after';
 %
@@ -58,30 +62,46 @@ function freq = BLnorm(cfg,freq,BLfreq)
 %
 % written Nov. 4, 2016, by Teresa E. Madsen, Ph.D.
 
-%% check inputs, create flags
+%% check inputs, create flags, apply defaults
 
-if nargin < 2 && (~isfield(cfg,'inputfile') || isempty(cfg.inputfile))
+if (nargin < 2 || isempty(freq)) && ...
+    (~isfield(cfg,'inputfile') || isempty(cfg.inputfile))
   error('freq input variable is required')
 end
 
-if nargin < 3 && isfield(cfg,'baselinetype') && ...
-    ~isempty(cfg.baselinetype) && strncmpi(cfg.baselinetype,'BL',2)
-  error('3rd input variable is required when cfg.baselinetype = ''BLfreq'';')
+if ~isfield(cfg,'parameter') || isempty(cfg.parameter)
+  cfg.parameter = 'powspctrm'; % default
 end
 
 if ~isfield(cfg,'baseline') || isempty(cfg.baseline) || ...
     (ischar(cfg.baseline) && strncmpi(cfg.baseline,'no',2))
   BL = false;   % default
 else
-  BL = true;
+  BL = true;  % flag indicating baseline "normalization" is requested
+  if ~isfield(cfg,'baselinecent') || isempty(cfg.baselinecent)
+    cfg.baselinecent = 'mean';  % default
+  end
   if ~isfield(cfg,'baselinetype') || isempty(cfg.baselinetype)
     cfg.baselinetype = 'absolute';  % default
   end
-  if isnumeric(cfg.baseline)
-    forward = true;
+  if isnumeric(cfg.baseline) && ~isscalar(cfg.baseline)
+    forward = true;  % flag indicating that ft_freqbaseline will be used
     warning('Processing will be forwarded to ft_freqbaseline.')
   else
     forward = false;
+    if isscalar(cfg.baseline)
+      if cfg.baseline ~= 1 || ~iscell(freq.(cfg.parameter)) || ...
+          cfg.baseline > numel(freq.(cfg.parameter))
+        error('if cfg.baseline is scalar, it should be a trial number')
+      end
+    elseif strcmp(cfg.baseline,'BLfreq')
+      if nargin < 3 || isempty(BLfreq)
+        error('3rd input variable is required when cfg.baselinetype = ''BLfreq'';')
+      end
+      assert(isequal(freq.dimord,BLfreq.dimord));
+      assert(isequal(freq.label,BLfreq.label));
+      assert(isequal(freq.freq,BLfreq.freq));
+    end
   end
 end
 
@@ -101,17 +121,19 @@ end
 
 %% if different baselines are used for each trial, send to ft_freqbaseline
 
-if forward
-  if strncmpi(cfg.baselinetype, 'z', 1)  % BL already must be true
-    error('z-score normalization not yet implemented for within trial baselines')
+if forward  % BL already must be true
+  if strncmpi(cfg.baselinetype, 'z', 1) || ...
+      ~strncmpi(cfg.baselinecent,'mean',4)
+    error('custom normalization options not yet implemented for within trial baselines')
   end
-  if trans 	% BL already must be true
-    if strcmpi(cfg.baselinetype,'relative') && ...
+  if trans
+    if strcmpi(cfg.baselinecent,'mean') && ...
+        strcmpi(cfg.baselinetype,'relative') && ...
         strcmpi(cfg.transtype,'dB') && strcmpi(cfg.transorder,'after')
       % convert to ft_freqbaseline terms & remove trans fields
       cfg.baselinetype = 'db';
-      cfg = rmfield(cfg,{'transtype','transorder'});
-    else
+      cfg = rmfield(cfg,{'baselinecent','transtype','transorder'});
+    else  % any transform but that
       error('data transforms not yet implemented for within trial baselines')
     end
   end
@@ -123,20 +145,32 @@ end
 %% identify trial data of interest
 
 dat = freq.(cfg.parameter);   % raw trial data
+if ~iscell(dat)   % single trial case
+  dat = {dat};
+end
+tdim = find(strcmpi('time',strsplit(freq.dimord,'_'))); % identify time dim
 
 %% if normalization is desired, identify the baseline data now
 
 if BL
   %% identify baseline freq data
   
-  switch cfg.baseline
-    case 'Trial1Pre'  % requires trial-separated freq data
-      warning('''Trial1Pre'' not yet fully supported - current only uses freq data from 1st trial with time < 0.')
-      bld = freq.(cfg.parameter){1}(freq.time < 0);     % raw baseline data
-    case 'BLfreq'
-      bld = BLfreq.(cfg.parameter); 	% raw baseline data
-    otherwise
-      error('unsupported cfg.baseline')
+  if isscalar(cfg.baseline)
+    bld = freq.(cfg.parameter){cfg.baseline}; 	% raw baseline data
+  else
+    switch cfg.baseline
+      case 'prestim'  % requires trial-separated freq data
+        warning('''prestim'' not yet fully supported - currently restricted to 1st trial')
+        bld = freq.(cfg.parameter){1}(freq.time < 0);   % raw baseline data
+      case 'BLfreq'
+        bld = BLfreq.(cfg.parameter); 	% raw baseline data
+        if iscell(bld)
+          warning('Baseline data was divided into trials - verify this concatenates them correctly')
+          bld = [bld{:}];   % concatenate all trials
+        end
+      otherwise
+        error('unsupported cfg.baseline')
+    end
   end
   
   %% if transform is desired before normalization, transform both now
@@ -146,38 +180,59 @@ if BL
     
     switch cfg.transtype
       case 'dB'
-        dat = 10.*log10(dat);   % transformed trial data
+        for tr = 1:numel(dat)   % one trial at a time
+          dat{tr} = 10.*log10(dat);   % transformed trial data
+        end
         bld = 10.*log10(bld);   % transformed baseline data
       case 'sqrt'
-        dat = sqrt(dat);
+        for tr = 1:numel(dat)
+          dat{tr} = sqrt(dat{tr});
+        end
         bld = sqrt(bld);
       case 'ln'
-        dat = log(dat);
+        for tr = 1:numel(dat)
+          dat{tr} = log(dat{tr});
+        end
         bld = log(bld);
       otherwise
         error('unsupported cfg.transtype')
     end
   end
   
-  %% average & replicate baseline data
+  %% identify central tendencies of baseline data
   
-  mbld = repmat(mean(bld,3,'omitnan'),1,1,size(dat,3));
-  
-  %% normalize freq data
-  
-  switch cfg.baselinetype
-    case 'absolute'
-      dat = dat - mbld;
-    case 'relative'
-      dat = dat ./ mbld;
-    case 'relchange'
-      dat = (dat - mbld) ./ mbld;
-    case {'normchange','vssum'}
-      dat = (dat - mbld) ./ (dat + mbld);
-    case 'z-score'
-      dat = (dat - mbld) ./ std(bld,[],3,'omitnan');
+  switch cfg.baselinecent
+    case 'mean'
+      cbld = mean(bld,tdim,'omitnan');
+    case 'median'
+      cbld = median(bld,tdim,'omitnan');
     otherwise
-      error('unsupported cfg.baselinetype');
+      error('unsupported measure for identifying the central tendency of the baseline data')
+  end
+  
+  %% normalize each trial relative to central tendencies of baseline
+  
+  for tr = 1:numel(dat)
+    %% replicate central tendencies of baseline over duration of this trial
+    
+    rcbld = repmat(cbld,1,1,size(dat{tr},tdim));
+    
+    %% normalize freq data
+    
+    switch cfg.baselinetype
+      case 'absolute'
+        dat{tr} = dat{tr} - rcbld;
+      case 'relative'
+        dat{tr} = dat{tr} ./ rcbld;
+      case 'relchange'
+        dat{tr} = (dat{tr} - rcbld) ./ rcbld;
+      case {'normchange','vssum'}
+        dat{tr} = (dat{tr} - rcbld) ./ (dat{tr} + rcbld);
+      case 'z-score'
+        dat{tr} = (dat{tr} - rcbld) ./ std(bld,[],tdim,'omitnan');
+      otherwise
+        error('unsupported cfg.baselinetype');
+    end
   end
 end
 
@@ -185,17 +240,19 @@ end
 
 if trans
   if ~BL || (BL && strncmpi(cfg.transorder,'a',1))
-    %% transform data
+    %% transform trial data
     
-    switch cfg.transtype
-      case 'dB'
-        dat = 10.*log10(dat);   % transformed trial data
-      case 'sqrt'
-        dat = sqrt(dat);
-      case 'ln'
-        dat = log(dat);
-      otherwise
-        error('unsupported cfg.transtype')
+    for tr = 1:numel(dat)
+      switch cfg.transtype
+        case 'dB'
+          dat{tr} = 10.*log10(dat{tr});   % transformed trial data
+        case 'sqrt'
+          dat{tr} = sqrt(dat{tr});
+        case 'ln'
+          dat{tr} = log(dat{tr});
+        otherwise
+          error('unsupported cfg.transtype')
+      end
     end
   end
 end
