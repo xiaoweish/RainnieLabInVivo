@@ -20,7 +20,7 @@ redo = true;            % to ignore pre-existing outputs and overwrite them
 
 %% full loop
 
-for r = find(~ratT.excluded)'
+for r = 1 % find(~ratT.excluded)'
   %   try
   %% find available spectrogram files
   
@@ -63,7 +63,7 @@ for r = find(~ratT.excluded)'
   
   %   for rrc = 1:numel(regions)
   %     for ch = find(~cellfun(@isempty,strfind(allchs,bestchs(r).(regions{rrc}))))% 1:numel(allchs)
-  for ch = 1:numel(allchs)
+  for ch = 3 % 1:numel(allchs)
     %       try
     %% assume channels are bad, add 1 for each good stimulus type
     
@@ -115,7 +115,7 @@ for r = find(~ratT.excluded)'
       continue % to next ch
     end
     
-    %% loop through all phases
+    %% loop through all phases of fear conditioning & extinction
     
     for p = [1 3 4] % 1:numel(phases)
       %           try
@@ -170,8 +170,11 @@ for r = find(~ratT.excluded)'
             ' tone #s >9 found during ' phases{p} ' for rat #' ...
             num2str(ratT.ratnums(r)) ', ' allchs{ch}];
           warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).warning)
-          %                   continue
-          %           keyboard  % select one? narrow criteria?
+%           continue
+          keyboard  % select one? narrow criteria?
+          %% this step selects last 9 of each tone, may be cause of error
+          % that caused some shock trials to get mixed into habituation
+          % data
           filenums(tonenum < max(tonenum)-8) = [];
           tonenum(tonenum < max(tonenum)-8) = [];
           tonenum = tonenum-min(tonenum)+1;
@@ -247,7 +250,7 @@ for r = find(~ratT.excluded)'
               continue  % to next tone
             end
             
-            %% load the raw freq file (BLnorm can't use cfg.inputfile)
+            %% load the raw freq file (BLnorm can't use cfg.inputfile yet)
             
             rawfile = [ratfolder ...
               fileS(filenums(tonenum == tn)).filename];
