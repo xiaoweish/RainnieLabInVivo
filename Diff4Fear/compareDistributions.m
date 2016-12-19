@@ -1,4 +1,4 @@
-%% display distributions, means, & stddevs, before & after log transform
+ %% display distributions, means, & stddevs, before & after log transform
 
 info_diff4fear;
 r=5; ch=13;

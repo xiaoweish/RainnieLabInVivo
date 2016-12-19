@@ -38,9 +38,11 @@ function freq = BLnorm(cfg,freq,BLfreq)
 %   The freq data can be optionally transformed using any of these methods:
 %     cfg.transtype = 'no' (default), 'dB', 'sqrt' (experimental, since
 %           units of power spectra are V^2, but it doesn't do a very good
-%           job of normalizing the distribution), or 'ln' (experimental, as
-%           an arbitrary way to normalize the distribution of power values
-%           over time before using mean and/or std)
+%           job of normalizing the distribution), 'cuberoot' (TO BE ADDED -
+%           or maybe change to scalar representing nthroot), or 'ln'
+%           (experimental, as an arbitrary way to normalize the
+%           distribution of power values over time before using mean and/or
+%           std, could change to scalar log base anything)
 %
 %   Specify whether to perform the transformation before or after baseline
 %       "normalization" (only relevant if both procedures are requested):
