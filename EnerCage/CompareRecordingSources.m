@@ -101,6 +101,11 @@ for d = 1:numel(datafields)
     continue % skip to next datafield
   end
   
+  %% de-mean
+  
+  data.invivo.(datafields{d}).trial{1} = data.invivo.(datafields{d}).trial{1} ...
+    - stats.invivo.(datafields{d}).mean;
+  
   %% mark NaNs as artifacts
   
   artifact.nan = [];
@@ -175,6 +180,10 @@ for d = 1:numel(datafields)
     stats.invivo.(datafields{d}).range / ...
     stats.invivo.(datafields{d}).mindiff);
   
+  %% change scale for clipping threshold
+  
+%   stats.invivo.Plexon1.std / stats.invivo.EnerCage.std = 1.858e5 ??
+  
   %% define clipping artifacts
   
   cfg                                 = [];
@@ -214,7 +223,7 @@ for d = 1:numel(datafields)
   
   data.invivo.(datafields{d}) = ft_rejectartifact(cfg,data.invivo.(datafields{d}));
   
-  d1dat = [];
+  d1dat = []; temp = [];
   
   %% demean if necessary?
   
