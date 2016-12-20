@@ -78,7 +78,7 @@ temp = [];
 
 datafields = fieldnames(data.invivo);
 
-for d = 1:datafields
+for d = 1:numel(datafields)
   %% evaluate some basic descriptive stats
   
   stats.invivo.(datafields{d}).min = min(data.invivo.(datafields{d}).trial{1}, [], 'omitnan');
