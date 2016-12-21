@@ -512,13 +512,15 @@ nexfile{12,4} = {[tserver 'PlexonData Backup' filesep '376' filesep ...
 %     "repair" data lost to artifacts
 % 3)  FT_ica_Diff4Fear_TEM !!!!!skipped - come back here & add top
 %     components to channel list for subsequent analyses!!!!!
-% 4)  FT_NormTFA_Diff4Fear_TEM.m - calculates and normalizes spectrograms
-% 5)  FT_GrpDescNormTFA_Diff4Fear_TEM.m - calculates group statistics on
+% 4)  FT_TFAbyChTrl_Diff4Fear_TEM.m - calculates spectrograms for each
+%     channel & trial separately
+% 5)  FT_NormTFA_Diff4Fear_TEM.m - normalizes & plots spectrograms
+% 6)  FT_GrpDescNormTFA_Diff4Fear_TEM.m - calculates group statistics on
 %     normalized spectrograms
-% 6)  FT_timelessfreq_Diff4Fear_TEM.m - calculates multitaper spectrum &
+% 7)  FT_timelessfreq_Diff4Fear_TEM.m - calculates multitaper spectrum &
 %     coherence for specific chunks of time (e.g., during tones)
-% 7)  statistical testing between phases or time points
-% 8)  compare to behavior
-% 9)  cross-frequency
-% 10) granger causality?
-% 11) spikes??
+% 8)  statistical testing between phases or time points
+% 9)  compare to behavior
+% 10) cross-frequency
+% 11) granger causality?
+% 12) spikes??

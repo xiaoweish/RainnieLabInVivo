@@ -101,9 +101,9 @@ for r = 1 % find(~ratT.excluded)'
       BLfreq = S.freq;
       S = [];
       
-%       figure(ch); clf;
-%       imagesc(BLfreq.time, 1:numel(BLfreq.freq), squeeze(BLfreq.powspctrm))
-%       title('raw baseline freq input')
+      %       figure(ch); clf;
+      %       imagesc(BLfreq.time, 1:numel(BLfreq.freq), squeeze(BLfreq.powspctrm))
+      %       title('raw baseline freq input')
     end
     
     %% check for all NaNs in any frequency
@@ -117,7 +117,7 @@ for r = 1 % find(~ratT.excluded)'
     
     %% loop through all phases of fear conditioning & extinction
     
-    for p = 1 % [1 3 4] % 1:numel(phases)
+    for p = 3 % [1 3 4] % 1:numel(phases)
       %           try
       %%  & both stimulus types
       
@@ -161,8 +161,8 @@ for r = 1 % find(~ratT.excluded)'
             stimuli{si} ' tone #s found during ' phases{p} ' for rat #' ...
             num2str(ratT.ratnums(r)) ', ' allchs{ch}];
           error(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).warning)
-%                             continue
-%           keyboard  % select one? narrow criteria?
+          %                             continue
+          %           keyboard  % select one? narrow criteria?
         end
         
         if max(tonenum) > 9
@@ -170,7 +170,7 @@ for r = 1 % find(~ratT.excluded)'
             ' tone #s >9 found during ' phases{p} ' for rat #' ...
             num2str(ratT.ratnums(r)) ', ' allchs{ch}];
           warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).warning)
-%           continue
+          %           continue
           keyboard  % select one? narrow criteria?
           %% this step selects last 9 of each tone, may be cause of error
           % that caused some shock trials to get mixed into habituation
@@ -232,7 +232,7 @@ for r = 1 % find(~ratT.excluded)'
                 stimuli{so} ' ' num2str(tn) ' of ' phases{p} ' for rat #' ...
                 num2str(ratT.ratnums(r)) ', ' allchs{ch}];
               warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).tone(t).warning)
-              if ~redo               
+              if ~redo
                 continue % to next tone
               end
             end
@@ -275,7 +275,7 @@ for r = 1 % find(~ratT.excluded)'
                   num2str(b) ' of ' phases{p} ' for rat #' ...
                   num2str(ratT.ratnums(r)) ', ' allchs{ch}];
                 error(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning)
-%                 keyboard  % reverse the stimuli
+                %                 keyboard  % reverse the stimuli
               end
             end
             
@@ -327,10 +327,10 @@ for r = 1 % find(~ratT.excluded)'
             
             normfreq = BLnorm(cfg,freq,BLfreq);
             
-                          figure(3 + tn); clf;
-                          imagesc(normfreq.time, 1:numel(normfreq.freq), squeeze(normfreq.powspctrm{1}))
-                          title('baseline normalized trial freq')
-                        keyboard % pause to check output
+            figure(3 + tn); clf;
+            imagesc(normfreq.time, 1:numel(normfreq.freq), squeeze(normfreq.powspctrm))
+            title('baseline normalized trial freq')
+            keyboard % pause to check output
             
             %             catch ME
             %               errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).error = ME;
@@ -343,7 +343,7 @@ for r = 1 % find(~ratT.excluded)'
             errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).warning = ...
               'Not all tone trials were normalized.';
             warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).warning)
-                        continue % to next block
+            continue % to next block
           end
           
           %% average the block of 3 tones, omitting NaNs, & save output
@@ -374,7 +374,7 @@ for r = 1 % find(~ratT.excluded)'
                 num2str(b) ' of ' phases{p} ' for rat #' ...
                 num2str(ratT.ratnums(r)) ', ' allchs{ch}];
               error(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning)
-%               keyboard  % reverse the stimuli
+              %               keyboard  % reverse the stimuli
             end
           end
           
@@ -420,12 +420,12 @@ for r = 1 % find(~ratT.excluded)'
   end % channels
   %   end % regions
   
-%   for ch = 1:numel(allchs)
-%     fig = figure(ch);  fig.WindowStyle = 'docked';
-%     ax = gca; ax.CLim = [0 1e6];
-%   end
-%   keyboard % pause to review baseline freq inputs
-%   
+  %   for ch = 1:numel(allchs)
+  %     fig = figure(ch);  fig.WindowStyle = 'docked';
+  %     ax = gca; ax.CLim = [0 1e6];
+  %   end
+  %   keyboard % pause to review baseline freq inputs
+  %
   %   catch ME
   %     errlog(r).error = ME;
   %     warning(errlog(r).error.message)
