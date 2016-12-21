@@ -10,14 +10,10 @@ function freq = BLnorm(cfg,freq,BLfreq)
 %   The time period to be used as baseline can be specified as:
 %     cfg.baseline = [begin end] (time range within each trial, e.g.,
 %           pre-stimulus period - will be passed to FieldTrip's
-%           ft_freqbaseline for now),
-%       'prestim' (all time before the 1st stimulus event in freq),
+%           ft_freqbaseline for now and be fully implemented later),
 %       'BLfreq' (all time in optional 3rd input variable, typically output
-%           of ft_freqanalysis for a separate baseline recording),
-%       scalar (a single trial of freq that should be used as BLfreq), or
+%           of ft_freqanalysis for a separate baseline recording), or
 %       'no' (default)
-%         Note:  This function omits NaNs when calculating the mean
-%           baseline values, while ft_freqbaseline does not.
 %
 %   Different measures can be used to represent the central tendency of the
 %       baseline freq data:
@@ -68,13 +64,13 @@ function freq = BLnorm(cfg,freq,BLfreq)
 %
 % written Nov. 4, 2016, by Teresa E. Madsen, Ph.D.
 
-%% check inputs, create flags, apply defaults
+%% check basic inputs, apply defaults
 
 if nargin < 2 || isempty(freq)
   if isfield(cfg,'inputfile') && ~isempty(cfg.inputfile)
     S = load(cfg.inputfile,'freq');
     freq = S.freq;
-    S = [];
+    S = []; %#ok<NASGU> clearing memory
   else
     error('2nd input variable freq or cfg.inputfile is required')
   end
@@ -83,6 +79,13 @@ end
 if ~isfield(cfg,'parameter') || isempty(cfg.parameter)
   cfg.parameter = 'powspctrm'; % default
 end
+
+dimord = strsplit(freq.dimord,'_');
+assert(isequal(numel(dimord),ndims(freq.(cfg.parameter))));
+timedim = find(strcmpi('time',dimord));   % identify time dim
+dat = freq.(cfg.parameter);               % raw trial data
+
+%% check baseline related inputs
 
 if ~isfield(cfg,'baseline') || isempty(cfg.baseline) || ...
     (ischar(cfg.baseline) && strncmpi(cfg.baseline,'no',2))
@@ -100,27 +103,48 @@ else
     warning('Processing will be forwarded to ft_freqbaseline.')
   else
     forward = false;
-    if isscalar(cfg.baseline)
-      if cfg.baseline ~= 1 || ~iscell(freq.(cfg.parameter)) || ...
-          cfg.baseline > numel(freq.(cfg.parameter))
-        error('if cfg.baseline is scalar, it should be a trial number')
-      end
-    elseif strcmp(cfg.baseline,'BLfreq')
+    if strcmp(cfg.baseline,'BLfreq')
       if nargin < 3 || isempty(BLfreq)
         if isfield(cfg,'baselinefile') && ~isempty(cfg.baselinefile)
           S = load(cfg.baselinefile,'freq');
           BLfreq = S.freq;
-          S = [];
+          S = []; %#ok<NASGU> clearing memory
         else
           error('3rd input variable BLfreq or cfg.baselinefile is required when cfg.baselinetype = ''BLfreq'';')
         end
       end
-      assert(isequal(freq.dimord,BLfreq.dimord));
       assert(isequal(freq.label,BLfreq.label));
       assert(isequal(freq.freq,BLfreq.freq));
+      assert(isfield(BLfreq,cfg.parameter));
+      BLdimord = strsplit(BLfreq.dimord,'_');
+      assert(isequal(numel(BLdimord),ndims(BLfreq.(cfg.parameter))));
+      switch numel(dimord) - numel(BLdimord)
+        case 0
+          assert(isequal(dimord,BLdimord));
+          trldim = find(strcmpi('rpt',dimord));       % identify trial dim
+          if ~isempty(trldim)
+            assert(isequal(1,size(BLfreq.(cfg.parameter),trldim)));
+          end   % there should only be one trial in BLfreq
+          bld = BLfreq.(cfg.parameter); 	% raw baseline data
+        case 1  % data may have trials while baseline may not
+          trldim = strcmpi('rpt',dimord);             % identify trial dim
+          assert(isequal(dimord(~trldim),BLdimord));  % others should match
+          trldim = find(trldim);
+          
+          % add a singleton dimension 1, shifting others right
+          bld = shiftdim(BLfreq.(cfg.parameter),-1);
+          if trldim ~= 1  % if that's not the right place, fix it
+            dims = 1 + (1:numel(BLdimord));   % new positions of each dim
+            bld = permute(bld, [dims(1:trldim-1) 1 dims(trldim:end)]);
+          end   % bld should now have the same dimord as freq
+        otherwise
+          error('freq and BLfreq should have the same dimord or differ only by trials')
+      end
     end
   end
 end
+
+%% check transform related inputs
 
 if ~isfield(cfg,'transtype') || isempty(cfg.transtype) ...
     || strncmpi(cfg.transtype,'no',2)
@@ -159,57 +183,22 @@ if forward  % BL already must be true
   return  % output of that function becomes output of this function
 end
 
-%% identify trial data of interest
-
-dat = freq.(cfg.parameter);   % raw trial data
-if ~iscell(dat)   % single trial case
-  dat = {dat};
-end
-tdim = find(strcmpi('time',strsplit(freq.dimord,'_'))); % identify time dim
-
-%% if normalization is desired, identify the baseline data now
+%% perform baseline "normalization" if desired
 
 if BL
-  %% identify baseline freq data
-  
-  if isscalar(cfg.baseline)
-    bld = freq.(cfg.parameter){cfg.baseline}; 	% raw baseline data
-  else
-    switch cfg.baseline
-      case 'prestim'  % requires trial-separated freq data
-        warning('''prestim'' not yet fully supported - currently restricted to 1st trial')
-        bld = freq.(cfg.parameter){1}(freq.time < 0);   % raw baseline data
-      case 'BLfreq'
-        bld = BLfreq.(cfg.parameter); 	% raw baseline data
-        if iscell(bld)
-          warning('Baseline data was divided into trials - verify this concatenates them correctly')
-          bld = [bld{:}];   % concatenate all trials
-        end
-      otherwise
-        error('unsupported cfg.baseline')
-    end
-  end
-  
   %% if transform is desired before normalization, transform both now
-  
   if trans && strncmpi(cfg.transorder,'b',1)
     %% transform data
     
     switch cfg.transtype
       case 'dB'
-        for tr = 1:numel(dat)   % one trial at a time
-          dat{tr} = 10.*log10(dat);   % transformed trial data
-        end
+        dat = 10.*log10(dat);   % transformed trial data
         bld = 10.*log10(bld);   % transformed baseline data
       case 'sqrt'
-        for tr = 1:numel(dat)
-          dat{tr} = sqrt(dat{tr});
-        end
+        dat = sqrt(dat);
         bld = sqrt(bld);
       case 'ln'
-        for tr = 1:numel(dat)
-          dat{tr} = log(dat{tr});
-        end
+        dat = log(dat);
         bld = log(bld);
       otherwise
         error('unsupported cfg.transtype')
@@ -220,36 +209,38 @@ if BL
   
   switch cfg.baselinecent
     case 'mean'
-      cbld = mean(bld,tdim,'omitnan');
+      cbld = mean(bld,timedim,'omitnan');
     case 'median'
-      cbld = median(bld,tdim,'omitnan');
+      cbld = median(bld,timedim,'omitnan');
     otherwise
       error('unsupported measure for identifying the central tendency of the baseline data')
   end
   
   %% normalize each trial relative to central tendencies of baseline
   
-  for tr = 1:numel(dat)
-    %% replicate central tendencies of baseline over duration of this trial
-    
-    rcbld = repmat(cbld,1,1,size(dat{tr},tdim));
-    
-    %% normalize freq data
-    
-    switch cfg.baselinetype
-      case 'absolute'
-        dat{tr} = dat{tr} - rcbld;
-      case 'relative'
-        dat{tr} = dat{tr} ./ rcbld;
-      case 'relchange'
-        dat{tr} = (dat{tr} - rcbld) ./ rcbld;
-      case {'normchange','vssum'}
-        dat{tr} = (dat{tr} - rcbld) ./ (dat{tr} + rcbld);
-      case 'z-score'
-        dat{tr} = (dat{tr} - rcbld) ./ std(bld,[],tdim,'omitnan');
-      otherwise
-        error('unsupported cfg.baselinetype');
-    end
+  r = ones(1,numel(dimord));
+  if ~isempty(trldim)
+    r(trldim) = size(dat,trldim);
+  end
+  r(timedim) = size(dat,timedim);
+  
+  rcbld = repmat(cbld,r); % replicate mean baseline over trials & time
+  
+  %% normalize freq data
+  
+  switch cfg.baselinetype
+    case 'absolute'
+      dat = dat - rcbld;
+    case 'relative'
+      dat = dat ./ rcbld;
+    case 'relchange'
+      dat = (dat - rcbld) ./ rcbld;
+    case {'normchange','vssum'}
+      dat = (dat - rcbld) ./ (dat + rcbld);
+    case 'z-score'
+      dat = (dat - rcbld) ./ std(bld,[],timedim,'omitnan');
+    otherwise
+      error('unsupported cfg.baselinetype');
   end
 end
 
@@ -259,17 +250,15 @@ if trans
   if ~BL || (BL && strncmpi(cfg.transorder,'a',1))
     %% transform trial data
     
-    for tr = 1:numel(dat)
-      switch cfg.transtype
-        case 'dB'
-          dat{tr} = 10.*log10(dat{tr});   % transformed trial data
-        case 'sqrt'
-          dat{tr} = sqrt(dat{tr});
-        case 'ln'
-          dat{tr} = log(dat{tr});
-        otherwise
-          error('unsupported cfg.transtype')
-      end
+    switch cfg.transtype
+      case 'dB'
+        dat = 10.*log10(dat);   % transformed trial data
+      case 'sqrt'
+        dat = sqrt(dat);
+      case 'ln'
+        dat = log(dat);
+      otherwise
+        error('unsupported cfg.transtype')
     end
   end
 end
