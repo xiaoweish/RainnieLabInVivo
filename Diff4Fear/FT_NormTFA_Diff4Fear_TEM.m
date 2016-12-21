@@ -328,7 +328,7 @@ for r = 1 % find(~ratT.excluded)'
             normfreq = BLnorm(cfg,freq,BLfreq);
             
             figure(3 + tn); clf;
-            imagesc(normfreq.time, 1:numel(normfreq.freq), squeeze(normfreq.powspctrm{1}))
+            imagesc(normfreq.time, 1:numel(normfreq.freq), squeeze(normfreq.powspctrm))
             title('baseline normalized trial freq')
             keyboard % pause to check output
             
