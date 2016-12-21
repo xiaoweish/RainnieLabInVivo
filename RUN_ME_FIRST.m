@@ -6,6 +6,9 @@ warning('on')  %#ok<WNON> I want all warnings on by default.
 warning('off','verbose')
 warning('on','backtrace')
 
+cd([fileparts(userpath) filesep 'MATLAB'])  % so Matlab can find pathdef
+path(pathdef)   % restore path saved at end of maintainGit
+
 %% ask to check git status
 
 button = questdlg('Update Git repositories now?', 'Check git?', ...
