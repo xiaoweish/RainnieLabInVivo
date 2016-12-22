@@ -6,228 +6,327 @@ clc; close all; clearvars
 
 datafolder = 'S:\Teresa\Maysam\EnerCage\TestRecordings\';
 
-%% recorded on Plexon rig, via Byunghun's adapter
+outputfile{1} = [datafolder 'allRawData.mat'];
 
-cfg                 = [];
-cfg.dataset         = [datafolder 'Plexon-adapter\test recording.nex'];
-cfg.continuous      = 'yes';
-cfg.channel         = 'AD*';
-cfg.checkmaxfilter  = true; % don't know what this does, but this is the default that's not being properly applied
+%% load raw data
 
-data.invivo.Plexon1 = ft_preprocessing(cfg);
-
-cfg.dataset         = [datafolder 'Plexon-adapter\test recording1.nex'];
-
-data.invivo.Plexon2 = ft_preprocessing(cfg);
-
-%% recorded via Byunghun's headstage powered inductively by EnerCage
-
-temp = load([datafolder 'Byunghun_headstage\In_Vivo_Emory_12152016_ch14_wireless.mat']);
-
-data.invivo.EnerCage.label{1}     = 'AD08';   % same electrode -> same name
-data.invivo.EnerCage.time{1}      = temp.time';
-data.invivo.EnerCage.trial{1}     = temp.ch14';
-data.invivo.EnerCage.fsample      = 25000;
-data.invivo.EnerCage.sampleinfo   = [1 numel(data.invivo.EnerCage.time{1})];
-
-temp = load([datafolder 'Byunghun_headstage\In_vitro_test_wireless.mat']);
-
-data.invitro.EnerCage.label{1}    = 'ch14';   % diff electrode -> diff name
-data.invitro.EnerCage.time{1}     = temp.time';
-data.invitro.EnerCage.trial{1}    = temp.ch14';
-data.invitro.EnerCage.fsample     = 25000;
-data.invitro.EnerCage.sampleinfo  = [1 numel(data.invitro.EnerCage.time{1})];
-
-%% recorded via Byunghun's headstage powered by battery
-
-temp = load([datafolder 'Byunghun_headstage\In_Vivo_Emory_12192016_ch14_battery1.mat']);
-
-data.invivo.Battery1.label{1}   = 'AD08';   % same electrode -> same name
-data.invivo.Battery1.time{1}    = temp.time';
-data.invivo.Battery1.trial{1}   = temp.ch14';
-data.invivo.Battery1.fsample    = 25000;
-data.invivo.Battery1.sampleinfo = [1 numel(data.invivo.Battery1.time{1})];
-
-temp = load([datafolder 'Byunghun_headstage\In_Vivo_Emory_12192016_ch14_battery2.mat']);
-
-data.invivo.Battery2.label{1}   = 'AD08';   % same electrode -> same name
-data.invivo.Battery2.time{1}    = temp.time';
-data.invivo.Battery2.trial{1}   = temp.ch14';
-data.invivo.Battery2.fsample    = 25000;
-data.invivo.Battery2.sampleinfo = [1 numel(data.invivo.Battery2.time{1})];
-
-temp = load([datafolder 'Byunghun_headstage\In_Vivo_Emory_12192016_ch14_battery3.mat']);
-
-data.invivo.Battery3.label{1}   = 'AD08';   % same electrode -> same name
-data.invivo.Battery3.time{1}    = temp.time';
-data.invivo.Battery3.trial{1}   = temp.ch14';
-data.invivo.Battery3.fsample    = 25000;
-data.invivo.Battery3.sampleinfo = [1 numel(data.invivo.Battery3.time{1})];
-
-temp = load([datafolder 'Byunghun_headstage\In_vitro_test_DC.mat']);
-
-data.invitro.Battery.label{1}   = 'ch14';   % diff electrode -> diff name
-data.invitro.Battery.time{1}    = temp.time';
-data.invitro.Battery.trial{1}   = temp.ch14';
-data.invitro.Battery.fsample    = 25000;
-data.invitro.Battery.sampleinfo = [1 numel(data.invitro.Battery.time{1})];
-
-temp = [];
+if exist(outputfile{1},'file')
+  load(outputfile{1})
+else
+  
+  %% recorded on Plexon rig, via Byunghun's adapter
+  
+  cfg                 = [];
+  cfg.dataset         = [datafolder 'Plexon-adapter\test recording.nex'];
+  cfg.continuous      = 'yes';
+  cfg.channel         = 'AD*';
+  cfg.checkmaxfilter  = true; % don't know what this does, but this is the default that's not being properly applied
+  
+  data.invivo.Plexon1 = ft_preprocessing(cfg);
+  
+  cfg.dataset         = [datafolder 'Plexon-adapter\test recording1.nex'];
+  
+  data.invivo.Plexon2 = ft_preprocessing(cfg);
+  
+  %% recorded via Byunghun's headstage powered inductively by EnerCage
+  
+  temp = load([datafolder 'Byunghun_headstage\In_Vivo_Emory_12152016_ch14_wireless.mat']);
+  
+  data.invivo.ByunghunEC.label{1}     = 'AD08';   % same electrode -> same name
+  data.invivo.ByunghunEC.time{1}      = temp.time';
+  data.invivo.ByunghunEC.trial{1}     = 330000*temp.ch14';
+  data.invivo.ByunghunEC.fsample      = 25000;
+  data.invivo.ByunghunEC.sampleinfo   = [1 numel(data.invivo.ByunghunEC.time{1})];
+  
+  temp = load([datafolder 'Byunghun_headstage\In_vitro_test_wireless.mat']);
+  
+  data.invitro.ByunghunEC.label{1}    = 'ch14';   % diff electrode -> diff name
+  data.invitro.ByunghunEC.time{1}     = temp.time';
+  data.invitro.ByunghunEC.trial{1}    = 330000*temp.ch14';
+  data.invitro.ByunghunEC.fsample     = 25000;
+  data.invitro.ByunghunEC.sampleinfo  = [1 numel(data.invitro.ByunghunEC.time{1})];
+  
+  %% recorded via Byunghun's headstage powered by battery
+  
+  temp = load([datafolder 'Byunghun_headstage\In_Vivo_Emory_12192016_ch14_battery1.mat']);
+  
+  data.invivo.Battery1.label{1}   = 'AD08';   % same electrode -> same name
+  data.invivo.Battery1.time{1}    = temp.time';
+  data.invivo.Battery1.trial{1}   = 330000*temp.ch14';
+  data.invivo.Battery1.fsample    = 25000;
+  data.invivo.Battery1.sampleinfo = [1 numel(data.invivo.Battery1.time{1})];
+  
+  temp = load([datafolder 'Byunghun_headstage\In_Vivo_Emory_12192016_ch14_battery2.mat']);
+  
+  data.invivo.Battery2.label{1}   = 'AD08';   % same electrode -> same name
+  data.invivo.Battery2.time{1}    = temp.time';
+  data.invivo.Battery2.trial{1}   = 330000*temp.ch14';
+  data.invivo.Battery2.fsample    = 25000;
+  data.invivo.Battery2.sampleinfo = [1 numel(data.invivo.Battery2.time{1})];
+  
+  temp = load([datafolder 'Byunghun_headstage\In_Vivo_Emory_12192016_ch14_battery3.mat']);
+  
+  data.invivo.Battery3.label{1}   = 'AD08';   % same electrode -> same name
+  data.invivo.Battery3.time{1}    = temp.time';
+  data.invivo.Battery3.trial{1}   = 330000*temp.ch14';
+  data.invivo.Battery3.fsample    = 25000;
+  data.invivo.Battery3.sampleinfo = [1 numel(data.invivo.Battery3.time{1})];
+  
+  temp = load([datafolder 'Byunghun_headstage\In_vitro_test_DC.mat']);
+  
+  data.invitro.Battery.label{1}   = 'ch14';   % diff electrode -> diff name
+  data.invitro.Battery.time{1}    = temp.time';
+  data.invitro.Battery.trial{1}   = 330000*temp.ch14';
+  data.invitro.Battery.fsample    = 25000;
+  data.invitro.Battery.sampleinfo = [1 numel(data.invitro.Battery.time{1})];
+  
+  %% Yaoyao's data (see README for explanations of each trial & section)
+  
+  filelist = dir([datafolder 'recording_data_yaoyao_jia\**\*.mat']);
+  
+  for s = 1:numel(filelist)
+    temp = load([filelist(s).folder filesep filelist(s).name]);
+    fn = fieldnames(temp);
+    if numel(fn) ~= 1 || size(temp.(fn{1}),2) ~= 1
+      disp(fn)
+      keyboard  % pause to view contents and correct following
+    end
+    trlname = ['Yaoyao_t' filelist(s).folder(end) 's' filelist(s).name(end-4)];
+    data.invivo.(trlname).label{1}   = 'AD08'; 	% same electrode -> same name
+    data.invivo.(trlname).trial{1}   = 330000*temp.(fn{1})';
+    data.invivo.(trlname).fsample    = 666;
+    data.invivo.(trlname).time{1} = (1:numel(temp.(fn{1})))/data.invivo.(trlname).fsample;
+    data.invivo.(trlname).sampleinfo = [1 numel(temp.(fn{1}))];
+  end
+  
+  temp = [];
+  
+  %% save data to make this faster in the future
+  
+  save(outputfile{1},'data');
+end
 
 %% preprocess all in vivo recordings
 
 datafields = fieldnames(data.invivo);
 
-for d = 1:numel(datafields)
-  %% evaluate some basic descriptive stats
+outputfile{2} = [datafolder 'preprocDataStats.mat'];
+
+%% load preprocessed data & stats
+
+if exist(outputfile{2},'file')
+  load(outputfile{2})
+else
   
-  stats.invivo.(datafields{d}).min = min(data.invivo.(datafields{d}).trial{1}, [], 'omitnan');
-  stats.invivo.(datafields{d}).max = max(data.invivo.(datafields{d}).trial{1}, [], 'omitnan');
-  stats.invivo.(datafields{d}).mean = mean(data.invivo.(datafields{d}).trial{1}, 'omitnan');
-  stats.invivo.(datafields{d}).median = median(data.invivo.(datafields{d}).trial{1}, 'omitnan');
-  stats.invivo.(datafields{d}).mode = mode(data.invivo.(datafields{d}).trial{1});
-  stats.invivo.(datafields{d}).std = std(data.invivo.(datafields{d}).trial{1}, 'omitnan');
-  stats.invivo.(datafields{d}).range = range(data.invivo.(datafields{d}).trial{1});
-  stats.invivo.(datafields{d}).numel = numel(data.invivo.(datafields{d}).trial{1});
-  
-  % z value corresponding to 1 sample in normally distributed data
-  stats.invivo.(datafields{d}).z1sample = norminv(1-1/stats.invivo.(datafields{d}).numel,0,1);
-  
-  outputfile = [datafolder datafields{d} '_clean.mat'];
-  
-  if exist(outputfile,'file')
-    S = load(outputfile,'data');
-    data.invivo.(datafields{d}) = S.data;
-    continue % skip to next datafield
-  end
-  
-  %% de-mean
-  
-  data.invivo.(datafields{d}).trial{1} = data.invivo.(datafields{d}).trial{1} ...
-    - stats.invivo.(datafields{d}).mean;
-  
-  %% mark NaNs as artifacts
-  
-  artifact.nan = [];
-  
-  for tr = 1:numel(data.invivo.(datafields{d}).trial)
-    % identify whether there are any NaNs at each timepoint - 
-    % specifying dim = 1 is important in single channel case!
-    tnan = any(isnan(data.invivo.(datafields{d}).trial{tr}),1); 
+  for d = 1:numel(datafields)
+    %% evaluate some basic descriptive stats
     
-    if any(tnan)
-      % determine the file sample #s for this trial
-      trsamp = data.invivo.(datafields{d}).sampleinfo(tr,1):...
-        data.invivo.(datafields{d}).sampleinfo(tr,2);
+    stats.invivo.(datafields{d}).min = min(data.invivo.(datafields{d}).trial{1}, [], 'omitnan');
+    stats.invivo.(datafields{d}).max = max(data.invivo.(datafields{d}).trial{1}, [], 'omitnan');
+    stats.invivo.(datafields{d}).mean = mean(data.invivo.(datafields{d}).trial{1}, 'omitnan');
+    stats.invivo.(datafields{d}).median = median(data.invivo.(datafields{d}).trial{1}, 'omitnan');
+    stats.invivo.(datafields{d}).mode = mode(data.invivo.(datafields{d}).trial{1});
+    stats.invivo.(datafields{d}).std = std(data.invivo.(datafields{d}).trial{1}, 'omitnan');
+    stats.invivo.(datafields{d}).range = range(data.invivo.(datafields{d}).trial{1});
+    stats.invivo.(datafields{d}).numel = numel(data.invivo.(datafields{d}).trial{1});
+    stats.invivo.(datafields{d}).iqr = iqr(data.invivo.(datafields{d}).trial{1});
+    stats.invivo.(datafields{d}).tmean = trimmean(data.invivo.(datafields{d}).trial{1}, 30);
+    
+    % z value corresponding to 1 sample in normally distributed data
+    stats.invivo.(datafields{d}).z1sample = norminv(1-1/stats.invivo.(datafields{d}).numel,0,1);
+    
+    %% load clean data (artifacts removed) if available
+    
+    outputfile{3} = [datafolder datafields{d} '_clean.mat'];
+    
+    if exist(outputfile{3},'file')
+      S = load(outputfile{3},'data');
+      data.invivo.(datafields{d}) = S.data;
+    else  % skips artifact rejection but still does 2nd set of stats
       
-      while any(tnan)
-        % start from the end so sample #s don't shift
-        endnan = find(tnan,1,'last');
-        tnan = tnan(1:endnan);  % remove any non-NaNs after this
+      %% de-mean (using trimmed mean, excluding top & bottom 15%)
+      
+      data.invivo.(datafields{d}).trial{1} = data.invivo.(datafields{d}).trial{1} ...
+        - stats.invivo.(datafields{d}).tmean;
+      
+      %% mark NaNs as artifacts
+      
+      artifact.nan = [];
+      
+      for tr = 1:numel(data.invivo.(datafields{d}).trial)
+        % identify whether there are any NaNs at each timepoint -
+        % specifying dim = 1 is important in single channel case!
+        tnan = any(isnan(data.invivo.(datafields{d}).trial{tr}),1);
         
-        % find last non-NaN before the NaNs
-        beforenan = find(~tnan,1,'last');
+        if any(tnan)
+          % determine the file sample #s for this trial
+          trsamp = data.invivo.(datafields{d}).sampleinfo(tr,1):...
+            data.invivo.(datafields{d}).sampleinfo(tr,2);
+          
+          while any(tnan)
+            % start from the end so sample #s don't shift
+            endnan = find(tnan,1,'last');
+            tnan = tnan(1:endnan);  % remove any non-NaNs after this
+            
+            % find last non-NaN before the NaNs
+            beforenan = find(~tnan,1,'last');
+            
+            if isempty(beforenan)   % if no more non-NaNs
+              begnan = 1;
+              tnan = false;   % while loop ends
+            else  % still more to remove - while loop continues
+              begnan = beforenan + 1;
+              tnan = tnan(1:beforenan);  % remove the identified NaNs
+            end
+            
+            % identify file sample #s that correspond to beginning and end of
+            % this chunk of NaNs and append to artifact.nan
+            artifact.nan = [artifact.nan; ...
+              trsamp(begnan) trsamp(endnan)];
+          end   % while any(tnan)
+        end   % if any(tnan)
+      end   % for tr = 1:numel(data.invivo.(datafields{d}).trial)
+      
+      %% remove NaNs from data
+      
+      cfg                         = [];
+      cfg.artfctdef.nan.artifact  = artifact.nan;
+      cfg.artfctdef.reject        = 'partial';
+      
+      data.invivo.(datafields{d}) = ft_rejectartifact(cfg,data.invivo.(datafields{d}));
+      
+      %% identify large artifacts
+      
+      cfg                                 = [];
+      cfg.artfctdef.zvalue.channel        = 'all';
+      cfg.artfctdef.zvalue.cutoff         = stats.invivo.(datafields{d}).z1sample;
+      cfg.artfctdef.zvalue.trlpadding     = 0;
+      cfg.artfctdef.zvalue.fltpadding     = 0;
+      cfg.artfctdef.zvalue.artpadding     = 0.1;
+      cfg.artfctdef.zvalue.rectify        = 'yes';
+      cfg.artfctdef.zvalue.interactive    = 'yes';
+      
+      [~, artifact.large] = ft_artifact_zvalue(cfg,data.invivo.(datafields{d}));
+      
+      %% take 1st derivative of signal
+      
+      cfg = [];
+      cfg.absdiff = 'yes';
+      
+      d1dat = ft_preprocessing(cfg,data.invivo.(datafields{d}));
+      
+      %% save min diff & bit resolution
+      
+      temp = abs(diff([d1dat.trial{:}]));
+      stats.invivo.(datafields{d}).mindiff = min(temp(temp > 0));
+      stats.invivo.(datafields{d}).bitres = nextpow2(...
+        stats.invivo.(datafields{d}).range / ...
+        stats.invivo.(datafields{d}).mindiff);
+      
+      %% change scale for clipping threshold
+      
+      if ~strncmpi(datafields{d},'plex',4)
+        stats.invivo.(datafields{d}).scale = 5.6e4;
         
-        if isempty(beforenan)   % if no more non-NaNs
-          begnan = 1;
-          tnan = false;   % while loop ends
-        else  % still more to remove - while loop continues
-          begnan = beforenan + 1;
-          tnan = tnan(1:beforenan);  % remove the identified NaNs
+        % empirical estimate for Byunghun's headstage:
+        % stats.invivo.Plexon1.cleanstd / stats.invivo.ByunghunEC.cleanstd = 5.6e4
+        % (at some point...it's 5.0646e+04 now, but scale of 5e4 picked up too much clipping)
+        % stats.invivo.Plexon1.cleaniqr / stats.invivo.ByunghunEC.cleaniqr = 4.1298e+04
+        
+        % visual comparison when it should be detecting clipping:  5/.001 = 5e3
+        
+        % nominal gain of YaoYao's headstage:
+        % 60 dB = exp(60/10) = 403.4288 to V, 403.4288 * 1000 = 4.0343e5 for uV
+        
+        d1dat.trial{1} = d1dat.trial{1} * stats.invivo.(datafields{d}).scale;
+      end
+      
+      %% define clipping artifacts
+      
+      cfg                                 = [];
+      
+      cfg.artfctdef.clip.channel          = 'all';
+      cfg.artfctdef.clip.pretim           = 0.1;
+      cfg.artfctdef.clip.psttim           = 0.1;
+      cfg.artfctdef.clip.timethreshold    = 0.05;   % s
+      cfg.artfctdef.clip.amplthreshold    = 5;      % uV
+      
+      [~, artifact.clip] = ft_artifact_clip(cfg,d1dat);
+      
+      if ~isempty(artifact.clip)
+        % bugs in ft_artifact_clip add time before & after end of file, breaks
+        % ft_rejectartifact or triggers bug in convert_event that breaks
+        % ft_databrowser as noted below
+        if artifact.clip(1,1) < 1
+          artifact.clip(1,1) = 1;
         end
-        
-        % identify file sample #s that correspond to beginning and end of
-        % this chunk of NaNs and append to artifact.nan
-        artifact.nan = [artifact.nan; ...
-          trsamp(begnan) trsamp(endnan)];
-      end   % while any(tnan)
-    end   % if any(tnan)
-  end   % for tr = 1:numel(data.invivo.(datafields{d}).trial)
-  
-  %% remove NaNs from data
-  
-  cfg                         = [];
-  cfg.artfctdef.nan.artifact  = artifact.nan;
-  cfg.artfctdef.reject        = 'partial';
-  
-  data.invivo.(datafields{d}) = ft_rejectartifact(cfg,data.invivo.(datafields{d}));
-  
-  %% identify large artifacts
-  
-  cfg                                 = [];
-  cfg.artfctdef.zvalue.channel        = 'all';
-  cfg.artfctdef.zvalue.cutoff         = stats.invivo.(datafields{d}).z1sample;
-  cfg.artfctdef.zvalue.trlpadding     = 0;
-  cfg.artfctdef.zvalue.fltpadding     = 0;
-  cfg.artfctdef.zvalue.artpadding     = 0.1;
-  cfg.artfctdef.zvalue.rectify        = 'yes';
-  cfg.artfctdef.zvalue.interactive    = 'yes';
-  
-  [~, artifact.large] = ft_artifact_zvalue(cfg,data.invivo.(datafields{d}));
-  
-  %% take 1st derivative of signal
-  
-  cfg = [];
-  cfg.absdiff = 'yes';
-  
-  d1dat = ft_preprocessing(cfg,data.invivo.(datafields{d}));
-  
-  %% save min diff & bit resolution
-  
-  temp = abs(diff([d1dat.trial{:}]));
-  stats.invivo.(datafields{d}).mindiff = min(temp(temp > 0));
-  stats.invivo.(datafields{d}).bitres = nextpow2(...
-    stats.invivo.(datafields{d}).range / ...
-    stats.invivo.(datafields{d}).mindiff);
-  
-  %% change scale for clipping threshold
-  
-%   stats.invivo.Plexon1.std / stats.invivo.EnerCage.std = 1.858e5 ??
-  
-  %% define clipping artifacts
-  
-  cfg                                 = [];
-  
-  cfg.artfctdef.clip.channel          = 'all';
-  cfg.artfctdef.clip.pretim           = 0.1;
-  cfg.artfctdef.clip.psttim           = 0.1;
-  cfg.artfctdef.clip.timethreshold    = 0.05;   % s
-  cfg.artfctdef.clip.amplthreshold    = 5;      % uV
-  
-  [~, artifact.clip] = ft_artifact_clip(cfg,d1dat);
-  
-  % bugs in ft_artifact_clip add time before & after end of file, breaks
-  % ft_rejectartifact or triggers bug in convert_event that breaks
-  % ft_databrowser as noted below
-  if artifact.clip(1,1) < 1
-    artifact.clip(1,1) = 1;
-  end
-  endsamp = numel([d1dat.time{:}]);
-  if artifact.clip(end,end) > endsamp
-    artifact.clip(end,end) = endsamp;
+        endsamp = numel([d1dat.time{:}]);
+        if artifact.clip(end,end) > endsamp
+          artifact.clip(end,end) = endsamp;
+        end
+      end
+      
+      %% review artifacts
+      
+      cfg                               = [];
+      cfg.artfctdef.clip.artifact       = artifact.clip;
+      cfg.artfctdef.large.artifact      = artifact.large;
+      
+      cfg = ft_databrowser(cfg,data.invivo.(datafields{d}));
+      
+      %% remove artifacts
+      
+      cfg.artfctdef.reject          = 'partial';
+      cfg.artfctdef.minaccepttim    = 3;
+      cfg.outputfile                = outputfile{3};
+      
+      data.invivo.(datafields{d}) = ft_rejectartifact(cfg,data.invivo.(datafields{d}));
+      
+      d1dat = []; temp = [];
+    end
+    
+    %% re-evaluate basic stats on cleaned data
+    
+    stats.invivo.(datafields{d}).cleanmin = min([data.invivo.(datafields{d}).trial{:}], [], 'omitnan');
+    stats.invivo.(datafields{d}).cleanmax = max([data.invivo.(datafields{d}).trial{:}], [], 'omitnan');
+    stats.invivo.(datafields{d}).cleanmean = mean([data.invivo.(datafields{d}).trial{:}], 'omitnan');
+    stats.invivo.(datafields{d}).cleanmedian = median([data.invivo.(datafields{d}).trial{:}], 'omitnan');
+    stats.invivo.(datafields{d}).cleanmode = mode([data.invivo.(datafields{d}).trial{:}]);
+    stats.invivo.(datafields{d}).cleanstd = std([data.invivo.(datafields{d}).trial{:}], 'omitnan');
+    stats.invivo.(datafields{d}).cleanrange = range([data.invivo.(datafields{d}).trial{:}]);
+    stats.invivo.(datafields{d}).cleannumel = numel([data.invivo.(datafields{d}).trial{:}]);
+    stats.invivo.(datafields{d}).cleaniqr = iqr([data.invivo.(datafields{d}).trial{:}]);
+    stats.invivo.(datafields{d}).cleantmean = trimmean([data.invivo.(datafields{d}).trial{:}], 30);
+    
   end
   
-  %% review artifacts
+  %% save stats & preprocessed data
   
-  cfg                               = [];
-  cfg.artfctdef.clip.artifact       = artifact.clip;
-  cfg.artfctdef.large.artifact      = artifact.large;
-  
-  cfg = ft_databrowser(cfg,data.invivo.(datafields{d}));
-  
-  %% remove artifacts
-  
-  cfg.artfctdef.reject          = 'partial';
-  cfg.artfctdef.minaccepttim    = 3;
-  cfg.outputfile                = outputfile;
-  
-  data.invivo.(datafields{d}) = ft_rejectartifact(cfg,data.invivo.(datafields{d}));
-  
-  d1dat = []; temp = [];
-  
-  %% demean if necessary?
-  
+  save(outputfile{2},'data','stats');
 end
 
 %% spectral analyses
 
+for d = 1:numel(datafields)
+  %% load freq analysis if available
+  
+  outputfile{4} = [datafolder datafields{d} '_freq.mat'];
+  
+  if exist(outputfile{4},'file')
+    S = load(outputfile{4},'freq');
+    freq.invivo.(datafields{d}) = S.freq;
+  else
+    %% set parameters & run
+    
+    cfg = [];
+    cfg.method      = 'mtmfft';
+    cfg.output      = 'pow';
+    cfg.keeptrials  = 'no';
+    cfg.pad         = 'nextpow2';
+    cfg.foi         = (1:1000)/2;
+    cfg.tapsmofrq   = 0.5;
+    cfg.outputfile  = outputfile{4};
+    
+    freq.invivo.(datafields{d}) = ft_freqanalysis(cfg,data.invivo.(datafields{d}));
+  end
+end
