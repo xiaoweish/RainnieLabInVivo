@@ -22,7 +22,7 @@ else
   cfg.channel         = 'AD*';
   cfg.checkmaxfilter  = true; % don't know what this does, but this is the default that's not being properly applied
   
-  data.invivo.Plexon1 = ft_preprocessing(cfg);
+  data.invivo.Plexon1 = ft_preprocessing(cfg);  % already in uV, others need to be converted
   
   cfg.dataset         = [datafolder 'Plexon-adapter\test recording1.nex'];
   
@@ -34,7 +34,7 @@ else
   
   data.invivo.ByunghunEC.label{1}     = 'AD08';   % same electrode -> same name
   data.invivo.ByunghunEC.time{1}      = temp.time';
-  data.invivo.ByunghunEC.trial{1}     = 330000*temp.ch14';
+  data.invivo.ByunghunEC.trial{1}     = 1000000/330*temp.ch14';
   data.invivo.ByunghunEC.fsample      = 25000;
   data.invivo.ByunghunEC.sampleinfo   = [1 numel(data.invivo.ByunghunEC.time{1})];
   
@@ -42,7 +42,7 @@ else
   
   data.invitro.ByunghunEC.label{1}    = 'ch14';   % diff electrode -> diff name
   data.invitro.ByunghunEC.time{1}     = temp.time';
-  data.invitro.ByunghunEC.trial{1}    = 330000*temp.ch14';
+  data.invitro.ByunghunEC.trial{1}    = 1000000/330*temp.ch14';
   data.invitro.ByunghunEC.fsample     = 25000;
   data.invitro.ByunghunEC.sampleinfo  = [1 numel(data.invitro.ByunghunEC.time{1})];
   
@@ -52,7 +52,7 @@ else
   
   data.invivo.Battery1.label{1}   = 'AD08';   % same electrode -> same name
   data.invivo.Battery1.time{1}    = temp.time';
-  data.invivo.Battery1.trial{1}   = 330000*temp.ch14';
+  data.invivo.Battery1.trial{1}   = 1000000/330*temp.ch14';
   data.invivo.Battery1.fsample    = 25000;
   data.invivo.Battery1.sampleinfo = [1 numel(data.invivo.Battery1.time{1})];
   
@@ -60,7 +60,7 @@ else
   
   data.invivo.Battery2.label{1}   = 'AD08';   % same electrode -> same name
   data.invivo.Battery2.time{1}    = temp.time';
-  data.invivo.Battery2.trial{1}   = 330000*temp.ch14';
+  data.invivo.Battery2.trial{1}   = 1000000/330*temp.ch14';
   data.invivo.Battery2.fsample    = 25000;
   data.invivo.Battery2.sampleinfo = [1 numel(data.invivo.Battery2.time{1})];
   
@@ -68,7 +68,7 @@ else
   
   data.invivo.Battery3.label{1}   = 'AD08';   % same electrode -> same name
   data.invivo.Battery3.time{1}    = temp.time';
-  data.invivo.Battery3.trial{1}   = 330000*temp.ch14';
+  data.invivo.Battery3.trial{1}   = 1000000/330*temp.ch14';
   data.invivo.Battery3.fsample    = 25000;
   data.invivo.Battery3.sampleinfo = [1 numel(data.invivo.Battery3.time{1})];
   
@@ -76,7 +76,7 @@ else
   
   data.invitro.Battery.label{1}   = 'ch14';   % diff electrode -> diff name
   data.invitro.Battery.time{1}    = temp.time';
-  data.invitro.Battery.trial{1}   = 330000*temp.ch14';
+  data.invitro.Battery.trial{1}   = 1000000/330*temp.ch14';
   data.invitro.Battery.fsample    = 25000;
   data.invitro.Battery.sampleinfo = [1 numel(data.invitro.Battery.time{1})];
   
@@ -93,7 +93,7 @@ else
     end
     trlname = ['Yaoyao_t' filelist(s).folder(end) 's' filelist(s).name(end-4)];
     data.invivo.(trlname).label{1}   = 'AD08'; 	% same electrode -> same name
-    data.invivo.(trlname).trial{1}   = 330000*temp.(fn{1})';
+    data.invivo.(trlname).trial{1}   = 1000000/1000*temp.(fn{1})';
     data.invivo.(trlname).fsample    = 666;
     data.invivo.(trlname).time{1} = (1:numel(temp.(fn{1})))/data.invivo.(trlname).fsample;
     data.invivo.(trlname).sampleinfo = [1 numel(temp.(fn{1}))];
@@ -195,6 +195,26 @@ else
       
       data.invivo.(datafields{d}) = ft_rejectartifact(cfg,data.invivo.(datafields{d}));
       
+      %% filter & downsample Byunghun's data
+      
+      if data.invivo.(datafields{d}).fsample > 1000
+        %% low pass filter under 200 Hz
+        
+        cfg = [];
+        cfg.lpfilter      = 'yes';
+        cfg.lpfreq        = 200;
+        
+        data.invivo.(datafields{d}) = ft_preprocessing(cfg,data.invivo.(datafields{d}));
+        
+        %% downsample by a factor of 25
+        
+        data.invivo.(datafields{d}).trial{1} = data.invivo.(datafields{d}).trial{1}(1:25:end);
+        data.invivo.(datafields{d}).time{1} = data.invivo.(datafields{d}).time{1}(1:25:end);
+        data.invivo.(datafields{d}).fsample = data.invivo.(datafields{d}).fsample/25;
+        data.invivo.(datafields{d}).sampleinfo(2) = numel(data.invivo.(datafields{d}).time{1});
+        
+      end
+      
       %% identify large artifacts
       
       cfg                                 = [];
@@ -222,24 +242,6 @@ else
       stats.invivo.(datafields{d}).bitres = nextpow2(...
         stats.invivo.(datafields{d}).range / ...
         stats.invivo.(datafields{d}).mindiff);
-      
-      %% change scale for clipping threshold
-      
-      if ~strncmpi(datafields{d},'plex',4)
-        stats.invivo.(datafields{d}).scale = 5.6e4;
-        
-        % empirical estimate for Byunghun's headstage:
-        % stats.invivo.Plexon1.cleanstd / stats.invivo.ByunghunEC.cleanstd = 5.6e4
-        % (at some point...it's 5.0646e+04 now, but scale of 5e4 picked up too much clipping)
-        % stats.invivo.Plexon1.cleaniqr / stats.invivo.ByunghunEC.cleaniqr = 4.1298e+04
-        
-        % visual comparison when it should be detecting clipping:  5/.001 = 5e3
-        
-        % nominal gain of YaoYao's headstage:
-        % 60 dB = exp(60/10) = 403.4288 to V, 403.4288 * 1000 = 4.0343e5 for uV
-        
-        d1dat.trial{1} = d1dat.trial{1} * stats.invivo.(datafields{d}).scale;
-      end
       
       %% define clipping artifacts
       
@@ -323,10 +325,20 @@ for d = 1:numel(datafields)
     cfg.output      = 'pow';
     cfg.keeptrials  = 'no';
     cfg.pad         = 'nextpow2';
-    cfg.foi         = (1:1000)/2;
+    cfg.foi         = (1:400)/2;
     cfg.tapsmofrq   = 0.5;
     cfg.outputfile  = outputfile{4};
     
     freq.invivo.(datafields{d}) = ft_freqanalysis(cfg,data.invivo.(datafields{d}));
   end
+end
+
+%% plot spectra
+
+figure; hold all;
+
+for d = 1:numel(datafields)
+  cfg = [];
+  
+  freqplot_function(cfg,data.invivo.(datafields{d}));
 end
