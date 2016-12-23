@@ -7,10 +7,11 @@ clc; close all; clearvars
 datafolder = 'S:\Teresa\Maysam\EnerCage\TestRecordings\';
 
 outputfile{1} = [datafolder 'allRawData.mat'];
+redo = false;
 
 %% load raw data
 
-if exist(outputfile{1},'file')
+if exist(outputfile{1},'file') && ~redo
   load(outputfile{1})
 else
   
@@ -34,7 +35,7 @@ else
   
   data.invivo.ByunghunEC.label{1}     = 'AD08';   % same electrode -> same name
   data.invivo.ByunghunEC.time{1}      = temp.time';
-  data.invivo.ByunghunEC.trial{1}     = 1000000/330*temp.ch14';
+  data.invivo.ByunghunEC.trial{1}     = 1000000/330*(temp.ch14-median(temp.ch14))';
   data.invivo.ByunghunEC.fsample      = 25000;
   data.invivo.ByunghunEC.sampleinfo   = [1 numel(data.invivo.ByunghunEC.time{1})];
   
@@ -42,7 +43,7 @@ else
   
   data.invitro.ByunghunEC.label{1}    = 'ch14';   % diff electrode -> diff name
   data.invitro.ByunghunEC.time{1}     = temp.time';
-  data.invitro.ByunghunEC.trial{1}    = 1000000/330*temp.ch14';
+  data.invitro.ByunghunEC.trial{1}    = 1000000/330*(temp.ch14-median(temp.ch14))';
   data.invitro.ByunghunEC.fsample     = 25000;
   data.invitro.ByunghunEC.sampleinfo  = [1 numel(data.invitro.ByunghunEC.time{1})];
   
@@ -52,7 +53,7 @@ else
   
   data.invivo.Battery1.label{1}   = 'AD08';   % same electrode -> same name
   data.invivo.Battery1.time{1}    = temp.time';
-  data.invivo.Battery1.trial{1}   = 1000000/330*temp.ch14';
+  data.invivo.Battery1.trial{1}   = 1000000/330*(temp.ch14-median(temp.ch14))';
   data.invivo.Battery1.fsample    = 25000;
   data.invivo.Battery1.sampleinfo = [1 numel(data.invivo.Battery1.time{1})];
   
@@ -60,7 +61,7 @@ else
   
   data.invivo.Battery2.label{1}   = 'AD08';   % same electrode -> same name
   data.invivo.Battery2.time{1}    = temp.time';
-  data.invivo.Battery2.trial{1}   = 1000000/330*temp.ch14';
+  data.invivo.Battery2.trial{1}   = 1000000/330*(temp.ch14-median(temp.ch14))';
   data.invivo.Battery2.fsample    = 25000;
   data.invivo.Battery2.sampleinfo = [1 numel(data.invivo.Battery2.time{1})];
   
@@ -68,7 +69,7 @@ else
   
   data.invivo.Battery3.label{1}   = 'AD08';   % same electrode -> same name
   data.invivo.Battery3.time{1}    = temp.time';
-  data.invivo.Battery3.trial{1}   = 1000000/330*temp.ch14';
+  data.invivo.Battery3.trial{1}   = 1000000/330*(temp.ch14-median(temp.ch14))';
   data.invivo.Battery3.fsample    = 25000;
   data.invivo.Battery3.sampleinfo = [1 numel(data.invivo.Battery3.time{1})];
   
@@ -76,7 +77,7 @@ else
   
   data.invitro.Battery.label{1}   = 'ch14';   % diff electrode -> diff name
   data.invitro.Battery.time{1}    = temp.time';
-  data.invitro.Battery.trial{1}   = 1000000/330*temp.ch14';
+  data.invitro.Battery.trial{1}   = 1000000/330*(temp.ch14-median(temp.ch14))';
   data.invitro.Battery.fsample    = 25000;
   data.invitro.Battery.sampleinfo = [1 numel(data.invitro.Battery.time{1})];
   
@@ -93,7 +94,7 @@ else
     end
     trlname = ['Yaoyao_t' filelist(s).folder(end) 's' filelist(s).name(end-4)];
     data.invivo.(trlname).label{1}   = 'AD08'; 	% same electrode -> same name
-    data.invivo.(trlname).trial{1}   = 1000000/1000*temp.(fn{1})';
+    data.invivo.(trlname).trial{1}   = 1000000/1000*(temp.(fn{1})-median(temp.(fn{1})))';
     data.invivo.(trlname).fsample    = 666;
     data.invivo.(trlname).time{1} = (1:numel(temp.(fn{1})))/data.invivo.(trlname).fsample;
     data.invivo.(trlname).sampleinfo = [1 numel(temp.(fn{1}))];
@@ -111,10 +112,11 @@ end
 datafields = fieldnames(data.invivo);
 
 outputfile{2} = [datafolder 'preprocDataStats.mat'];
+redo = false;
 
 %% load preprocessed data & stats
 
-if exist(outputfile{2},'file')
+if exist(outputfile{2},'file') && ~redo
   load(outputfile{2})
 else
   
@@ -134,21 +136,25 @@ else
     
     % z value corresponding to 1 sample in normally distributed data
     stats.invivo.(datafields{d}).z1sample = norminv(1-1/stats.invivo.(datafields{d}).numel,0,1);
+    % z value corresponding to +/- 800 uV
+    stats.invivo.(datafields{d}).z800uV = 800/stats.invivo.(datafields{d}).std;
     
-    %% load clean data (artifacts removed) if available
+    %% save min diff & bit resolution
+      
+      temp = abs(diff(data.invivo.(datafields{d}).trial{1}));
+      stats.invivo.(datafields{d}).mindiff = min(temp(temp > 0));
+      stats.invivo.(datafields{d}).bitres = nextpow2(...
+        stats.invivo.(datafields{d}).range / ...
+        stats.invivo.(datafields{d}).mindiff);
+      
+      %% load clean data (artifacts removed) if available
     
     outputfile{3} = [datafolder datafields{d} '_clean.mat'];
     
-    if exist(outputfile{3},'file')
+    if exist(outputfile{3},'file') && ~redo
       S = load(outputfile{3},'data');
       data.invivo.(datafields{d}) = S.data;
     else  % skips artifact rejection but still does 2nd set of stats
-      
-      %% de-mean (using trimmed mean, excluding top & bottom 15%)
-      
-      data.invivo.(datafields{d}).trial{1} = data.invivo.(datafields{d}).trial{1} ...
-        - stats.invivo.(datafields{d}).tmean;
-      
       %% mark NaNs as artifacts
       
       artifact.nan = [];
@@ -197,7 +203,7 @@ else
       
       %% filter & downsample Byunghun's data
       
-      if data.invivo.(datafields{d}).fsample > 1000
+      if data.invivo.(datafields{d}).fsample == 25000
         %% low pass filter under 200 Hz
         
         cfg = [];
@@ -219,7 +225,7 @@ else
       
       cfg                                 = [];
       cfg.artfctdef.zvalue.channel        = 'all';
-      cfg.artfctdef.zvalue.cutoff         = stats.invivo.(datafields{d}).z1sample;
+      cfg.artfctdef.zvalue.cutoff         = stats.invivo.(datafields{d}).z800uV;
       cfg.artfctdef.zvalue.trlpadding     = 0;
       cfg.artfctdef.zvalue.fltpadding     = 0;
       cfg.artfctdef.zvalue.artpadding     = 0.1;
@@ -235,14 +241,6 @@ else
       
       d1dat = ft_preprocessing(cfg,data.invivo.(datafields{d}));
       
-      %% save min diff & bit resolution
-      
-      temp = abs(diff([d1dat.trial{:}]));
-      stats.invivo.(datafields{d}).mindiff = min(temp(temp > 0));
-      stats.invivo.(datafields{d}).bitres = nextpow2(...
-        stats.invivo.(datafields{d}).range / ...
-        stats.invivo.(datafields{d}).mindiff);
-      
       %% define clipping artifacts
       
       cfg                                 = [];
@@ -251,20 +249,22 @@ else
       cfg.artfctdef.clip.pretim           = 0.1;
       cfg.artfctdef.clip.psttim           = 0.1;
       cfg.artfctdef.clip.timethreshold    = 0.05;   % s
-      cfg.artfctdef.clip.amplthreshold    = 5;      % uV
+      cfg.artfctdef.clip.amplthreshold    = 5;    % uV
       
       [~, artifact.clip] = ft_artifact_clip(cfg,d1dat);
       
       if ~isempty(artifact.clip)
-        % bugs in ft_artifact_clip add time before & after end of file, breaks
-        % ft_rejectartifact or triggers bug in convert_event that breaks
-        % ft_databrowser as noted below
-        if artifact.clip(1,1) < 1
-          artifact.clip(1,1) = 1;
+        % bugs in ft_artifact_clip may indicate non-integer sample numbers,
+        % and/or add time before & after end of file, either of which
+        % breaks ft_rejectartifact or triggers bug in convert_event that
+        % breaks ft_databrowser
+        artifact.clip = round(artifact.clip);
+        if any(artifact.clip(:,1) < 1)
+          artifact.clip(artifact.clip(:,1) < 1, 1) = 1;
         end
-        endsamp = numel([d1dat.time{:}]);
-        if artifact.clip(end,end) > endsamp
-          artifact.clip(end,end) = endsamp;
+        endsamp = data.invivo.(datafields{d}).sampleinfo(2);
+        if any(artifact.clip(:,end) > endsamp)
+          artifact.clip(artifact.clip(:,end) > endsamp, end) = endsamp;
         end
       end
       
@@ -309,12 +309,14 @@ end
 
 %% spectral analyses
 
+redo = true;
+
 for d = 1:numel(datafields)
   %% load freq analysis if available
   
   outputfile{4} = [datafolder datafields{d} '_freq.mat'];
   
-  if exist(outputfile{4},'file')
+  if exist(outputfile{4},'file') && ~redo
     S = load(outputfile{4},'freq');
     freq.invivo.(datafields{d}) = S.freq;
   else
