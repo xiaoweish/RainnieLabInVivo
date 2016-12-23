@@ -112,7 +112,7 @@ end
 datafields = fieldnames(data.invivo);
 
 outputfile{2} = [datafolder 'preprocDataStats.mat'];
-redo = false;
+redo = true;  % with "continue" at line 255, this will only do up to the TFA
 
 %% load preprocessed data & stats
 
@@ -140,14 +140,14 @@ else
     stats.invivo.(datafields{d}).z800uV = 800/stats.invivo.(datafields{d}).std;
     
     %% save min diff & bit resolution
-      
-      temp = abs(diff(data.invivo.(datafields{d}).trial{1}));
-      stats.invivo.(datafields{d}).mindiff = min(temp(temp > 0));
-      stats.invivo.(datafields{d}).bitres = nextpow2(...
-        stats.invivo.(datafields{d}).range / ...
-        stats.invivo.(datafields{d}).mindiff);
-      
-      %% load clean data (artifacts removed) if available
+    
+    temp = abs(diff(data.invivo.(datafields{d}).trial{1}));
+    stats.invivo.(datafields{d}).mindiff = min(temp(temp > 0));
+    stats.invivo.(datafields{d}).bitres = nextpow2(...
+      stats.invivo.(datafields{d}).range / ...
+      stats.invivo.(datafields{d}).mindiff);
+    
+    %% load clean data (artifacts removed) if available
     
     outputfile{3} = [datafolder datafields{d} '_clean.mat'];
     
@@ -220,6 +220,50 @@ else
         data.invivo.(datafields{d}).sampleinfo(2) = numel(data.invivo.(datafields{d}).time{1});
         
       end
+      
+      %% spectrogram of raw data
+      
+      % load old TFA result if available
+      
+      outputfile{5} = [datafolder datafields{d} '_TFA.mat'];
+      
+      if exist(outputfile{5},'file') && ~redo
+        S = load(outputfile{5},'freq');
+        TFA.invivo.(datafields{d}) = S.freq;
+      else
+        %% set parameters & run
+        
+        cfg = [];
+        cfg.method      = 'mtmconvol';
+        cfg.output      = 'pow';
+        cfg.pad         = 'nextpow2';
+        cfg.foi         = 0.5:0.5:200;
+        cfg.tapsmofrq   = 0.5;
+        cfg.t_ftimwin   = 4;
+        cfg.toi         = (data.invivo.(datafields{d}).time{1}(1)+7):2:...
+          (data.invivo.(datafields{d}).time{end}(end)-7);
+        cfg.outputfile  = outputfile{5};
+        
+        TFA.invivo.(datafields{d}) = ft_freqanalysis(cfg,data.invivo.(datafields{d}));
+      end
+      
+      %% plot TFA
+     
+      TFA.invivo.(datafields{d}).powspctrm = 10*log10(TFA.invivo.(datafields{d}).powspctrm);
+      
+      cfg = [];
+      cfg.colormap  = jet;
+      cfg.title     = [datafields{d} ' TFA in 10*log10(uV^2)'];
+      
+      ft_singleplotTFR(cfg, TFA.invivo.(datafields{d}));
+      
+      xlabel('Time (seconds)'); ylabel('Frequency (Hz)');
+      
+      print(outputfile{5}(1:(end-4)),'-dpng')
+      
+      %% to stop after TFA without repeating artifact rejection
+      
+      continue 
       
       %% identify large artifacts
       
@@ -299,17 +343,19 @@ else
     stats.invivo.(datafields{d}).cleannumel = numel([data.invivo.(datafields{d}).trial{:}]);
     stats.invivo.(datafields{d}).cleaniqr = iqr([data.invivo.(datafields{d}).trial{:}]);
     stats.invivo.(datafields{d}).cleantmean = trimmean([data.invivo.(datafields{d}).trial{:}], 30);
+    stats.invivo.(datafields{d}).cleanpct = 100*...
+      stats.invivo.(datafields{d}).cleannumel/stats.invivo.(datafields{d}).numel;
     
   end
   
-  %% save stats & preprocessed data
+  %% save stats & preprocessed data (uncomment after "continue" @255 is removed)
   
-  save(outputfile{2},'data','stats');
+%   save(outputfile{2},'data','stats');
 end
 
 %% spectral analyses
 
-redo = true;
+redo = false; % until redo is off for artifact rejection
 
 for d = 1:numel(datafields)
   %% load freq analysis if available
@@ -327,7 +373,7 @@ for d = 1:numel(datafields)
     cfg.output      = 'pow';
     cfg.keeptrials  = 'no';
     cfg.pad         = 'nextpow2';
-    cfg.foi         = (1:400)/2;
+    cfg.foi         = 0.5:0.5:200;
     cfg.tapsmofrq   = 0.5;
     cfg.outputfile  = outputfile{4};
     
@@ -339,8 +385,8 @@ end
 
 figure; hold all;
 
-for d = 1:numel(datafields)
-  cfg = [];
-  
-  freqplot_function(cfg,data.invivo.(datafields{d}));
-end
+cfg = [];
+
+ft_singleplotER(cfg, freq.invivo.Plexon1, freq.invivo.ByunghunEC, ...
+  freq.invivo.Battery1, freq.invivo.Yaoyao_t1s1, freq.invivo.Yaoyao_t2s1, ...
+  freq.invivo.Yaoyao_t3s1, freq.invivo.Yaoyao_t5s1, freq.invivo.Yaoyao_t5s1);
