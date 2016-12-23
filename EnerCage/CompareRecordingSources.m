@@ -237,11 +237,12 @@ else
         cfg.method      = 'mtmconvol';
         cfg.output      = 'pow';
         cfg.pad         = 'nextpow2';
-        cfg.foi         = 0.5:0.5:200;
-        cfg.tapsmofrq   = 0.5;
-        cfg.t_ftimwin   = 4;
-        cfg.toi         = (data.invivo.(datafields{d}).time{1}(1)+7):2:...
-          (data.invivo.(datafields{d}).time{end}(end)-7);
+        cfg.foi         = logspace(log10(0.5),log10(200),200);
+        cfg.tapsmofrq   = cfg.foi/30;
+        cfg.tapsmofrq(cfg.tapsmofrq < 0.25) = 0.25;   % keeps timwin < 8s
+        cfg.t_ftimwin   = 2./cfg.tapsmofrq;
+        cfg.toi         = (data.invivo.(datafields{d}).time{1}(1)+4):...
+          min(cfg.t_ftimwin)/2:(data.invivo.(datafields{d}).time{end}(end)-4);
         cfg.outputfile  = outputfile{5};
         
         TFA.invivo.(datafields{d}) = ft_freqanalysis(cfg,data.invivo.(datafields{d}));
@@ -381,12 +382,12 @@ for d = 1:numel(datafields)
   end
 end
 
-%% plot spectra
-
-figure; hold all;
-
-cfg = [];
-
-ft_singleplotER(cfg, freq.invivo.Plexon1, freq.invivo.ByunghunEC, ...
-  freq.invivo.Battery1, freq.invivo.Yaoyao_t1s1, freq.invivo.Yaoyao_t2s1, ...
-  freq.invivo.Yaoyao_t3s1, freq.invivo.Yaoyao_t5s1, freq.invivo.Yaoyao_t5s1);
+% %% plot spectra  % uncomment when redo is off for artifact rejection
+% 
+% figure; hold all;
+% 
+% cfg = [];
+% 
+% ft_singleplotER(cfg, freq.invivo.Plexon1, freq.invivo.ByunghunEC, ...
+%   freq.invivo.Battery1, freq.invivo.Yaoyao_t1s1, freq.invivo.Yaoyao_t2s1, ...
+%   freq.invivo.Yaoyao_t3s1, freq.invivo.Yaoyao_t5s1, freq.invivo.Yaoyao_t5s1);
