@@ -112,7 +112,7 @@ end
 datafields = fieldnames(data.invivo);
 
 outputfile{2} = [datafolder 'preprocDataStats.mat'];
-redo = true;  % with "continue" at line 255, this will only do up to the TFA
+redo = false;
 
 %% load preprocessed data & stats
 
@@ -249,7 +249,7 @@ else
       end
       
       %% plot TFA
-     
+      
       TFA.invivo.(datafields{d}).powspctrm = 10*log10(TFA.invivo.(datafields{d}).powspctrm);
       
       cfg = [];
@@ -262,9 +262,9 @@ else
       
       print(outputfile{5}(1:(end-4)),'-dpng')
       
-      %% to stop after TFA without repeating artifact rejection
-      
-      continue 
+      %       %% to stop after TFA without repeating artifact rejection
+      %
+      %       continue
       
       %% identify large artifacts
       
@@ -351,12 +351,41 @@ else
   
   %% save stats & preprocessed data (uncomment after "continue" @255 is removed)
   
-%   save(outputfile{2},'data','stats');
+  save(outputfile{2},'data','stats');
 end
+
+%% merge related data & rename to more descriptive titles
+
+cfg = [];
+
+data.invivo.Plexon = ft_appenddata(cfg, data.invivo.Plexon1, ...
+  data.invivo.Plexon2);
+data.invivo = rmfield(data.invivo,{'Plexon1','Plexon2'});
+data.invivo.ByunghunBatt = ft_appenddata(cfg, data.invivo.Battery1, ...
+  data.invivo.Battery2, data.invivo.Battery3);
+data.invivo = rmfield(data.invivo,{'Battery1','Battery2','Battery3'});
+data.invivo.YaoyaoEC1H1RPi = ft_appenddata(cfg, data.invivo.Yaoyao_t1s1, ...
+  data.invivo.Yaoyao_t1s2, data.invivo.Yaoyao_t1s3, ...
+  data.invivo.Yaoyao_t1s4, data.invivo.Yaoyao_t1s5, ...
+  data.invivo.Yaoyao_t1s6);
+data.invivo = rmfield(data.invivo,{'Yaoyao_t1s1','Yaoyao_t1s2',...
+  'Yaoyao_t1s3','Yaoyao_t1s4','Yaoyao_t1s5','Yaoyao_t1s6'});
+data.invivo.YaoyaoEC1H2RPi = ft_appenddata(cfg, data.invivo.Yaoyao_t2s1, ...
+  data.invivo.Yaoyao_t2s2, data.invivo.Yaoyao_t2s3);
+data.invivo = rmfield(data.invivo,{'Yaoyao_t2s1','Yaoyao_t2s2',...
+  'Yaoyao_t2s3'});
+data.invivo.YaoyaoEC2H2RPi = data.invivo.Yaoyao_t3s1;
+data.invivo = rmfield(data.invivo,'Yaoyao_t3s1');
+data.invivo.YaoyaoEC2H2sCOM = data.invivo.Yaoyao_t4s1;
+data.invivo = rmfield(data.invivo,'Yaoyao_t4s1');
+data.invivo.YaoyaoBattH2sCOM = data.invivo.Yaoyao_t5s1;
+data.invivo = rmfield(data.invivo,'Yaoyao_t5s1');
+
+datafields = fieldnames(data.invivo);
 
 %% spectral analyses
 
-redo = false; % until redo is off for artifact rejection
+redo = true;
 
 for d = 1:numel(datafields)
   %% load freq analysis if available
@@ -370,24 +399,31 @@ for d = 1:numel(datafields)
     %% set parameters & run
     
     cfg = [];
-    cfg.method      = 'mtmfft';
+    cfg.method      = 'mtmconvol';
     cfg.output      = 'pow';
-    cfg.keeptrials  = 'no';
     cfg.pad         = 'nextpow2';
-    cfg.foi         = 0.5:0.5:200;
-    cfg.tapsmofrq   = 0.5;
+    cfg.foi         = logspace(log10(0.5),log10(200),200);
+    cfg.tapsmofrq   = cfg.foi/30;
+    cfg.tapsmofrq(cfg.tapsmofrq < 0.25) = 0.25;   % keeps timwin < 8s
+    cfg.t_ftimwin   = 2./cfg.tapsmofrq;
+    cfg.toi         = (data.invivo.(datafields{d}).time{1}(1)+4):...
+      min(cfg.t_ftimwin)/2:(data.invivo.(datafields{d}).time{end}(end)-4);
     cfg.outputfile  = outputfile{4};
     
     freq.invivo.(datafields{d}) = ft_freqanalysis(cfg,data.invivo.(datafields{d}));
   end
+  
+  %% plot freq
+  
+  freq.invivo.(datafields{d}).powspctrm = 10*log10(freq.invivo.(datafields{d}).powspctrm);
+  
+  cfg = [];
+  cfg.colormap  = jet;
+  cfg.title     = [datafields{d} ' TFA in 10*log10(uV^2)'];
+  
+  ft_singleplotTFR(cfg, freq.invivo.(datafields{d}));
+  
+  xlabel('Time (seconds)'); ylabel('Frequency (Hz)');
+  
+  print(outputfile{4}(1:(end-4)),'-dpng')
 end
-
-% %% plot spectra  % uncomment when redo is off for artifact rejection
-% 
-% figure; hold all;
-% 
-% cfg = [];
-% 
-% ft_singleplotER(cfg, freq.invivo.Plexon1, freq.invivo.ByunghunEC, ...
-%   freq.invivo.Battery1, freq.invivo.Yaoyao_t1s1, freq.invivo.Yaoyao_t2s1, ...
-%   freq.invivo.Yaoyao_t3s1, freq.invivo.Yaoyao_t5s1, freq.invivo.Yaoyao_t5s1);
