@@ -354,7 +354,7 @@ else
   save(outputfile{2},'data','stats');
 end
 
-%% merge related data & rename to more descriptive titles
+%% merge related (cleaned!) data & rename to more descriptive titles
 
 cfg = [];
 
@@ -396,6 +396,20 @@ for d = 1:numel(datafields)
     S = load(outputfile{4},'freq');
     freq.invivo.(datafields{d}) = S.freq;
   else
+    %% fix time axes so all trials are 1s apart
+    
+    startsmp = 1;
+    
+    for tr = 1:numel(data.invivo.(datafields{d}).trial)
+      data.invivo.(datafields{d}).sampleinfo(tr,:) = [startsmp, ...
+        startsmp - 1 + numel(data.invivo.(datafields{d}).time{tr})];
+      data.invivo.(datafields{d}).time{tr} = (startsmp:...
+        data.invivo.(datafields{d}).sampleinfo(tr,2)) / ...
+        data.invivo.(datafields{d}).fsample;
+      startsmp = data.invivo.(datafields{d}).sampleinfo(tr,2) + ...
+        data.invivo.(datafields{d}).fsample;
+    end
+    
     %% set parameters & run
     
     cfg = [];
@@ -427,3 +441,7 @@ for d = 1:numel(datafields)
   
   print(outputfile{4}(1:(end-4)),'-dpng')
 end
+
+%% make a better stats table
+
+statT = table(datafields);
