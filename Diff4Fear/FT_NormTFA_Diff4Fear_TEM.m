@@ -15,7 +15,7 @@ revCS([5 7]) = true;
 zthresh = 15;           % which artifact threshold to use the data from
 spectype = 'faster';
 % normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
-% normtype = 'z-score'; 	% my proposal
+% normtype = 'z-score'; 	% my original proposal
 normtype = 'z_dB';  % same as my original proposal, but using the familiar dB transform
 redo = true;            % to ignore pre-existing outputs and overwrite them
 
@@ -119,7 +119,7 @@ for r = find(~ratT.excluded)'
       
       %% loop through all phases of fear conditioning & extinction
       
-      for p = [1 3 4] % 1:numel(phases)
+      for p = 1 % [1 3 4] % 1:numel(phases)
         %           try
         %%  & both stimulus types
         
@@ -219,7 +219,7 @@ for r = find(~ratT.excluded)'
             
             %% check for averaged/normalized freq file
             
-            groupoutput = [ratfolder 'omitnan_' normtype ...
+            groupoutput = [ratfolder normtype ...
               'NormBlock' num2str(b) rev stimuli{so} 'of' phases{p} '_' ...
               num2str(ratT.ratnums(r)) allchs{ch} '.mat'];
             
