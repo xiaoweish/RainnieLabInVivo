@@ -305,117 +305,97 @@ for r = find(~ratT.excluded)'
                 continue % to next tone
               end
               
-              %% normalize the raw freq file by baseline
-              
-              cfg = [];
-              cfg.parameter = 'powspctrm';
-              cfg.baseline = 'BLfreq';
-              
-              switch normtype
-                case 'standard'  % based on FieldTrip's cfg.baselinetype = 'dB';
-                  % decibel transform of power ratio
-                  cfg.baselinecent = 'mean';
-                  cfg.baselinetype = 'relative';
-                  cfg.transtype = 'dB';
-                  cfg.transorder = 'after';
-                  
-                case 'z-score'  % what I think makes the most sense
-                  cfg.baselinecent = 'mean';
-                  cfg.baselinetype = 'z-score';
-                  cfg.transtype = 'ln';
-                  cfg.transorder = 'before';
-                  
-                otherwise
-                  error('You need to define this normtype here.')
-                  
-              end
-              
-              cfg.outputfile = outputfile{t};
-              
-              normfreq = BLnorm(cfg,freq,BLfreq);
-              
-              figure(3 + tn); clf;
-              imagesc(normfreq.time, 1:numel(normfreq.freq), squeeze(normfreq.powspctrm))
-              title('baseline normalized trial freq')
-              keyboard % pause to check output
-              
+%               %% normalize the raw freq file by baseline
+%               
+%               cfg = [];
+%               cfg.parameter = 'powspctrm';
+%               cfg.baseline = 'BLfreq';
+%               
+%               switch normtype
+%                 case 'standard'  % based on FieldTrip's cfg.baselinetype = 'dB';
+%                   % decibel transform of power ratio
+%                   cfg.baselinecent = 'mean';
+%                   cfg.baselinetype = 'relative';
+%                   cfg.transtype = 'dB';
+%                   cfg.transorder = 'after';
+%                   
+%                 case 'z-score'  % what I think makes the most sense
+%                   cfg.baselinecent = 'mean';
+%                   cfg.baselinetype = 'z-score';
+%                   cfg.transtype = 'ln';
+%                   cfg.transorder = 'before';
+%                   
+%                 otherwise
+%                   error('You need to define this normtype here.')
+%                   
+%               end
+%               
+%               cfg.outputfile = outputfile{t};
+%               
+%               normfreq = BLnorm(cfg,freq,BLfreq);
+%               
+%               figure(3 + tn); clf;
+%               imagesc(normfreq.time, 1:numel(normfreq.freq), squeeze(normfreq.powspctrm))
+%               title('baseline normalized trial freq')
+%               keyboard % pause to check output
+%               
               %             catch ME
               %               errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).error = ME;
               %               warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).error.message)
               %           end
             end % tone
-            %% verify that all 3 tones were normalized & have similar toi
-            
-            if ~all(cellfun(@exist,outputfile,repelem({'file'},3,1)))
-              errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).warning = ...
-                'Not all tone trials were normalized.';
-              warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).warning)
-              continue % to next block
-            end
-            
-            %% average the block of 3 tones, omitting NaNs, & save output
-            
-            cfgblock              = [];
-            cfgblock.inputfile    = outputfile; % cell containing tone output files, which becomes block inputs
-            cfgblock.outputfile   = groupoutput;
-            
-            freq = meanfreqomitnan(cfgblock);
-            
-            %             figure(7);
-            %             imagesc(freq.time, 1:numel(freq.freq), squeeze(freq.powspctrm))
-            %             title('3 tone blocks, averaged, normalized freq')
-            %             keyboard % pause to check output
-            
-            % It's appropriately group-averaged, with NaNs only appearing
-            % where all tone-trials are NaNs.  The negative-biased color
-            % scale occurs as a result of cfg.baselinetype = 'dB'; because
-            % mean(baselinedata) is unduly influenced by relatively rare,
-            % extremely high power values.
-            
-            %% verify that shocks occur in CS+ blocks during Acquisition and only then
-            
-            if all(all(isnan(freq.powspctrm(1,:,abs(freq.time - 29.75) < 0.2)))) % 29.55-29.95 to allow some temporal jitter
-              if ~(p == 1 && b > 1 && so == 1) % if there are artifacts at shock time, verify they're not shocks
-                errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning = ...
-                  ['Shock time is all NaNs for ' stimuli{so} ' block ' ...
-                  num2str(b) ' of ' phases{p} ' for rat #' ...
-                  num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-                warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning)
-                keyboard % because I'm not exactly sure of the easiest way to review this (look at raw data?)
-              end
-            elseif p == 1 && b > 1 && so == 1 % if there are no shock artifacts when there should be
-              errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning = ...
-                ['Shock time is NOT all NaNs for ' stimuli{so} ' block ' ...
-                num2str(b) ' of ' phases{p} ' for rat #' ...
-                num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-              error(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning)
-              %               keyboard  % reverse the stimuli
-            end
-            
-            %% check for errors & if none, remember this as a good channel
-            
-            if any(all(isnan(freq.powspctrm(1,:,freq.time > 0 & freq.time < 30)),3))
-              errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning = ...
-                'After averaging, at least one foi is all NaNs during the tone.';
-              warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning)
-              continue % to next block
-            end
-            
-            if any(all(isnan(freq.powspctrm(1,:,freq.time < 0)),3)) || ...
-                any(all(isnan(freq.powspctrm(1,:,freq.time > 30)),3))
-              errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning = ...
-                'After averaging, at least one foi is all NaNs before and/or after the tone.';
-              warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning)
-              continue % to next block
-            end
-            
-            errlog(r).(allchs{ch}).good(p,b) = ...
-              errlog(r).(allchs{ch}).good(p,b) + 1;
-            
-            %                   catch ME
-            %                     errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).error = ME;
-            %                     warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).error.message)
-            %                   end
+%             %% verify that all 3 tones were normalized & have similar toi
+%             
+%             if ~all(cellfun(@exist,outputfile,repelem({'file'},3,1)))
+%               errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).warning = ...
+%                 'Not all tone trials were normalized.';
+%               warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).warning)
+%               continue % to next block
+%             end
+%             
+%             %% average the block of 3 tones, omitting NaNs, & save output
+%             
+%             cfgblock              = [];
+%             cfgblock.inputfile    = outputfile; % cell containing tone output files, which becomes block inputs
+%             cfgblock.outputfile   = groupoutput;
+%             
+%             freq = meanfreqomitnan(cfgblock);
+%             
+%             %             figure(7);
+%             %             imagesc(freq.time, 1:numel(freq.freq), squeeze(freq.powspctrm))
+%             %             title('3 tone blocks, averaged, normalized freq')
+%             %             keyboard % pause to check output
+%             
+%             % It's appropriately group-averaged, with NaNs only appearing
+%             % where all tone-trials are NaNs.  The negative-biased color
+%             % scale occurs as a result of cfg.baselinetype = 'dB'; because
+%             % mean(baselinedata) is unduly influenced by relatively rare,
+%             % extremely high power values.
+%             
+%             %% check for errors & if none, remember this as a good channel
+%             
+%             if any(all(isnan(freq.powspctrm(1,:,freq.time > 0 & freq.time < 30)),3))
+%               errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning = ...
+%                 'After averaging, at least one foi is all NaNs during the tone.';
+%               warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning)
+%               continue % to next block
+%             end
+%             
+%             if any(all(isnan(freq.powspctrm(1,:,freq.time < 0)),3)) || ...
+%                 any(all(isnan(freq.powspctrm(1,:,freq.time > 30)),3))
+%               errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning = ...
+%                 'After averaging, at least one foi is all NaNs before and/or after the tone.';
+%               warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning)
+%               continue % to next block
+%             end
+%             
+%             errlog(r).(allchs{ch}).good(p,b) = ...
+%               errlog(r).(allchs{ch}).good(p,b) + 1;
+%             
+%             %                   catch ME
+%             %                     errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).error = ME;
+%             %                     warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).error.message)
+%             %                   end
           end % block
           %               catch ME
           %                 errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).error = ME;
