@@ -347,7 +347,7 @@ for r = find(~ratT.excluded)'
               end
               
               if max(diff([freq.freq; BLfreq.freq],1,1)) > ...
-                  min(min(diff([freq.freq; BLfreq.freq],1,2)))
+                  min(min(diff([freq.freq; BLfreq.freq],1,2)))/2
                 errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).warning = ...
                   ['Trial freq foi differs from baseline freq foi by up to ' ...
                   num2str(max(diff([freq.freq; BLfreq.freq],1,1)))];
@@ -358,8 +358,9 @@ for r = find(~ratT.excluded)'
                             %% normalize the raw freq file by baseline
               
                             cfg = [];
-                            cfg.parameter = 'powspctrm';
-                            cfg.baseline = 'BLfreq';
+                            cfg.parameter   = 'powspctrm';
+                            cfg.baseline    = 'BLfreq';
+                            cfg.tol         = 0.01; % Hz diff between fois
               
                             switch normtype
                               case 'standard'  % based on FieldTrip's cfg.baselinetype = 'dB';
