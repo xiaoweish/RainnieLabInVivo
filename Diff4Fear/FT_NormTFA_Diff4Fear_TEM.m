@@ -282,6 +282,17 @@ for r = find(~ratT.excluded)'
               freq = S.freq;
               S = [];
               
+              %% stop here to avoid continue
+              
+              if all(isnan(freq.powspctrm(:)))
+                errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).tone(t).warning = ...
+                    ['Spectrogram is all NaNs for ' stimuli{so} ' ' ...
+                    num2str(tn) ' of ' phases{p} ' for rat #' ...
+                    num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+                  warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).tone(t).warning)
+                  continue % to next tone
+              end
+              
               %               figure(tn); clf;
               %               imagesc(freq.time, 1:numel(freq.freq), squeeze(10*log10(freq.powspctrm)))
               %               axis xy
