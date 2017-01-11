@@ -119,7 +119,7 @@ for r = find(~ratT.excluded)'
     
     %% loop through all phases of fear conditioning & extinction
     
-    for p = 1 % [1 3 4] % 1:numel(phases)
+    for p = [1 3 4] % 1:numel(phases)
       %           try
       %%  & both stimulus types
       
@@ -174,29 +174,29 @@ for r = find(~ratT.excluded)'
             num2str(ratT.ratnums(r)) ', ' allchs{ch}];
           warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).warning)
           %           continue
-          %% alternate approach (examine data!)
-          for tn = unique(tonenum)'
-            %% load the raw freq file
-            
-            rawfile = [ratfolder ...
-              fileS(filenums(tonenum == tn)).filename];
-            disp(['Loading trial freq data for ' stimuli{si} ' ' ...
-              num2str(tn) ' of ' phases{p} ' for rat #' ...
-              num2str(ratT.ratnums(r)) ', ' allchs{ch}])
-            S = load(rawfile,'freq');
-            freq = S.freq;
-            S = [];
-            
-            %% plot spectrogram
-            
-            fig = figure(tn); clf; fig.WindowStyle = 'docked';
-            imagesc(freq.time, 1:numel(freq.freq), squeeze(10*log10(freq.powspctrm)))
-            axis xy
-            title('rawfile freq input (10*log10(uv^2/Hz))')
-            
-          end
-          keyboard  % select one? narrow criteria?
-          %% this step automatically selects 9 tones/phase, verified okay for r = 1:8
+%           %% alternate approach (examine data!)
+%           for tn = unique(tonenum)'
+%             %% load the raw freq file
+%             
+%             rawfile = [ratfolder ...
+%               fileS(filenums(tonenum == tn)).filename];
+%             disp(['Loading trial freq data for ' stimuli{si} ' ' ...
+%               num2str(tn) ' of ' phases{p} ' for rat #' ...
+%               num2str(ratT.ratnums(r)) ', ' allchs{ch}])
+%             S = load(rawfile,'freq');
+%             freq = S.freq;
+%             S = [];
+%             
+%             %% plot spectrogram
+%             
+%             fig = figure(tn); clf; fig.WindowStyle = 'docked';
+%             imagesc(freq.time, 1:numel(freq.freq), squeeze(10*log10(freq.powspctrm)))
+%             axis xy
+%             title('rawfile freq input (10*log10(uv^2/Hz))')
+%             
+%           end
+%           keyboard  % select one? narrow criteria?
+          %% this step automatically selects 9 tones/phase, verified okay for all rats
           if p == 1 % for conditioning, last 9 tones are most important
             filenums(tonenum < max(tonenum)-8) = [];
             tonenum(tonenum < max(tonenum)-8) = [];
@@ -321,11 +321,12 @@ for r = find(~ratT.excluded)'
                   num2str(tn) ' of ' phases{p} ' for rat #' ...
                   num2str(ratT.ratnums(r)) ', ' allchs{ch}];
                 warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).tone(t).warning)
-                fig = figure(tn); clf; fig.WindowStyle = 'docked';
-                imagesc(freq.time, 1:numel(freq.freq), squeeze(10*log10(freq.powspctrm)))
-                axis xy
-                title('dB transformed rawfile freq input (10*log10(uv^2/Hz))')
-                keyboard % visual inspection may be the easiest way to verify this (raw data would be more obvious)
+
+%                 fig = figure(tn); clf; fig.WindowStyle = 'docked';
+%                 imagesc(freq.time, 1:numel(freq.freq), squeeze(10*log10(freq.powspctrm)))
+%                 axis xy
+%                 title('dB transformed rawfile freq input (10*log10(uv^2/Hz))')
+%                 keyboard % visual inspection may be the easiest way to verify this (raw data would be more obvious)
               end
             elseif p == 1 && b > 1 && so == 1 % if there are no shock artifacts when there should be
               errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).tone(t).warning = ...
