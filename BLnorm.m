@@ -26,8 +26,8 @@ function freq = BLnorm(cfg,freq,BLfreq)
 %           variance of the baseline freq data, in terms of standard
 %           deviations above or below the mean within each frequency)
 %         Note:  ft_freqbaseline's cfg.baselinetype = 'db' is equivalent to
-%           this function's:                cfg.baselinetype = 'relative';
-%                                           cfg.baselinecent = 'mean';
+%           this function's:                cfg.baselinecent = 'mean';
+%                                           cfg.baselinetype = 'relative';
 %                                           cfg.transtype = 'dB';
 %                                           cfg.transorder = 'after';
 %

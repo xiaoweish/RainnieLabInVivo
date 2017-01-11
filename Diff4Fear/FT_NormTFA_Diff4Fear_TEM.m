@@ -15,7 +15,8 @@ revCS([5 7]) = true;
 zthresh = 15;           % which artifact threshold to use the data from
 spectype = 'faster';
 % normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
-normtype = 'z-score'; 	% my proposal
+% normtype = 'z-score'; 	% my proposal
+normtype = 'z_dB';  % same as my original proposal, but using the familiar dB transform
 redo = true;            % to ignore pre-existing outputs and overwrite them
 
 %% full loop
@@ -92,7 +93,8 @@ for r = find(~ratT.excluded)'
         %       continue
         %           keyboard  % select one? narrow criteria?
       else
-        %% load baseline freq file
+        %% load baseline freq file - hopefully faster to load once per rat
+        % and channel than to use cfg.baselinefile with BLnorm
         
         baselinefile = [ratfolder fileS(filenums).filename];
         disp(['Loading baseline freq data for rat #' ...
@@ -367,10 +369,16 @@ for r = find(~ratT.excluded)'
                                 cfg.transtype = 'dB';
                                 cfg.transorder = 'after';
               
-                              case 'z-score'  % what I think makes the most sense
+                              case 'z-score'  % my original proposal
                                 cfg.baselinecent = 'mean';
                                 cfg.baselinetype = 'z-score';
-                                cfg.transtype = 'ln';
+                                cfg.transtype = 'ln';   % arbitrarily avoiding confusion with familiar dB
+                                cfg.transorder = 'before';
+              
+                              case 'z_dB'  % my revised proposal
+                                cfg.baselinecent = 'mean';
+                                cfg.baselinetype = 'z-score';
+                                cfg.transtype = 'dB';   % capitalizes on familiarity of dB transform
                                 cfg.transorder = 'before';
               
                               otherwise
