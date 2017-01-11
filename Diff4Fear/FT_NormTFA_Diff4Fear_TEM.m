@@ -194,11 +194,16 @@ for r = find(~ratT.excluded)'
               
             end
             keyboard  % select one? narrow criteria?
-            %% this step selects last 9 of each tone, may be cause of error!!!
+            %% this step automatically selects 9 tones/phase, may be cause of error!!!
             % that caused some shock trials to get mixed into habituation data
-            filenums(tonenum < max(tonenum)-8) = [];
-            tonenum(tonenum < max(tonenum)-8) = [];
-            tonenum = tonenum-min(tonenum)+1;
+            if p == 1 % for conditioning, last 9 tones are most important
+              filenums(tonenum < max(tonenum)-8) = [];
+              tonenum(tonenum < max(tonenum)-8) = [];
+              tonenum = tonenum-min(tonenum)+1;
+            else
+              filenums(tonenum > 9) = [];
+              tonenum(tonenum > 9) = [];
+            end
           end
           
           %% loop through blocks of 3 tones, averaging
