@@ -187,7 +187,7 @@ for r = find(~ratT.excluded)'
               
               %% plot spectrogram
               
-              figure(tn); clf;
+              fig = figure(tn); clf; fig.WindowStyle = 'docked';
               imagesc(freq.time, 1:numel(freq.freq), squeeze(10*log10(freq.powspctrm)))
               axis xy
               title('rawfile freq input (10*log10(uv^2/Hz))')
@@ -282,26 +282,26 @@ for r = find(~ratT.excluded)'
               freq = S.freq;
               S = [];
               
-%               figure(tn); clf;
-%               imagesc(freq.time, 1:numel(freq.freq), squeeze(10*log10(freq.powspctrm)))
-%               axis xy
-%               title('rawfile freq input (10*log10(uv^2/Hz))')
+              %               figure(tn); clf;
+              %               imagesc(freq.time, 1:numel(freq.freq), squeeze(10*log10(freq.powspctrm)))
+              %               axis xy
+              %               title('rawfile freq input (10*log10(uv^2/Hz))')
               %             keyboard % pause to check input
               
               %% verify that shocks occur on CS+ trials during Acquisition and only then
               
-              if all(all(isnan(freq.powspctrm(1,:,abs(freq.time - 29.75) < 0.2)))) % 29.55-29.95 to allow some temporal jitter
+              if all(all(isnan(freq.powspctrm(1,:,abs(freq.time - 29.75) < 0.5)))) % 29.25-30.25 because there's always plenty of artifact padding
                 if ~(p == 1 && b > 1 && so == 1) % if there are artifacts at shock time, verify they're not shocks
                   errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).tone(t).warning = ...
                     ['Shock time is all NaNs for ' stimuli{so} ' ' ...
                     num2str(tn) ' of ' phases{p} ' for rat #' ...
                     num2str(ratT.ratnums(r)) ', ' allchs{ch}];
                   warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).tone(t).warning)
-                  figure(tn); clf;
-              imagesc(freq.time, 1:numel(freq.freq), squeeze(10*log10(freq.powspctrm)))
-              axis xy
-              title('dB transformed rawfile freq input (10*log10(uv^2/Hz))')
-              keyboard % because I'm not exactly sure of the easiest way to verify this (look at raw data?)
+                  fig = figure(tn); clf; fig.WindowStyle = 'docked';
+                  imagesc(freq.time, 1:numel(freq.freq), squeeze(10*log10(freq.powspctrm)))
+                  axis xy
+                  title('dB transformed rawfile freq input (10*log10(uv^2/Hz))')
+                  keyboard % because I'm not exactly sure of the easiest way to verify this (look at raw data?)
                 end
               elseif p == 1 && b > 1 && so == 1 % if there are no shock artifacts when there should be
                 errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).tone(t).warning = ...
