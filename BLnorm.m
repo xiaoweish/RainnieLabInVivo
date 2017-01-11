@@ -125,7 +125,7 @@ else
       
       assert(isequal(freq.label,BLfreq.label));
       assert(isfield(BLfreq,cfg.parameter));
-      assert(max(diff([freq.freq; BLfreq.freq],1,1)) > cfg.tol)
+      assert(max(diff([freq.freq; BLfreq.freq],1,1)) < cfg.tol)
               
       BLdimord = strsplit(BLfreq.dimord,'_');
       assert(isequal(numel(BLdimord),ndims(BLfreq.(cfg.parameter))));
