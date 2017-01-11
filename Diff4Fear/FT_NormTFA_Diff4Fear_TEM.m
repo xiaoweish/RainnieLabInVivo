@@ -296,6 +296,13 @@ for r = find(~ratT.excluded)'
                     num2str(ratT.ratnums(r)) ', ' allchs{ch}];
                   warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).tone(t).warning)
                   continue % to next tone
+              elseif any(all(isnan(freq.powspctrm),3),2) % keeping this separate so I can comment it out if necessary
+                errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).tone(t).warning = ...
+                    ['Spectrogram has all NaNs for at least one frequency during ' ...
+                    stimuli{so} ' ' num2str(tn) ' of ' phases{p} ...
+                    ' for rat #' num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+                  warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).tone(t).warning)
+                  continue % to next tone
               end
               
               %               figure(tn); clf;
