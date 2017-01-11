@@ -69,52 +69,52 @@ for r = find(~ratT.excluded)'
       
       errlog(r).(allchs{ch}).good = zeros(numel(phases),3);  % 3 blocks/phase
       
-      %% identify baseline file
-      
-      filenums = find(~arrayfun(@(x) isempty(x.(allchs{ch})),fileS) & ...
-        ~arrayfun(@(x) isempty(x.Baseline),fileS) & ...
-        ~arrayfun(@(x) isempty(x.zndx),fileS) & ...
-        ~arrayfun(@(x) isempty(x.stndx),fileS));
-      
-      %% stop here to avoid continue
-      
-      if numel(filenums) < 1
-        errlog(r).(allchs{ch}).Baseline.warning = ...
-          ['No baseline freq file found for rat #' ...
-          num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-        warning(errlog(r).(allchs{ch}).Baseline.warning)
-        continue % to next ch
-      elseif numel(filenums) > 1
-        errlog(r).(allchs{ch}).Baseline.warning = ...
-          ['More than one baseline freq file found for rat #' ...
-          num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-        error(errlog(r).(allchs{ch}).Baseline.warning)
-        %       continue
-        %           keyboard  % select one? narrow criteria?
-      else
-        %% load baseline freq file
-        
-        baselinefile = [ratfolder fileS(filenums).filename];
-        disp(['Loading baseline freq data for rat #' ...
-          num2str(ratT.ratnums(r)) ', ' allchs{ch}])
-        S = load(baselinefile,'freq');
-        BLfreq = S.freq;
-        S = [];
-        
-        %       figure(ch); clf;
-        %       imagesc(BLfreq.time, 1:numel(BLfreq.freq), squeeze(BLfreq.powspctrm))
-        %       title('raw baseline freq input')
-      end
-      
-      %% check for all NaNs in any frequency
-      
-      if any(all(isnan(BLfreq.powspctrm),3))
-        errlog(r).(allchs{ch}).Baseline.warning = ...
-          'At least one foi is all NaNs in baseline file.';
-        warning(errlog(r).(allchs{ch}).Baseline.warning)
-        continue % to next ch
-      end
-      
+%       %% identify baseline file
+%       
+%       filenums = find(~arrayfun(@(x) isempty(x.(allchs{ch})),fileS) & ...
+%         ~arrayfun(@(x) isempty(x.Baseline),fileS) & ...
+%         ~arrayfun(@(x) isempty(x.zndx),fileS) & ...
+%         ~arrayfun(@(x) isempty(x.stndx),fileS));
+%       
+%       %% stop here to avoid continue
+%       
+%       if numel(filenums) < 1
+%         errlog(r).(allchs{ch}).Baseline.warning = ...
+%           ['No baseline freq file found for rat #' ...
+%           num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+%         warning(errlog(r).(allchs{ch}).Baseline.warning)
+%         continue % to next ch
+%       elseif numel(filenums) > 1
+%         errlog(r).(allchs{ch}).Baseline.warning = ...
+%           ['More than one baseline freq file found for rat #' ...
+%           num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+%         error(errlog(r).(allchs{ch}).Baseline.warning)
+%         %       continue
+%         %           keyboard  % select one? narrow criteria?
+%       else
+%         %% load baseline freq file
+%         
+%         baselinefile = [ratfolder fileS(filenums).filename];
+%         disp(['Loading baseline freq data for rat #' ...
+%           num2str(ratT.ratnums(r)) ', ' allchs{ch}])
+%         S = load(baselinefile,'freq');
+%         BLfreq = S.freq;
+%         S = [];
+%         
+%         %       figure(ch); clf;
+%         %       imagesc(BLfreq.time, 1:numel(BLfreq.freq), squeeze(BLfreq.powspctrm))
+%         %       title('raw baseline freq input')
+%       end
+%       
+%       %% check for all NaNs in any frequency
+%       
+%       if any(all(isnan(BLfreq.powspctrm),3))
+%         errlog(r).(allchs{ch}).Baseline.warning = ...
+%           'At least one foi is all NaNs in baseline file.';
+%         warning(errlog(r).(allchs{ch}).Baseline.warning)
+%         continue % to next ch
+%       end
+%       
       %% loop through all phases of fear conditioning & extinction
       
       for p = [1 3 4] % 1:numel(phases)
@@ -200,7 +200,7 @@ for r = find(~ratT.excluded)'
               filenums(tonenum < max(tonenum)-8) = [];
               tonenum(tonenum < max(tonenum)-8) = [];
               tonenum = tonenum-min(tonenum)+1;
-            else
+            else % otherwise, first 9 tones are most important
               filenums(tonenum > 9) = [];
               tonenum(tonenum > 9) = [];
             end
@@ -328,25 +328,25 @@ for r = find(~ratT.excluded)'
                 %               keyboard  % reverse the stimuli
               end
               
-              %% verify sufficiently similar foi to baseline
-              
-              if numel(freq.freq) ~= numel(BLfreq.freq)
-                errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).warning = ...
-                  ['Trial freq file contains ' numel(freq.freq) ...
-                  ' of baseline freq''s ' numel(BLfreq.freq) ' foi'];
-                warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).warning)
-                continue % to next tone
-              end
-              
-              if max(diff([freq.freq; BLfreq.freq],1,1)) > ...
-                  min(min(diff([freq.freq; BLfreq.freq],1,2)))
-                errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).warning = ...
-                  ['Trial freq foi differs from baseline freq foi by up to ' ...
-                  num2str(max(diff([freq.freq; BLfreq.freq],1,1)))];
-                warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).warning)
-                continue % to next tone
-              end
-              
+%               %% verify sufficiently similar foi to baseline
+%               
+%               if numel(freq.freq) ~= numel(BLfreq.freq)
+%                 errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).warning = ...
+%                   ['Trial freq file contains ' numel(freq.freq) ...
+%                   ' of baseline freq''s ' numel(BLfreq.freq) ' foi'];
+%                 warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).warning)
+%                 continue % to next tone
+%               end
+%               
+%               if max(diff([freq.freq; BLfreq.freq],1,1)) > ...
+%                   min(min(diff([freq.freq; BLfreq.freq],1,2)))
+%                 errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).warning = ...
+%                   ['Trial freq foi differs from baseline freq foi by up to ' ...
+%                   num2str(max(diff([freq.freq; BLfreq.freq],1,1)))];
+%                 warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).block(b).tone(t).warning)
+%                 continue % to next tone
+%               end
+%               
               %               %% normalize the raw freq file by baseline
               %
               %               cfg = [];
