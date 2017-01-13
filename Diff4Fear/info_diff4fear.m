@@ -64,8 +64,12 @@ nexfile = cell(size(ratT,1),numel(phases));
 bestchs = cell2struct(cell(size(ratT,1),4),regions,2);
 
 % any extra comments about each rat/session
+notes{2,1} = '348 received 5 extra CS+ & 6 extra CS- Habituation tones';
+% use CS+ 6:14, CS- 7:15 (but this omits clear alerting response to 1st CS-)
 notes{6,1} = '358 had broken connector, so we never recorded from him';
-notes{6,2} = '358 lost headcap before during first shock in FC';
+notes{6,2} = '358 lost headcap during first shock in FC';
+notes{7,4} = '359 received 1 extra of each CS during Extinction';
+% use 1st 9 of each
 
 %% final frequency analysis parameters
 

@@ -8,9 +8,7 @@ close all   % close all figures, use "close all force" if not responding
 clearvars   % use "clear all" to include all variables and functions
 
 % % provides a clean slate to start working
-% % with new data/scripts, clearing all 
-% % variables, functions, figures, and the
-% % command window
-% clc               % clear command window
-% close all force   % close all figures, even if not responding
-% clear all         % clears all variables and functions
+% % with new data/scripts: clearing the
+% % command window, variables, functions, and
+% % figures (even if not responding)
+% clc; close all force; clear all

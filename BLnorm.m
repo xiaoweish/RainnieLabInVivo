@@ -15,6 +15,11 @@ function freq = BLnorm(cfg,freq,BLfreq)
 %           of ft_freqanalysis for a separate baseline recording), or
 %       'no' (default)
 %
+%     cfg.tol = scalar in same units as frequency (e.g., Hz), max allowable 
+%           difference between baseline & freq frequency bins, defaults to
+%           half the smallest distance between frequencies within either
+%           scale
+%
 %   Different measures can be used to represent the central tendency of the
 %       baseline freq data:
 %     cfg.baselinecent = 'mean' (default) or 'median'
@@ -26,8 +31,8 @@ function freq = BLnorm(cfg,freq,BLfreq)
 %           variance of the baseline freq data, in terms of standard
 %           deviations above or below the mean within each frequency)
 %         Note:  ft_freqbaseline's cfg.baselinetype = 'db' is equivalent to
-%           this function's:                cfg.baselinetype = 'relative';
-%                                           cfg.baselinecent = 'mean';
+%           this function's:                cfg.baselinecent = 'mean';
+%                                           cfg.baselinetype = 'relative';
 %                                           cfg.transtype = 'dB';
 %                                           cfg.transorder = 'after';
 %
@@ -104,6 +109,10 @@ else
   else
     forward = false;
     if strcmp(cfg.baseline,'BLfreq')
+      if ~isfield(cfg,'tol') || isempty(cfg.tol)
+        cfg.tol = min(min(diff([freq.freq; BLfreq.freq],1,2)))/2; % default value
+      end
+      
       if nargin < 3 || isempty(BLfreq)
         if isfield(cfg,'baselinefile') && ~isempty(cfg.baselinefile)
           S = load(cfg.baselinefile,'freq');
@@ -113,11 +122,14 @@ else
           error('3rd input variable BLfreq or cfg.baselinefile is required when cfg.baselinetype = ''BLfreq'';')
         end
       end
+      
       assert(isequal(freq.label,BLfreq.label));
-      assert(isequal(freq.freq,BLfreq.freq));
       assert(isfield(BLfreq,cfg.parameter));
+      assert(max(diff([freq.freq; BLfreq.freq],1,1)) < cfg.tol)
+              
       BLdimord = strsplit(BLfreq.dimord,'_');
       assert(isequal(numel(BLdimord),ndims(BLfreq.(cfg.parameter))));
+      
       switch numel(dimord) - numel(BLdimord)
         case 0
           assert(isequal(dimord,BLdimord));
