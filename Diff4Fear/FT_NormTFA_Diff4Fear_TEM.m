@@ -490,7 +490,7 @@ disp('Analysis complete!  Saving errlog.')
 save([datafolder 'errlog' datestr(now,29) ...
   '_FT_NormTFA_Diff4Fear_TEM'],'errlog')
 
-%% display errlog
+%% display errlog (might be better to make this a separate function)
 
 for r = 1:numel(errlog)
   fields{1} = fieldnames(errlog(r));
