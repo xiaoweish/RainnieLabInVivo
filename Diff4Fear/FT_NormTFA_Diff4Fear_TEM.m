@@ -174,28 +174,28 @@ for r = find(~ratT.excluded)'
             num2str(ratT.ratnums(r)) ', ' allchs{ch}];
           warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{si}).warning)
           %           continue
-%           %% alternate approach (examine data!)
-%           for tn = unique(tonenum)'
-%             %% load the raw freq file
-%             
-%             rawfile = [ratfolder ...
-%               fileS(filenums(tonenum == tn)).filename];
-%             disp(['Loading trial freq data for ' stimuli{si} ' ' ...
-%               num2str(tn) ' of ' phases{p} ' for rat #' ...
-%               num2str(ratT.ratnums(r)) ', ' allchs{ch}])
-%             S = load(rawfile,'freq');
-%             freq = S.freq;
-%             S = [];
-%             
-%             %% plot spectrogram
-%             
-%             fig = figure(tn); clf; fig.WindowStyle = 'docked';
-%             imagesc(freq.time, 1:numel(freq.freq), squeeze(10*log10(freq.powspctrm)))
-%             axis xy
-%             title('rawfile freq input (10*log10(uv^2/Hz))')
-%             
-%           end
-%           keyboard  % select one? narrow criteria?
+          %           %% alternate approach (examine data!)
+          %           for tn = unique(tonenum)'
+          %             %% load the raw freq file
+          %
+          %             rawfile = [ratfolder ...
+          %               fileS(filenums(tonenum == tn)).filename];
+          %             disp(['Loading trial freq data for ' stimuli{si} ' ' ...
+          %               num2str(tn) ' of ' phases{p} ' for rat #' ...
+          %               num2str(ratT.ratnums(r)) ', ' allchs{ch}])
+          %             S = load(rawfile,'freq');
+          %             freq = S.freq;
+          %             S = [];
+          %
+          %             %% plot spectrogram
+          %
+          %             fig = figure(tn); clf; fig.WindowStyle = 'docked';
+          %             imagesc(freq.time, 1:numel(freq.freq), squeeze(10*log10(freq.powspctrm)))
+          %             axis xy
+          %             title('rawfile freq input (10*log10(uv^2/Hz))')
+          %
+          %           end
+          %           keyboard  % select one? narrow criteria?
           %% this step automatically selects 9 tones/phase, verified okay for all rats
           if p == 1 % for conditioning, last 9 tones are most important
             filenums(tonenum < max(tonenum)-8) = [];
@@ -321,12 +321,12 @@ for r = find(~ratT.excluded)'
                   num2str(tn) ' of ' phases{p} ' for rat #' ...
                   num2str(ratT.ratnums(r)) ', ' allchs{ch}];
                 warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).tone(t).warning)
-
-%                 fig = figure(tn); clf; fig.WindowStyle = 'docked';
-%                 imagesc(freq.time, 1:numel(freq.freq), squeeze(10*log10(freq.powspctrm)))
-%                 axis xy
-%                 title('dB transformed rawfile freq input (10*log10(uv^2/Hz))')
-%                 keyboard % visual inspection may be the easiest way to verify this (raw data would be more obvious)
+                
+                %                 fig = figure(tn); clf; fig.WindowStyle = 'docked';
+                %                 imagesc(freq.time, 1:numel(freq.freq), squeeze(10*log10(freq.powspctrm)))
+                %                 axis xy
+                %                 title('dB transformed rawfile freq input (10*log10(uv^2/Hz))')
+                %                 keyboard % visual inspection may be the easiest way to verify this (raw data would be more obvious)
               end
             elseif p == 1 && b > 1 && so == 1 % if there are no shock artifacts when there should be
               errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).tone(t).warning = ...
@@ -489,3 +489,37 @@ end % rat
 disp('Analysis complete!  Saving errlog.')
 save([datafolder 'errlog' datestr(now,29) ...
   '_FT_NormTFA_Diff4Fear_TEM'],'errlog')
+
+%% display errlog
+
+for r = 1:numel(errlog)
+  fields{1} = fieldnames(errlog(r));
+  for ch = 1:numel(fields{1})
+    if ~isstruct(errlog(r).(fields{1}{ch}))
+      disp(errlog(r).(fields{1}{ch}))
+    else
+      fields{2} = fieldnames(errlog(r).(fields{1}{ch}));
+      for p = 1:numel(fields{2})
+        if ~isstruct(errlog(r).(fields{1}{ch}).(fields{2}{p}))
+          disp(errlog(r).(fields{1}{ch}).(fields{2}{p}))
+        else
+          fields{3} = fieldnames(errlog(r).(fields{1}{ch}).(fields{2}{p}));
+          for s = 1:numel(fields{3})
+            if ~isstruct(errlog(r).(fields{1}{ch}).(fields{2}{p}).(fields{3}{s}))
+              disp(errlog(r).(fields{1}{ch}).(fields{2}{p}).(fields{3}{s}))
+            else
+              fields{4} = fieldnames(errlog(r).(fields{1}{ch}).(fields{2}{p}).(fields{3}{s}));
+              if numel(fields{4}) == 1 && strcmp(fields{4},'block')
+                % indexing changes here
+                
+              else
+                % display whatever is in each field?
+                
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
