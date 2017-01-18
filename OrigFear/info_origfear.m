@@ -68,33 +68,33 @@ notes{9,1} = 'only has array in the BLA';
 notes{11,3} = 'video recording of ext2 is lost';
 notes{12,3} = 'lost headcap before ext2';
 
-%% time-frequency analysis parameters (wavelet)
+%% wavelet parameters for time-frequency analysis
 
-res = 20;   % # of frequency bins per power of 2, optimized for
-% < 2.5 Hz smoothing @ 60 Hz & < 29.5 s wavelet lengths
-optwav.foi = 2.^(0:(1/res):log2(300));  % needs to start at 0 to use integers (lower bands require too much time)
-optwav.width = floor(1/((optwav.foi(2)/optwav.foi(1))-1));  % floor is just to be able to report an integer, and for freqs to smooth at least as far as next step
-% definitions of standard deviation in frequency & time:
-% sf = optwav.foi ./ optwav.width;   st = 1 ./ (2*pi .* sf);
-optwav.gwidth = 3;  % 3 is minimum, pi would make the wavelet length = 1/foi * width # of cycles (higher values increase temporal smoothing w/o decreasing frequency res)
-wavlen = (optwav.gwidth .* optwav.width) ./ (pi .* optwav.foi); 	% original calculation appeared to be +/- from toi
-optwav.toi = -30:min(wavlen)/2:60;  % time windows overlap by at least 50%
-optwav.BLtoi = 0:min(wavlen)/2:600; % for baseline & context files
-    
-%% timeless params for calculation of power & coherence only during tones
-% or in manually sliding time windows
-timeless.method   = 'mtmfft';
-timeless.output   = 'powandcsd';
-timeless.foilim   = [0.7, 300];   % full frequency range of preamp filters
-timeless.toilim   = [0, 29.5];
-timeless.pad      = (2^nextpow2(range(timeless.toilim)*fsample))/fsample;
-timeless.tapsmofrq = max(0.25, 2./range(timeless.toilim));  % don't care about bands narrower than 2*this
-timeless.minlength = 8;   % in each artifact-free subtrial, ndatsample must be >= 2/W
+wav.res = 20;   % # of frequency bins per power of 2, optimized for < 2.5 Hz smoothing @ 60 Hz & < 29.5 s wavelet lengths
+wav.foi = 2.^(0:(1/wav.res):log2(300));  % needs to start at 0 to use integers (lower bands require too much time)
+wav.width = floor(1/((wav.foi(2)/wav.foi(1))-1));  % floor is just to be able to report an integer, and for freqs to smooth at least as far as next step
+% definitions of standard deviation in frequency & time:  sf = wav.foi ./ wav.width;   st = 1 ./ (2*pi .* sf);
+wav.gwidth = 3;  % 3 is minimum, pi would make the wavelet length = 1/foi * width # of cycles (higher values increase temporal smoothing w/o decreasing frequency res)
+wav.wavlen = (wav.gwidth .* wav.width) ./ (pi .* wav.foi);
+wav.toi = -30:min(wav.wavlen)/2:60;  % time windows overlap by at least 50%
+wav.BLtoi = 0:min(wav.wavlen)/2:600; % for baseline files
 
-%% for smoothed visualization & less memory use (may be unnecessary w/ optwav)
+%% for smoothed visualization & less memory use
 
 tshift = 0.25;          % shift time windows by tshift
 smtoi = -30:tshift:60;  % average powspctrm within +/- tshift of each
+
+%% multitaper params for calculation of power & coherence without time dim
+% or in manually sliding time windows
+
+mtm.method    = 'mtmfft';
+mtm.output    = 'powandcsd';
+mtm.foilim    = [0.7, 300];   % full frequency range of preamp filters
+mtm.toilim    = [0, 29.5];
+fsample       = 1000;
+mtm.pad       = (2^nextpow2(range(mtm.toilim)*fsample))/fsample;
+mtm.tapsmofrq = max(0.25, 2/range(mtm.toilim));  % don't care about bands narrower than 2*this
+mtm.minlength = 2/mtm.tapsmofrq;  % in each artifact-free subtrial, ndatsample must be >= 2/W
 
 %% temp storage locations
 
@@ -111,7 +111,7 @@ if ~isdir(tserver)
   figurefolder  = [fileparts(userpath) filesep 'TempFigures' filesep];
 else
   datafolder    = [tserver 'Analyses' filesep 'TempData' filesep ...
-    'Diff4Fear' filesep];
+    'OrigFear' filesep];
   
   if ~exist(datafolder,'dir')
     mkdir(datafolder)
@@ -138,31 +138,23 @@ end
 
 %% define MWA configuration(s)
 
-MWA = 'Diff4Fear';        % name for this microwire array configuration
+lftchs = {'AD01','AD05'; ...  % farthest left array configuration, where
+  'AD02','AD06'; ...  % increasing rows indicate electrodes ordered A -> P,
+  'AD03','AD07'; ...  % and increasing columns indicate those ordered L -> R.
+  'AD04','AD08'};   % mPFC if implanted on right, BLA if implanted on left.
 
-lftchs = {'AD24','AD31'; ...  % farthest left array configuration, where
-  'AD22','AD29'; ...  % increasing rows indicate electrodes
-  'AD20','AD27'; ...  % ordered A -> P, and increasing columns
-  'AD18','AD25'; ...  % indicate those ordered L -> R
-  'AD23','AD32'; ...
-  'AD21','AD30'; ...  % mPFC if implanted on right,
-  'AD19','AD28'; ...  % BLA/vHPC if implanted on left
-  'AD17','AD26'};
-
-rtchs  = {'AD15','AD08'; ...  % farthest right array configuration, where
-  'AD13','AD06'; ...  % increasing rows indicate electrodes
-  'AD11','AD04'; ...  % ordered A -> P, and increasing columns
-  'AD09','AD02'; ...  % indicate those ordered L -> R
-  'AD16','AD07'; ...
-  'AD14','AD05'; ...  % BLA/vHPC if implanted on right,
-  'AD12','AD03'; ...  % mPFC if implanted on left
-  'AD10','AD01'};
+rtchs  = {'AD09','AD13'; ...  % farthest left array configuration, where
+  'AD10','AD14'; ...  % increasing rows indicate electrodes ordered A -> P,
+  'AD11','AD15'; ...  % and increasing columns indicate those ordered L -> R.
+  'AD12','AD16'};   % BLA if implanted on right, mPFC if implanted on left.
 
 allchs = sort([lftchs(:); rtchs(:)]);
 
 if ~isdir(tserver)
   warning('MWA config files are not currently accessible.  They can be recreated locally if necessary.')
 else
+  MWA = 'OldBatchOldFear';      % name for this microwire array configuration
+  
   if exist([configfolder 'elec_' MWA '_Right.mat'],'file') && ...
       exist([configfolder 'layout_' MWA '_Left.mat'],'file')
     disp('using existing elec & layout files')
@@ -170,36 +162,39 @@ else
     cfg = [];
     
     % array & target info
-    cfg.atlascoord = [3.2, 0.40, -5.50; ... 	% AP/ML/DV relative to bregma
-      -3.6, 4.80, -9.00];      % dim 1/2/3 for below
+    cfg.atlascoord = [2.7, 0.50, -5.00; ... 	% AP/ML/DV relative to bregma
+      -3.0, 5.20, -8.50];      % dim 1/2/3 for below
     cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
     cfg.angledim  = [2; 2];   % both probes angled along ML dim
-    cfg.elecspac  = [0.25, 0.375; ... 	% in AP dim, then ML dim, for each probe
-      0.25, 0.375];      % in mm
+    cfg.elecspac  = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
+      0.25, 0.25];      % in mm
     
-    cfg.shorter = {[1.5, 1.5; ...  % mPFC array
-      1.0, 1.0; ...
-      0.5, 0.5; ...  % how much shorter (in mm) each wire is than
-      0.0, 0.0; ...  % the longest used for measuring bregma
-      1.5, 1.5; ...
-      1.0, 1.0; ...  % in same arrangement as labels
-      0.5, 0.5; ...
-      0.0, 0.0]; ...
-      [0.0, 0.0; ...  % BLA array
-      0.5, 0.5; ...
-      1.0, 1.0; ...  % how much shorter (in mm) each wire is than
-      0.0, 0.0; ...  % the longest used for measuring bregma
-      0.5, 0.5; ...
-      1.0, 1.0; ...  % in same arrangement as labels
-      1.5, 1.5; ...
-      2.0, 2.0]};
+    cfg.label = {lftchs; rtchs}; 	% 2 cell arrays nested in another cell array
+    cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
     
-    cfg.bregmaPt = [4, 1.5; ... 	% in row #, then column # for each array
-      4, 1.5];      % 1.5 means centered btwn columns 1 & 2
+    % calculate sensor positions & define layout
+    MWAlayout(cfg,[MWA '_Right'],configfolder);
+  end
+  
+  MWA = 'NewBatchOldFear';  % append suffix _Left or _Right for filenames
+  
+  if exist([configfolder 'elec_' MWA '_Right.mat'],'file') && ...
+      exist([configfolder 'layout_' MWA '_Left.mat'],'file')
+    disp('using existing elec & layout files')
+  else
+    cfg = [];
+    
+    % array & target info
+    cfg.atlascoord = [2.7, 0.50, -6.00; ... 	% AP/ML/DV relative to bregma
+      -3.0, 4.80, -8.60];      % dim 1/2/3 for below
+    cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
+    cfg.angledim  = [2; 2];   % both probes angled along ML dim
+    cfg.elecspac  = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
+      0.25, 0.25];      % in mm
     
     %% for rats implanted on right side of brain
     
-    cfg.label = {lftchs; rtchs}; 	% mPFC array on left side of connector & vv
+    cfg.label = {lftchs; rtchs}; 	% 2 cell arrays nested in another cell array
     cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
     
     % calculate sensor positions & define layout
@@ -207,7 +202,7 @@ else
     
     %% for rats implanted on left side of brain
     
-    cfg.label = {rtchs; lftchs}; 	% mPFC array on right side of connector & vv
+    cfg.label = {rtchs; lftchs}; 	% 2 cell arrays nested in another cell array
     cfg.side = {'Left';'Left'};   % which side of the brain each probe was on
     
     % calculate sensor positions & define layout
@@ -215,224 +210,165 @@ else
   end
 end
 
-%% channels to use for each rat, defaults to 'AD*' if empty
-goodchs{1} = {'AD*', '-AD02', '-AD03', '-AD07', ...
-  '-AD20', '-AD22', '-AD25', '-AD27'};
-bestchs(1).IL = 'AD03';   % terrible connection on conditioning day, so
-bestchs(1).PrL = 'AD16';  % channels to invalidate were selected based on
-bestchs(1).BLA = 'AD24';  % extinction recordings, and z-score thresholds
-bestchs(1).vHPC = 'AD19';  % for artifacts are lower than usual
+%% channels to use (or exclude if prefaced by '-') for each rat
+% defaults to 'AD*' if empty
+goodchs{1} = {'AD*','-AD16'};   % ,'-AD13' has 3.3s (vs 5.8) of clipping
+bestchs(1).mPFC = {'AD05'};
+bestchs(1).BLA(1) = {'AD11'};
 ratT.finalch(1) = false;
 
-goodchs{2} = {'AD*', '-AD26', '-AD28', '-AD30', '-AD31', '-AD32'};
-bestchs(2).IL = 'AD16';
-bestchs(2).PrL = 'AD03';
-bestchs(2).BLA = 'AD24';
-bestchs(2).vHPC = 'AD17';
+goodchs{2} = {'AD*'}; % was ,'-AD04','-AD07','-AD08','-AD15'
+% but NONE of these cause more than 152 ms of clipping within core trials
+bestchs(2).mPFC = {'AD05'};
+bestchs(2).BLA = {'AD14'};
 ratT.finalch(2) = false;
 
-goodchs{3} = {'AD*', '-AD04', '-AD06', '-AD16', ...
-  '-AD21', '-AD30'};
-bestchs(3).IL = 'AD26';
-bestchs(3).PrL = 'AD20';
-bestchs(3).BLA = 'AD06';
-bestchs(3).vHPC = 'AD01';
+goodchs{3} = {'AD*','-AD06','-AD08','-AD13','-AD16'}; % maybe ,'-AD07','-AD09'
+% but these clip the same amount as others. 6 & 8 were disabled during recording
+bestchs(3).mPFC = {'AD03'};
+bestchs(3).BLA = {'AD14'};
 ratT.finalch(3) = false;
 
-goodchs{4} = {'AD*', };
-bestchs(4).IL = 'AD32';     % all but 5 channels (10-15?) are pretty equally
-bestchs(4).PrL = 'AD26';    % terrible
-bestchs(4).BLA = 'AD08';
-bestchs(4).vHPC = 'AD01';
+goodchs{4} = {'AD*','-AD16'};   % others clip similar amounts (medium)
+bestchs(4).mPFC = {'AD07'};
+bestchs(4).BLA = {'AD10'};
 ratT.finalch(4) = false;
 
-goodchs{5} = {'AD*', '-AD15', ...
-  '-AD25', '-AD31'};
-bestchs(5).IL = 'AD12';
-bestchs(5).PrL = 'AD13';
-bestchs(5).BLA = 'AD29';
-bestchs(5).vHPC = 'AD17';
+goodchs{5} = {'AD*','-AD16'};   % others clip similar amounts (not much)
+bestchs(5).mPFC = {'AD06'};
+bestchs(5).BLA = {'AD13'};
 ratT.finalch(5) = false;
 
-goodchs{7} = {'AD*', ...
-  '-AD02', '-AD04', '-AD06', '-AD09', '-AD11', '-AD13', '-AD14', '-AD15', ...
-  '-AD21', '-AD25', '-AD27', '-AD29', '-AD31'};
-bestchs(7).IL = 'AD02';     % more artifacts at <3 than 3-5
-bestchs(7).PrL = 'AD06';    % need to compare the 2 values on this rat - DONE
-bestchs(7).BLA = 'AD18';    % threshold @ 3 does a terrible job, so keep 5
-bestchs(7).vHPC = 'AD26';
+goodchs{6} = {'AD*'};  % 12-14 clip >9s, 11-15 >7s, 9-10 >5s, 1-4&16 >3s
+bestchs(6).mPFC = {'AD03'};
+bestchs(6).BLA = {'AD14'};
+ratT.finalch(6) = false;
+
+goodchs{7} = {'AD*','-AD01','-AD02','-AD03','-AD04','-AD08',...
+  '-AD09','-AD13','-AD15','-AD16'}; % no "notdeadchs" to replace this with
+bestchs(7).mPFC = {'AD05'};
+bestchs(7).BLA = {'AD14'};
 ratT.finalch(7) = false;
 
-goodchs{8} = {'AD*', '-AD09', '-AD11', '-AD13', '-AD15', ...
-  '-AD18', '-AD27', '-AD29', '-AD31'};
-bestchs(8).IL = 'AD19';
-bestchs(8).PrL = 'AD23';
-bestchs(8).BLA = 'AD06';
-bestchs(8).vHPC = 'AD03';
+goodchs{8} = {'AD*','-AD01','-AD02','-AD13','-AD15','-AD16'};
+% these clip >17s, compared to <4s for the rest
+bestchs(8).mPFC = {'AD06'};
+bestchs(8).BLA = {'AD11'};
 ratT.finalch(8) = false;
 
-goodchs{9} = {'AD*', '-AD15', ...
-  '-AD17', '-AD18', '-AD25', '-AD27', '-AD29', '-AD32'};
-bestchs(9).IL = 'AD19';
-bestchs(9).PrL = 'AD23';
-bestchs(9).BLA = 'AD08';
-bestchs(9).vHPC = 'AD03';
+% above based on clipping (notdeadchs), below not
+
+goodchs{9} = {'AD*','-AD01','-AD02','-AD03','-AD04','-AD05','-AD08',...  % all AD channels except...
+  '-AD09','-AD10','-AD11','-AD12','-AD13','-AD14','-AD15','-AD16'};   % including these so test of correct # of channels will work
+bestchs(9).mPFC = {'none'};
+bestchs(9).BLA = {'AD07'};
 ratT.finalch(9) = false;
 
-goodchs{10} = {'AD*', '-AD11', '-AD15', ...
-  '-AD18', '-AD20', '-AD22', '-AD29'};
-bestchs(10).IL = 'AD12';
-bestchs(10).PrL = 'AD16';
-bestchs(10).BLA = 'AD24';   % sorry, you're right :)
-bestchs(10).vHPC = 'AD19';
+goodchs{10} = {'AD*','-AD01','-AD02','-AD03',...  % all AD channels except...
+  '-AD09','-AD10','-AD11','-AD13','-AD14','-AD15'};
+bestchs(10).mPFC = {'AD07'};
+bestchs(10).BLA = {'AD12'};
 ratT.finalch(10) = false;
 
-goodchs{11} = {'AD*', '-AD01', '-AD02', '-AD03', ...
-  '-AD17', '-AD18', '-AD22', '-AD30', '-AD32'};
-bestchs(11).IL = 'AD26';  % nvm.  I'm clearly sleep deprived.  ;-P
-bestchs(11).PrL = 'AD32';
-bestchs(11).BLA = 'AD13';
-bestchs(11).vHPC = 'AD03';
+goodchs{11} = {'AD*','-AD07','-AD08',...  % all AD channels except...
+  '-AD11','-AD13','-AD14','-AD16'};
+bestchs(11).mPFC = {'AD06'};
+bestchs(11).BLA = {'AD10'};
 ratT.finalch(11) = false;
 
-goodchs{12} = {'AD*', '-AD01', '-AD02', '-AD04', '-AD06', '-AD08', ...
-  '-AD10', '-AD12', '-AD14', '-AD15', '-AD16', ... % 7, 11, & 25 also pretty bad
-  '-AD17', '-AD18', '-AD20', '-AD22', '-AD24', ...  % Changed PrL to AD13
-  '-AD26', '-AD27', '-AD28', '-AD29', '-AD30', '-AD31', '-AD32'};
-bestchs(12).IL = 'AD03';    % determine these based on spectrograms
-bestchs(12).PrL = 'AD13';   % plotted in a topographical layout
-bestchs(12).BLA = 'AD31';
-bestchs(12).vHPC = 'AD19';
+goodchs{12} = {'AD*','-AD01','-AD02','-AD04','-AD06','-AD07',...  % all AD channels except...
+  '-AD09','-AD10','-AD11'};
+bestchs(12).mPFC = {'AD05'};
+bestchs(12).BLA = {'AD12'};
 ratT.finalch(12) = false;
+
+goodchs{13} = {'AD*','-AD01','-AD08',...  % all AD channels except...
+  '-AD14','-AD15','-AD16'};
+bestchs(13).mPFC = {'AD04'};
+bestchs(13).BLA = {'AD11'};
+ratT.finalch(13) = false;
 
 %% filenames
 
-% Baseline @VI-60 recording before FC day
-nexfile{1,5} = [tserver 'PlexonData Backup' filesep '347' filesep ...
-  '347_151102_0001-aligned.nex'];
-nexfile{2,5} = [tserver 'PlexonData Backup' filesep '348' filesep ...
-  '348_151030_0000-aligned.nex'];
-nexfile{3,5} = [tserver 'PlexonData Backup' filesep '349' filesep ...
-  '349_151102_0003-aligned.nex'];
-nexfile{4,5} = [tserver 'PlexonData Backup' filesep '350' filesep ...
-  '350_151102_0002-aligned.nex'];
-nexfile{5,5} = [tserver 'PlexonData Backup' filesep '357' filesep ...
-  '357_160314_0002-aligned.nex'];
-nexfile{7,5} = [tserver 'PlexonData Backup' filesep '359' filesep ...
-  '359_160314_0000-aligned.nex'];
-nexfile{8,5} = [tserver 'PlexonData Backup' filesep '360' filesep ...
-  '360_160314_0001-aligned.nex'];
-nexfile{9,5} = [tserver 'PlexonData Backup' filesep '373' filesep ...
-  '373_160808_0000-aligned.nex'];
-nexfile{10,5} = [tserver 'PlexonData Backup' filesep '374' filesep ...
-  '374_160808_0001-aligned.nex'];
-nexfile{11,5} = {[tserver 'PlexonData Backup' filesep '375' filesep ...
-  '375_160808_0002-aligned.nex'];[tserver 'PlexonData Backup' filesep '375' filesep ...
-  '375_160808_0003-aligned.nex']};
-nexfile{12,5} = [tserver 'PlexonData Backup' filesep '376' filesep ...
-  '376_160808_0004-aligned.nex'];
+%% need to add baseline files for all!
 
-
+%% old batch
 % Habituation & Acquisition (fear conditioning)
-nexfile{1,1} = {[tserver 'PlexonData Backup' filesep '347' filesep ...
-  '347_151103_0001-aligned.nex']};
-nexfile{2,1} = {[tserver 'PlexonData Backup' filesep '348' filesep ...
-  '348_151031_0001-aligned.nex']};
-nexfile{3,1} = {[tserver 'PlexonData Backup' filesep '349' filesep ...
-  '349_151103_0002-aligned.nex']};
-nexfile{4,1} = {[tserver 'PlexonData Backup' filesep '350' filesep ...
-  '350_151103_0010-aligned.nex']};
-nexfile{5,1} = {[tserver 'PlexonData Backup' filesep '357' filesep ...
-  '357_160315_0002-aligned_wTS.nex']};
-% nexfile{6,1} = {[tserver 'PlexonData Backup' filesep '358' filesep ...
-%   '358_160316_0003-aligned.nex']};  % only original file, not aligned
-nexfile{7,1} = {[tserver 'PlexonData Backup' filesep '359' filesep ...
-  '359_160315_0000-aligned_wTS.nex']};
-nexfile{8,1} = {[tserver 'PlexonData Backup' filesep '360' filesep ...
-  '360_160315_0001-aligned_wTS.nex']};
-nexfile{9,1} = {[tserver 'PlexonData Backup' filesep '373' filesep ...
-  '373_160809_0000-aligned.nex']};
-nexfile{10,1} = {[tserver 'PlexonData Backup' filesep '374' filesep ...
-  '374_160809_0001LFPs-aligned.nex']};
-nexfile{11,1} = {[tserver 'PlexonData Backup' filesep '375' filesep ...
-  '375_160809_0003-aligned.nex']};
-nexfile{12,1} = {[tserver 'PlexonData Backup' filesep '376' filesep ...
-  '376_160809_0004LFPs-aligned.nex']};
-
-% Context Extinction
-nexfile{1,2} = {[tserver 'PlexonData Backup' filesep '347' filesep ...
-  '347_151104_0002-aligned.nex']};
-nexfile{2,2} = {[tserver 'PlexonData Backup' filesep '348' filesep ...
-  '348_151101_0000-aligned.nex']};
-nexfile{3,2} = {[tserver 'PlexonData Backup' filesep '349' filesep ...
-  '349_151104_0003-aligned.nex']};
-nexfile{4,2} = {[tserver 'PlexonData Backup' filesep '350' filesep ...
-  '350_151104_0004-aligned.nex']};
-nexfile{5,2} = {[tserver 'PlexonData Backup' filesep '357' filesep ...
-  '357_160316_0002-aligned.nex']};
-nexfile{7,2} = {[tserver 'PlexonData Backup' filesep '359' filesep ...
-  '359_160316_0000-aligned.nex']};
-nexfile{8,2} = {[tserver 'PlexonData Backup' filesep '360' filesep ...
-  '360_160316_0001-aligned.nex']};
-nexfile{9,2} = {[tserver 'PlexonData Backup' filesep '373' filesep ...
-  '373_160810_0000-aligned.nex']};
-nexfile{10,2} = {[tserver 'PlexonData Backup' filesep '374' filesep ...
-  '374_160810_0005-aligned.nex']};
-nexfile{11,2} = {[tserver 'PlexonData Backup' filesep '375' filesep ...
-  '375_160810_0006-aligned.nex']};
-nexfile{12,2} = {[tserver 'PlexonData Backup' filesep '376' filesep ...
-  '376_160810_0007LFPs-aligned.nex']};
+nexfile{1,1} = {[tserver 'PlexonData Backup' filesep '200' filesep ...
+  '200_091003_0000-alignedLFPs.nex']; [tserver 'PlexonData Backup' ...
+  filesep '200' filesep '200_091003_0001-aligned.nex']};
+% Can't use PlexUtil or NeuroExplorer merged files because either FieldTrip
+% crashes or the timestamps are off after the merge.
+% FT_preproc_Fear_TEM.m can handle this cellstr.
+nexfile{2,1} = [tserver 'PlexonData Backup' filesep '202' filesep ...
+  '202_091005_0002-aligned.nex'];
+nexfile{3,1} = [tserver 'PlexonData Backup' filesep '203' filesep ...
+  '203_091204_0001-alignedLFPs.nex'];
+nexfile{4,1} = [tserver 'PlexonData Backup' filesep '204' filesep ...
+  '204_100313_0119-aligned.nex'];
+nexfile{5,1} = [tserver 'PlexonData Backup' filesep '205' filesep ...
+  '205_100311_0110-alignedLFPs.nex'];
+nexfile{6,1} = [tserver 'PlexonData Backup' filesep '210' filesep ...
+  '210_100611_0060-alignedLFPs.nex'];
+nexfile{7,1} = [tserver 'PlexonData Backup' filesep '211' filesep ...
+  '211_100514_0000-aligned.nex'];
+nexfile{8,1} = [tserver 'PlexonData Backup' filesep '212' filesep ...
+  '212_100604_0044-alignedLFPs.nex'];
 
 % Recall (extinction 1)
-nexfile{1,3} = {[tserver 'PlexonData Backup' filesep '347' filesep ...
-  '347_151105_0002-aligned.nex']};
-nexfile{2,3} = {[tserver 'PlexonData Backup' filesep '348' filesep ...
-  '348_151102_0000-aligned.nex']};
-nexfile{3,3} = {[tserver 'PlexonData Backup' filesep '349' filesep ...
-  '349_151105_0003-aligned.nex']};
-nexfile{4,3} = {[tserver 'PlexonData Backup' filesep '350' filesep ...
-  '350_151105_0000-aligned.nex']; [tserver 'PlexonData Backup' ...
-  filesep '350' filesep '350_151105_0001-aligned.nex']};
-nexfile{5,3} = {[tserver 'PlexonData Backup' filesep '357' filesep ...
-  '357_160317_0002-aligned_wTS.nex']};
-nexfile{7,3} = {[tserver 'PlexonData Backup' filesep '359' filesep ...
-  '359_160317_0000-aligned_wTS.nex']};
-nexfile{8,3} = {[tserver 'PlexonData Backup' filesep '360' filesep ...
-  '360_160317_0001-aligned_wTS.nex']};
-nexfile{9,3} = {[tserver 'PlexonData Backup' filesep '373' filesep ...
-  '373_160811_0000-aligned.nex']};
-nexfile{10,3} = {[tserver 'PlexonData Backup' filesep '374' filesep ...
-  '374_160811_0002LFPs-aligned.nex']};
-nexfile{11,3} = {[tserver 'PlexonData Backup' filesep '375' filesep ...
-  '375_160811_0003-aligned.nex']};
-nexfile{12,3} = {[tserver 'PlexonData Backup' filesep '376' filesep ...
-  '376_160811_0004LFPs-aligned.nex']};
+nexfile{1,2} = [tserver 'PlexonData Backup' filesep '200' filesep ...
+  '200_091006_0001-aligned.nex'];
+nexfile{2,2} = [tserver 'PlexonData Backup' filesep '202' filesep ...
+  '202_091008_0000-aligned.nex'];
+nexfile{3,2} = [tserver 'PlexonData Backup' filesep '203' filesep ...
+  '203_091207_0000-aligned.nex'];
+nexfile{4,2} = [tserver 'PlexonData Backup' filesep '204' filesep ...
+  '204_100316_0127-aligned.nex'];
+nexfile{5,2} = [tserver 'PlexonData Backup' filesep '205' filesep ...
+  '205_100314_0121-aligned.nex'];
+nexfile{6,2} = [tserver 'PlexonData Backup' filesep '210' filesep ...
+  '210_100614_0066-aligned.nex'];
+nexfile{8,2} = [tserver 'PlexonData Backup' filesep '212' filesep ...
+  '212_100607_0049-aligned.nex'];
 
 % Extinction (extinction 2)
-nexfile{1,4} = {[tserver 'PlexonData Backup' filesep '347' filesep ...
-  '347_151106_0001-aligned.nex']};
-nexfile{2,4} = {[tserver 'PlexonData Backup' filesep '348' filesep ...
-  '348_151103_0000-aligned.nex']};
-nexfile{3,4} = {[tserver 'PlexonData Backup' filesep '349' filesep ...
-  '349_151106_0002-aligned.nex']};
-nexfile{4,4} = {[tserver 'PlexonData Backup' filesep '350' filesep ...
-  '350_151106_0000-aligned.nex']};
-nexfile{5,4} = {[tserver 'PlexonData Backup' filesep '357' filesep ...
-  '357_160318_0003-aligned_wTS.nex']};
-nexfile{7,4} = {[tserver 'PlexonData Backup' filesep '359' filesep ...
-  '359_160318_0001-aligned_wTS.nex']};
-nexfile{8,4} = {[tserver 'PlexonData Backup' filesep '360' filesep ...
-  '360_160318_0002-aligned_wTS.nex']};
-nexfile{9,4} = {[tserver 'PlexonData Backup' filesep '373' filesep ...
-  '373_160812_0000-aligned.nex']};
-nexfile{10,4} = {[tserver 'PlexonData Backup' filesep '374' filesep ...
-  '374_160812_0001-aligned.nex']};
-nexfile{11,4} = {[tserver 'PlexonData Backup' filesep '375' filesep ...
-  '375_160812_0004LFPs-aligned.nex']};
-nexfile{12,4} = {[tserver 'PlexonData Backup' filesep '376' filesep ...
-  '376_160812_0003LFPs-aligned.nex']};
+nexfile{1,3} = [tserver 'PlexonData Backup' filesep '200' filesep ...
+  '200_091007_0000-aligned.nex'];
+nexfile{2,3} = [tserver 'PlexonData Backup' filesep '202' filesep ...
+  '202_091009_0000-aligned.nex'];
+nexfile{3,3} = [tserver 'PlexonData Backup' filesep '203' filesep ...
+  '203_091208_0000-aligned.nex'];
+nexfile{4,3} = [tserver 'PlexonData Backup' filesep '204' filesep ...
+  '204_100317_0131-aligned.nex'];
+nexfile{5,3} = [tserver 'PlexonData Backup' filesep '205' filesep ...
+  '205_100315_0124-aligned.nex'];
+nexfile{6,3} = [tserver 'PlexonData Backup' filesep '210' filesep ...
+  '210_100615_0068-aligned.nex'];
+nexfile{8,3} = [tserver 'PlexonData Backup' filesep '212' filesep ...
+  '212_100608_0053-aligned.nex'];
 
-%% complete workflow:
+%% new batch needs to be edited
+% replace merged files with separate cells, and replace '\' with filesep
+nexfile{9,1} = 'S:\Teresa\PlexonData Backup\338\338_150513_0000-1mrg-aligned.nex';
+nexfile{10,1} = 'S:\Teresa\PlexonData Backup\339\339_150513_0002-3mrg-aligned.nex';
+nexfile{11,1} = 'S:\Teresa\PlexonData Backup\341\341_150624_0001-2mrg-aligned.nex';
+nexfile{12,1} = 'S:\Teresa\PlexonData Backup\342\342_150624_0003-4mrg-aligned.nex';
+nexfile{13,1} = 'S:\Teresa\PlexonData Backup\343\343_150624_0005-6mrg-aligned.nex';
+
+% Recall (extinction 1)
+nexfile{1,2} = 'S:\Teresa\PlexonData Backup\338\338_150516_0001-aligned.nex';
+nexfile{2,2} = 'S:\Teresa\PlexonData Backup\339\339_150516_0000-aligned.nex';
+nexfile{3,2} = 'S:\Teresa\PlexonData Backup\341\341_150627_0000-aligned.nex';
+nexfile{4,2} = 'S:\Teresa\PlexonData Backup\342\342_150627_0001-2mrg-aligned.nex';
+nexfile{5,2} = 'S:\Teresa\PlexonData Backup\343\343_150627_0003-aligned.nex';
+
+% Extinction (extinction 2)
+nexfile{1,3} = 'S:\Teresa\PlexonData Backup\338\338_150517_0000-aligned.nex';
+nexfile{2,3} = 'S:\Teresa\PlexonData Backup\339\339_150517_0002-aligned.nex';
+nexfile{3,3} = 'S:\Teresa\PlexonData Backup\341\341_150628_0000_VideoLost-aligned.nex';
+nexfile{5,3} = 'S:\Teresa\PlexonData Backup\343\343_150628_0000-aligned.nex';
+
+%% complete workflow (info_diff4fear version to be converted)
 % 0)  align original .plx files, save as -aligned.nex
 % 1)  FT_preproc_Diff4Fear_TEM - Load all data from -aligned.nex files into
 %     FieldTrip format & merge into 1 dataset per rat, using new
@@ -455,3 +391,16 @@ nexfile{12,4} = {[tserver 'PlexonData Backup' filesep '376' filesep ...
 % 10) cross-frequency
 % 11) granger causality?
 % 12) spikes??
+
+%% complete workflow (old info_fear version)
+% 0) align original .plx files, save as .nex
+% 1) FT_preproc_Fear_TEM - Load all data from -aligned.nex files into
+% FieldTrip format & merge into 1 dataset per rat, using new trialfun_TEM.m
+% and supporting a cell array of strings for multiple filenames within one
+% phase (to avoid merged NEX files, which are hard to read correctly).
+% 2) FT_rejectArt_Fear_TEM
+% 3) FT_ica_Fear_TEM
+% 4) spectra/coher
+% 5) cross-frequency
+% 6) compare to behavior
+% 7) granger causality?
