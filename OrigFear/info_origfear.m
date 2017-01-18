@@ -13,15 +13,10 @@ side = {'Right';'Right';'Right';'Right';'Right';'Right';'Right';'Right'; ...
   'Left';'Right';'Right';'Left';'Right'};
 finalch = false(size(ratnums));
 
-% Event007 for 2 kHz, Event008 for 6 kHz
-CSplus = {'Event007'; 'Event008'; 'Event007'; 'Event008'; ...
-  'Event008'; 'Event007'; 'Event007'; 'Event008'; ...
-  'Event007'; 'Event007'; 'Event008'; 'Event008'};
-CSminus = {'Event008'; 'Event007'; 'Event008'; 'Event007'; ...
-  'Event007'; 'Event008'; 'Event008'; 'Event007'; ...
-  'Event008'; 'Event008'; 'Event007'; 'Event007'};
+% Event006 for 4 kHz, Event007 for 2 kHz, Event008 for 6 kHz
+CSplus = repmat({'Event006'},size(ratnums));
 
-ratT = table(ratnums, excluded, side, CSplus, CSminus, finalch);
+ratT = table(ratnums, excluded, side, CSplus, finalch);
 clearvars ratn* excluded side finalch CS*
 
 % column labels for data.trialinfo
@@ -31,22 +26,22 @@ infotype = {'OrigTrialNum','StimulusType','PhaseNum','Intervals'};
 % each row # here corresponds to the numerical code that will be saved in
 % cfg.trl and data.trialinfo to identify which subtrials correspond to
 % which interval types (0 means no stimulus)
-stimuli = {'CS+'; 'CS-'};   % 2nd column of data.trialinfo
-stimstr = {'CSplus'; 'CSminus'};  % alternate strings for variable names, fieldnames, etc.
+stimuli = {'CS+'};      % 2nd column of data.trialinfo
+stimstr = {'CSplus'};   % alternate strings for variable names, fieldnames, etc.
 intervals = {'Before'; 'During'; 'After'};  % when divided into subtrials relative to tone
 
 % each column # here corresponds to cell column (2nd dim) in other variables
 % also 3rd column of data.trialinfo
-phases = {'Conditioning', 'Context', 'Recall', 'Extinction', 'Baseline'};
+phases = {'Conditioning', 'Recall', 'Extinction', 'Baseline'};
 % added Baseline last to avoid re-numbering files, etc.
-abbr = {'FC', 'Cont', 'Ext1', 'Ext2', 'BL'};  % for filenames
+abbr = {'FC', 'Ext1', 'Ext2', 'BL'};  % for filenames
 
 % expected # of trials per phase, for error checking
-expected = [18 1 18 18 1];
+expected = [17 15 15 1];
 
 % each row # here corresponds to the numerical code that will represent
 % which region's data is being used for phase or amplitude source data
-regions = {'PrL'; 'IL'; 'BLA'; 'vHPC'};
+regions = {'mPFC'; 'BLA'};
 
 % add table columns for single best channel in each region to use for
 % cross-regional measures
@@ -61,98 +56,53 @@ nexfile = cell(size(ratT,1),numel(phases));
 bestchs = cell2struct(cell(size(ratT,1),4),regions,2);
 
 % any extra comments about each rat/session
-notes{2,1} = '348 received 5 extra CS+ & 6 extra CS- Habituation tones';
-% use CS+ 6:14, CS- 7:15 (but this omits clear alerting response to 1st CS-)
-notes{6,1} = '358 had broken connector, so we never recorded from him';
-notes{6,2} = '358 lost headcap during first shock in FC';
-notes{7,4} = '359 received 1 extra of each CS during Extinction';
-% use 1st 9 of each
+notes{1,3} = 'tone timestamps for 200''s Extinction are in "toneTS{1,3}"';
+% I can't remember what happened here or how I retrieved them, so I should
+% probably look back at these files at some point.
+toneTS{1,3} = [486759 863759 1204759 1420759 1628759 1976759 2142759 ...
+  2350759 2673759 2906759 3088759 3459759 3731760 3981760 4294760];
+notes{2,3} = 'failed extinction';   % or really delayed
+notes{7,2} = 'lost headcap before recall';  % excluded
+notes{8,2} = 'failed to consolidate & express fear learning';   % not the latent inhibition rat (215)
+notes{9,1} = 'only has array in the BLA';
+notes{11,3} = 'video recording of ext2 is lost';
+notes{12,3} = 'lost headcap before ext2';
 
-%% final frequency analysis parameters
+%% time-frequency analysis parameters (wavelet)
 
-foi = 1.1.^(0:49);  % 50 frequencies from 1 to 107, increasing by 10%/step
-tapsmofrq = foi/10;     % smoothed by +/-10%
-for f = find(tapsmofrq < 0.5)
-  tapsmofrq(f) = 0.5;  % keeps max window length under 4
+minres = 2;   % using res = 1 makes width = 1, so each f is smoothed all the way down to 0
+maxres = 21; 	% highest # of values per power of 2 that keeps maxwavlen < 29.5 with gwidth = 3 (min)
+clearvars totnumel maxwavlen sm60 aspectr
+% res = 10;     % 9 is lowest integer (to include rounded powers of 2) value w/ sm60 < +/-5 Hz
+for res = minres:maxres  % values per power of 2
+  optwav.foi = 2.^(log2(0.7):(1/res):log2(300));  % full range of preamp filters
+  optwav.width = floor(1/((optwav.foi(2)/optwav.foi(1))-1));  % floor is just to be able to report an integer, and for freqs to smooth at least as far as next step
+  % definitions of standard deviation in frequency & time:
+  % sf = optwav.foi ./ optwav.width;   st = 1 ./ (2*pi .* sf);
+  sm60(res) = 60/optwav.width;  % smoothing bandwidth @ 60 Hz, preferrably < 2 Hz
+  for gw = 1:100 % range from 3 to 12.9?
+    gwidth(gw) = (gw/10)+2.9;
+    optwav.gwidth = gwidth(gw); % pi here makes the wavelet length = 1/foi * width # of cycles (higher values increase temporal smoothing w/o decreasing frequency res)
+    % optwav.gwidth = 7; % 7.4 is highest value (minimizing numel) w/ maxwavlen < 29.5 @ res = 9 (6.6 @ res = 10, up to 7.1 with floor(width))
+    wavlen = (optwav.gwidth .* optwav.width) ./ (pi .* optwav.foi); 	% original calculation appeared to be +/- from toi
+    optwav.toi = -30:min(wavlen)/2:60;  % time windows overlap by at least 50%
+    optwav.BLtoi = 0:min(wavlen)/2:600; % for baseline & context files
+    totnumel(gw) = numel(optwav.foi)*numel(optwav.toi);  % total # of elements in calculated spectrogram
+    maxwavlen(gw) = max(wavlen);   % duration of noise-free signal required to show lowest frequency
+    aspectr(gw) = numel(optwav.toi)/numel(optwav.foi);
+  end
+  figure(res);
+  totnumel(maxwavlen > 29.5) = NaN;
+  totnumel(sm60 > 2.5,:) = NaN;
+  clf; yyaxis right; plot(gwidth,totnumel);  hold all;
+  yyaxis left; plot(gwidth,maxwavlen); plot(gwidth,aspectr);
+  legend('maxwavlen','aspectr','totnumel'); xlabel('gwidth');
+  % clf; imagesc(1:res,1:gw,totnumel');
 end
-t_ftimwin = 2./tapsmofrq;       % for 3 tapers (K=3), T=2/W
-toi = -30:min(t_ftimwin)/2:60;  % time windows overlap by at least 50%
-fsample = 1000;   % Hz
-pad = 2^nextpow2(range(toi)*fsample)/fsample;  % 'nextpow2' is too inconsistent
-
-%% alternative parameters for most complete spectrogram (least averaging)
-alt.foi = 1:(1/3):300;
-alt.tapsmofrq = sqrt(alt.foi)/3;
-alt.t_ftimwin = 2./alt.tapsmofrq;       % for 3 tapers (K=3), T=2/W
-alt.toi = -30:min(alt.t_ftimwin)/2:60;  % time windows overlap by at least 50%
-alt.BLtoi = 0:min(alt.t_ftimwin)/2:600; 	% for baseline & context files
-
-%% wavelet parameters for most complete spectrogram (least averaging)
-wav.foi = logspace(log10(alt.foi(1)),log10(alt.foi(end)),numel(alt.foi));
-wav.width = 17;  % cycles per frequency
-wav.gwidth = 11;   % length of wavelet in std of implicit gaussian?
-sf = wav.foi ./ wav.width;   st = 1 ./ (2*pi .* sf);
-wav.toi = -30:min(st)*wav.gwidth:60;  % time windows don't overlap!
-wav.BLtoi = 0:min(st)*wav.gwidth:600;   % for baseline & context files
-
-%% wavelet parameters for faster spectrogram (wav had unnecessary frequency
-% resolution & excessive wavelet length) - started at 4pm on 11/5, but
-% flawed, replaced by fasterwav below @10pm
-foilim = [0.7,180];
-fastwav.width = 17;  % cycles per frequency (also, freqs have stdev of 100/width percent & increase by 1 stdev per step)
-base = (fastwav.width+1)/fastwav.width;
-fastwav.foi = base.^(fix(log(foilim(1))/log(base)):fix(log(foilim(2))/log(base)));
-sf = fastwav.foi ./ fastwav.width;   st = 1 ./ (2*pi .* sf);
-fastwav.gwidth = 7;   % 2*pi here makes the wavelet length = the period of each frequency * the # of cycles specified in width
-fastwav.toi = -30:min(st)*fastwav.gwidth:60;  % time windows don't overlap!
-fastwav.BLtoi = 0:min(st)*fastwav.gwidth:600; % for baseline & context files
-
-%% wavelet parameters for faster/better spectrogram
-% (wav had unnecessary frequency resolution & excessive wavelet length -
-% wav & fastwav had non-overlapping time steps in toi)
-fasterwav.width = 11;  % cycles per frequency?
-% freqs have stdev of 100/width percent & increase by 1 stdev per step)
-base = (fasterwav.width+1)/fasterwav.width;
-fasterwav.foi = base.^(fix(log(foi(1))/log(base)):fix(log(foi(end))/log(base)));
-% sf = fasterwav.foi ./ fasterwav.width;   st = 1 ./ (2*pi .* sf);
-fasterwav.gwidth = 11;   % 2*pi here makes the wavelet length = the period of each frequency * the # of cycles specified in width
-wavlen = fasterwav.gwidth ./ (2*pi .* fasterwav.foi ./ fasterwav.width);
-fasterwav.toi = -30:min(wavlen)/2:60;  % time windows overlap by at least 50%
-fasterwav.BLtoi = 0:min(wavlen)/2:600; % for baseline & context files
-
-%% optimal (I hope!) wavelet parameters
-% (wavelet length is apparently twice as long as I thought, and total numel
-% actually decreases w/ increasing freq resolution using these formulas!)
-% minres = 2;   % using res = 1 makes width = 1, so each f is smoothed all the way down to 0
-% maxres = 21; 	% highest # of values per power of 2 that keeps maxwavlen < 29.5 with gwidth = 3 (min)
-% clearvars totnumel maxwavlen sm60 aspectr
-res = 10;     % 9 is lowest integer (to include rounded powers of 2) value w/ sm60 < +/-5 Hz
-% for res = minres:maxres  % values per power of 2
-optwav.foi = 2.^(0:(1/res):7);  % 1-128 Hz
-optwav.width = floor(1/((optwav.foi(2)/optwav.foi(1))-1));  % floor is just to be able to report an integer, and for freqs to smooth at least as far as next step
-%   sf = optwav.foi ./ optwav.width;   st = 1 ./ (2*pi .* sf);
-%   for gw = 1:100
-%     optwav.gwidth = (gw/10)+2.9;   % pi here makes the wavelet length = 1/foi * width # of cycles (higher values increase temporal smoothing w/o decreasing frequency res)
-optwav.gwidth = 7; % 7.4 is highest value (minimizing numel) w/ maxwavlen < 29.5 @ res = 9 (6.6 @ res = 10, up to 7.1 with floor(width))
-wavlen = (optwav.gwidth .* optwav.width) ./ (pi .* optwav.foi); 	% original calculation appeared to be +/- from toi
-optwav.toi = -30:min(wavlen)/2:60;  % time windows overlap by at least 50%
-optwav.BLtoi = 0:min(wavlen)/2:600; % for baseline & context files
-%     totnumel(gw) = numel(optwav.foi)*numel(optwav.toi);  % total # of elements in calculated spectrogram
-%     maxwavlen(gw) = max(wavlen);   % duration of noise-free signal required to show lowest frequency
-%     aspectr(gw) = numel(optwav.toi)/numel(optwav.foi);
-%   end
-%   sm60(res) = 60/optwav.width;  % smoothing bandwidth @ 60 Hz, preferrably < 5 Hz (width >= 12)
-% end
-% totnumel(maxwavlen > 29.5) = NaN;
-% % totnumel(sm60 > 5,:) = NaN;
-% gwidth = ((1:100)./10)+2.9;
-% clf; yyaxis right; plot(gwidth,totnumel);  hold all;
-% yyaxis left; plot(gwidth,maxwavlen); plot(gwidth,aspectr);  % plot(sm60);
-% legend('maxwavlen','aspectr','totnumel'); xlabel('gwidth');
-% clf; imagesc(1:res,1:gw,totnumel');
+plot(minres:maxres,sm60);
 
 %% timeless params for calculation of power & coherence only during tones
-% wavelet seems to only have time-frequency representations
+% or in manually sliding time windows
 timeless.method   = 'mtmfft';
 timeless.output   = 'powandcsd';
 timeless.foilim   = [0.7, 300];   % full frequency range of preamp filters
