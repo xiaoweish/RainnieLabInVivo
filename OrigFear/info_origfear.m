@@ -70,42 +70,17 @@ notes{12,3} = 'lost headcap before ext2';
 
 %% time-frequency analysis parameters (wavelet)
 
-minres = 2;   % using res = 1 makes width = 1, so each f is smoothed all the way down to 0
-maxres = 50; 	% 21 is highest # of values per power of 2 that keeps maxwavlen < 29.5 with gwidth = 3 (min)
-clearvars totnumel maxwavlen sm60 aspectr
-res = 20;     % 17 is lowest integer (to include rounded powers of 2) value w/ sm60 < +/- 2.5 Hz
-for res = minres:maxres  % values per power of 2
-  optwav.foi = 2.^(0:(1/res):log2(300));  % needs to start at 0 to use integers (lower bands require too much time)
-  optwav.width = floor(1/((optwav.foi(2)/optwav.foi(1))-1));  % floor is just to be able to report an integer, and for freqs to smooth at least as far as next step
-  % definitions of standard deviation in frequency & time:
-  % sf = optwav.foi ./ optwav.width;   st = 1 ./ (2*pi .* sf);
-  sm60(res) = 60/optwav.width;  % smoothing bandwidth @ 60 Hz, preferrably < 2 Hz
-  for gw = 1:100 % range from 3 to 12.9?
-    gwidth(gw) = (gw/10)+2.9;
-    optwav.gwidth = gwidth(gw); % pi here makes the wavelet length = 1/foi * width # of cycles (higher values increase temporal smoothing w/o decreasing frequency res)
-    % optwav.gwidth = 7; % 7.4 is highest value (minimizing numel) w/ maxwavlen < 29.5 @ res = 9 (6.6 @ res = 10, up to 7.1 with floor(width))
-    wavlen = (optwav.gwidth .* optwav.width) ./ (pi .* optwav.foi); 	% original calculation appeared to be +/- from toi
-    optwav.toi = -30:min(wavlen)/2:60;  % time windows overlap by at least 50%
-    optwav.BLtoi = 0:min(wavlen)/2:600; % for baseline & context files
-    totnumel(res,gw) = numel(optwav.foi)*numel(optwav.toi);  % total # of elements in calculated spectrogram
-    maxwavlen(res,gw) = max(wavlen);   % duration of noise-free signal required to show lowest frequency
-    aspectr(res,gw) = numel(optwav.toi)/numel(optwav.foi);
-  end
-%   totnumel(res,maxwavlen > 29.5) = NaN;
-%   fig = figure(res); fig.WindowStyle = 'docked'; clf;
-%   yyaxis right; plot(gwidth,totnumel(res,:));  hold all;
-%   yyaxis left; plot(gwidth,maxwavlen); plot(gwidth,aspectr);
-%   legend('maxwavlen','aspectr','totnumel'); xlabel('gwidth');
-%   keyboard
-end
-figure; plot(1:res,sm60); xlabel('res'); ylabel('bandwidth @ 60 Hz');
-figure; imagesc(1:res,1:gw,totnumel'); xlabel('res'); ylabel('gw');
-title('totnumel');
-figure; imagesc(1:res,1:gw,maxwavlen'); xlabel('res'); ylabel('gw');
-title('maxwavlen');
-figure; imagesc(1:res,1:gw,aspectr'); xlabel('res'); ylabel('gw');
-title('Aspect Ratio:  numel(toi)/numel(foi)');
-
+res = 20;   % # of frequency bins per power of 2, optimized for
+% < 2.5 Hz smoothing @ 60 Hz & < 29.5 s wavelet lengths
+optwav.foi = 2.^(0:(1/res):log2(300));  % needs to start at 0 to use integers (lower bands require too much time)
+optwav.width = floor(1/((optwav.foi(2)/optwav.foi(1))-1));  % floor is just to be able to report an integer, and for freqs to smooth at least as far as next step
+% definitions of standard deviation in frequency & time:
+% sf = optwav.foi ./ optwav.width;   st = 1 ./ (2*pi .* sf);
+optwav.gwidth = 3;  % 3 is minimum, pi would make the wavelet length = 1/foi * width # of cycles (higher values increase temporal smoothing w/o decreasing frequency res)
+wavlen = (optwav.gwidth .* optwav.width) ./ (pi .* optwav.foi); 	% original calculation appeared to be +/- from toi
+optwav.toi = -30:min(wavlen)/2:60;  % time windows overlap by at least 50%
+optwav.BLtoi = 0:min(wavlen)/2:600; % for baseline & context files
+    
 %% timeless params for calculation of power & coherence only during tones
 % or in manually sliding time windows
 timeless.method   = 'mtmfft';
