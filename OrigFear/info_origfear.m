@@ -36,7 +36,7 @@ intervals = {'Before'; 'During'; 'After'};  % when divided into subtrials relati
 % also 3rd column of data.trialinfo
 phases = {'Conditioning', 'Recall', 'Extinction', 'Baseline'};
 % added Baseline last to avoid re-numbering files, etc.
-abbr = {'FC', 'Ext1', 'Ext2', 'BL'};  % for filenames
+abbr = {'FC', 'Rcl', 'Ext', 'BL'};  % for filenames
 
 % expected # of trials per phase, for error checking
 expected = [17 15 15 1];
@@ -47,18 +47,17 @@ regions = {'mPFC'; 'BLA'};
 
 % add table columns for single best channel in each region to use for
 % cross-regional measures
-ratT = [ratT table(cell(size(ratT,1)),cell(size(ratT,1)), ...
-  cell(size(ratT,1)),cell(size(ratT,1)), ...
+ratT = [ratT cell2table(cell(size(ratT,1),numel(regions)), ...
   'VariableNames',regions)];
 
 % initialize variables
 goodchs = cell(size(ratT,1),1);  % cell array of strings can't be contained within one cell of a table
 notes = cell(size(ratT,1),numel(phases));
 nexfile = cell(size(ratT,1),numel(phases));
-bestchs = cell2struct(cell(size(ratT,1),4),regions,2);
+bestchs = cell2struct(cell(size(ratT,1),numel(regions)),regions,2);
 
 % any extra comments about each rat/session
-notes{1,3} = 'tone timestamps for 200''s Extinction are in "toneTS{1,3}"';
+notes{1,3} = 'tone timestamps for 200''s Ext are in "toneTS{1,3}"';
 % I can't remember what happened here or how I retrieved them, so I should
 % probably look back at these files at some point.
 toneTS{1,3} = [486759 863759 1204759 1420759 1628759 1976759 2142759 ...
@@ -66,22 +65,21 @@ toneTS{1,3} = [486759 863759 1204759 1420759 1628759 1976759 2142759 ...
 notes{2,3} = 'failed extinction';   % or really delayed
 notes{7,2} = 'lost headcap before recall';  % excluded
 notes{8,2} = 'failed to consolidate & express fear learning';   % not the latent inhibition rat (215)
-notes{9,1} = ['Only has array in the BLA.  ' ...
-  'Headstage unplugged after 2nd fear tone, ' ...
-  'replugged and continued with modified FC schedule a few min later.'];
-notes{11,3} = 'video recording of ext2 is lost'; % probably saved over by 343's 0000.avi (verified match by recording duration)
-notes{12,3} = 'lost headcap before ext2';
+notes{9,1} = 'Headstage unplugged after 2nd shock, cont''d with modified FC schedule a few min later.';
+notes{11,3} = 'video recording of Ext is lost';   % probably saved over by 343's 0000.avi (verified match by recording duration)
+notes{12,3} = 'lost headcap before Ext';
 
 %% wavelet parameters for time-frequency analysis
+% optimized for < 2.5 Hz smoothing @ 60 Hz & < 29.5 s wavelet lengths
 
-wav.res = 20;   % # of frequency bins per power of 2, optimized for < 2.5 Hz smoothing @ 60 Hz & < 29.5 s wavelet lengths
-wav.foi = 2.^(0:(1/wav.res):log2(300));  % needs to start at 0 to use integers (lower bands require too much time)
-wav.width = floor(1/((wav.foi(2)/wav.foi(1))-1));  % floor is just to be able to report an integer, and for freqs to smooth at least as far as next step
-% definitions of standard deviation in frequency & time:  sf = wav.foi ./ wav.width;   st = 1 ./ (2*pi .* sf);
-wav.gwidth = 3;  % 3 is minimum, pi would make the wavelet length = 1/foi * width # of cycles (higher values increase temporal smoothing w/o decreasing frequency res)
+wav.res = 20;   % resolution, # of frequency bins per power of 2
+wav.foi = 2.^(0:(1/wav.res):log2(300));  % 165 freqs, log2 spaced, 1-300 Hz
+wav.width = floor(1/((wav.foi(2)/wav.foi(1))-1));   % related to # of cycles in each wavelet
+% standard deviations:  sf = wav.foi ./ wav.width;   st = 1 ./ (2*pi .* sf);
+wav.gwidth = 3;  % pi would make the wavelet length = 1/foi * width # of cycles
 wav.wavlen = (wav.gwidth .* wav.width) ./ (pi .* wav.foi);
-wav.toi = -30:min(wav.wavlen)/2:60;  % time windows overlap by at least 50%
-wav.BLtoi = 0:min(wav.wavlen)/2:600; % for baseline files
+wav.toi = -30:min(wav.wavlen)/2:60;   % time windows overlap by >= 50%
+wav.BLtoi = 0:min(wav.wavlen)/2:600;  % for baseline files
 
 %% for smoothed visualization & less memory use
 
@@ -294,9 +292,6 @@ ratT.finalch(13) = false;
 
 %% filenames
 
-%% need to add baseline files for all!
-
-%% old batch
 % Habituation & Acquisition (fear conditioning)
 nexfile{1,1} = {[tserver 'PlexonData Backup' filesep '200' filesep ...
   '200_091003_0000-alignedLFPs.nex']; [tserver 'PlexonData Backup' ...
