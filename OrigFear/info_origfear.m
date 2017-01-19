@@ -53,6 +53,7 @@ ratT = [ratT cell2table(cell(size(ratT,1),numel(regions)), ...
 % initialize variables
 goodchs = cell(size(ratT,1),1);  % cell array of strings can't be contained within one cell of a table
 notes = cell(size(ratT,1),numel(phases));
+toneTS = cell(size(ratT,1),numel(phases));  % needs to be preallocated so index doesn't exceed dimensions
 nexfile = cell(size(ratT,1),numel(phases));
 bestchs = cell2struct(cell(size(ratT,1),numel(regions)),regions,2);
 
@@ -158,7 +159,7 @@ else
   MWA = 'OldBatchOldFear';      % name for this microwire array configuration
   
   if exist([configfolder 'elec_' MWA '_Right.mat'],'file') && ...
-      exist([configfolder 'layout_' MWA '_Left.mat'],'file')
+      exist([configfolder 'layout_' MWA '_Right.mat'],'file')
     disp('using existing elec & layout files')
   else
     cfg = [];
