@@ -5,10 +5,12 @@
 
 % each row # here corresponds to cell row (1st dim) in other variables
 ratnums = [200; 202; 203; 204; 205; 210; 211; 212; ...
-  338; 339; 341; 342; 343];
+  338; 339; 341; 342; 343];   % 340 lost headcap during 6th shock
 
 excluded = logical([0; 0; 0; 0; 0; 0; 1; 0; ...
   0; 0; 0; 0; 0]);
+MWA = [repmat({'OldBatchOldFear'},[8,1]); ...
+  repmat({'NewBatchOldFear'},[5,1])];
 side = {'Right';'Right';'Right';'Right';'Right';'Right';'Right';'Right'; ...
   'Left';'Right';'Right';'Left';'Right'};
 finalch = false(size(ratnums));
@@ -16,8 +18,8 @@ finalch = false(size(ratnums));
 % Event006 for 4 kHz, Event007 for 2 kHz, Event008 for 6 kHz
 CSplus = repmat({'Event006'},size(ratnums));
 
-ratT = table(ratnums, excluded, side, CSplus, finalch);
-clearvars ratn* excluded side finalch CS*
+ratT = table(ratnums, excluded, MWA, side, CSplus, finalch);
+clearvars ratn* excluded MWA side finalch CS*
 
 % column labels for data.trialinfo
 % (4th column of cfg.trl = 1st column of data.trialinfo)
@@ -30,7 +32,7 @@ stimuli = {'CS+'};      % 2nd column of data.trialinfo
 stimstr = {'CSplus'};   % alternate strings for variable names, fieldnames, etc.
 intervals = {'Before'; 'During'; 'After'};  % when divided into subtrials relative to tone
 
-% each column # here corresponds to cell column (2nd dim) in other variables
+% each column # here corresponds to cell column (2nd dim) in other vars.
 % also 3rd column of data.trialinfo
 phases = {'Conditioning', 'Recall', 'Extinction', 'Baseline'};
 % added Baseline last to avoid re-numbering files, etc.
@@ -64,9 +66,14 @@ toneTS{1,3} = [486759 863759 1204759 1420759 1628759 1976759 2142759 ...
 notes{2,3} = 'failed extinction';   % or really delayed
 notes{7,2} = 'lost headcap before recall';  % excluded
 notes{8,2} = 'failed to consolidate & express fear learning';   % not the latent inhibition rat (215)
-notes{9,1} = 'only has array in the BLA';
+notes{9,1} = ['Only has array in the BLA.  ' ...
+  'Headstage unplugged after 2nd fear tone, ' ...
+  'replugged and continued with modified FC schedule a few min later.'];
+%%% finish checking for other relevant notes in MasterLabNotebook and %%%
+%%% verifying files are correctly named, aligned, converted to .nex   %%%
 notes{11,3} = 'video recording of ext2 is lost';
 notes{12,3} = 'lost headcap before ext2';
+%%% then go back to updating filename formatting at end of this script %%%
 
 %% wavelet parameters for time-frequency analysis
 
@@ -348,7 +355,7 @@ nexfile{8,3} = [tserver 'PlexonData Backup' filesep '212' filesep ...
   '212_100608_0053-aligned.nex'];
 
 %% new batch needs to be edited
-% replace merged files with separate cells, and replace '\' with filesep
+% replace merged files with separate cells, and replace tserver & filesep
 nexfile{9,1} = 'S:\Teresa\PlexonData Backup\338\338_150513_0000-1mrg-aligned.nex';
 nexfile{10,1} = 'S:\Teresa\PlexonData Backup\339\339_150513_0002-3mrg-aligned.nex';
 nexfile{11,1} = 'S:\Teresa\PlexonData Backup\341\341_150624_0001-2mrg-aligned.nex';
@@ -356,17 +363,17 @@ nexfile{12,1} = 'S:\Teresa\PlexonData Backup\342\342_150624_0003-4mrg-aligned.ne
 nexfile{13,1} = 'S:\Teresa\PlexonData Backup\343\343_150624_0005-6mrg-aligned.nex';
 
 % Recall (extinction 1)
-nexfile{1,2} = 'S:\Teresa\PlexonData Backup\338\338_150516_0001-aligned.nex';
-nexfile{2,2} = 'S:\Teresa\PlexonData Backup\339\339_150516_0000-aligned.nex';
-nexfile{3,2} = 'S:\Teresa\PlexonData Backup\341\341_150627_0000-aligned.nex';
-nexfile{4,2} = 'S:\Teresa\PlexonData Backup\342\342_150627_0001-2mrg-aligned.nex';
-nexfile{5,2} = 'S:\Teresa\PlexonData Backup\343\343_150627_0003-aligned.nex';
+nexfile{9,2} = 'S:\Teresa\PlexonData Backup\338\338_150516_0001-aligned.nex';
+nexfile{10,2} = 'S:\Teresa\PlexonData Backup\339\339_150516_0000-aligned.nex';
+nexfile{11,2} = 'S:\Teresa\PlexonData Backup\341\341_150627_0000-aligned.nex';
+nexfile{12,2} = 'S:\Teresa\PlexonData Backup\342\342_150627_0001-2mrg-aligned.nex';
+nexfile{13,2} = 'S:\Teresa\PlexonData Backup\343\343_150627_0003-aligned.nex';
 
 % Extinction (extinction 2)
-nexfile{1,3} = 'S:\Teresa\PlexonData Backup\338\338_150517_0000-aligned.nex';
-nexfile{2,3} = 'S:\Teresa\PlexonData Backup\339\339_150517_0002-aligned.nex';
-nexfile{3,3} = 'S:\Teresa\PlexonData Backup\341\341_150628_0000_VideoLost-aligned.nex';
-nexfile{5,3} = 'S:\Teresa\PlexonData Backup\343\343_150628_0000-aligned.nex';
+nexfile{9,3} = 'S:\Teresa\PlexonData Backup\338\338_150517_0000-aligned.nex';
+nexfile{10,3} = 'S:\Teresa\PlexonData Backup\339\339_150517_0002-aligned.nex';
+nexfile{11,3} = 'S:\Teresa\PlexonData Backup\341\341_150628_0000_VideoLost-aligned.nex';
+nexfile{13,3} = 'S:\Teresa\PlexonData Backup\343\343_150628_0000-aligned.nex';
 
 %% complete workflow (info_diff4fear version to be converted)
 % 0)  align original .plx files, save as -aligned.nex
