@@ -409,39 +409,25 @@ nexfile{12,4} = [tserver 'PlexonData Backup' filesep '342' filesep ...
 nexfile{13,4} = [tserver 'PlexonData Backup' filesep '343' filesep ...
   '343_150623_0002-aligned.nex'];
 
-%% complete workflow (info_diff4fear version to be converted)
+%% complete workflow
 % 0)  align original .plx files, save as -aligned.nex
-% 1)  FT_preproc_Diff4Fear_TEM - Load all data from -aligned.nex files into
+% 1)  FT_preproc_Fear_TEM - Load all data from -aligned.nex files into
 %     FieldTrip format & merge into 1 dataset per rat, using new
 %     trialfun_TEM.m and supporting a cell array of strings for multiple
 %     filenames within one phase (to avoid merged NEX files, which are hard
 %     to read correctly).
-% 2)  FT_AutoArtReject_Diff4Fear_TEM - consider adding interpolation to
+% 2)  FT_AutoArtReject_Fear_TEM - consider adding interpolation to
 %     "repair" data lost to artifacts
-% 3)  FT_ica_Diff4Fear_TEM !!!!!skipped - come back here & add top
-%     components to channel list for subsequent analyses!!!!!
-% 4)  FT_TFAbyChTrl_Diff4Fear_TEM.m - calculates spectrograms for each
+% 3)  FT_ica_Fear_TEM - may save this more complicated stuff for diff4fear
+% 4)  FT_TFAbyChTrl_Fear_TEM.m - calculate spectrograms for each
 %     channel & trial separately
-% 5)  FT_NormTFA_Diff4Fear_TEM.m - normalizes & plots spectrograms
-% 6)  FT_GrpDescNormTFA_Diff4Fear_TEM.m - calculates group statistics on
+% 5)  FT_NormTFA_Fear_TEM.m - normalize & plot spectrograms
+% 6)  FT_GrpDescNormTFA_Fear_TEM.m - calculate group statistics on
 %     normalized spectrograms
-% 7)  FT_timelessfreq_Diff4Fear_TEM.m - calculates multitaper spectrum &
+% 7)  FT_timelessfreq_Fear_TEM.m - calculate multitaper spectrum &
 %     coherence for specific chunks of time (e.g., during tones)
 % 8)  statistical testing between phases or time points
 % 9)  compare to behavior
 % 10) cross-frequency
 % 11) granger causality?
 % 12) spikes??
-
-%% complete workflow (old info_fear version)
-% 0) align original .plx files, save as .nex
-% 1) FT_preproc_Fear_TEM - Load all data from -aligned.nex files into
-% FieldTrip format & merge into 1 dataset per rat, using new trialfun_TEM.m
-% and supporting a cell array of strings for multiple filenames within one
-% phase (to avoid merged NEX files, which are hard to read correctly).
-% 2) FT_rejectArt_Fear_TEM
-% 3) FT_ica_Fear_TEM
-% 4) spectra/coher
-% 5) cross-frequency
-% 6) compare to behavior
-% 7) granger causality?
