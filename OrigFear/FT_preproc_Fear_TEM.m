@@ -28,6 +28,9 @@ for r = find(~ratT.excluded)'
     disp([outputfile{2} ' already exists.  Skipping rat.'])
     continue % skip to next rat
   end
+  
+  %% to skip continue, start here
+  
   data2merge = cell(1);
   next = 1;   % put 1st recording's data in 1st cell
   for p = 1:numel(phases)   % includes baseline
@@ -38,6 +41,9 @@ for r = find(~ratT.excluded)'
       if ~iscell(nexfile{r,p})  % in case of multiple files per phase
         nexfile{r,p} = nexfile(r,p);  % convert to cellstr
       end
+      
+      %% for each file...
+      
       for fn = 1:numel(nexfile{r,p})  % file number w/in a phase
         try
           %% define output filenames, etc.
@@ -208,13 +214,15 @@ for r = find(~ratT.excluded)'
     end
   end % phase
   
-  %% merge the data from all recordings
+  %% check for errors
   
   if any(any(errcnt(r,:,:)))
     warning(['errors were found with rat #' ...
       num2str(ratT.ratnums(r)) ', data not merged'])
     continue  % skip to next rat
   end
+  
+  %% merge the data from all recordings
   
   cfg             = [];
   cfg.outputfile  = outputfile{2};
