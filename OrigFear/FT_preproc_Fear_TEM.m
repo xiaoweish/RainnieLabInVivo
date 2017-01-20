@@ -31,6 +31,7 @@ for r = find(~ratT.excluded)'
   data2merge = cell(1);
   next = 1;   % put 1st recording's data in 1st cell
   for p = 1:numel(phases)   % includes baseline
+    try
     if isempty(nexfile{r,p})   % in case of missing files
       continue  % skip to next phase
     end
@@ -197,6 +198,14 @@ for r = find(~ratT.excluded)'
       error('Incorrect # of trials for this phase')
     end
     
+    catch ME
+        errcnt(r,p,fn+1) = true;
+        errlog{r,p,fn+1} = ME;
+        warning(['Error for rat #' num2str(ratT.ratnums(r)) ...
+          ', ' phases{p} ':'])
+        getReport(ME)
+        continue  % skips to next phase
+      end
   end % phase
   
   %% merge the data from all recordings

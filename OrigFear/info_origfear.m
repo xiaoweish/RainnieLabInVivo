@@ -68,7 +68,7 @@ notes{7,2} = 'lost headcap before recall';  % excluded
 notes{8,2} = 'failed to consolidate & express fear learning';   % not the latent inhibition rat (215)
 notes{9,1} = 'Headstage unplugged after 2nd shock, cont''d with modified FC schedule a few min later.';
 notes{11,3} = 'video recording of Ext is lost';   % probably saved over by 343's 0000.avi (verified match by recording duration)
-notes{12,3} = 'lost headcap before Ext';
+notes{12,3} = 'lost headcap before Ext';  % Rcl is fine!
 
 %% wavelet parameters for time-frequency analysis
 % optimized for < 2.5 Hz smoothing @ 60 Hz & < 29.5 s wavelet lengths
