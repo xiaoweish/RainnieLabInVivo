@@ -1,13 +1,15 @@
 %% Execute this file every time Matlab starts up!
 % renamed from startup.m to avoid running on parallel pool workers
 
-dbstop if error   % preferred debugging options
-warning('on')  %#ok<WNON> I want all warnings on by default.
-warning('off','verbose')
-warning('on','backtrace')
+dbstop if error             % preferred debugging options:
+warning('on')               % all warnings on by default
+warning('off','verbose')    % don't offer instructions to disable warning
+warning('on','backtrace')   % link to line where warning was generated
 
 cd([fileparts(userpath) filesep 'MATLAB'])  % so Matlab can find pathdef
 path(pathdef)   % restore path saved at end of maintainGit
+
+% opengl('save', 'software')  % only setting allowed on remote desktop?
 
 %% ask to check git status
 
