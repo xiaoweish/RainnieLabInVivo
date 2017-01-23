@@ -3,7 +3,7 @@
 % artifacts based on an automated threshold, so no human intervention is
 % required!
 
-info_diff4fear  % load all background info (filenames, etc)
+info_origfear  % load all background info (filenames, etc)
 
 % chcolor = lines(numel([lftchs; rtchs]));
 nancnt = cell(size(ratT,1), 1);   % restructure to rat-cells with ch x trl matrices
@@ -54,6 +54,8 @@ for r = 1:size(ratT,1)
   trlstd = NaN(numel(data.label),numel(data.trial));
   for tr = 1:numel(data.trial)
     trlstd(:,tr) = std(abs(data.trial{tr}),[],2);
+    fig = figure(tr); clf; fig.WindowStyle = 'docked';
+    histfit(abs(data.trial{tr}(:))/median(trlstd(:,tr)),100,'halfnormal')
   end
     
   %% perform artifact detection on each channel separately
