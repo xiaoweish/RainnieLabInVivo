@@ -7,7 +7,7 @@ info_origfear  % load all background info (filenames, etc)
 
 % chcolor = lines(numel([lftchs; rtchs]));
 nancnt = cell(size(ratT,1), 1);   % restructure to rat-cells with ch x trl matrices
-zthresh = 15;
+zthresh = 12;
 
 %% full loop
 
@@ -57,6 +57,7 @@ for r = 1:size(ratT,1)
     fig = figure(tr); clf; fig.WindowStyle = 'docked';
     histfit(abs(data.trial{tr}(:))/median(trlstd(:,tr)),100,'halfnormal')
   end
+  [beststd, besttrl] = min(median(trlstd));
     
   %% perform artifact detection on each channel separately
   for ch = 1:numel(data.label)
@@ -69,11 +70,11 @@ for r = 1:size(ratT,1)
     
     data1ch = ft_selectdata(cfg,data);
     
-    %% calculate ratio of overall vs. median channel on best trial's std
+    %% calculate ratio of overall std vs. median channel on best trial's std
     % to base z-score threshold on cleanest trial
     
-    totstd = std(abs([data1ch.trial{:}]));
-    stdratio = min(median(trlstd))/totstd;
+    totstd = std(abs([data1ch.trial{:}])); % used by ft_artifact_zvalue
+    stdratio = beststd/totstd;
     
     %% identify large artifacts
     
@@ -84,9 +85,22 @@ for r = 1:size(ratT,1)
     cfg.artfctdef.zvalue.fltpadding     = 0;
     cfg.artfctdef.zvalue.artpadding     = 0.1;
     cfg.artfctdef.zvalue.rectify        = 'yes';
-%     cfg.artfctdef.zvalue.interactive    = 'yes';
+    cfg.artfctdef.zvalue.interactive    = 'yes';
     
     [~, artifact.large] = ft_artifact_zvalue(cfg,data1ch);
+    
+    %% take 1st derivative of signal
+    
+    cfg = [];
+    cfg.absdiff = 'yes';
+    
+    d1dat = ft_preprocessing(cfg,data1ch);
+    
+    %% calculate ratio of overall std vs. median channel on best trial's std
+    % to base z-score threshold on cleanest trial (now for d1dat)
+    
+    totd1std = std([d1dat.trial{:}]); % used by ft_artifact_zvalue
+    d1stdratio = std(d1dat.trial{besttrl})/totd1std;
     
     %% identify sudden "jumps" in the data
     
@@ -94,25 +108,18 @@ for r = 1:size(ratT,1)
     
     % channel selection, cutoff and padding
     cfg.artfctdef.zvalue.channel        = 'AD*';
-    cfg.artfctdef.zvalue.cutoff         = zthresh;   % this must be closer to normally distributed
+    cfg.artfctdef.zvalue.cutoff         = zthresh*d1stdratio;
     cfg.artfctdef.zvalue.trlpadding     = 0;
     cfg.artfctdef.zvalue.artpadding     = 0.1;
     cfg.artfctdef.zvalue.fltpadding     = 0;
     cfg.artfctdef.zvalue.medianfilter   = 'yes';
-    cfg.artfctdef.zvalue.medianfiltord  = 23;  % wide enough not to catch anything better explained as a gamma oscillation
+    cfg.artfctdef.zvalue.medianfiltord  = 33;  % wide enough not to catch anything better explained as a gamma oscillation
     cfg.artfctdef.zvalue.absdiff        = 'yes';
-%     cfg.artfctdef.zvalue.interactive    = 'yes';
+    cfg.artfctdef.zvalue.interactive    = 'yes';
     
     [~, artifact.jump] = ft_artifact_zvalue(cfg,data1ch);
     
-%% take 1st derivative of signal
-    
-    cfg = [];
-    cfg.absdiff = 'yes';
-    
-    d1dat = ft_preprocessing(cfg,data1ch);
-    
-    %% define clipping artifacts
+%% define clipping artifacts
     
     cfg                                 = [];
     
@@ -144,15 +151,15 @@ for r = 1:size(ratT,1)
     
     % bug in convert_event, lines 180 & 181 should be swapped - prevents
     % plotting of all but the first large & jump artifacts
-%     cfg = ft_databrowser(cfg,data1ch);
-%     
-% %     artifact.visual   = cfg.artfctdef.visual.artifact;
-%     keyboard  % dbcont when satisfied
-%     clearvars d1dat
+    cfg = ft_databrowser(cfg,data1ch);
+    
+    artifact.visual   = cfg.artfctdef.visual.artifact;
+    keyboard  % dbcont when satisfied
+    clearvars d1dat
     
     %% replace artifactual data with NaNs (for cross channel analyses)
     
-%     cfg.artfctdef.visual.artifact = artifact.visual;
+    cfg.artfctdef.visual.artifact = artifact.visual;
     cfg.artfctdef.reject          = 'nan';
     cfg.artfctdef.minaccepttim    = 0.25;
     
@@ -168,8 +175,10 @@ for r = 1:size(ratT,1)
       excludech(ch) = true;                       % exclude this channel
     end
     
-    nancnt{r,ch} = sum(isnan([data1ch.trial{:}])); %change made here by JH 10:14 11/2/16
-    
+  for tr = 1:numel(data.trial)
+    nancnt{r}(ch,tr) = sum(isnan(data1ch.trial{tr}));
+  end
+  
     %% parse trials to remove NaNs (for individual channel analyses)
     
     cfg.artfctdef.reject          = 'partial';
@@ -193,14 +202,14 @@ for r = 1:size(ratT,1)
   
   data = ft_appenddata(cfg);
   
-%   %% visualize result
-%   
-%   cfg                               = [];
-%   
-%   cfg = ft_databrowser(cfg,data);
+  %% visualize result
+  
+  cfg                               = [];
+  
+  cfg = ft_databrowser(cfg,data);
 
 end
 
 %% save count of NaNs by rats & channels
 
-save([datafolder 'Diff4Fear_autoart_z' num2str(zthresh) '_nancnt.mat'],'nancnt');
+save([datafolder 'AutoArtReject_z' num2str(zthresh) '_nancnt.mat'],'nancnt');
