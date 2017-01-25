@@ -1,12 +1,11 @@
 %% Completely automated artifact rejection!
-% process each channel independently, removing clipping, large, and jump
-% artifacts based on an automated threshold, so no human intervention is
-% required!
+% process each channel independently, removing clipping & large artifacts
+% based on automated thresholds, so no human intervention is required!
 
 info_origfear  % load all background info (filenames, etc)
 
 % chcolor = lines(numel([lftchs; rtchs]));
-nancnt = cell(size(ratT,1), 1);   % restructure to rat-cells with ch x trl matrices
+nancnt = cell(size(ratT,1), 1);   % rat-cells with ch x trl matrices
 zthresh = 12;
 
 %% full loop
@@ -96,29 +95,25 @@ for r = 1:size(ratT,1)
     
     d1dat = ft_preprocessing(cfg,data1ch);
     
-    %% calculate ratio of overall std vs. median channel on best trial's std
-    % to base z-score threshold on cleanest trial (now for d1dat)
-    
-    totd1std = std([d1dat.trial{:}]); % used by ft_artifact_zvalue
-    d1stdratio = std(d1dat.trial{besttrl})/totd1std;
-    
-    %% identify sudden "jumps" in the data
-    
-    cfg                                 = [];
-    
-    % channel selection, cutoff and padding
-    cfg.artfctdef.zvalue.channel        = 'AD*';
-    cfg.artfctdef.zvalue.cutoff         = zthresh*d1stdratio;
-    cfg.artfctdef.zvalue.trlpadding     = 0;
-    cfg.artfctdef.zvalue.artpadding     = 0.1;
-    cfg.artfctdef.zvalue.fltpadding     = 0;
-    cfg.artfctdef.zvalue.medianfilter   = 'yes';
-    cfg.artfctdef.zvalue.medianfiltord  = 33;  % wide enough not to catch anything better explained as a gamma oscillation
-    cfg.artfctdef.zvalue.absdiff        = 'yes';
-    cfg.artfctdef.zvalue.interactive    = 'yes';
-    
-    [~, artifact.jump] = ft_artifact_zvalue(cfg,data1ch);
-    
+%     %% identify sudden "jumps" in the data
+%     % absdiff is not normally distributed, so this z-value approach doesn't
+%     % make sense
+%     
+%     cfg                                 = [];
+%     
+%     % channel selection, cutoff and padding
+%     cfg.artfctdef.zvalue.channel        = 'AD*';
+%     cfg.artfctdef.zvalue.cutoff         = zthresh*d1stdratio;
+%     cfg.artfctdef.zvalue.trlpadding     = 0;
+%     cfg.artfctdef.zvalue.artpadding     = 0.1;
+%     cfg.artfctdef.zvalue.fltpadding     = 0;
+%     cfg.artfctdef.zvalue.medianfilter   = 'yes';
+%     cfg.artfctdef.zvalue.medianfiltord  = 33;  % wide enough not to catch anything better explained as a gamma oscillation
+%     cfg.artfctdef.zvalue.absdiff        = 'yes';
+%     cfg.artfctdef.zvalue.interactive    = 'yes';
+%     
+%     [~, artifact.jump] = ft_artifact_zvalue(cfg,data1ch);
+%     
 %% define clipping artifacts
     
     cfg                                 = [];
@@ -147,7 +142,7 @@ for r = 1:size(ratT,1)
     cfg                               = [];
     cfg.artfctdef.clip.artifact       = artifact.clip;
     cfg.artfctdef.large.artifact      = artifact.large;
-    cfg.artfctdef.jump.artifact       = artifact.jump;
+%     cfg.artfctdef.jump.artifact       = artifact.jump;
     
     % bug in convert_event, lines 180 & 181 should be swapped - prevents
     % plotting of all but the first large & jump artifacts
@@ -159,7 +154,7 @@ for r = 1:size(ratT,1)
     
     %% replace artifactual data with NaNs (for cross channel analyses)
     
-    cfg.artfctdef.visual.artifact = artifact.visual;
+%     cfg.artfctdef.visual.artifact = artifact.visual;
     cfg.artfctdef.reject          = 'nan';
     cfg.artfctdef.minaccepttim    = 0.25;
     
