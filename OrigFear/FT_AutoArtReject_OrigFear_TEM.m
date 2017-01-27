@@ -22,7 +22,7 @@ for r = 1:size(ratT,1)
     'AllClean_z' num2str(zthresh) '_LFPTrialData_' ...
     num2str(ratT.ratnums(r)) 'Merged.mat'];
   
-%   next = 1;   % overwrite figures from previous rat
+  %   next = 1;   % overwrite figures from previous rat
   
   %% check for output file
   if exist(outputfile,'file')
@@ -30,7 +30,7 @@ for r = 1:size(ratT,1)
       outputfile ' already exists.'])
     continue
   end
-
+  
   %% check for input data
   
   if ~exist(inputfile,'file')
@@ -53,11 +53,11 @@ for r = 1:size(ratT,1)
   trlstd = NaN(numel(data.label),numel(data.trial));
   for tr = 1:numel(data.trial)
     trlstd(:,tr) = std(abs(data.trial{tr}),[],2);
-    fig = figure(tr); clf; fig.WindowStyle = 'docked';
-    histfit(abs(data.trial{tr}(:))/median(trlstd(:,tr)),100,'halfnormal')
+    %     fig = figure(tr); clf; fig.WindowStyle = 'docked';  % figures here may mess up databrowser
+    %     histfit(abs(data.trial{tr}(:))/median(trlstd(:,tr)),100,'halfnormal')
   end
   [beststd, besttrl] = min(median(trlstd));
-    
+  
   %% perform artifact detection on each channel separately
   for ch = 1:numel(data.label)
     artifact = [];
@@ -95,26 +95,26 @@ for r = 1:size(ratT,1)
     
     d1dat = ft_preprocessing(cfg,data1ch);
     
-%     %% identify sudden "jumps" in the data
-%     % absdiff is not normally distributed, so this z-value approach doesn't
-%     % make sense
-%     
-%     cfg                                 = [];
-%     
-%     % channel selection, cutoff and padding
-%     cfg.artfctdef.zvalue.channel        = 'AD*';
-%     cfg.artfctdef.zvalue.cutoff         = zthresh*d1stdratio;
-%     cfg.artfctdef.zvalue.trlpadding     = 0;
-%     cfg.artfctdef.zvalue.artpadding     = 0.1;
-%     cfg.artfctdef.zvalue.fltpadding     = 0;
-%     cfg.artfctdef.zvalue.medianfilter   = 'yes';
-%     cfg.artfctdef.zvalue.medianfiltord  = 33;  % wide enough not to catch anything better explained as a gamma oscillation
-%     cfg.artfctdef.zvalue.absdiff        = 'yes';
-%     cfg.artfctdef.zvalue.interactive    = 'yes';
-%     
-%     [~, artifact.jump] = ft_artifact_zvalue(cfg,data1ch);
-%     
-%% define clipping artifacts
+    %     %% identify sudden "jumps" in the data
+    %     % absdiff is not normally distributed, so this z-value approach doesn't
+    %     % make sense
+    %
+    %     cfg                                 = [];
+    %
+    %     % channel selection, cutoff and padding
+    %     cfg.artfctdef.zvalue.channel        = 'AD*';
+    %     cfg.artfctdef.zvalue.cutoff         = zthresh*d1stdratio;
+    %     cfg.artfctdef.zvalue.trlpadding     = 0;
+    %     cfg.artfctdef.zvalue.artpadding     = 0.1;
+    %     cfg.artfctdef.zvalue.fltpadding     = 0;
+    %     cfg.artfctdef.zvalue.medianfilter   = 'yes';
+    %     cfg.artfctdef.zvalue.medianfiltord  = 33;  % wide enough not to catch anything better explained as a gamma oscillation
+    %     cfg.artfctdef.zvalue.absdiff        = 'yes';
+    %     cfg.artfctdef.zvalue.interactive    = 'yes';
+    %
+    %     [~, artifact.jump] = ft_artifact_zvalue(cfg,data1ch);
+    %
+    %% define clipping artifacts
     
     cfg                                 = [];
     
@@ -135,14 +135,27 @@ for r = 1:size(ratT,1)
     endsamp = numel([d1dat.time{:}]);
     if artifact.clip(end,end) > endsamp
       artifact.clip(end,end) = endsamp;
-    end 
+    end
     
-        %% review artifacts if needed
+    %% review artifacts if needed
     
     cfg                               = [];
     cfg.artfctdef.clip.artifact       = artifact.clip;
     cfg.artfctdef.large.artifact      = artifact.large;
-%     cfg.artfctdef.jump.artifact       = artifact.jump;
+    %     cfg.artfctdef.jump.artifact       = artifact.jump;
+    
+    cfg.continuous = 'yes';   % makes it easier to jump to next artifact
+    cfg.blocksize = 30;
+    cfg.event = data.cfg.previous{1, 1}.previous.previous.event;
+    % note that events in remaining files may not be exact
+    for fn = 2:numel(data.cfg.previous)
+      if isfield(data.cfg.previous{fn}.previous.previous, 'event')
+        tmpevt = struct2table(data.cfg.previous{fn}.previous.previous.event);
+        tmpevt.sample = tmpevt.sample + cfg.event(end).sample;
+        tmpevt.timestamp = tmpevt.timestamp + cfg.event(end).timestamp;
+        cfg.event = [cfg.event; table2struct(tmpevt)];
+      end
+    end
     
     % bug in convert_event, lines 180 & 181 should be swapped - prevents
     % plotting of all but the first large & jump artifacts
@@ -154,7 +167,7 @@ for r = 1:size(ratT,1)
     
     %% replace artifactual data with NaNs (for cross channel analyses)
     
-%     cfg.artfctdef.visual.artifact = artifact.visual;
+    %     cfg.artfctdef.visual.artifact = artifact.visual;
     cfg.artfctdef.reject          = 'nan';
     cfg.artfctdef.minaccepttim    = 0.25;
     
@@ -170,10 +183,10 @@ for r = 1:size(ratT,1)
       excludech(ch) = true;                       % exclude this channel
     end
     
-  for tr = 1:numel(data.trial)
-    nancnt{r}(ch,tr) = sum(isnan(data1ch.trial{tr}));
-  end
-  
+    for tr = 1:numel(data.trial)
+      nancnt{r}(ch,tr) = sum(isnan(data1ch.trial{tr}));
+    end
+    
     %% parse trials to remove NaNs (for individual channel analyses)
     
     cfg.artfctdef.reject          = 'partial';
@@ -185,9 +198,9 @@ for r = 1:size(ratT,1)
     
     data1ch = ft_rejectartifact(cfg,data1ch);
     
-%     keyboard  % dbcont when satisfied
-%     clearvars data1ch
-  end
+    %     keyboard  % dbcont when satisfied
+    %     clearvars data1ch
+  end   % for ch = 1:numel(data.label)
   
   %% remerge each channel file into one cleaned data file
   
@@ -202,7 +215,7 @@ for r = 1:size(ratT,1)
   cfg                               = [];
   
   cfg = ft_databrowser(cfg,data);
-
+  
 end
 
 %% save count of NaNs by rats & channels
