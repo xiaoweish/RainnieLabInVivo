@@ -9,6 +9,8 @@ nancnt = cell(size(ratT,1), 1);   % rat-cells with ch x trl matrices
 zthresh = 15; % z-score threshold for large artifacts
 cthresh = 3;  % clipping threshold in uV of the 2nd derivative of the data
 redo = false; % to ignore & overwrite old files
+interactrat = true;   % to select visual artifacts per rat & review all channels after automated detection
+interactch = false;   % to preview z-thresholds & select visual artifacts per channel
 
 %% full loop
 
@@ -58,11 +60,23 @@ for r = 1:size(ratT,1)
   end
   [beststd, besttrl] = min(trlstd,[],2);
   
-%   d2dat = abs(diff(diff([data.trial{:}],1,2),1,2));
-%   for ch = 1:numel(data.label)
-%     fig = figure(ch); clf; fig.WindowStyle = 'docked';
-%     histogram(movmax(d2dat(ch,:),50),0:0.1:7)   % 3 uV is safest clipping threshold
-%   end
+  %   d2dat = abs(diff(diff([data.trial{:}],1,2),1,2));
+  %   for ch = 1:numel(data.label)
+  %     fig = figure(ch); clf; fig.WindowStyle = 'docked';
+  %     histogram(movmax(d2dat(ch,:),50),0:0.1:7)   % 3 uV is safest clipping threshold
+  %   end
+  
+  %% mark disconnection events
+  
+  if interactrat
+    cfg = [];
+    
+    cfg = ft_databrowser(cfg,data);
+    
+    visual = cfg.artfctdef.visual.artifact;
+  else
+    visual = [];
+  end
   
   %% perform artifact detection on each channel separately
   for ch = 1:numel(data.label)
@@ -98,7 +112,12 @@ for r = 1:size(ratT,1)
     cfg.artfctdef.zvalue.fltpadding     = 0;
     cfg.artfctdef.zvalue.artpadding     = 0.1;
     cfg.artfctdef.zvalue.rectify        = 'yes';
-    cfg.artfctdef.zvalue.interactive    = 'yes';
+    
+    if interactch
+      cfg.artfctdef.zvalue.interactive    = 'yes';
+    else
+      cfg.artfctdef.zvalue.interactive    = 'no';
+    end
     
     [~, artifact.large] = ft_artifact_zvalue(cfg,data1ch);
     
@@ -117,8 +136,8 @@ for r = 1:size(ratT,1)
     cfg.artfctdef.clip.channel          = 'AD*';
     cfg.artfctdef.clip.pretim           = 0.1;
     cfg.artfctdef.clip.psttim           = 0.1;
-    cfg.artfctdef.clip.timethreshold    = 0.05;   % s
-    cfg.artfctdef.clip.amplthreshold    = 3;      % uV
+    cfg.artfctdef.clip.timethreshold    = 0.05;     % s
+    cfg.artfctdef.clip.amplthreshold    = cthresh;  % uV
     
     [~, artifact.clip] = ft_artifact_clip(cfg,d1dat);
     
@@ -138,27 +157,31 @@ for r = 1:size(ratT,1)
     cfg                               = [];
     cfg.artfctdef.clip.artifact       = artifact.clip;
     cfg.artfctdef.large.artifact      = artifact.large;
+    cfg.artfctdef.visual.artifact     = visual;
     
-    cfg.continuous = 'yes';   % makes it easier to jump to next artifact
-    cfg.blocksize = 30;
-    cfg.event = data.cfg.previous{1, 1}.previous.previous.event;
-    % note that events in remaining files may not be exact
-    for fn = 2:numel(data.cfg.previous)
-      if isfield(data.cfg.previous{fn}.previous.previous, 'event')
-        tmpevt = struct2table(data.cfg.previous{fn}.previous.previous.event);
-        tmpevt.sample = tmpevt.sample + cfg.event(end).sample + 1;
-        tmpevt.timestamp = tmpevt.timestamp + cfg.event(end).timestamp + 40;
-        cfg.event = [cfg.event; table2struct(tmpevt)];
+    if interactch
+      cfg.continuous = 'yes';   % makes it easier to jump to next artifact
+      cfg.blocksize = 30;
+      cfg.event = data.cfg.previous{1, 1}.previous.previous.event;
+      % note that events in remaining files may not be exact
+      for fn = 2:numel(data.cfg.previous)
+        if isfield(data.cfg.previous{fn}.previous.previous, 'event')
+          tmpevt = struct2table(data.cfg.previous{fn}.previous.previous.event);
+          tmpevt.sample = tmpevt.sample + cfg.event(end).sample + 1;
+          tmpevt.timestamp = tmpevt.timestamp + cfg.event(end).timestamp + 40;
+          cfg.event = [cfg.event; table2struct(tmpevt)];
+        end
       end
+      
+      % bug in convert_event, lines 180 & 181 should be swapped - prevents
+      % plotting of all but the first large & jump artifacts
+      cfg = ft_databrowser(cfg,data1ch);
+      
+      artifact.visual   = cfg.artfctdef.visual.artifact;
+      keyboard  % dbcont when satisfied
+      %     excludech(ch) = true;   % exclude this channel if desired
     end
     
-    % bug in convert_event, lines 180 & 181 should be swapped - prevents
-    % plotting of all but the first large & jump artifacts
-    cfg = ft_databrowser(cfg,data1ch);
-    
-    artifact.visual   = cfg.artfctdef.visual.artifact;
-    keyboard  % dbcont when satisfied
-%     excludech(ch) = true;   % exclude this channel if desired
     clearvars d1dat
     
     %% replace artifactual data with NaNs (for cross channel analyses)
@@ -208,10 +231,11 @@ for r = 1:size(ratT,1)
   
   %% visualize result
   
-  cfg                               = [];
-  
-  cfg = ft_databrowser(cfg,data);
-  
+  if interactrat
+    cfg                               = [];
+    
+    cfg = ft_databrowser(cfg,data);
+  end
 end
 
 %% save count of NaNs by rats & channels
