@@ -7,6 +7,7 @@ info_origfear  % load all background info (filenames, etc)
 % chcolor = lines(numel([lftchs; rtchs]));
 nancnt = cell(size(ratT,1), 1);   % rat-cells with ch x trl matrices
 zthresh = 12;
+redo = true;  % to ignore & overwrite old files
 
 %% full loop
 
@@ -22,10 +23,8 @@ for r = 1:size(ratT,1)
     'AllClean_z' num2str(zthresh) '_LFPTrialData_' ...
     num2str(ratT.ratnums(r)) 'Merged.mat'];
   
-  %   next = 1;   % overwrite figures from previous rat
-  
   %% check for output file
-  if exist(outputfile,'file')
+  if exist(outputfile,'file') && ~redo
     warning(['Skipping rat #' num2str(ratT.ratnums(r)) ' because ' ...
       outputfile ' already exists.'])
     continue
@@ -58,18 +57,25 @@ for r = 1:size(ratT,1)
   end
   [beststd, besttrl] = min(median(trlstd));
   
-%   d2dat = abs(diff(diff([data.trial{:}],1,2),1,2));
-%   for ch = 1:numel(data.label)
-%     fig = figure(ch); clf; fig.WindowStyle = 'docked';
-%     histogram(movmax(d2dat(ch,:),50),0:0.1:7)   % 4 uV is safer clipping threshold
-%   end
-
+  %   d2dat = abs(diff(diff([data.trial{:}],1,2),1,2));
+  %   for ch = 1:numel(data.label)
+  %     fig = figure(ch); clf; fig.WindowStyle = 'docked';
+  %     histogram(movmax(d2dat(ch,:),50),0:0.1:7)   % 4 uV is safer clipping threshold
+  %   end
+  
   %% perform artifact detection on each channel separately
   for ch = 1:numel(data.label)
-    artifact = [];
+    %% check for output file
+    
+    if exist(subfile{ch},'file') && ~redo
+      warning(['Skipping rat #' num2str(ratT.ratnums(r)) ', channel ' ...
+        data.label{ch} ' because ' subfile{ch} ' already exists.'])
+      continue
+    end
     
     %% divide data into channels
     
+    artifact = [];
     cfg           = [];
     cfg.channel   = ch;
     
@@ -102,26 +108,7 @@ for r = 1:size(ratT,1)
     
     d1dat = ft_preprocessing(cfg,data1ch);
     % figure; histfit(movmax(abs(diff([d1dat.trial{:}])),50),2000,'gamma')
-
-    %     %% identify sudden "jumps" in the data
-    %     % absdiff is not normally distributed, so this z-value approach doesn't
-    %     % make sense
-    %
-    %     cfg                                 = [];
-    %
-    %     % channel selection, cutoff and padding
-    %     cfg.artfctdef.zvalue.channel        = 'AD*';
-    %     cfg.artfctdef.zvalue.cutoff         = zthresh*d1stdratio;
-    %     cfg.artfctdef.zvalue.trlpadding     = 0;
-    %     cfg.artfctdef.zvalue.artpadding     = 0.1;
-    %     cfg.artfctdef.zvalue.fltpadding     = 0;
-    %     cfg.artfctdef.zvalue.medianfilter   = 'yes';
-    %     cfg.artfctdef.zvalue.medianfiltord  = 33;  % wide enough not to catch anything better explained as a gamma oscillation
-    %     cfg.artfctdef.zvalue.absdiff        = 'yes';
-    %     cfg.artfctdef.zvalue.interactive    = 'yes';
-    %
-    %     [~, artifact.jump] = ft_artifact_zvalue(cfg,data1ch);
-    %
+    
     %% define clipping artifacts
     
     cfg                                 = [];
@@ -150,7 +137,6 @@ for r = 1:size(ratT,1)
     cfg                               = [];
     cfg.artfctdef.clip.artifact       = artifact.clip;
     cfg.artfctdef.large.artifact      = artifact.large;
-    %     cfg.artfctdef.jump.artifact       = artifact.jump;
     
     cfg.continuous = 'yes';   % makes it easier to jump to next artifact
     cfg.blocksize = 30;
