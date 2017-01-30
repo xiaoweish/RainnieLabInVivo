@@ -58,6 +58,12 @@ for r = 1:size(ratT,1)
   end
   [beststd, besttrl] = min(median(trlstd));
   
+%   d2dat = abs(diff(diff([data.trial{:}],1,2),1,2));
+%   for ch = 1:numel(data.label)
+%     fig = figure(ch); clf; fig.WindowStyle = 'docked';
+%     histogram(movmax(d2dat(ch,:),50),0:0.1:7)   % 4 uV is safer clipping threshold
+%   end
+
   %% perform artifact detection on each channel separately
   for ch = 1:numel(data.label)
     artifact = [];
@@ -72,6 +78,7 @@ for r = 1:size(ratT,1)
     %% calculate ratio of overall std vs. median channel on best trial's std
     % to base z-score threshold on cleanest trial
     
+    % figure; histfit([data1ch.trial{:}])
     totstd = std(abs([data1ch.trial{:}])); % used by ft_artifact_zvalue
     stdratio = beststd/totstd;
     
@@ -94,7 +101,8 @@ for r = 1:size(ratT,1)
     cfg.absdiff = 'yes';
     
     d1dat = ft_preprocessing(cfg,data1ch);
-    
+    % figure; histfit(movmax(abs(diff([d1dat.trial{:}])),50),2000,'gamma')
+
     %     %% identify sudden "jumps" in the data
     %     % absdiff is not normally distributed, so this z-value approach doesn't
     %     % make sense
@@ -122,7 +130,7 @@ for r = 1:size(ratT,1)
     cfg.artfctdef.clip.pretim           = 0.1;
     cfg.artfctdef.clip.psttim           = 0.1;
     cfg.artfctdef.clip.timethreshold    = 0.05;   % s
-    cfg.artfctdef.clip.amplthreshold    = 5;      % uV
+    cfg.artfctdef.clip.amplthreshold    = 4;      % uV
     
     [~, artifact.clip] = ft_artifact_clip(cfg,d1dat);
     
