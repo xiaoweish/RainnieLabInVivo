@@ -11,7 +11,7 @@ redo = true;  % to ignore & overwrite old files
 
 %% full loop
 
-for r = 1:size(ratT,1)
+for r = 2:size(ratT,1)
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
   inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
@@ -81,7 +81,7 @@ for r = 1:size(ratT,1)
     
     data1ch = ft_selectdata(cfg,data);
     
-    %% calculate ratio of overall std vs. median channel on best trial's std
+    %% calculate ratio of overall std vs. best trial's std
     % to base z-score threshold on cleanest trial
     
     % figure; histfit([data1ch.trial{:}])
@@ -117,7 +117,7 @@ for r = 1:size(ratT,1)
     cfg.artfctdef.clip.pretim           = 0.1;
     cfg.artfctdef.clip.psttim           = 0.1;
     cfg.artfctdef.clip.timethreshold    = 0.05;   % s
-    cfg.artfctdef.clip.amplthreshold    = 4;      % uV
+    cfg.artfctdef.clip.amplthreshold    = 3;      % uV
     
     [~, artifact.clip] = ft_artifact_clip(cfg,d1dat);
     
@@ -157,6 +157,7 @@ for r = 1:size(ratT,1)
     
     artifact.visual   = cfg.artfctdef.visual.artifact;
     keyboard  % dbcont when satisfied
+%     excludech(ch) = true;   % exclude this channel if desired
     clearvars d1dat
     
     %% replace artifactual data with NaNs (for cross channel analyses)
