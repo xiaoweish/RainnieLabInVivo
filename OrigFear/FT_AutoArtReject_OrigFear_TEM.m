@@ -6,12 +6,13 @@ info_origfear  % load all background info (filenames, etc)
 
 % chcolor = lines(numel([lftchs; rtchs]));
 nancnt = cell(size(ratT,1), 1);   % rat-cells with ch x trl matrices
-zthresh = 12;
-redo = true;  % to ignore & overwrite old files
+zthresh = 15; % z-score threshold for large artifacts
+cthresh = 3;  % clipping threshold in uV of the 2nd derivative of the data
+redo = false; % to ignore & overwrite old files
 
 %% full loop
 
-for r = 2:size(ratT,1)
+for r = 1:size(ratT,1)
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
   inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
@@ -20,8 +21,8 @@ for r = 2:size(ratT,1)
   % Clean LFP data with individual channel artifacts replaced with NaNs,
   % remerged to include all channels
   outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-    'AllClean_z' num2str(zthresh) '_LFPTrialData_' ...
-    num2str(ratT.ratnums(r)) 'Merged.mat'];
+    'AllClean_z' num2str(zthresh) '_clip' num2str(cthresh) ...
+    '_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
   
   %% check for output file
   if exist(outputfile,'file') && ~redo
@@ -52,16 +53,16 @@ for r = 2:size(ratT,1)
   trlstd = NaN(numel(data.label),numel(data.trial));
   for tr = 1:numel(data.trial)
     trlstd(:,tr) = std(abs(data.trial{tr}),[],2);
-    %     fig = figure(tr); clf; fig.WindowStyle = 'docked';  % figures here may mess up databrowser
-    %     histfit(abs(data.trial{tr}(:))/median(trlstd(:,tr)),100,'halfnormal')
+    % fig = figure(tr); clf; fig.WindowStyle = 'docked';  % figures here may mess up databrowser
+    % histfit(abs(data.trial{tr}(:))/median(trlstd(:,tr)),100,'halfnormal')
   end
   [beststd, besttrl] = min(trlstd,[],2);
   
-  %   d2dat = abs(diff(diff([data.trial{:}],1,2),1,2));
-  %   for ch = 1:numel(data.label)
-  %     fig = figure(ch); clf; fig.WindowStyle = 'docked';
-  %     histogram(movmax(d2dat(ch,:),50),0:0.1:7)   % 4 uV is safer clipping threshold
-  %   end
+%   d2dat = abs(diff(diff([data.trial{:}],1,2),1,2));
+%   for ch = 1:numel(data.label)
+%     fig = figure(ch); clf; fig.WindowStyle = 'docked';
+%     histogram(movmax(d2dat(ch,:),50),0:0.1:7)   % 3 uV is safest clipping threshold
+%   end
   
   %% perform artifact detection on each channel separately
   for ch = 1:numel(data.label)
@@ -145,8 +146,8 @@ for r = 2:size(ratT,1)
     for fn = 2:numel(data.cfg.previous)
       if isfield(data.cfg.previous{fn}.previous.previous, 'event')
         tmpevt = struct2table(data.cfg.previous{fn}.previous.previous.event);
-        tmpevt.sample = tmpevt.sample + cfg.event(end).sample;
-        tmpevt.timestamp = tmpevt.timestamp + cfg.event(end).timestamp;
+        tmpevt.sample = tmpevt.sample + cfg.event(end).sample + 1;
+        tmpevt.timestamp = tmpevt.timestamp + cfg.event(end).timestamp + 40;
         cfg.event = [cfg.event; table2struct(tmpevt)];
       end
     end
@@ -167,8 +168,8 @@ for r = 2:size(ratT,1)
     cfg.artfctdef.minaccepttim    = 0.25;
     
     chfile{ch} = [datafolder num2str(ratT.ratnums(r)) filesep ...
-      'Clean_z' num2str(zthresh) '_' data.label{ch} 'TrialData_' ...
-      num2str(ratT.ratnums(r)) 'Merged.mat'];
+      'Clean_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
+      data.label{ch} 'TrialData_' num2str(ratT.ratnums(r)) '.mat'];
     
     cfg.outputfile                = chfile{ch};
     
@@ -186,8 +187,8 @@ for r = 2:size(ratT,1)
     
     cfg.artfctdef.reject          = 'partial';
     subfile{ch} = [datafolder num2str(ratT.ratnums(r)) filesep ...
-      'Clean_z' num2str(zthresh) '_' data.label{ch} 'SubTrialData_' ...
-      num2str(ratT.ratnums(r)) 'Merged.mat'];
+      'Clean_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
+      data.label{ch} 'SubTrialData_' num2str(ratT.ratnums(r)) '.mat'];
     
     cfg.outputfile                = subfile{ch};
     
@@ -215,4 +216,5 @@ end
 
 %% save count of NaNs by rats & channels
 
-save([datafolder 'AutoArtReject_z' num2str(zthresh) '_nancnt.mat'],'nancnt');
+save([datafolder 'AutoArtReject_z' num2str(zthresh) '_clip' ...
+  num2str(cthresh) '_nancnt.mat'],'nancnt');
