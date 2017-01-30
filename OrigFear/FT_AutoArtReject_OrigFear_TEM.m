@@ -55,7 +55,7 @@ for r = 1:size(ratT,1)
     %     fig = figure(tr); clf; fig.WindowStyle = 'docked';  % figures here may mess up databrowser
     %     histfit(abs(data.trial{tr}(:))/median(trlstd(:,tr)),100,'halfnormal')
   end
-  [beststd, besttrl] = min(median(trlstd));
+  [beststd, besttrl] = min(trlstd,[],2);
   
   %   d2dat = abs(diff(diff([data.trial{:}],1,2),1,2));
   %   for ch = 1:numel(data.label)
@@ -86,7 +86,7 @@ for r = 1:size(ratT,1)
     
     % figure; histfit([data1ch.trial{:}])
     totstd = std(abs([data1ch.trial{:}])); % used by ft_artifact_zvalue
-    stdratio = beststd/totstd;
+    stdratio = beststd(ch)/totstd;
     
     %% identify large artifacts
     
