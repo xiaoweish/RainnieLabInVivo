@@ -67,6 +67,7 @@ notes{2,3} = 'failed extinction';   % or really delayed
 notes{7,2} = 'lost headcap before recall';  % excluded
 notes{8,2} = 'failed to consolidate & express fear learning';   % not the latent inhibition rat (215)
 notes{9,1} = 'Headstage unplugged after 2nd shock (possible seizure? review video)';
+notes{10,1} = 'possible seizure after 4th shock? review video';
 notes{11,3} = 'video recording of Ext is lost';   % probably saved over by 343's 0000.avi (verified match by recording duration)
 notes{12,3} = 'lost headcap before Ext';  % Rcl is fine!
 

@@ -14,7 +14,7 @@ interactch = false;   % to preview z-thresholds & select visual artifacts per ch
 
 %% full loop
 
-for r = 1:size(ratT,1)
+for r = find(~ratT.excluded)'
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
   inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
@@ -236,7 +236,7 @@ for r = 1:size(ratT,1)
     
     cfg = ft_databrowser(cfg,data);
   end
-end
+end   % for r = find(~ratT.excluded)'
 
 %% save count of NaNs by rats & channels
 
