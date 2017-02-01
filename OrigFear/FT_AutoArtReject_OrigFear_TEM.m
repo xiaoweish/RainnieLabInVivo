@@ -4,13 +4,18 @@
 
 info_origfear  % load all background info (filenames, etc)
 
-% chcolor = lines(numel([lftchs; rtchs]));
-nancnt = cell(size(ratT,1), 1);   % rat-cells with ch x trl matrices
 zthresh = 15; % z-score threshold for large artifacts
 cthresh = 3;  % clipping threshold in uV of the 2nd derivative of the data
 redo = false; % to ignore & overwrite old files
 interactrat = true;   % to select visual artifacts per rat & review all channels after automated detection
 interactch = false;   % to preview z-thresholds & select visual artifacts per channel
+
+%% preallocate variables that aggregate info across all rats
+
+nancnt = cell(size(ratT,1), 1);  % rat cells will contain ch x trl matrices
+
+excludech = false(size(ratT,1), numel(allchs)); % initialize false, will be
+% set to true if channel is missing from data or excluded based on artifacts
 
 %% full loop
 
@@ -46,9 +51,8 @@ for r = find(~ratT.excluded)'
   disp(['Loading ' inputfile])
   load(inputfile)
   
-  chfile = cell(numel(data.label));
-  excludech = false(size(data.label));
-  subfile = cell(numel(data.label));
+  chfile = cell(numel(allchs));
+  subfile = cell(numel(allchs));
   
   %% find std of each channel & trial's data for this rat
   
@@ -61,9 +65,9 @@ for r = find(~ratT.excluded)'
   [beststd, besttrl] = min(trlstd,[],2);
   
   %   d2dat = abs(diff(diff([data.trial{:}],1,2),1,2));
-  %   for ch = 1:numel(data.label)
-  %     fig = figure(ch); clf; fig.WindowStyle = 'docked';
-  %     histogram(movmax(d2dat(ch,:),50),0:0.1:7)   % 3 uV is safest clipping threshold
+  %   for chndx = 1:numel(data.label)
+  %     fig = figure(chndx); clf; fig.WindowStyle = 'docked';
+  %     histogram(movmax(d2dat(chndx,:),50),0:0.1:7)   % 3 uV is safest clipping threshold
   %   end
   
   %% mark disconnection events
@@ -79,12 +83,19 @@ for r = find(~ratT.excluded)'
   end
   
   %% perform artifact detection on each channel separately
-  for ch = 1:numel(data.label)
+  for ch = 1:numel(allchs)
+    chndx = ismember(data.label, allchs{ch});
+    if ~any(chndx)
+      excludech(r, ch) = true;
+      warning([allchs{ch} ' missing from file'])
+      continue  % skip to next channel
+    end
+
     %% check for output file
     
-    if exist(subfile{ch},'file') && ~redo
+    if exist(subfile{chndx},'file') && ~redo
       warning(['Skipping rat #' num2str(ratT.ratnums(r)) ', channel ' ...
-        data.label{ch} ' because ' subfile{ch} ' already exists.'])
+        data.label{chndx} ' because ' subfile{chndx} ' already exists.'])
       continue
     end
     
@@ -92,7 +103,7 @@ for r = find(~ratT.excluded)'
     
     artifact = [];
     cfg           = [];
-    cfg.channel   = ch;
+    cfg.channel   = chndx;
     
     data1ch = ft_selectdata(cfg,data);
     
@@ -179,7 +190,7 @@ for r = find(~ratT.excluded)'
       
       artifact.visual   = cfg.artfctdef.visual.artifact;
       keyboard  % dbcont when satisfied
-      %     excludech(ch) = true;   % exclude this channel if desired
+      % excludech(r, ch) = true;   % exclude this channel if desired
     end
     
     clearvars d1dat
@@ -192,14 +203,14 @@ for r = find(~ratT.excluded)'
     
     chfile{ch} = [datafolder num2str(ratT.ratnums(r)) filesep ...
       'Clean_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
-      data.label{ch} 'TrialData_' num2str(ratT.ratnums(r)) '.mat'];
+      data.label{chndx} 'TrialData_' num2str(ratT.ratnums(r)) '.mat'];
     
     cfg.outputfile                = chfile{ch};
     
     data1ch = ft_rejectartifact(cfg,data1ch);
     
     if numel(data1ch.trial) ~= numel(data.trial)  % if any trials were rejected completely
-      excludech(ch) = true;                       % exclude this channel
+      excludech(r, ch) = true;  % exclude this channel
     end
     
     for tr = 1:numel(data.trial)
@@ -211,7 +222,7 @@ for r = find(~ratT.excluded)'
     cfg.artfctdef.reject          = 'partial';
     subfile{ch} = [datafolder num2str(ratT.ratnums(r)) filesep ...
       'Clean_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
-      data.label{ch} 'SubTrialData_' num2str(ratT.ratnums(r)) '.mat'];
+      data.label{chndx} 'SubTrialData_' num2str(ratT.ratnums(r)) '.mat'];
     
     cfg.outputfile                = subfile{ch};
     
@@ -224,7 +235,7 @@ for r = find(~ratT.excluded)'
   %% remerge each channel file into one cleaned data file
   
   cfg = [];
-  cfg.inputfile   = chfile(~excludech);
+  cfg.inputfile   = chfile(~excludech(r, :));
   cfg.outputfile  = outputfile;
   
   data = ft_appenddata(cfg);
@@ -238,7 +249,12 @@ for r = find(~ratT.excluded)'
   end
 end   % for r = find(~ratT.excluded)'
 
-%% save count of NaNs by rats & channels
+%% plot & save count of NaNs by rats & channels
+
+for r = find(~ratT.excluded)'
+  fig = figure(r); clf; fig.WindowStyle = 'docked';
+  imagesc(nancnt{r})
+end
 
 save([datafolder 'AutoArtReject_z' num2str(zthresh) '_clip' ...
   num2str(cthresh) '_nancnt.mat'],'nancnt');
