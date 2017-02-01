@@ -6,10 +6,10 @@ warning('on')               % all warnings on by default
 warning('off','verbose')    % don't offer instructions to disable warning
 warning('on','backtrace')   % link to line where warning was generated
 
-opengl('save', 'hardware')  % not allowed on remote desktop
+opengl hardware             % not allowed on remote desktop
 
 cd([fileparts(userpath) filesep 'MATLAB'])  % so Matlab can find pathdef
-path(pathdef)   % restore path saved at end of maintainGit
+path(pathdef)               % restore path saved at end of maintainGit
 
 global ft_default   % init global variable for use in all FT functions
 ft_default.debug = 'saveonerror';   % saves workspace upon errors in FT
