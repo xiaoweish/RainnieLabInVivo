@@ -90,8 +90,9 @@ wav.width = floor(1/((wav.foi(2)/wav.foi(1))-1)); % separates foi by about 1 sf
 % standard deviations:  sf = wav.foi ./ wav.width;   st = 1 ./ (2*pi .* sf);
 wav.gwidth = pi; % makes the wavelet length = width # of periods for each foi
 wav.wavlen = (wav.gwidth .* wav.width) ./ (pi .* wav.foi);
-wav.toi = -30:min(wav.wavlen)/2:60;     % time windows overlap by >= 50%
+wav.toi   = -30:min(wav.wavlen)/2:60;     % time windows overlap by >= 50%
 wav.BLtoi = 0:min(wav.wavlen)/2:3600; 	% for baseline files (first hour)
+wav.pad   = 'nextpow2';
 
 %% for smoothed visualization & less memory use
 
@@ -113,8 +114,8 @@ mtm.movwin = [8 0.25]; % window length & shift size
 % too much computation time.  Best hope is to insert windowing right before
 % fft calculation...or just use Chronux for this!
 
-mtm.pad         = (2^nextpow2(movwin(1)*fsample))/fsample;
-mtm.tapsmofrq   = max(0.25, 2/movwin(1));  
+mtm.pad         = (2^nextpow2(mtm.movwin(1)*fsample))/fsample;
+mtm.tapsmofrq   = max(0.25, 2/mtm.movwin(1));  
 % don't care about bands narrower than +/-0.25, but remember that
 % in each artifact-free subtrial, ndatsample must be >= 2/mtm.tapsmofrq
 

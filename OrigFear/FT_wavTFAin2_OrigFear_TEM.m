@@ -49,6 +49,12 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   
   freq = ft_freqanalysis(cfg,data); %#ok<NASGU> saved to file
   
+  for ch = 1:numel(freq.label)
+    fig = figure(ch); clf; fig.WindowStyle = 'docked';
+    imagesc(freq.time, 1:numel(freq.freq), squeeze(freq.powspctrm(:,ch,:,:)))
+    title('raw baseline freq input')
+  end
+  
   %% calculate all tone trials together
   
   cfg.toi         = wav.toi;
