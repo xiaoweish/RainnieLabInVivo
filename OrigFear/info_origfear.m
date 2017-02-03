@@ -72,13 +72,21 @@ notes{11,3} = 'video recording of Ext is lost';   % probably saved over by 343's
 notes{12,3} = 'lost headcap before Ext';  % Rcl is fine!
 
 %% wavelet parameters for time-frequency analysis
-% optimized for < 2.5 Hz smoothing @ 60 Hz & < 29.5 s wavelet lengths
+% optimized for < 2.5 Hz smoothing @ 60 Hz, < 29.5 s wavelet lengths,
+% and nice round numbers to explain easily in methods section
 
+%%% I still don't understand wavelets very well, so I'm not sure I'm
+%%% comfortable using this.  Will try manually moving windows through mtfft
+%%% instead (see multitaper params below).
+
+wav.method = 'wavelet';   % compare speed & result with 'tfr'
+wav.output = 'pow';       % one channel at a time (is this necessary?)
+wav.keeptrials = 'no'; % refers to sub-trials, tone trials will be passed separately
 wav.res = 20;   % resolution, # of frequency bins per power of 2
 wav.foi = 2.^(0:(1/wav.res):log2(300));  % 165 freqs, log2 spaced, 1-300 Hz
-wav.width = floor(1/((wav.foi(2)/wav.foi(1))-1));   % related to # of cycles in each wavelet
+wav.width = floor(1/((wav.foi(2)/wav.foi(1))-1)); % separates foi by about 1 sf
 % standard deviations:  sf = wav.foi ./ wav.width;   st = 1 ./ (2*pi .* sf);
-wav.gwidth = 3;  % pi would make the wavelet length = 1/foi * width # of cycles
+wav.gwidth = pi; % makes the wavelet length = width # of periods for each foi
 wav.wavlen = (wav.gwidth .* wav.width) ./ (pi .* wav.foi);
 wav.toi = -30:min(wav.wavlen)/2:60;     % time windows overlap by >= 50%
 wav.BLtoi = 0:min(wav.wavlen)/2:3600; 	% for baseline files (first hour)

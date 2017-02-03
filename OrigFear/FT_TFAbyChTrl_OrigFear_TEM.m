@@ -1,5 +1,4 @@
-%% Calculate raw spectrograms and coherograms for each channel & trial
-% will take about 48 hours for all 11 rats, assuming similar parameters
+%% Calculate raw wavelet spectrograms for each channel & trial
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
@@ -32,38 +31,39 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     %% load input data
     
     disp(['Loading sub-trial data for rat #' num2str(ratT.ratnums(r))])
-      S = load(outputfile1,'data');
+      S = load(inputfile,'data');
       data1ch = S.data;
       S = [];   % use empty set instead of clearvars inside parfor loop
     
     %% loop through all tone trials
     
     trlinfo = unique(data1ch.trialinfo,'rows','stable');
-    for tr = 1:size(trlinfo,1)
+    for tr = 1:size(trlinfo,1)  % trial # across all phases
 %       try
       %% define & check for outputfile
       
       tn = trlinfo(tr,1);   % trial number within phase
       s = trlinfo(tr,2);    % stimulus type (1 for CS+ or 0 for none)
-      p = trlinfo(tr,3);    % phase
+      p = trlinfo(tr,3);    % phase number
       
       cfg             = [];
       
       if s == 0  % no stimulus, i.e., baseline VI-60
         outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-          phases{p} '_' num2str(ratT.ratnums(r)) allchs{ch} '_z' ...
-          num2str(zthresh) '_altSpectrogram.mat']; %#ok<PFBNS> each worker needs all
+          phases{p} '_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
+          num2str(ratT.ratnums(r)) allchs{ch} 'wavTFA.mat']; %#ok<PFBNS> each worker needs all
         cfg.toi 	= wav.BLtoi;
       else
         outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-          stimuli{s} num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
-          allchs{ch} '_z' num2str(zthresh) '_altSpectrogram.mat']; %#ok<PFBNS> each worker needs all
+          stimuli{s} num2str(tn) 'of' phases{p} '_z' num2str(zthresh) ...
+          '_clip' num2str(cthresh) '_' num2str(ratT.ratnums(r)) ...
+          allchs{ch} 'wavTFA.mat']; %#ok<PFBNS> each worker needs all
         cfg.toi   = wav.toi;
       end
       
       %% stop here to avoid continue
-      if exist(outputfile,'file')
-        disp(['freq analysis already conducted for ' stimuli{s} ' #' ...
+      if exist(outputfile,'file') && ~redo
+        warning(['wavTFA already calculated for ' stimuli{s} ' #' ...
           num2str(tn) ' of ' phases{p} ', Rat #' ...
           num2str(ratT.ratnums(r)) ', ' allchs{ch} '. Skipping.'])
         continue
@@ -71,15 +71,9 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
       
       %% calculate spectrogram
       
-      cfg.method      = 'mtmconvol';
-      cfg.output      = 'pow';
-      cfg.keeptrials  = 'no';
-      cfg.foi         = wav.foi;        % foi;
-      cfg.tapsmofrq   = wav.tapsmofrq;  % tapsmofrq;
-      cfg.t_ftimwin   = wav.t_ftimwin;  % t_ftimwin;
-      cfg.pad         = wav.pad;        % 'nextpow2';
+      cfg             = wav;  % see info_origfear
+      cfg.trials      = ismember(data1ch.trialinfo, trlinfo(tr,:), 'rows');
       cfg.outputfile  = outputfile;
-      cfg.trials = find(ismember(data1ch.trialinfo,trlinfo(tr,:),'rows'));
       
       freq = ft_freqanalysis(cfg,data1ch);
 %       catch ME
