@@ -105,7 +105,14 @@ mtm.method = 'mtmfft'; % this gives the whole spectrum with same freq resolution
 mtm.output = 'powandcsd'; % all channels passed at once, using data with artifacts replaced with nans
 mtm.keeptrials  = 'yes';        % now refers to tone trials
 mtm.foilim      = [0.7, 300];   % full frequency range of preamp filters
-mtm.movwin      = [8 0.25];     % window length & shift size
+
+mtm.movwin = [8 0.25]; % window length & shift size 
+%%% NOTE:  MOVWIN MUST BE ADDED TO FIELDTRIP DIRECTLY!!! %%%
+% Otherwise, I'd have to call ft_freqanalysis 360x just for regular tone
+% trials, 14400x for baseline hour, and the overhead would add up to way
+% too much computation time.  Best hope is to insert windowing right before
+% fft calculation...or just use Chronux for this!
+
 mtm.pad         = (2^nextpow2(movwin(1)*fsample))/fsample;
 mtm.tapsmofrq   = max(0.25, 2/movwin(1));  
 % don't care about bands narrower than +/-0.25, but remember that

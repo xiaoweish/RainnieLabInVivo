@@ -36,26 +36,24 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   %% set common parameters
   
   cfg             = mtm;          % see info_origfear
-  cfg.output      = 'powandcsd';  % replaces default in info script
-  cfg.keeptrials  = 'yes';        % now refers to tone trials
   
   %% calculate baseline separately
   
-  cfg.toi         = wav.BLtoi;
+  cfg.timwin      = [wav.BLtoi(1) wav.BLtoi(end)];
   cfg.trials      = data.trialinfo(:,2) == 0;   % wherever there's no stimulus type
   cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
     'Baseline_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
-    num2str(ratT.ratnums(r)) 'allch_wavTFA.mat'];
+    num2str(ratT.ratnums(r)) 'allch_mtmfftTFA.mat'];
   
   freq = ft_freqanalysis(cfg,data); %#ok<NASGU> saved to file
   
   %% calculate all tone trials together
   
-  cfg.toi         = wav.toi;
+  cfg.toi = [wav.toi(1) wav.toi(end)]; % 1st & last windows will center on these times
   cfg.trials      = data.trialinfo(:,2) == 1;   % wherever there's a CS+
   cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
     'AllTones_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
-    num2str(ratT.ratnums(r)) 'allch_wavTFA.mat'];
+    num2str(ratT.ratnums(r)) 'allch_mtmfftTFA.mat'];
   
   freq = ft_freqanalysis(cfg,data);
   %       catch ME
