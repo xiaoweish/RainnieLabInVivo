@@ -39,8 +39,8 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   
   %% calculate baseline separately
   
-  cfg.timwin      = [wav.BLtoi(1) wav.BLtoi(end)];
-  cfg.trials      = data.trialinfo(:,2) == 0;   % wherever there's no stimulus type
+  cfg.toilim = [wav.BLtoi(1) wav.BLtoi(end)];   % full duration of analysis
+  cfg.trials = data.trialinfo(:,2) == 0; % wherever there's no stimulus type
   cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
     'Baseline_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
     num2str(ratT.ratnums(r)) 'allch_mtmfftTFA.mat'];
@@ -49,7 +49,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   
   %% calculate all tone trials together
   
-  cfg.toi = [wav.toi(1) wav.toi(end)]; % 1st & last windows will center on these times
+  cfg.toilim = [wav.toi(1) wav.toi(end)]; % 1st & last windows will center on these times
   cfg.trials      = data.trialinfo(:,2) == 1;   % wherever there's a CS+
   cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
     'AllTones_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
