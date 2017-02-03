@@ -80,8 +80,8 @@ wav.width = floor(1/((wav.foi(2)/wav.foi(1))-1));   % related to # of cycles in 
 % standard deviations:  sf = wav.foi ./ wav.width;   st = 1 ./ (2*pi .* sf);
 wav.gwidth = 3;  % pi would make the wavelet length = 1/foi * width # of cycles
 wav.wavlen = (wav.gwidth .* wav.width) ./ (pi .* wav.foi);
-wav.toi = -30:min(wav.wavlen)/2:60;   % time windows overlap by >= 50%
-wav.BLtoi = 0:min(wav.wavlen)/2:600;  % for baseline files
+wav.toi = -30:min(wav.wavlen)/2:60;     % time windows overlap by >= 50%
+wav.BLtoi = 0:min(wav.wavlen)/2:3600; 	% for baseline files (first hour)
 
 %% for smoothed visualization & less memory use
 
@@ -409,15 +409,15 @@ nexfile{13,4} = [tserver 'PlexonData Backup' filesep '343' filesep ...
 
 %% complete workflow
 % 0) X align original .plx files, save as -aligned.nex
-% 1) X FT_preproc_Fear_TEM - Load all data from -aligned.nex files into
+% 1) X FT_preproc_OrigFear_TEM - Load all data from -aligned.nex files into
 %     FieldTrip format & merge into 1 dataset per rat, using new
 %     trialfun_TEM.m and supporting a cell array of strings for multiple
 %     filenames within one phase (to avoid merged NEX files, which are hard
 %     to read correctly).
-% 2)  FT_AutoArtReject_Fear_TEM - consider adding interpolation to
+% 2) X FT_AutoArtReject_OrigFear_TEM - consider adding interpolation to
 %     "repair" data lost to artifacts
 % 3)  FT_ica_Fear_TEM - may save this more complicated stuff for diff4fear
-% 4)  FT_TFAbyChTrl_Fear_TEM.m - calculate spectrograms for each
+% 4)  FT_TFAbyChTrl_OrigFear_TEM.m - calculate spectrograms for each
 %     channel & trial separately
 % 5)  FT_NormTFA_Fear_TEM.m - normalize & plot spectrograms
 % 6)  FT_GrpDescNormTFA_Fear_TEM.m - calculate group statistics on

@@ -42,7 +42,7 @@ for r = find(~ratT.excluded)'
   
   if ~exist(inputfile,'file')
     warning(['Skipping rat #' num2str(ratT.ratnums(r)) ' because ' ...
-      inputfile ' was not found. Run FT_preproc_Diff4Fear_TEM.m first.'])
+      inputfile ' was not found. Run FT_preproc_OrigFear_TEM.m first.'])
     continue
   end
   
@@ -95,6 +95,10 @@ for r = find(~ratT.excluded)'
     end
 
     %% check for output file
+    
+    subfile{ch} = [datafolder num2str(ratT.ratnums(r)) filesep ...
+      'Clean_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
+      allchs{ch} 'SubTrialData_' num2str(ratT.ratnums(r)) '.mat'];
     
     if exist(subfile{ch},'file') && ~redo
       warning(['Skipping rat #' num2str(ratT.ratnums(r)) ', channel ' ...
@@ -225,10 +229,6 @@ for r = find(~ratT.excluded)'
     %% parse trials to remove NaNs (for individual channel analyses)
     
     cfg.artfctdef.reject          = 'partial';
-    subfile{ch} = [datafolder num2str(ratT.ratnums(r)) filesep ...
-      'Clean_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
-      allchs{ch} 'SubTrialData_' num2str(ratT.ratnums(r)) '.mat'];
-    
     cfg.outputfile                = subfile{ch};
     
     data1ch = ft_rejectartifact(cfg,data1ch);
