@@ -26,9 +26,9 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     continue
   end
   
-  %% load input data
+  %% load input data (all channels, tone trials, artifacts replaced with nans)
   
-  disp(['Loading sub-trial data for rat #' num2str(ratT.ratnums(r))])
+  disp(['Loading allch data for rat #' num2str(ratT.ratnums(r))])
   S = load(inputfile,'data');
   data = S.data;
   S = [];   % use empty set instead of clearvars inside parfor loop

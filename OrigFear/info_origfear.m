@@ -71,6 +71,8 @@ notes{10,1} = 'possible seizure after 4th shock? review video';
 notes{11,3} = 'video recording of Ext is lost';   % probably saved over by 343's 0000.avi (verified match by recording duration)
 notes{12,3} = 'lost headcap before Ext';  % Rcl is fine!
 
+fsample = 1000;   % sampling frequency
+
 %% wavelet parameters for time-frequency analysis
 % optimized for < 2.5 Hz smoothing @ 60 Hz, < 29.5 s wavelet lengths,
 % and nice round numbers to explain easily in methods section
@@ -99,14 +101,15 @@ smtoi = -30:tshift:60;  % average powspctrm within +/- tshift of each
 %% multitaper params for calculation of power & coherence without time dim
 % or in manually sliding time windows
 
-mtm.method    = 'mtmfft';
-mtm.output    = 'powandcsd';
-mtm.foilim    = [0.7, 300];   % full frequency range of preamp filters
-mtm.toilim    = [0, 29.5];
-fsample       = 1000;
-mtm.pad       = (2^nextpow2(range(mtm.toilim)*fsample))/fsample;
-mtm.tapsmofrq = max(0.25, 2/range(mtm.toilim));  % don't care about bands narrower than 2*this
-mtm.minlength = 2/mtm.tapsmofrq;  % in each artifact-free subtrial, ndatsample must be >= 2/W
+mtm.method = 'mtmfft'; % this gives the whole spectrum with same freq resolution, like chronux
+mtm.output = 'powandcsd'; % all channels passed at once, using data with artifacts replaced with nans
+mtm.keeptrials  = 'yes';        % now refers to tone trials
+mtm.foilim      = [0.7, 300];   % full frequency range of preamp filters
+mtm.movwin      = [8 0.25];     % window length & shift size
+mtm.pad         = (2^nextpow2(movwin(1)*fsample))/fsample;
+mtm.tapsmofrq   = max(0.25, 2/movwin(1));  
+% don't care about bands narrower than +/-0.25, but remember that
+% in each artifact-free subtrial, ndatsample must be >= 2/mtm.tapsmofrq
 
 %% temp storage locations
 
