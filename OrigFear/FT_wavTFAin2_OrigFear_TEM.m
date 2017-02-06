@@ -48,6 +48,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     num2str(ratT.ratnums(r)) 'allch_wavTFA.mat'];
   
   freq = ft_freqanalysis(cfg,data); %#ok<NASGU> saved to file
+  %%% currently all NaNs!!! %%%
   
   for ch = 1:numel(freq.label)
     fig = figure(ch); clf; fig.WindowStyle = 'docked';
