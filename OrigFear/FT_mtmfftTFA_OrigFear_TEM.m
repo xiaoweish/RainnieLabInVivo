@@ -33,6 +33,21 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   data = S.data;
   S = [];   % use empty set instead of clearvars inside parfor loop
   
+  %% select channel pairs
+  
+  nanpct = 100 * sum(isnan([data.trial{:}]), 2) ... % NaNs per channel
+    / sum(any(isnan([data.trial{:}])));   % timepoints with NaN on any ch
+  
+  [~,lftchn] = ismember(lftchs,allchs);   % get indices of left channels
+  betterlft = nanpct <= median(nanpct(lftchn(:)));  % find half with fewer NaNs
+  betterlft = betterlft(lftchn(:));       % restrict to left channels
+  betterlft = lftchn(betterlft);          % return to indices
+  
+  [~,rtchn] = ismember(rtchs,allchs);     % repeat for right array
+  betterrt = nanpct <= median(nanpct(rtchn(:)));
+  betterrt = betterrt(rtchn(:));
+  betterrt = rtchn(betterrt);
+  
   %% set common parameters
   
   cfg             = mtm;          % see info_origfear
