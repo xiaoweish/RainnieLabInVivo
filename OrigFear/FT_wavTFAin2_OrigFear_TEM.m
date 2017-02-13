@@ -46,9 +46,21 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
     'Baseline_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
     num2str(ratT.ratnums(r)) 'allch_wavTFA.mat'];
+  cfg.polyremoval = -1;
   
   freq = ft_freqanalysis(cfg,data); %#ok<NASGU> saved to file
   %%% currently all NaNs!!! %%%
+  % turns all NaN in ft_preproc_polyremoval @ lines 88-91
+  % called by ft_specest_wavelet @ line 75
+  % called by ft_freqanalysis @ line 520
+  % any NaNs in data make beta all NaNs during poly fit step
+  
+  %%% SPLIT BACK INTO CHANNELS %%%
+  % for coherence, remove NaNs by channel pairs
+  
+  if all(isnan(freq.powspctrm(:)))
+    error('freq.powspctrm is all NaNs')
+  end
   
   for ch = 1:numel(freq.label)
     fig = figure(ch); clf; fig.WindowStyle = 'docked';
