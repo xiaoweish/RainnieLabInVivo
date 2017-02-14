@@ -25,6 +25,21 @@ end
 
 sens = ft_datatype_sens(sens);
 
+%% calculate distances between each pair of electrodes in each dimension
+
+dists = NaN(numel(sens.label),numel(sens.label),4);
+
+for s = 1:(numel(sens.label)-1)
+  for n = (s+1):numel(sens.label)
+    dists(s,n,1) = sens.elecpos(s,1) - sens.elecpos(n,1);   % AP
+    dists(s,n,2) = sens.elecpos(s,2) - sens.elecpos(n,2);   % ML
+    dists(s,n,3) = sens.elecpos(s,3) - sens.elecpos(n,3);   % DV
+    
+    % Euclidean distance
+    dists(s,n,4) = sqrt(dists(s,n,1)^2 + dists(s,n,2)^2 + dists(s,n,2)^2);
+  end
+end
+    
 %% create outputs
 
 montage.labelold = sens.label;
