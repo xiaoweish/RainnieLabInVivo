@@ -103,6 +103,9 @@ git rm --cached [file]
 % Changes the file name and prepares it for commit
 git mv [file-original] [file-renamed]   
 
+% to pull, preferring the remote version when conflicts are detected
+git pull -s recursive -X theirs
+
 %% to fix a repository that is broken by a computer crash
 % http://stackoverflow.com/questions/15317072/git-repository-broken-after-computer-died
 % try 
