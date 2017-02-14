@@ -12,16 +12,7 @@ cfg = [];
 cfg.parameter = 'powspctrm';
 cfg.baseline = 'BLfreq';
 
-normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
-% decibel transform of power ratio
-cfg.baselinetype = 'relative';
-cfg.transtype = 'dB';
-cfg.transorder = 'after';
-
-% normtype = 'experimental';  % what I think makes the most sense
-% cfg.baselinetype = 'z-score';
-% cfg.transtype = 'ln';
-% cfg.transorder = 'before';
+normtype = 'z-score';  % what I think makes the most sense
 
 %% to plot only specific file(s)
 

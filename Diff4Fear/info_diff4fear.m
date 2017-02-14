@@ -27,18 +27,25 @@ CSminus = {'Event008'; 'Event007'; 'Event008'; 'Event007'; ...
 ratT = table(ratnums, excluded, side, CSplus, CSminus, finalch);
 clearvars ratn* excluded side finalch CS*
 
+% column labels for data.trialinfo
+% (4th column of cfg.trl = 1st column of data.trialinfo)
+infotype = {'OrigTrialNum','StimulusType','PhaseNum','Intervals'};
+
+% each row # here corresponds to the numerical code that will be saved in
+% cfg.trl and data.trialinfo to identify which subtrials correspond to
+% which interval types (0 means no stimulus)
+stimuli = {'CS+'; 'CS-'};   % 2nd column of data.trialinfo
+stimstr = {'CSplus'; 'CSminus'};  % alternate strings for variable names, fieldnames, etc.
+intervals = {'Before'; 'During'; 'After'};  % when divided into subtrials relative to tone
+
 % each column # here corresponds to cell column (2nd dim) in other variables
+% also 3rd column of data.trialinfo
 phases = {'Conditioning', 'Context', 'Recall', 'Extinction', 'Baseline'};
 % added Baseline last to avoid re-numbering files, etc.
 abbr = {'FC', 'Cont', 'Ext1', 'Ext2', 'BL'};  % for filenames
 
-% each row # here corresponds to the numerical code that will be saved in
-% trl and data.trialinfo to identify which subtrials correspond to which
-% interval types (4th column of trl & 1st column of data.trialinfo is
-% original tone number, last column of each is phase number)
-stimuli = {'CS+'; 'CS-'};                   % 2nd column of data.trialinfo
-stimstr = {'CSplus';'CSminus'};   % for variable names, fieldnames, etc.
-intervals = {'Before'; 'During'; 'After'};  % 3rd column of data.trialinfo
+% expected # of trials per phase, for error checking
+expected = [18 1 18 18 1];
 
 % each row # here corresponds to the numerical code that will represent
 % which region's data is being used for phase or amplitude source data
@@ -57,8 +64,12 @@ nexfile = cell(size(ratT,1),numel(phases));
 bestchs = cell2struct(cell(size(ratT,1),4),regions,2);
 
 % any extra comments about each rat/session
+notes{2,1} = '348 received 5 extra CS+ & 6 extra CS- Habituation tones';
+% use CS+ 6:14, CS- 7:15 (but this omits clear alerting response to 1st CS-)
 notes{6,1} = '358 had broken connector, so we never recorded from him';
-notes{6,2} = '358 lost headcap before during first shock in FC';
+notes{6,2} = '358 lost headcap during first shock in FC';
+notes{7,4} = '359 received 1 extra of each CS during Extinction';
+% use 1st 9 of each
 
 %% final frequency analysis parameters
 
@@ -308,7 +319,8 @@ bestchs(4).BLA = 'AD08';
 bestchs(4).vHPC = 'AD01';
 ratT.finalch(4) = false;
 
-goodchs{5} = {'AD*', '-AD15', '-AD25', '-AD31'};
+goodchs{5} = {'AD*', '-AD15', ...
+  '-AD25', '-AD31'};
 bestchs(5).IL = 'AD12';
 bestchs(5).PrL = 'AD13';
 bestchs(5).BLA = 'AD29';
@@ -502,12 +514,17 @@ nexfile{12,4} = {[tserver 'PlexonData Backup' filesep '376' filesep ...
 %     to read correctly).
 % 2)  FT_AutoArtReject_Diff4Fear_TEM - consider adding interpolation to
 %     "repair" data lost to artifacts
-% 3)  FT_ica_Diff4Fear_TEM !!!!!skipped - come back here after setting up the plotting loop!!!!!
-% 4)  FT_TFAbyChTrl_Diff4Fear_TEM.m - calculates (and working on plotting)
-%     spectrograms & coherence for each channel & trial individually
-% 5)  compare to behavior
-% 6)  grand average
-% 7)  stats
-% 8)  cross-frequency
-% 9)  granger causality?
-% 10) spikes??
+% 3)  FT_ica_Diff4Fear_TEM !!!!!skipped - come back here & add top
+%     components to channel list for subsequent analyses!!!!!
+% 4)  FT_TFAbyChTrl_Diff4Fear_TEM.m - calculates spectrograms for each
+%     channel & trial separately
+% 5)  FT_NormTFA_Diff4Fear_TEM.m - normalizes & plots spectrograms
+% 6)  FT_GrpDescNormTFA_Diff4Fear_TEM.m - calculates group statistics on
+%     normalized spectrograms
+% 7)  FT_timelessfreq_Diff4Fear_TEM.m - calculates multitaper spectrum &
+%     coherence for specific chunks of time (e.g., during tones)
+% 8)  statistical testing between phases or time points
+% 9)  compare to behavior
+% 10) cross-frequency
+% 11) granger causality?
+% 12) spikes??
