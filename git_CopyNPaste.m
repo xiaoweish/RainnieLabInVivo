@@ -106,6 +106,9 @@ git mv [file-original] [file-renamed]
 % to pull, preferring the remote version when conflicts are detected
 git pull -s recursive -X theirs
 
+% to pull from master, replacing any local changes/history with remote version
+git reset --hard origin/master
+
 %% to fix a repository that is broken by a computer crash
 % http://stackoverflow.com/questions/15317072/git-repository-broken-after-computer-died
 % try 
