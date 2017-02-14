@@ -383,9 +383,29 @@ data.invivo = rmfield(data.invivo,'Yaoyao_t5s1');
 
 datafields = fieldnames(data.invivo);
 
+%% re-evaluate basic stats on merged data
+
+for d = 1:numel(datafields)
+    cleanmin{d,1} = min([data.invivo.(datafields{d}).trial{:}], [], 'omitnan');
+    cleanmax{d,1} = max([data.invivo.(datafields{d}).trial{:}], [], 'omitnan');
+    cleanmean{d,1} = mean([data.invivo.(datafields{d}).trial{:}], 'omitnan');
+    cleanmedian{d,1} = median([data.invivo.(datafields{d}).trial{:}], 'omitnan');
+    cleanmode{d,1} = mode([data.invivo.(datafields{d}).trial{:}]);
+    cleanstd{d,1} = std([data.invivo.(datafields{d}).trial{:}], 'omitnan');
+    cleanrange{d,1} = range([data.invivo.(datafields{d}).trial{:}]);
+    cleannumel{d,1} = numel([data.invivo.(datafields{d}).trial{:}]);
+    cleaniqr{d,1} = iqr([data.invivo.(datafields{d}).trial{:}]);
+    cleantmean{d,1} = trimmean([data.invivo.(datafields{d}).trial{:}], 30);
+end
+
+%% make a better stats table
+
+statT = table(datafields,cleanmin,cleanmax,cleanmean,cleanmedian, ...
+  cleanmode,cleanstd,cleanrange,cleannumel,cleaniqr,cleantmean);
+
 %% spectral analyses
 
-redo = true;
+redo = false;
 
 for d = 1:numel(datafields)
   %% load freq analysis if available
@@ -427,21 +447,33 @@ for d = 1:numel(datafields)
     freq.invivo.(datafields{d}) = ft_freqanalysis(cfg,data.invivo.(datafields{d}));
   end
   
-  %% plot freq
-  
-  freq.invivo.(datafields{d}).powspctrm = 10*log10(freq.invivo.(datafields{d}).powspctrm);
-  
-  cfg = [];
-  cfg.colormap  = jet;
-  cfg.title     = [datafields{d} ' TFA in 10*log10(uV^2)'];
-  
-  ft_singleplotTFR(cfg, freq.invivo.(datafields{d}));
-  
-  xlabel('Time (seconds)'); ylabel('Frequency (Hz)');
-  
-  print(outputfile{4}(1:(end-4)),'-dpng')
+%   %% plot freq
+%   
+%   freq.invivo.(datafields{d}).powspctrm = 10*log10(freq.invivo.(datafields{d}).powspctrm);
+%   
+%   cfg = [];
+%   cfg.colormap  = jet;
+%   cfg.title     = [datafields{d} ' TFA in 10*log10(uV^2)'];
+%   
+%   ft_singleplotTFR(cfg, freq.invivo.(datafields{d}));
+%   
+%   xlabel('Time (seconds)'); ylabel('Frequency (Hz)');
+%   
+%   print(outputfile{4}(1:(end-4)),'-dpng')
 end
 
-%% make a better stats table
+%% save freq & statT
 
-statT = table(datafields);
+save([datafolder 'cleanStatT_freq.mat'],'statT','freq');
+
+%% plot mean(dB) of all in 1 figure
+
+figure; hold all;
+
+for d = 1:numel(datafields)
+  plot(freq.invivo.(datafields{d}).freq, ...
+    mean( 10*log10(freq.invivo.(datafields{d}).powspctrm), 3, 'omitnan'));
+end
+
+legend(datafields)
+axis tight
