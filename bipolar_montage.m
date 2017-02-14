@@ -36,7 +36,7 @@ for s = 1:(numel(sens.label)-1)
     dists(s,n,3) = sens.elecpos(s,3) - sens.elecpos(n,3);   % DV
     
     % Euclidean distance
-    dists(s,n,4) = sqrt(dists(s,n,1)^2 + dists(s,n,2)^2 + dists(s,n,2)^2);
+    dists(s,n,4) = sqrt(dists(s,n,1)^2 + dists(s,n,2)^2 + dists(s,n,3)^2);
   end
 end
     
