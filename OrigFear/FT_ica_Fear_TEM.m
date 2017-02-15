@@ -2,6 +2,9 @@
 
 info_origfear                   % load all background info (filenames, etc)
 
+zthresh = 15; % z-score threshold for large artifacts
+cthresh = 3;  % clipping threshold in uV of the 2nd derivative of the data
+
 %% full loop
 
 for r = find(~ratT.excluded)' 
@@ -18,20 +21,9 @@ for r = find(~ratT.excluded)'
     continue
   end
   
-  %% load input data (all channels, tone trials, artifacts replaced with nans)
-  
-  disp(['Loading allch data for rat #' num2str(ratT.ratnums(r))])
-  S = load(inputfile,'data');
-  data = S.data;
-  S = [];   % use empty set instead of clearvars inside parfor loop
-  
-  %% select channel pairs
-  
-  nancnt = sum(isnan([data.trial{:}]));
-  
   %% initial ICA components
-    outputfile{1} = [datafolder 'ICAcomp' ...
-      num2str(ratT.ratnums(r)) 'Merged.mat'];
+    outputfile{1} = [datafolder num2str(ratT.ratnums(r)) filesep ...
+      'ICAcomp' num2str(ratT.ratnums(r)) '.mat'];
     
     if exist(outputfile{1},'file')
       disp(['loading ICA components from file: ' outputfile{1}])
