@@ -6,15 +6,15 @@ info_origfear   % load all background info & final parameters
 
 zthresh = 15;   % analyze data cleaned using this artifact threshold
 cthresh = 3;    % and this clipping threshold
-redo = false;    % to ignore & overwrite old files
+redo = false;   % to ignore & overwrite old files
 
-errlog = cell(size(ratT,1),numel(allchs));   % MEs saved w/in tr# cells
+errlog = cell(size(ratT,1), numel(allchs));   % MEs saved w/in tr# cells
 
 %% full loop
 
 for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats on multiple computers
   %% loop through all channels
-  parfor ch = 1:numel(allchs) % defined in info script
+  for ch = 1:numel(allchs) % defined in info script
     %% define inputfile
     inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
       'Clean_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
@@ -52,13 +52,13 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
       if s == 0  % no stimulus, i.e., baseline VI-60
         cfg.outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
           phases{p} '_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
-          num2str(ratT.ratnums(r)) allchs{ch} 'wavTFA.mat']; %#ok<PFBNS> each worker needs all
+          num2str(ratT.ratnums(r)) allchs{ch} 'wavTFA.mat'];
         cfg.toi   = wav.BLtoi;
       else
         cfg.outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
           stimuli{s} num2str(tn) 'of' phases{p} '_z' num2str(zthresh) ...
           '_clip' num2str(cthresh) '_' num2str(ratT.ratnums(r)) ...
-          allchs{ch} 'wavTFA.mat']; %#ok<PFBNS> each worker needs all
+          allchs{ch} 'wavTFA.mat'];
         cfg.toi   = wav.toi;
       end
       
