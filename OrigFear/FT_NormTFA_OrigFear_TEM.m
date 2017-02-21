@@ -331,6 +331,10 @@ for r = find(~ratT.excluded)'
                     num2str(tn) ' of ' phases{p} ' for rat #' ...
                     num2str(ratT.ratnums(r)) ', ' allchs{ch}];
                   error(errlog{r,ch}{p,tn}.warning)
+                  
+                  %%% Shock time is NOT all NaNs for CS+ 11, 13-17 of
+                  %%% Conditioning for rat #200, AD01 !!!
+                  
                   %               keyboard  % reverse the stimuli
                 end
                 
