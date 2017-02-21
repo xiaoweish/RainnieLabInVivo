@@ -46,7 +46,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
       s = trlinfo(tr,2);    % stimulus type (1 for CS+ or 0 for none)
       p = trlinfo(tr,3);    % phase number
       
-      cfg             = [];
+      cfg             = wav;  % see info_origfear
       
       if s == 0  % no stimulus, i.e., baseline VI-60
         outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
@@ -71,7 +71,6 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
       
       %% calculate spectrogram
       
-      cfg             = wav;  % see info_origfear
       cfg.trials      = ismember(data1ch.trialinfo, trlinfo(tr,:), 'rows');
       cfg.outputfile  = outputfile;
       
