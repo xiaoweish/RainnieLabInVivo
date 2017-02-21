@@ -6,7 +6,7 @@ info_origfear   % load all background info & final parameters
 
 zthresh = 15;   % analyze data cleaned using this artifact threshold
 cthresh = 3;    % and this clipping threshold
-redo = true;    % to ignore & overwrite old files
+redo = false;    % to ignore & overwrite old files
 
 errlog = cell(size(ratT,1),numel(allchs));   % MEs saved w/in tr# cells
 
@@ -40,21 +40,22 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     trlinfo = unique(data1ch.trialinfo,'rows','stable');
     for tr = 1:size(trlinfo,1)  % trial # across all phases
 %       try
-      %% define & check for outputfile
+      %% define analysis parameters & check for outputfile
       
       tn = trlinfo(tr,1);   % trial number within phase
       s = trlinfo(tr,2);    % stimulus type (1 for CS+ or 0 for none)
       p = trlinfo(tr,3);    % phase number
       
-      cfg             = wav;  % see info_origfear
+      cfg         = wav;  % see info_origfear
+      cfg.trials  = ismember(data1ch.trialinfo, trlinfo(tr,:), 'rows');
       
       if s == 0  % no stimulus, i.e., baseline VI-60
-        outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+        cfg.outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
           phases{p} '_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
           num2str(ratT.ratnums(r)) allchs{ch} 'wavTFA.mat']; %#ok<PFBNS> each worker needs all
-        cfg.toi 	= wav.BLtoi;
+        cfg.toi   = wav.BLtoi;
       else
-        outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+        cfg.outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
           stimuli{s} num2str(tn) 'of' phases{p} '_z' num2str(zthresh) ...
           '_clip' num2str(cthresh) '_' num2str(ratT.ratnums(r)) ...
           allchs{ch} 'wavTFA.mat']; %#ok<PFBNS> each worker needs all
@@ -62,7 +63,8 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
       end
       
       %% stop here to avoid continue
-      if exist(outputfile,'file') && ~redo
+      
+      if exist(cfg.outputfile,'file') && ~redo
         warning(['wavTFA already calculated for ' stimuli{s} ' #' ...
           num2str(tn) ' of ' phases{p} ', Rat #' ...
           num2str(ratT.ratnums(r)) ', ' allchs{ch} '. Skipping.'])
@@ -71,10 +73,8 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
       
       %% calculate spectrogram
       
-      cfg.trials      = ismember(data1ch.trialinfo, trlinfo(tr,:), 'rows');
-      cfg.outputfile  = outputfile;
-      
       freq = ft_freqanalysis(cfg,data1ch);
+      
 %       catch ME
 %         warning(ME.message);
 %         errlog{r,ch}{tr} = ME;
