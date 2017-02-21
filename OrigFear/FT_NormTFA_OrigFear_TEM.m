@@ -4,8 +4,8 @@ CleanSlate  % provides a clean slate to start working with new data/scripts
 % by clearing all variables, figures, and the command window
 
 info_origfear            % load all background info & final parameters
-errlog = cell2struct(cell(size(ratT,1),numel(allchs)),allchs,2); 	% MEs saved w/in nested structure
-% this^ is a real pain to browse
+errlog = cell(size(ratT,1), numel(allchs)); 	% MEs saved w/in nested cells
+% rat x channel, then phase x tone #
 
 %% to normalize only specific file(s), in a specific way
 
@@ -41,32 +41,29 @@ for r = find(~ratT.excluded)'
   for ch = 1:numel(allchs)
     chndx(:,ch) = strfind(filelist.mat,allchs{ch});
   end
-  for s = 1:numel(stimuli)
+  for s = 1:numel(stimuli)            % need to keep this to find tone #
     sndx(:,s) = strfind(filelist.mat,stimuli{s});
   end
-  tndx = strfind(filelist.mat,'of');      % to find tone #
-  bndx = strfind(filelist.mat,'Block');   % to find block #
+  tndx = strfind(filelist.mat,'of');  % to find tone #
   zndx = strfind(filelist.mat,['_z' num2str(zthresh) ...
-    '_clip' num2str(cthresh) '_']); % only finds desired files
-  stndx = strfind(filelist.mat,spectype); % only finds desired files
-  ntndx = strfind(filelist.mat,normtype); % only finds desired files
-  smndx = strfind(filelist.mat,'Smooth'); % to EXCLUDE already smoothed files
-  rndx = strfind(filelist.mat,'Rev');   % to indicate CS+/- have already been reversed
+    '_clip' num2str(cthresh) '_']);   % only finds desired files
+  stndx = strfind(filelist.mat, spectype);  % only finds desired files
+  ntndx = strfind(filelist.mat, normtype);  % only finds desired files
   
   %% put file info in a more legible format
   
   fileS = cell2struct(...
-    [filelist.mat, pndx, chndx, sndx, tndx, bndx, zndx, stndx, ntndx, smndx, rndx], ...
+    [filelist.mat, pndx, chndx, sndx, tndx, zndx, stndx, ntndx], ...
     [{'filename'}; phases(:); allchs; ...
-    {'CSplus'; 'CSminus'; 'tndx'; 'bndx'; 'zndx'; 'stndx'; 'ntndx'; 'smndx'; 'rndx'}], 2);
+    {'CSplus'; 'tndx'; 'zndx'; 'stndx'; 'ntndx'}], 2);
   
   %% loop through channels
   
   for ch = 1:numel(allchs)
     %       try
-    %% assume channels are bad, add 1 for each good trial
+    %% preallocate cells for error log
     
-    errlog(r).(allchs{ch}).good = zeros(numel(phases),1);
+    errlog{r,ch} = cell(numel(phases),max(expected));
     
     %% identify baseline file (where none of these are empty)
     
@@ -78,17 +75,18 @@ for r = find(~ratT.excluded)'
     %% stop here to avoid continue
     
     if numel(filenums) < 1
-      errlog(r).(allchs{ch}).Baseline.warning = ...
+      errlog{r,ch}{4,1}.warning = ...   % phase = baseline (4), trial = 1
         ['No baseline freq file found for rat #' ...
         num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-      warning(errlog(r).(allchs{ch}).Baseline.warning)
+      warning(errlog{r,ch}{4,1}.warning)
       continue % to next ch
     elseif numel(filenums) > 1
-      errlog(r).(allchs{ch}).Baseline.error = ...
+      errlog{r,ch}{4,1}.error = ...
         ['More than one baseline freq file found for rat #' ...
         num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-      error(errlog(r).(allchs{ch}).Baseline.error)
-    else
+      error(errlog{r,ch}{4,1}.error)
+    end   % else (numel(filenums) == 1), move on to next section
+    
       %% load baseline freq file - hopefully faster to load once per rat
       % and channel than to use cfg.baselinefile with BLnorm
       
@@ -101,45 +99,45 @@ for r = find(~ratT.excluded)'
       
       if plt
         fig = figure(ch); clf; fig.WindowStyle = 'docked';
+        subplot(2,1,1);
         imagesc(BLfreq.time, 1:numel(BLfreq.freq), ...
           squeeze(10*log10(BLfreq.powspctrm)))
         axis xy
         title('raw baseline freq input (10*log10(uv^2/Hz))')
+        
+        subplot(2,1,2);
+        meanpow = mean(squeeze(10*log10(BLfreq.powspctrm)),2,'omitnan');
+        stdpow = std(squeeze(10*log10(BLfreq.powspctrm)),0,2,'omitnan');
+        errorbar(BLfreq.freq,meanpow,stdpow);
         keyboard
       end
-    end
     
     %% check for all NaNs in any frequency
     
     if any(all(isnan(BLfreq.powspctrm),3))
-      errlog(r).(allchs{ch}).Baseline.warning = ...
+      errlog{r,ch}{4,1}.warning = ...
         'At least one foi is all NaNs in baseline file.';
-      warning(errlog(r).(allchs{ch}).Baseline.warning)
+      warning(errlog{r,ch}{4,1}.warning)
       continue % to next ch
     end
     
     %% loop through all phases of fear conditioning & extinction
     
-    for p = 1:3 % 1:numel(phases)
+    for p = 1:3 % 1:numel(phases) w/o baseline
       %           try
-      %%  & both stimulus types
-      
-      for s = 1:numel(stimuli)
-        %               try
-        % find filenames including all identifying info desired
+      %% find filenames including all identifying info desired
         filenums = find(~arrayfun(@(x) isempty(x.(allchs{ch})),fileS) & ...
           ~arrayfun(@(x) isempty(x.(phases{p})),fileS) & ...
-          ~arrayfun(@(x) isempty(x.(stimstr{s})),fileS) & ...
           ~arrayfun(@(x) isempty(x.zndx),fileS) & ...
           ~arrayfun(@(x) isempty(x.stndx),fileS));  % spec type
         
         %% stop here to avoid continue
         
         if numel(filenums) < 1   % spectrograms don't exist for any tones in this phase
-          errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).warning = ...
+          errlog{r,ch}{p,max(expected)+1}.warning = ...
             ['No ' stimuli{s} ' freq files found during ' phases{p} ...
             ' for rat #' num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-          warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).warning)
+          warning(errlog{r,ch}{p,max(expected)+1}.warning)
           continue % next stimtype
         end
         
@@ -148,26 +146,26 @@ for r = find(~ratT.excluded)'
         tonenum = NaN(size(filenums));
         for k = 1:numel(filenums)
           tonenum(k) = str2double(fileS(filenums(k)).filename(numel(stimuli{s})+1:...
-            fileS(filenums(k)).tndx-1));
+            fileS(filenums(k)).tndx-1)); % number is between 'CS+' and 'of'
         end
         
         %% check for duplicates or too many trials
         
         if numel(tonenum) > numel(unique(tonenum))
-          errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).warning = ['Duplicate ' ...
+          errlog{r,ch}{p,max(expected)+1}.warning = ['Duplicate ' ...
             stimuli{s} ' tone #s found during ' phases{p} ' for rat #' ...
             num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-          error(errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).warning)
+          error(errlog{r,ch}{p,max(expected)+1}.warning)
           %                             continue
           %           keyboard  % select one? narrow criteria?
         end
         
         if max(tonenum) > expected(p)
-          errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).warning = ...
+          errlog{r,ch}{p,max(expected)+1}.warning = ...
             [stimuli{s} ' tone #s >' num2str(expected(p)) ...
             ' found during ' phases{p} ' for rat #' ...
             num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-          warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).warning)
+          warning(errlog{r,ch}{p,max(expected)+1}.warning)
           %           continue
           %% alternate approach (examine data!)
           for tn = unique(tonenum)'
@@ -184,7 +182,7 @@ for r = find(~ratT.excluded)'
             
             %% plot spectrogram
             
-            fig = figure(tn); clf; fig.WindowStyle = 'docked';
+            fig = figure(100+tn); clf; fig.WindowStyle = 'docked';
             imagesc(freq.time, 1:numel(freq.freq), squeeze(10*log10(freq.powspctrm)))
             axis xy
             title('rawfile freq input (10*log10(uv^2/Hz))')
@@ -202,7 +200,7 @@ for r = find(~ratT.excluded)'
 %           end
         end
         
-        %%% BLOCKS NOT COMPLETELY REMOVED YET %%%
+        %%% BLOCKS & REV NOT COMPLETELY REMOVED YET %%%
         
         %% loop through tones, normalizing to baseline
         
@@ -210,18 +208,18 @@ for r = find(~ratT.excluded)'
             %                       try
             %% check for normalized freq file
             
-            outputfile{tn} = [ratfolder normtype 'Norm' rev ...
+            outputfile{tn} = [ratfolder normtype 'Norm' ...
               stimuli{s} num2str(tn) 'of' phases{p} '_' ...
               num2str(ratT.ratnums(r)) allchs{ch} '.mat'];
             
             %% stop here to avoid continue
             
-            if exist(outputfile{t},'file')
-              errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).tone(t).warning = ...
+            if exist(outputfile{tn},'file')
+              errlog{r,ch}{p,tn}.warning = ...
                 ['Already calculated ' normtype ' normalized data for ' ...
                 stimuli{s} ' ' num2str(tn) ' of ' phases{p} ' for rat #' ...
                 num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-              warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).tone(t).warning)
+              warning(errlog{r,ch}{p,tn}.warning)
               if ~redo
                 continue % to next tone
               end
@@ -232,11 +230,11 @@ for r = find(~ratT.excluded)'
             k = filenums(tonenum == tn);
             
             if isempty(k)
-              errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).tone(t).warning = ...
+              errlog{r,ch}{p,tn}.warning = ...
                 ['No inputfile found for ' stimuli{s} ' #' tn ' of ' ...
                 phases{p} ' for rat #' num2str(ratT.ratnums(r)) ', ' ...
                 allchs{ch}];
-              warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).tone(t).warning)
+              warning(errlog{r,ch}{p,tn}.warning)
               continue  % to next tone
             end
             
@@ -254,18 +252,18 @@ for r = find(~ratT.excluded)'
             %% stop here to avoid continue
             
             if all(isnan(freq.powspctrm(:)))
-              errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).tone(t).warning = ...
+              errlog{r,ch}{p,tn}.warning = ...
                 ['Spectrogram is all NaNs for ' stimuli{s} ' ' ...
                 num2str(tn) ' of ' phases{p} ' for rat #' ...
                 num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-              warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).tone(t).warning)
+              warning(errlog{r,ch}{p,tn}.warning)
               continue % to next tone
             elseif any(all(isnan(freq.powspctrm),3),2) % keeping this separate s I can comment it out if necessary
-              errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).tone(t).warning = ...
+              errlog{r,ch}{p,tn}.warning = ...
                 ['Spectrogram has all NaNs for at least one frequency during ' ...
                 stimuli{s} ' ' num2str(tn) ' of ' phases{p} ...
                 ' for rat #' num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-              warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).tone(t).warning)
+              warning(errlog{r,ch}{p,tn}.warning)
               continue % to next tone
             end
             
@@ -279,11 +277,11 @@ for r = find(~ratT.excluded)'
             
             if all(all(isnan(freq.powspctrm(1,:,abs(freq.time - 29.75) < 0.5)))) % 29.25-30.25 because there's always plenty of artifact padding
               if ~(p == 1 && b > 1 && s == 1) % if there are artifacts at shock time, verify they're not shocks
-                errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).tone(t).warning = ...
+                errlog{r,ch}{p,tn}.warning = ...
                   ['Shock time is all NaNs for ' stimuli{s} ' ' ...
                   num2str(tn) ' of ' phases{p} ' for rat #' ...
                   num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-                warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).tone(t).warning)
+                warning(errlog{r,ch}{p,tn}.warning)
                 
                 %                 fig = figure(tn); clf; fig.WindowStyle = 'docked';
                 %                 imagesc(freq.time, 1:numel(freq.freq), squeeze(10*log10(freq.powspctrm)))
@@ -292,30 +290,30 @@ for r = find(~ratT.excluded)'
                 %                 keyboard % visual inspection may be the easiest way to verify this (raw data would be more obvious)
               end
             elseif p == 1 && b > 1 && s == 1 % if there are no shock artifacts when there should be
-              errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).tone(t).warning = ...
+              errlog{r,ch}{p,tn}.warning = ...
                 ['Shock time is NOT all NaNs for ' stimuli{s} ' ' ...
                 num2str(tn) ' of ' phases{p} ' for rat #' ...
                 num2str(ratT.ratnums(r)) ', ' allchs{ch}];
-              error(errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).tone(t).warning)
+              error(errlog{r,ch}{p,tn}.warning)
               %               keyboard  % reverse the stimuli
             end
             
             %% verify sufficiently similar foi to baseline
             
             if numel(freq.freq) ~= numel(BLfreq.freq)
-              errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).tone(t).warning = ...
+              errlog{r,ch}{p,tn}.warning = ...
                 ['Trial freq file contains ' numel(freq.freq) ...
                 ' of baseline freq''s ' numel(BLfreq.freq) ' foi'];
-              warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).tone(t).warning)
+              warning(errlog{r,ch}{p,tn}.warning)
               continue % to next tone
             end
             
             if max(diff([freq.freq; BLfreq.freq],1,1)) > ...
                 min(min(diff([freq.freq; BLfreq.freq],1,2)))/2
-              errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).tone(t).warning = ...
+              errlog{r,ch}{p,tn}.warning = ...
                 ['Trial freq foi differs from baseline freq foi by up to ' ...
                 num2str(max(diff([freq.freq; BLfreq.freq],1,1)))];
-              warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).tone(t).warning)
+              warning(errlog{r,ch}{p,tn}.warning)
               continue % to next tone
             end
             
@@ -351,7 +349,7 @@ for r = find(~ratT.excluded)'
                 
             end
             
-            cfg.outputfile = outputfile{t};
+            cfg.outputfile = outputfile{tn};
             
             normfreq = BLnorm(cfg,freq,BLfreq);
             
@@ -361,16 +359,16 @@ for r = find(~ratT.excluded)'
             %               keyboard % pause to check output
             %
             %             catch ME
-            %               errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).tone(t).error = ME;
-            %               warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).tone(t).error.message)
+            %               errlog{r,ch}{p,tn}.error = ME;
+            %               warning(errlog{r,ch}{p,tn}.error.message)
             %           end
           end % tone
           %% verify that all 3 tones were normalized & have similar toi
           
           if ~all(cellfun(@exist,outputfile,repelem({'file'},3,1)))
-            errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).warning = ...
+            errlog{r,ch}{p,max(expected)+1}.warning = ...
               'Not all tone trials were normalized.';
-            warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).warning)
+            warning(errlog{r,ch}{p,max(expected)+1}.warning)
             continue % to next block
           end
           
@@ -396,44 +394,33 @@ for r = find(~ratT.excluded)'
           %% check for errors & if none, remember this as a good channel
           
           if any(all(isnan(freq.powspctrm(1,:,freq.time > 0 & freq.time < 30)),3))
-            errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).warning = ...
+            errlog{r,ch}{p,max(expected)+1}.warning = ...
               'After averaging, at least one foi is all NaNs during the tone.';
-            warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).warning)
+            warning(errlog{r,ch}{p,max(expected)+1}.warning)
             continue % to next block
           end
           
           if any(all(isnan(freq.powspctrm(1,:,freq.time < 0)),3)) || ...
               any(all(isnan(freq.powspctrm(1,:,freq.time > 30)),3))
-            errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).warning = ...
+            errlog{r,ch}{p,max(expected)+1}.warning = ...
               'After averaging, at least one foi is all NaNs before and/or after the tone.';
-            warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).warning)
+            warning(errlog{r,ch}{p,max(expected)+1}.warning)
             continue % to next block
           end
           
-          errlog(r).(allchs{ch}).good(p,b) = ...
-            errlog(r).(allchs{ch}).good(p,b) + 1;
+          errlog{r,ch}.good(p,b) = ...
+            errlog{r,ch}.good(p,b) + 1;
           
-          %             %                   catch ME
-          %             %                     errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).error = ME;
-          %             %                     warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).block(b).error.message)
-          %             %                   end
-        end % block
-        %               catch ME
-        %                 errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).error = ME;
-        %                 warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{s}).error.message)
-        %               end
-      end % stimtype
       %           catch ME
-      %             errlog(r).(allchs{ch}).(phases{p}).error = ME;
-      %             warning(errlog(r).(allchs{ch}).(phases{p}).error.message)
+      %             errlog{r,ch}{p,max(expected)+1}.error = ME;
+      %             warning(errlog{r,ch}{p,max(expected)+1}.error.message)
       %           end
     end % phase
     %       catch ME
-    %         errlog(r).(allchs{ch}).error = ME;
-    %         warning(errlog(r).(allchs{ch}).error.message)
+    %         errlog{r,ch}.error = ME;
+    %         warning(errlog{r,ch}.error.message)
     %       end % try
   end % channels
-  %   end % regions
   
   %   for ch = 1:numel(allchs)
   %     fig = figure(ch);  fig.WindowStyle = 'docked';
@@ -442,8 +429,8 @@ for r = find(~ratT.excluded)'
   %   keyboard % pause to review baseline freq inputs
   %
   %   catch ME
-  %     errlog(r).error = ME;
-  %     warning(errlog(r).error.message)
+  %     errlog{r,numel(allchs)+1}.error = ME;
+  %     warning(errlog{r,numel(allchs)+1}.error.message)
   %   end % try
 end % rat
 
@@ -451,7 +438,7 @@ end % rat
 
 disp('Analysis complete!  Saving errlog.')
 save([datafolder 'errlog' datestr(now,29) ...
-  '_FT_NormTFA_Diff4Fear_TEM'],'errlog')
+  '_FT_NormTFA_OrigFear_TEM'],'errlog')
 
 %% display errlog
 
