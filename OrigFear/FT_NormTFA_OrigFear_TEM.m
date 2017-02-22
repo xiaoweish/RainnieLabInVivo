@@ -311,7 +311,7 @@ for r = find(~ratT.excluded)'
                 
                 %% verify that shocks occur on CS+ trials during Acquisition and only then
                 
-                if all(all(isnan(freq.powspctrm(1,:,abs(freq.time - 29.75) < 0.5)))) % 29.25-30.25 because there's always plenty of artifact padding
+                if all(all(isnan(freq.powspctrm(1,:,abs(freq.time - 29.75) < 0.3)))) % 29.45-30.05 because there should be 50ms of artifact padding
                   if ~(p == 1 && tn > 10) % if there are artifacts at shock time, verify they're not shocks
                     errlog{r,ch}{p,tn}.warning = ...
                       ['Shock time is all NaNs for ' stimuli{s} ' ' ...
