@@ -114,6 +114,9 @@ mtm.movwin = [8 0.25]; % window length & shift size
 % too much computation time.  Best hope is to insert windowing right before
 % fft calculation...or just use Chronux for this!
 
+%%% I forget why I'm not just using mtmconvol...  OCD about averaging,
+%%% frequency resolution, etc.?  Oh yeah, I don't understand it.  :(
+
 mtm.pad         = (2^nextpow2(mtm.movwin(1)*fsample))/fsample;
 mtm.tapsmofrq   = max(0.25, 2/mtm.movwin(1));  
 % don't care about bands narrower than +/-0.25, but remember that
