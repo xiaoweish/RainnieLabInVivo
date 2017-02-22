@@ -9,14 +9,14 @@ errlog = cell(size(ratT,1), numel(allchs)); 	% MEs saved w/in nested cells
 
 %% to normalize only specific file(s), in a specific way
 
-zthresh = 15;             % which artifact threshold to use the data from
-cthresh = 3;              % and which clipping threshold
-spectype = 'wav';
+zthresh   = 15;       % which artifact threshold to use the data from
+cthresh   = 3;        % and which clipping threshold
+spectype  = 'wav';
 % normtype = 'standard';  % based on FieldTrip's cfg.baselinetype = 'dB';
 % normtype = 'z-score'; 	% my original proposal
-normtype = 'z_dB';  % same as my original proposal, but using the familiar dB transform
-redo = false;       % to ignore pre-existing outputs and overwrite them
-plt = false;        % to plot & pause execution to check each step
+normtype = 'z_dB'; % same as 'z-score', but using the familiar dB transform
+redo      = false;    % to ignore pre-existing outputs and overwrite them
+plt       = false;    % to plot & pause execution to check each step
 
 %% full loop
 
@@ -348,8 +348,9 @@ for r = find(~ratT.excluded)'
                   continue % to next tone
                 end
                 
-                if max(diff([freq.freq; BLfreq.freq],1,1)) > ...
-                    min(min(diff([freq.freq; BLfreq.freq],1,2)))/2
+                if max(diff([freq.freq; BLfreq.freq],1,1)) >= ...
+                    min(min(diff([freq.freq; BLfreq.freq],1,2)))/2 || ...
+                    max(diff([freq.freq; BLfreq.freq],1,1)) >= cfg.tol
                   errlog{r,ch}{p,tn}.warning = ...
                     ['Trial freq foi differs from baseline freq foi by up to ' ...
                     num2str(max(diff([freq.freq; BLfreq.freq],1,1)))];

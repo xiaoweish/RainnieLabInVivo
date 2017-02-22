@@ -92,7 +92,9 @@ wav.gwidth = pi; % makes the wavelet length = width # of periods for each foi
 wav.wavlen = (wav.gwidth .* wav.width) ./ (pi .* wav.foi);
 wav.toi   = -30:min(wav.wavlen)/2:60;     % time windows overlap by >= 50%
 wav.BLtoi = 0:min(wav.wavlen)/2:3600; 	% for baseline files (first hour)
-wav.pad   = 'nextpow2';
+wav.pad   = (2^nextpow2(range(wav.toi)*fsample))/fsample;   
+% change to 'nextpow2' for baseline, but this is an important minimum for
+% trial data, to keep frequency resolution smooth, to match baseline
 
 %% for smoothed visualization & less memory use
 
