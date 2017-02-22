@@ -16,12 +16,12 @@ spectype = 'wav';
 % normtype = 'z-score'; 	% my original proposal
 normtype = 'z_dB';  % same as my original proposal, but using the familiar dB transform
 redo = false;       % to ignore pre-existing outputs and overwrite them
-plt = false;         % to plot & pause execution to check each step
+plt = false;        % to plot & pause execution to check each step
 
 %% full loop
 
 for r = find(~ratT.excluded)'
-  try
+%   try
     %% find available spectrogram files
     
     ratfolder = [datafolder num2str(ratT.ratnums(r)) filesep];
@@ -60,7 +60,7 @@ for r = find(~ratT.excluded)'
     %% loop through channels
     
     for ch = 1:numel(allchs)
-      try
+%       try
         %% preallocate cells for error log
         
         errlog{r,ch} = cell(numel(phases),max(expected));
@@ -138,7 +138,7 @@ for r = find(~ratT.excluded)'
         %% loop through all phases of fear conditioning & extinction
         
         for p = 1:3 % 1:numel(phases) w/o baseline
-          try
+%           try
             %% find filenames including all identifying info desired
             filenums = find(~arrayfun(@(x) isempty(x.(allchs{ch})),fileS) & ...
               ~arrayfun(@(x) isempty(x.(phases{p})),fileS) & ...
@@ -217,7 +217,7 @@ for r = find(~ratT.excluded)'
             %% loop through tones, normalizing to baseline
             
             for tn = unique(tonenum)'
-              try
+%               try
                 %% define configuration params & check for normalized freq file
                 
                 cfg = [];
@@ -384,20 +384,20 @@ for r = find(~ratT.excluded)'
                   keyboard % pause to check output
                 end
                 
-              catch ME
-                errlog{r,ch}{p,tn}.error = ME;
-                warning(errlog{r,ch}{p,tn}.error.message)
-              end
+%               catch ME
+%                 errlog{r,ch}{p,tn}.error = ME;
+%                 warning(errlog{r,ch}{p,tn}.error.message)
+%               end
             end % tone
-          catch ME
-            errlog{r,ch}{p,max(expected)+1}.error = ME;
-            warning(errlog{r,ch}{p,max(expected)+1}.error.message)
-          end
+%           catch ME
+%             errlog{r,ch}{p,max(expected)+1}.error = ME;
+%             warning(errlog{r,ch}{p,max(expected)+1}.error.message)
+%           end
         end % phase
-      catch ME
-        errlog{r,ch}.error = ME;
-        warning(errlog{r,ch}.error.message)
-      end % try
+%       catch ME
+%         errlog{r,ch}.error = ME;
+%         warning(errlog{r,ch}.error.message)
+%       end % try
     end % channels
     %   for ch = 1:numel(allchs)
     %     fig = figure(ch);  fig.WindowStyle = 'docked';
@@ -405,10 +405,10 @@ for r = find(~ratT.excluded)'
     %   end
     %   keyboard % pause to review baseline freq inputs
     
-  catch ME
-    errlog{r,numel(allchs)+1}.error = ME;
-    warning(errlog{r,numel(allchs)+1}.error.message)
-  end % try
+%   catch ME
+%     errlog{r,numel(allchs)+1}.error = ME;
+%     warning(errlog{r,numel(allchs)+1}.error.message)
+%   end % try
 end % rat
 
 %% save errlog
