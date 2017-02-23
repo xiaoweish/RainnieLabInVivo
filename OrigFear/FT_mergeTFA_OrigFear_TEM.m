@@ -58,11 +58,11 @@ for r = find(~ratT.excluded)'
       if exist(troutputfile,'file') && ~redo
         trfiles2merge{nexttr} = troutputfile;   % still needs to be merged with other trials
         nexttr = nexttr + 1;
-        errlog{r,ch}.warning = ['Skipping ' stimuli{1} ' ' ...
+        errlog{r,numel(allchs)+1}.warning = ['Skipping ' stimuli{1} ' ' ...
           num2str(tn) ' of ' phases{p} ' for rat #' ...
           num2str(ratT.ratnums(r)) ' because outputfile ' ...
           troutputfile(numel(ratfolder)+1:end) ' already exists.'];
-        warning(errlog{r,ch}.warning)
+        warning(errlog{r,numel(allchs)+1}.warning)
         continue  % to next channel
       end
       
