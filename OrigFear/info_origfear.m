@@ -441,10 +441,11 @@ nexfile{13,4} = [tserver 'PlexonData Backup' filesep '343' filesep ...
 % 2) X FT_AutoArtReject_OrigFear_TEM - consider adding interpolation to
 %     "repair" data lost to artifacts
 % 3)  FT_ica_Fear_TEM - may save this more complicated stuff for diff4fear
-% 4)  FT_TFAbyChTrl_OrigFear_TEM.m - calculate spectrograms for each
-%     channel & trial separately
-% 5)  FT_NormTFA_Fear_TEM.m - normalize & plot spectrograms
-% 6)  FT_GrpDescNormTFA_Fear_TEM.m - calculate group statistics on
+% 4) X FT_TFAbyChTrl_OrigFear_TEM.m - calculate spectrograms for each
+%     channel & trial separately (all in 2 doesn't work because of NaNs &
+%     memory limitations)
+% 5) X FT_NormTFA_OrigFear_TEM.m - normalize (& plot) spectrograms
+% 6)  FT_GrpDescTFA_OrigFear_TEM.m - calculate group statistics on
 %     normalized spectrograms
 % 7)  FT_timelessfreq_Fear_TEM.m - calculate multitaper spectrum &
 %     coherence for specific chunks of time (e.g., during tones)

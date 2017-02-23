@@ -65,10 +65,11 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
       %% stop here to avoid continue
       
       if exist(cfg.outputfile,'file') && ~redo
-        warning(['wavTFA already calculated for ' stimuli{s} ' #' ...
-          num2str(tn) ' of ' phases{p} ', Rat #' ...
-          num2str(ratT.ratnums(r)) ', ' allchs{ch} '. Skipping.'])
-        continue
+        errlog{r,ch}{tr} = ['wavTFA already calculated for ' stimuli{s} ...
+          ' #' num2str(tn) ' of ' phases{p} ', Rat #' ...
+          num2str(ratT.ratnums(r)) ', ' allchs{ch} '. Skipping.'];
+        warning(errlog{r,ch}{tr})
+        continue  % to next trial
       end
       
       %% calculate spectrogram
