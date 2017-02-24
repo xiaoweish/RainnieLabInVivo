@@ -1,4 +1,4 @@
-%% Accumulates all rats' freq into one per trial, calculates descriptive
+%% Accumulates all rats' freq into one structure, calculates descriptive
 % statistics & averages for plotting
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
@@ -11,8 +11,6 @@ errlog = cell(size(ratT,1), numel(allchs)); 	% MEs saved w/in nested cells
 
 %% which freq files to group
 
-zthresh   = 15;     % which artifact threshold to use the data from
-cthresh   = 3;      % and which clipping threshold
 spectype  = 'wav';  % wavelet TFA
 normtype = 'z_dB';  % z-score based on mu & sigma of dB-transformed baseline spectrograms
 redoavg = false;    % to ignore pre-existing outputs and overwrite them
@@ -24,7 +22,7 @@ clims = NaN(numel(regions), numel(phases), numel(stimuli), 3, 2);  % min & max f
 
 %% loop through phases
 
-for p = [1 3 4]   % skip context & baseline
+for p = 1:3   % 1:numel(phases)   % excluding baseline
   %% ...and both stimulus types
   
   for s = 1:numel(stimuli)

@@ -14,7 +14,7 @@ zthresh   = 15;     % which artifact threshold to use the data from
 cthresh   = 3;      % and which clipping threshold
 spectype  = 'wav';  % wavelet TFA
 normtype  = 'z_dB'; % z-score based on mu & sigma of dB-transformed baseline spectrograms
-redo      = true;   % to ignore pre-existing outputs and overwrite them
+redo      = false;  % to ignore pre-existing outputs and overwrite them
 
 %% full loop
 
@@ -41,7 +41,7 @@ for r = find(~ratT.excluded)'
   
   %% initialize list of trial filenames
   
-  trfiles2merge = cell(sum(expected(1:3)),1);
+  trfiles2merge = {};
   nexttr = 1; 	% next cell to fill
   
   %% loop through all phases of fear conditioning & extinction
@@ -59,8 +59,8 @@ for r = find(~ratT.excluded)'
       %% check if it exists
       
       if exist(troutputfile,'file') && ~redo
-        trfiles2merge{nexttr} = troutputfile;   % still needs to be merged with other trials
-        nexttr = nexttr + 1;
+        trfiles2merge{nexttr} = troutputfile;   %#ok<SAGROW> can't leave empty cells
+        nexttr = nexttr + 1;  % still needs to be merged with other trials
         errlog{r}{tn,p}.warning = ['Skipping ' stimuli{1} ' ' ...
           num2str(tn) ' of ' phases{p} ' for rat #' ...
           num2str(ratT.ratnums(r)) ' because outputfile ' ...
@@ -71,7 +71,7 @@ for r = find(~ratT.excluded)'
       
       %% initialize list of channel filenames
       
-      chfiles2merge = cell(numel(allchs),1);
+      chfiles2merge = {};
       nextch = 1; 	% next cell to fill
       
       errlog{r}{tn,p} = cell(numel(allchs),1);  % preallocate errlog
@@ -101,7 +101,7 @@ for r = find(~ratT.excluded)'
         
         %% add filename to list
         
-        chfiles2merge{nextch} = inputfile;
+        chfiles2merge{nextch} = inputfile;  %#ok<SAGROW> can't leave empty cells
         nextch = nextch + 1;
         
       end   % channels
@@ -130,7 +130,7 @@ for r = find(~ratT.excluded)'
         % if boolval == 0 when it stops, run the commented lines under
         % catch, otherwise just continue
         
-        trfiles2merge{nextch} = troutputfile;   % add filename to list
+        trfiles2merge{nexttr} = troutputfile;   %#ok<SAGROW> can't leave empty cells
         nexttr = nexttr + 1;
       catch ME
         errlog{r}{tn,p}{numel(allchs)+1}.error = ME;
@@ -143,13 +143,13 @@ for r = find(~ratT.excluded)'
         % dbcont  % until back in this function & once more
         
         badch = input('Which channels (by cell #) should be excluded?');
-        chfiles2merge(badch) = [];
-        cfg.inputfile   = chfiles2merge;
+        chfiles2merge(badch) = [];  %#ok<SAGROW> can't leave empty cells
+        cfg.inputfile = chfiles2merge;
         
         try
           ft_appendfreq(cfg);
           
-          trfiles2merge{nextch} = troutputfile;   % add filename to list
+          trfiles2merge{nexttr} = troutputfile;   %#ok<SAGROW> can't leave empty cells
           nexttr = nexttr + 1;
         catch ME  % this time we'll leave it alone
           errlog{r}{tn,p}{numel(allchs)+2}.error = ME;
