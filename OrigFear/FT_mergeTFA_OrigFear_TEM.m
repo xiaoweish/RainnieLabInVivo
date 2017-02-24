@@ -35,7 +35,7 @@ for r = find(~ratT.excluded)'
     errlog{r}{1,4}.warning = ['Skipping rat #' num2str(ratT.ratnums(r)) ...
       ' because outputfile ' outputfile(numel(ratfolder)+1:end) ...
       ' already exists.'];  % tone 1 of phase 4 here just means no specific trial or channel
-    warning(errlog{r}{4,1}.warning)
+    warning(errlog{r}{1,4}.warning)
     continue  % to next rat
   end
   
