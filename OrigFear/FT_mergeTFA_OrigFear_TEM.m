@@ -5,8 +5,8 @@ CleanSlate  % provides a clean slate to start working with new data/scripts
 
 info_origfear            % load all background info & final parameters
 
-errlog = cell(size(ratT,1), numel(allchs)); 	% MEs saved w/in nested cells
-% rat x channel, then phase x tone #
+errlog = cell(size(ratT,1), 1);   % MEs saved w/in nested cells:
+% rat #, then tone x phase, then ch #
 
 %% which spectrograms to merge
 
@@ -14,12 +14,15 @@ zthresh   = 15;     % which artifact threshold to use the data from
 cthresh   = 3;      % and which clipping threshold
 spectype  = 'wav';  % wavelet TFA
 normtype  = 'z_dB'; % z-score based on mu & sigma of dB-transformed baseline spectrograms
-redo      = false;  % to ignore pre-existing outputs and overwrite them
-plt       = false;  % to plot & pause execution to check each step
+redo      = true;   % to ignore pre-existing outputs and overwrite them
 
 %% full loop
 
 for r = find(~ratT.excluded)'
+  %% preallocate errlog
+  
+  errlog{r} = cell(max(expected), numel(phases));
+  
   %% define outputfile
   
   ratfolder = [datafolder num2str(ratT.ratnums(r)) filesep];
@@ -29,10 +32,10 @@ for r = find(~ratT.excluded)'
   %% check if it exists
   
   if exist(outputfile,'file') && ~redo
-    errlog{r,numel(allchs)+1}.warning = ['Skipping rat #' num2str(ratT.ratnums(r)) ...
+    errlog{r}{1,4}.warning = ['Skipping rat #' num2str(ratT.ratnums(r)) ...
       ' because outputfile ' outputfile(numel(ratfolder)+1:end) ...
-      ' already exists.'];
-    warning(errlog{r,numel(allchs)+1}.warning)
+      ' already exists.'];  % tone 1 of phase 4 here just means no specific trial or channel
+    warning(errlog{r}{4,1}.warning)
     continue  % to next rat
   end
   
@@ -58,18 +61,20 @@ for r = find(~ratT.excluded)'
       if exist(troutputfile,'file') && ~redo
         trfiles2merge{nexttr} = troutputfile;   % still needs to be merged with other trials
         nexttr = nexttr + 1;
-        errlog{r,numel(allchs)+1}.warning = ['Skipping ' stimuli{1} ' ' ...
+        errlog{r}{tn,p}.warning = ['Skipping ' stimuli{1} ' ' ...
           num2str(tn) ' of ' phases{p} ' for rat #' ...
           num2str(ratT.ratnums(r)) ' because outputfile ' ...
           troutputfile(numel(ratfolder)+1:end) ' already exists.'];
-        warning(errlog{r,numel(allchs)+1}.warning)
-        continue  % to next channel
+        warning(errlog{r}{tn,p}.warning)
+        continue  % to next tone
       end
       
       %% initialize list of channel filenames
       
       chfiles2merge = cell(numel(allchs),1);
       nextch = 1; 	% next cell to fill
+      
+      errlog{r}{tn,p} = cell(numel(allchs),1);  % preallocate errlog
       
       %% loop through channels
       % this needs to be innermost so bad channels will be skipped, rather than
@@ -85,12 +90,12 @@ for r = find(~ratT.excluded)'
         %% check if it exists
         
         if ~exist(inputfile,'file')
-          errlog{r,ch}{p,tn}.warning = ['Skipping ' stimuli{1} ' ' ...
+          errlog{r}{tn,p}{ch}.warning = ['Skipping ' stimuli{1} ' ' ...
             num2str(tn) ' of ' phases{p} ' for rat #' ...
             num2str(ratT.ratnums(r)) ', ' allchs{ch} ...
             ' because inputfile ' inputfile(numel(ratfolder)+1:end) ...
             ' not found.'];
-          warning(errlog{r,ch}{p,tn}.warning)
+          warning(errlog{r}{tn,p}{ch}.warning)
           continue % to next tone
         end
         
@@ -104,10 +109,10 @@ for r = find(~ratT.excluded)'
       %% check whether any files were found
       
       if all(cellfun(@isempty, chfiles2merge))
-        errlog{r,numel(allchs)+1}{p,tn}.warning = ['Skipping ' ...
+        errlog{r}{tn,p}{numel(allchs)+1}.warning = ['Skipping ' ...
           stimuli{1} ' ' num2str(tn) ' of ' phases{p} ' for rat #' ...
           num2str(ratT.ratnums(r)) ' because no matching spectrograms were found.'];
-        warning(errlog{r,numel(allchs)+1}{p,tn}.warning)
+        warning(errlog{r}{tn,p}{numel(allchs)+1}.warning)
         continue % to next channel
       end
       
@@ -116,23 +121,28 @@ for r = find(~ratT.excluded)'
       cfg = [];
       cfg.parameter   = 'powspctrm';
       cfg.appenddim   = 'chan';
-      cfg.tolerance   = 0.0005;   % applies to both freq (Hz) & time (s)
+      cfg.tolerance   = tol;   
       cfg.inputfile   = chfiles2merge;
       cfg.outputfile  = troutputfile;
       
       try
-        ft_appendfreq(cfg);
+        ft_appendfreq(cfg); % with breakpoint at line 445 of ft_appendfreq,
+        % if boolval == 0 when it stops, run the commented lines under
+        % catch, otherwise just continue
         
         trfiles2merge{nextch} = troutputfile;   % add filename to list
         nexttr = nexttr + 1;
       catch ME
-        errlog{r,numel(allchs)+1}{p,tn}.error = ME;
-        warning(errlog{r,numel(allchs)+1}{p,tn}.error.message)
+        errlog{r}{tn,p}{numel(allchs)+1}.error = ME;
+        warning(errlog{r}{tn,p}{numel(allchs)+1}.error.message)
         
-        keyboard  % re-run ft_appendfreq(cfg) to debug and ID bad chs
+        keyboard  % put breakpoint at line 445 of ft_appendfreq & re-run:
+        % ft_appendfreq(cfg)  % and then when it stops at the breakpoint:
+        % [~,col] = find(abs(faxis - repmat(median(faxis,2), 1, Ndata))>tol);
+        % disp(['bad channels: [' num2str(unique(col)') ']']) % copy & paste this output to respond to input question
+        % dbcont  % until back in this function & once more
         
         badch = input('Which channels (by cell #) should be excluded?');
-        
         chfiles2merge(badch) = [];
         cfg.inputfile   = chfiles2merge;
         
@@ -142,8 +152,8 @@ for r = find(~ratT.excluded)'
           trfiles2merge{nextch} = troutputfile;   % add filename to list
           nexttr = nexttr + 1;
         catch ME  % this time we'll leave it alone
-          errlog{r,numel(allchs)+1}{p,tn}.error = ME;
-          warning(errlog{r,numel(allchs)+1}{p,tn}.error.message)
+          errlog{r}{tn,p}{numel(allchs)+2}.error = ME;
+          warning(errlog{r}{tn,p}{numel(allchs)+2}.error.message)
         end
       end % try
     end % tone
@@ -152,9 +162,9 @@ for r = find(~ratT.excluded)'
   %% check whether any files were found
   
   if all(cellfun(@isempty, trfiles2merge))
-    errlog{r,numel(allchs)+1}.warning = ['Skipping rat #' ...
+    errlog{r}{1,4}.warning = ['Skipping rat #' ...
       num2str(ratT.ratnums(r)) ' because no matching spectrograms were found.'];
-    warning(errlog{r,numel(allchs)+1}.warning)
+    warning(errlog{r}{1,4}.warning)  % tone 1 of phase 4 just used to indicate no specific trial
     continue % to next rat
   end
   
@@ -163,15 +173,15 @@ for r = find(~ratT.excluded)'
   cfg = [];
   cfg.parameter   = 'powspctrm';
   cfg.appenddim   = 'rpt';    % trials (repeats?)
-  cfg.tolerance   = 0.0005;   % applies to both freq (Hz) & time (s)
+  cfg.tolerance   = tol;
   cfg.inputfile   = trfiles2merge;
   cfg.outputfile  = outputfile;
   
   try
     ft_appendfreq(cfg);
   catch ME
-    errlog{r,numel(allchs)+1}.error = ME;
-    warning(errlog{r,numel(allchs)+1}.error.message)
+    errlog{r}{1,4}.error = ME;
+    warning(errlog{r}{1,4}.error.message)
     
     keyboard  % re-run ft_appendfreq(cfg) to debug and ID bad chs
   end % try

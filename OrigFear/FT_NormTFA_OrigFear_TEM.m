@@ -223,7 +223,7 @@ for r = find(~ratT.excluded)'
                 cfg = [];
                 cfg.parameter   = 'powspctrm';
                 cfg.baseline    = 'BLfreq';
-                cfg.tol         = 0.01; % Hz diff between fois
+                cfg.tol         = tol;   % Hz diff btwn foi, set in info script
                 
                 switch normtype
                   case 'standard'  % based on FieldTrip's cfg.baselinetype = 'dB';

@@ -72,6 +72,9 @@ notes{11,3} = 'video recording of Ext is lost';   % probably saved over by 343's
 notes{12,3} = 'lost headcap before Ext';  % Rcl is fine!
 
 fsample = 1000;   % sampling frequency
+tol = 0.01;       % tolerance for comparable bins
+% applies to both freq (Hz) & time (s), but there's no reason the time axes
+% should vary, so value is chosen to be most reasonable for freq
 
 %% wavelet parameters for time-frequency analysis
 % optimized for < 2.5 Hz smoothing @ 60 Hz, < 29.5 s wavelet lengths,
