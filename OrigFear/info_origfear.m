@@ -111,7 +111,7 @@ mtm.output = 'powandcsd'; % all channels passed at once, using data with artifac
 mtm.keeptrials  = 'yes';        % now refers to tone trials
 mtm.foilim      = [0.7, 300];   % full frequency range of preamp filters
 
-mtm.movwin = [8 0.25]; % window length & shift size 
+mtm.movwin = [6 0.25]; % window length & shift size 
 %%% NOTE:  MOVWIN MUST BE ADDED TO FIELDTRIP DIRECTLY!!! %%%
 % Otherwise, I'd have to call ft_freqanalysis 360x just for regular tone
 % trials, 14400x for baseline hour, and the overhead would add up to way

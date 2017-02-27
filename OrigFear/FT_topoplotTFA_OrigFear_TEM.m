@@ -16,7 +16,7 @@ redo      = false;  % to ignore & overwrite pre-existing output files
 
 %% full loop
 
-for r = find(~ratT.excluded)'
+for r = 10:13 % find(~ratT.excluded)'
   %% preallocate errlog
   
   errlog{r} = cell(max(expected), numel(phases));

@@ -33,29 +33,44 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   data = S.data;
   S = [];   % use empty set instead of clearvars inside parfor loop
   
-  %% set common parameters
-  
-  cfg             = mtm;          % see info_origfear
-  
   %% calculate baseline separately
   
-  cfg.toilim = [wav.BLtoi(1) wav.BLtoi(end)];   % full duration of analysis
-  cfg.trials = data.trialinfo(:,2) == 0; % wherever there's no stimulus type
-  cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
-    'Baseline_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
-    num2str(ratT.ratnums(r)) 'allch_mtmfftTFA.mat'];
+  for twin = 1:floor((range(wav.BLtoi)-mtm.movwin(1))/mtm.movwin(2))
+    tstart = wav.BLtoi(1) + (twin-1)*mtm.movwin(2);
+    tend = tstart + mtm.movwin(1);
+    mtm.toilim = [tstart tend];
+    mtm.trials = data.trialinfo(:,2) == 0; % wherever there's no stimulus type
   
-  freq = ft_freqanalysis(cfg,data); %#ok<NASGU> saved to file
+    freqBLwin{twin} = ft_freqanalysis(mtm, data);
+  end
+  
+  %% merge all windows into one spectrogram
+  
+  cfg = [];
+  cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
+    'Baseline' num2str(ratT.ratnums(r)) 'mtmfftTFA.mat'];
+  
+  freqBL = ft_appendfreq(cfg,freqwin); % will merge as rpt, need to restore time axis
   
   %% calculate all tone trials together
   
-  cfg.toilim = [wav.toi(1) wav.toi(end)]; % 1st & last windows will center on these times
-  cfg.trials      = data.trialinfo(:,2) == 1;   % wherever there's a CS+
-  cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
-    'AllTones_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
-    num2str(ratT.ratnums(r)) 'allch_mtmfftTFA.mat'];
+  for twin = 1:floor(range(wav.toi)/mtm.movwin(2))
+    tstart = wav.toi(1) - mtm.movwin(1)/2 + (twin-1)*mtm.movwin(2);
+    tend = tstart + mtm.movwin(1);
+    mtm.toilim = [tstart tend]; % 1st & last windows will center on these times
+    mtm.trials = data.trialinfo(:,2) == 1;   % wherever there's a CS+
+    
+    freqwin = ft_freqanalysis(mtm, data);
+  end
   
-  freq = ft_freqanalysis(cfg,data);
+  %% merge all windows into one spectrogram
+  
+  cfg = [];
+  cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
+    'AllTones' num2str(ratT.ratnums(r)) 'mtmfftTFA.mat'];
+  
+  freq = ft_appendfreq(cfg, freqwin);
+  
   %       catch ME
   %         warning(ME.message);
   %         errlog{r,ch}{tr} = ME;
