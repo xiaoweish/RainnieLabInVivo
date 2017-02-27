@@ -14,7 +14,7 @@ zthresh   = 15;     % which artifact threshold to use the data from
 cthresh   = 3;      % and which clipping threshold
 spectype  = 'wav';  % wavelet TFA
 normtype  = 'z_dB'; % z-score based on mu & sigma of dB-transformed baseline spectrograms
-redoch    = false;  % to ignore & overwrite pre-existing channel-merge outputs
+redoch    = true;  % to ignore & overwrite pre-existing channel-merge outputs
 redotr    = true;   % to ignore & overwrite pre-existing trial-merge outputs
 
 %% full loop
