@@ -76,6 +76,13 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
       
       freq = ft_freqanalysis(cfg,data1ch);
       
+      %% check for errors
+      
+      assert(numel(cfg.foi) == numel(freq.freq))
+      assert(numel(cfg.toi) == numel(freq.time))
+      assert(all(ismembertol(freq.freq, cfg.foi, tol, 'DataScale', 1)))
+      assert(all(ismembertol(freq.time, cfg.toi, tol, 'DataScale', 1)))
+      
 %       catch ME
 %         warning(ME.message);
 %         errlog{r,ch}{tr} = ME;

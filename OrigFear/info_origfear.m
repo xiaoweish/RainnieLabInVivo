@@ -72,9 +72,6 @@ notes{11,3} = 'video recording of Ext is lost';   % probably saved over by 343's
 notes{12,3} = 'lost headcap before Ext';  % Rcl is fine!
 
 fsample = 1000;   % sampling frequency
-tol = 0.01;       % tolerance for comparable bins
-% applies to both freq (Hz) & time (s), but there's no reason the time axes
-% should vary, so value is chosen to be most reasonable for freq
 
 %% wavelet parameters for time-frequency analysis
 % optimized for < 2.5 Hz smoothing @ 60 Hz, < 29.5 s wavelet lengths,
@@ -98,6 +95,8 @@ wav.BLtoi = 0:min(wav.wavlen)/2:3600; 	% for baseline files (first hour)
 wav.pad   = (2^nextpow2(range(wav.toi)*fsample))/fsample;   
 % change to 'nextpow2' for baseline, but this is an important minimum for
 % trial data, to keep frequency resolution smooth, to match baseline
+tol = min(diff(wav.foi))/2;   % tolerance for comparable bins of freq (Hz) & time (s),
+% bin values must round to same multiple of tol to be included in aggregate
 
 %% for smoothed visualization & less memory use
 

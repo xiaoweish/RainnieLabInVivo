@@ -1,4 +1,9 @@
 %% perform ICA decomposition of origfear spectrograms & assess results
+% won't work directly on merged freq files because it automatically
+% combines rpt-chan-freq, isolating only time, instead of making it
+% chan-freq vs. rpt-time
+
+CleanSlate
 
 info_origfear                   % load all background info (filenames, etc)
 
@@ -47,7 +52,8 @@ for r = find(~ratT.excluded)'
   end
   
   if all(any(isnan([comp.trial{:}])))
-    error('Something went wrong in ft_componentanalysis.')
+    errlog{r}.error = 'Something went wrong in ft_componentanalysis.';
+    error(errlog{r}.error)
   end
   
   %% visualize results (spatial topography)

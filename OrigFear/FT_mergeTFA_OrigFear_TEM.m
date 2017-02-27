@@ -14,7 +14,8 @@ zthresh   = 15;     % which artifact threshold to use the data from
 cthresh   = 3;      % and which clipping threshold
 spectype  = 'wav';  % wavelet TFA
 normtype  = 'z_dB'; % z-score based on mu & sigma of dB-transformed baseline spectrograms
-redo      = false;  % to ignore pre-existing outputs and overwrite them
+redoch    = false;  % to ignore & overwrite pre-existing channel-merge outputs
+redotr    = true;   % to ignore & overwrite pre-existing trial-merge outputs
 
 %% full loop
 
@@ -31,7 +32,7 @@ for r = find(~ratT.excluded)'
   
   %% check if it exists
   
-  if exist(outputfile,'file') && ~redo
+  if exist(outputfile,'file') && ~redotr
     errlog{r}{1,4}.warning = ['Skipping rat #' num2str(ratT.ratnums(r)) ...
       ' because outputfile ' outputfile(numel(ratfolder)+1:end) ...
       ' already exists.'];  % tone 1 of phase 4 here just means no specific trial or channel
@@ -58,7 +59,7 @@ for r = find(~ratT.excluded)'
       
       %% check if it exists
       
-      if exist(troutputfile,'file') && ~redo
+      if exist(troutputfile,'file') && ~redoch
         trfiles2merge{nexttr} = troutputfile;   %#ok<SAGROW> can't leave empty cells
         nexttr = nexttr + 1;  % still needs to be merged with other trials
         errlog{r}{tn,p}.warning = ['Skipping ' stimuli{1} ' ' ...
@@ -126,7 +127,7 @@ for r = find(~ratT.excluded)'
       cfg.outputfile  = troutputfile;
       
       try
-        ft_appendfreq(cfg); % with breakpoint at line 445 of ft_appendfreq,
+        freq = ft_appendfreq(cfg); % with breakpoint at line 445 of ft_appendfreq,
         % if boolval == 0 when it stops, run the commented lines under
         % catch, otherwise just continue
         
@@ -147,7 +148,7 @@ for r = find(~ratT.excluded)'
         cfg.inputfile = chfiles2merge;
         
         try
-          ft_appendfreq(cfg);
+          freq = ft_appendfreq(cfg);
           
           trfiles2merge{nexttr} = troutputfile;   %#ok<SAGROW> can't leave empty cells
           nexttr = nexttr + 1;
@@ -156,6 +157,13 @@ for r = find(~ratT.excluded)'
           warning(errlog{r}{tn,p}{numel(allchs)+2}.error.message)
         end
       end % try
+      
+%       %% check for errors
+%       
+%       assert(numel(wav.foi) == numel(freq.freq))
+%       assert(numel(wav.toi) == numel(freq.time))
+%       assert(numel(chfiles2merge) == numel(freq.label))
+%       
     end % tone
   end % phase
   
@@ -178,13 +186,22 @@ for r = find(~ratT.excluded)'
   cfg.outputfile  = outputfile;
   
   try
-    ft_appendfreq(cfg);
+    freq = ft_appendfreq(cfg);
   catch ME
     errlog{r}{1,4}.error = ME;
     warning(errlog{r}{1,4}.error.message)
     
     keyboard  % re-run ft_appendfreq(cfg) to debug and ID bad chs
   end % try
+  
+%       %% check for errors - will never work unless I redo TFA w/ uniform
+%       padding
+%       
+%       assert(numel(wav.foi) == numel(freq.freq))
+%       assert(numel(wav.toi) == numel(freq.time))
+%       assert(numel(trfiles2merge) == size(freq.powspctrm,1))
+%       disp([num2str(numel(freq.label)) ' channels included in merge.'])
+%       
 end % rat
 
 %% save errlog
