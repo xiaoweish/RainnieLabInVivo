@@ -39,8 +39,8 @@ if isfield(cfg,'latency')
   for tr = 1:numel(data.trial)
     tsamp = data.sampleinfo(tr,1):data.sampleinfo(tr,2);
     tndx = find(data.time{tr} >= cfg.latency(1) & data.time{tr} < cfg.latency(2));
-    data.time{tr}           = data.time{tr}(tndx,:);
-    data.trial{tr}          = data.trial{tr}(tndx,:);
+    data.time{tr}           = data.time{tr}(1,tndx);
+    data.trial{tr}          = data.trial{tr}(:,tndx);
     data.sampleinfo(tr,:)   = [tsamp(tndx(1)) tsamp(tndx(end))];
   end
 end
