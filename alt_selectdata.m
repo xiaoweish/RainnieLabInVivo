@@ -8,7 +8,7 @@ function [data] = alt_selectdata(cfg, data)
 %  [data] = alt_selectdata(cfg, data, ...)
 %
 % The cfg argument is a configuration structure which can contain
-%   cfg.trials = 1xN, trial indices to keep, or logical indexing, where
+%   cfg.trials = 1xN, trials indices to keep, or logical indexing, where
 %     false(1,N) removes all the trials.  Trials are assumed to be:
 %       cells of data.time & data.trial
 %       dim 1 of data.sampleinfo & data.trialinfo
@@ -21,11 +21,11 @@ function [data] = alt_selectdata(cfg, data)
 %   cfg.latency = [beg end], Time is assumed to be:
 %       dim 2 of data.time{:} & data.trial{:}
 
-if isfield(cfg,'trial')
-  data.time         = data.time(cfg.trial);
-  data.trial        = data.trial(cfg.trial);
-  data.sampleinfo   = data.sampleinfo(cfg.trial,:);
-  data.trialinfo    = data.trialinfo(cfg.trial,:);
+if isfield(cfg,'trials')
+  data.time         = data.time(cfg.trials);
+  data.trial        = data.trial(cfg.trials);
+  data.sampleinfo   = data.sampleinfo(cfg.trials,:);
+  data.trialinfo    = data.trialinfo(cfg.trials,:);
 end
 
 if isfield(cfg,'channel')

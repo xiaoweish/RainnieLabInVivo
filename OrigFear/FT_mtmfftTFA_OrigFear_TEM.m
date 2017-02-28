@@ -38,16 +38,58 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   cfg = mtm;
   
   nwins = floor((range(wav.BLtoi)-mtm.movwin(1))/mtm.movwin(2));
-  freqBLwin = cell(nwins,1);
+  freq = struct([]);
   h = waitbar(0, ['Calculating Baseline Spectrogram for rat #' ...
     num2str(ratT.ratnums(r))]);
   
   for twin = 1:nwins
     tstart = wav.BLtoi(1) + (twin-1)*mtm.movwin(2);
     tend = tstart + mtm.movwin(1);
+    tnom = tstart + mtm.movwin(1)/2;  % nominal time, i.e., center of this window
     sel.latency = [tstart tend];  % have to make separate call to ft_selectdata because latency is forbidden in ft_freqanalysis
     sel.trials = data.trialinfo(:,2) == 0; % wherever there's no stimulus type
 
+    tmpdat = alt_selectdata(sel, data);   % approx 4 hours per rat?
+%     tmpdat = ft_selectdata(sel, data);  % each call takes 6s, so this would take 24 hours per rat!
+    % most time spent on repeated calls to unique, intersect, ismember, &
+    % union, which can all be avoided by selecting data manually
+    
+    cfg.channel = tmpdat.label(~any(isnan([tmpdat.trial{:}]),2));
+    
+    if ~isempty(cfg.channel)
+      freqwin = ft_freqanalysis(cfg, tmpdat);
+      if isempty(freq)
+        freq = freqwin;
+        freq.time = tnom;
+        freq.dimord = [freq.dimord '_time'];
+      else
+        freq.powspctrm = cat(4, freq.powspctrm, freqwin.powspctrm);
+        freq.crsspctrm = cat(4, freq.crsspctrm, freqwin.crsspctrm);
+        freq.time = [freq.time tnom];
+      end
+    end
+    
+    waitbar(twin/nwins);
+  end
+  close(h);
+  
+  %% save spectrogram
+  
+  save([datafolder num2str(ratT.ratnums(r)) filesep ...
+    'Baseline' num2str(ratT.ratnums(r)) 'mtmfftTFA.mat'], freq);
+  
+  %% calculate all tone trials together
+  
+  nwins = floor(range(wav.toi)/mtm.movwin(2));
+  freq = struct([]);
+  h = waitbar(0, ['Calculating Trial Spectrograms for rat #' ...
+    num2str(ratT.ratnums(r))]);
+  for twin = 1:nwins
+    tstart = wav.toi(1) - mtm.movwin(1)/2 + (twin-1)*mtm.movwin(2);
+    tend = tstart + mtm.movwin(1);
+    sel.latency = [tstart tend];  % have to make separate call to ft_selectdata because latency is forbidden in ft_freqanalysis
+    sel.trials = data.trialinfo(:,2) == 1;   % wherever there's a CS+
+    
     tmpdat = alt_selectdata(sel, data);
 %     tmpdat = ft_selectdata(sel, data);  % each call takes 6s, so this would take 24 hours per rat!
     % most time spent on repeated calls to unique, intersect, ismember, &
@@ -56,9 +98,9 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     cfg.channel = tmpdat.label(~any(isnan([tmpdat.trial{:}]),2));
     
     if ~isempty(cfg.channel)
-      freqBLwin{twin} = ft_freqanalysis(cfg, tmpdat);
+      freqwin{twin} = ft_freqanalysis(cfg, tmpdat);
       
-      if all(isnan(freqBLwin{twin}.powspctrm(:)))
+      if all(isnan(freqwin{twin}.powspctrm(:)))
         error('freq.powspctrm is all NaNs');
       end
     end
@@ -71,34 +113,9 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   
   cfg = [];
   cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
-    'Baseline' num2str(ratT.ratnums(r)) 'mtmfftTFA.mat'];
-  
-  freqBL = ft_appendfreq(cfg,freqwin); % will merge as rpt, need to restore time axis
-  
-  %% calculate all tone trials together
-  
-  nwins = floor(range(wav.toi)/mtm.movwin(2));
-  freqwin = cell(nwins,1);
-  h = waitbar(0, ['Calculating Trial Spectrograms for rat #' ...
-    num2str(ratT.ratnums(r))]);
-  for twin = 1:nwins
-    tstart = wav.toi(1) - mtm.movwin(1)/2 + (twin-1)*mtm.movwin(2);
-    tend = tstart + mtm.movwin(1);
-    sel.latency = [tstart tend];  % have to make separate call to ft_selectdata because latency is forbidden in ft_freqanalysis
-    sel.trials = data.trialinfo(:,2) == 1;   % wherever there's a CS+
-    
-    freqwin{twin} = ft_freqanalysis(mtm, ft_selectdata(sel, data));
-    waitbar(twin/nwins);
-  end
-  close(h);
-  
-  %% merge all windows into one spectrogram
-  
-  cfg = [];
-  cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
     'AllTones' num2str(ratT.ratnums(r)) 'mtmfftTFA.mat'];
   
-  freq = ft_appendfreq(cfg, freqwin);
+  freq = ft_appendfreq(cfg, freqwin); % will merge as rpt, need to restore time axis
   
   %       catch ME
   %         warning(ME.message);
