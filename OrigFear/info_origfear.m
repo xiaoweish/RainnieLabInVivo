@@ -81,11 +81,12 @@ fsample = 1000;   % sampling frequency
 %%% comfortable using this.  Will try manually moving windows through mtfft
 %%% instead (see multitaper params below).
 
+res = 20;   % resolution, # of frequency bins per power of 2
+
 wav.method = 'wavelet';   % compare speed & result with 'tfr'
 wav.output = 'pow';       % one channel at a time (is this necessary?)
 wav.keeptrials = 'no'; % refers to sub-trials, tone trials will be passed separately
-wav.res = 20;   % resolution, # of frequency bins per power of 2
-wav.foi = 2.^(0:(1/wav.res):log2(300));  % 165 freqs, log2 spaced, 1-300 Hz
+wav.foi = 2.^(0:(1/res):log2(300));  % 165 freqs, log2 spaced, 1-300 Hz
 wav.width = floor(1/((wav.foi(2)/wav.foi(1))-1)); % separates foi by about 1 sf
 % standard deviations:  sf = wav.foi ./ wav.width;   st = 1 ./ (2*pi .* sf);
 wav.gwidth = pi; % makes the wavelet length = width # of periods for each foi
@@ -113,7 +114,7 @@ mtmf.output = 'powandcsd';  % multiple channels passed together, but no nans all
 mtmf.keeptrials  = 'yes';        % now refers to tone trials
 mtmf.foilim      = [0.7, 300];   % full frequency range of preamp filters
 
-mtmf.movwin = [6 0.25]; % window length & shift size 
+movwin = [6 0.25]; % window length & shift size 
 %%% NOTE:  MOVWIN MUST BE ADDED TO FIELDTRIP DIRECTLY!!! %%%
 % Otherwise, I'd have to call ft_freqanalysis 360x for each regular tone
 % trial, 14400x for baseline hour, and the overhead would add up to way
@@ -124,8 +125,8 @@ mtmf.movwin = [6 0.25]; % window length & shift size
 %%% frequency resolution, etc.?  Oh yeah, I don't understand it.  :(
 %%% And NaNs anywhere break the whole thing.
 
-mtmf.pad         = (2^nextpow2(mtmf.movwin(1)*fsample))/fsample;
-mtmf.tapsmofrq   = max(0.25, 2/mtmf.movwin(1));  
+mtmf.pad         = (2^nextpow2(movwin(1)*fsample))/fsample;
+mtmf.tapsmofrq   = max(0.25, 2/movwin(1));  
 % don't care about bands narrower than +/-0.25, but remember that
 % in each artifact-free subtrial, ndatsample must be >= 2/mtm.tapsmofrq
 
@@ -135,18 +136,16 @@ mtmf.tapsmofrq   = max(0.25, 2/mtmf.movwin(1));
 mtmc.method     = 'mtmconvol';
 mtmc.output     = 'powandcsd';
 mtmc.taper      = 'dpss';
-mtmc.foi        = wav.foi;  % increasing by ~3.53% per step
-mtmc.toi        = smtoi;
+mtmc.foi        = [0.75:0.25:7.75, 2.^(3:(1/res):log2(300))];
 mtmc.tapsmofrq  = mtmc.foi/wav.width;   % smooth each band by +/- 3.57%
-for f = 1:numel(mtmc.foi)
-  if mtmc.tapsmofrq < 0.25      % don't care about narrower bands than this
-    mtmc.tapsmofrq(f) = 0.25;   % keeps time windows < 8 seconds
-  elseif mtmc.tapsmofrq > 2/tshift  % don't care about shorter time bins than this
-    mtmc.tapsmofrq(f) = 2/tshift;   % keeps time windows > 1/2 second
-  end
+for f = find(mtmc.tapsmofrq < 0.25)   % don't care about narrower bands than this
+  mtmc.tapsmofrq(f) = 0.25;   % keeps time windows < 8 seconds
 end
 mtmc.t_ftimwin  = 2./mtmc.tapsmofrq;  % for 3 tapers (K=3), T=2/W
+mtmc.toi = -30:min(mtmc.t_ftimwin)/2:60;   % time windows overlap by >= 50%
 mtmc.pad        = wav.pad;
+% plot([mtmc.foi-mtmc.tapsmofrq; mtmc.foi; mtmc.foi+mtmc.tapsmofrq], ...
+%   reshape(1/3:1/3:numel(mtmc.foi),3,numel(mtmc.foi)));
 
 %% temp storage locations
 
