@@ -91,10 +91,12 @@ wav.width = floor(1/((wav.foi(2)/wav.foi(1))-1)); % separates foi by about 1 sf
 wav.gwidth = pi; % makes the wavelet length = width # of periods for each foi
 wav.wavlen = (wav.gwidth .* wav.width) ./ (pi .* wav.foi);
 wav.toi   = -30:min(wav.wavlen)/2:60;     % time windows overlap by >= 50%
-wav.BLtoi = 0:min(wav.wavlen)/2:3600; 	% for baseline files (first hour)
-wav.pad   = (2^nextpow2(range(wav.toi)*fsample))/fsample;   
+wav.pad   = (2^nextpow2((range(wav.toi)+max(wav.wavlen))*fsample))/fsample;   
 % change to 'nextpow2' for baseline, but this is an important minimum for
 % trial data, to keep frequency resolution smooth, to match baseline
+
+BLtoi = 0:min(wav.wavlen)/2:3600; 	% for baseline files (first hour)
+
 tol = min(diff(wav.foi))/2;   % tolerance for comparable bins of freq (Hz) & time (s),
 % bin values must round to same multiple of tol to be included in aggregate
 
@@ -106,25 +108,45 @@ smtoi = -30:tshift:60;  % average powspctrm within +/- tshift of each
 %% multitaper params for calculation of power & coherence without time dim
 % or in manually sliding time windows
 
-mtm.method = 'mtmfft'; % this gives the whole spectrum with same freq resolution, like chronux
-mtm.output = 'powandcsd'; % all channels passed at once, using data with artifacts replaced with nans
-mtm.keeptrials  = 'yes';        % now refers to tone trials
-mtm.foilim      = [0.7, 300];   % full frequency range of preamp filters
+mtmf.method = 'mtmfft';   % this gives the whole spectrum with same freq resolution, like chronux
+mtmf.output = 'powandcsd';  % multiple channels passed together, but no nans allowed
+mtmf.keeptrials  = 'yes';        % now refers to tone trials
+mtmf.foilim      = [0.7, 300];   % full frequency range of preamp filters
 
-mtm.movwin = [6 0.25]; % window length & shift size 
+mtmf.movwin = [6 0.25]; % window length & shift size 
 %%% NOTE:  MOVWIN MUST BE ADDED TO FIELDTRIP DIRECTLY!!! %%%
-% Otherwise, I'd have to call ft_freqanalysis 360x just for regular tone
-% trials, 14400x for baseline hour, and the overhead would add up to way
+% Otherwise, I'd have to call ft_freqanalysis 360x for each regular tone
+% trial, 14400x for baseline hour, and the overhead would add up to way
 % too much computation time.  Best hope is to insert windowing right before
 % fft calculation...or just use Chronux for this!
 
 %%% I forget why I'm not just using mtmconvol...  OCD about averaging,
 %%% frequency resolution, etc.?  Oh yeah, I don't understand it.  :(
+%%% And NaNs anywhere break the whole thing.
 
-mtm.pad         = (2^nextpow2(mtm.movwin(1)*fsample))/fsample;
-mtm.tapsmofrq   = max(0.25, 2/mtm.movwin(1));  
+mtmf.pad         = (2^nextpow2(mtmf.movwin(1)*fsample))/fsample;
+mtmf.tapsmofrq   = max(0.25, 2/mtmf.movwin(1));  
 % don't care about bands narrower than +/-0.25, but remember that
 % in each artifact-free subtrial, ndatsample must be >= 2/mtm.tapsmofrq
+
+%% multitaper params for calculation of spectrograms & coherograms
+% just keep best few channels since NaNs on any channel have to be removed
+
+mtmc.method     = 'mtmconvol';
+mtmc.output     = 'powandcsd';
+mtmc.taper      = 'dpss';
+mtmc.foi        = wav.foi;  % increasing by ~3.53% per step
+mtmc.toi        = smtoi;
+mtmc.tapsmofrq  = mtmc.foi/wav.width;   % smooth each band by +/- 3.57%
+for f = 1:numel(mtmc.foi)
+  if mtmc.tapsmofrq < 0.25      % don't care about narrower bands than this
+    mtmc.tapsmofrq(f) = 0.25;   % keeps time windows < 8 seconds
+  elseif mtmc.tapsmofrq > 2/tshift  % don't care about shorter time bins than this
+    mtmc.tapsmofrq(f) = 2/tshift;   % keeps time windows > 1/2 second
+  end
+end
+mtmc.t_ftimwin  = 2./mtmc.tapsmofrq;  % for 3 tapers (K=3), T=2/W
+mtmc.pad        = wav.pad;
 
 %% temp storage locations
 

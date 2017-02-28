@@ -33,24 +33,13 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   data = S.data;
   S = [];   % use empty set instead of clearvars inside parfor loop
   
-  %% break trials up at NaNs on any channel
+  %% mark & count NaNs on each channel
   
   [artifact, count] = artifact_nan(data);
   
   %% calculate baseline separately
   
-  cfg = mtm;
-  
-  nwins = floor((range(wav.BLtoi)-mtm.movwin(1))/mtm.movwin(2));
-  freq = struct();
-  h = waitbar(0, ['Calculating Baseline Spectrogram for rat #' ...
-    num2str(ratT.ratnums(r))]);
-  
-  for twin = 1:nwins
-    tstart = wav.BLtoi(1) + (twin-1)*mtm.movwin(2);
-    tend = tstart + mtm.movwin(1);
-    tnom = tstart + mtm.movwin(1)/2;  % nominal time, i.e., center of this window
-    sel.latency = [tstart tend];  % have to make separate call to ft_selectdata because latency is forbidden in ft_freqanalysis
+  sel.latency = [tstart tend];  % have to make separate call to ft_selectdata because latency is forbidden in ft_freqanalysis
     sel.trials = data.trialinfo(:,2) == 0; % wherever there's no stimulus type
 
     tmpdat = alt_selectdata(sel, data);   % approx 4 hours per rat?
@@ -69,10 +58,6 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     else
       dbstop
     end
-    
-    waitbar(twin/nwins);
-  end
-  close(h);
   
   %% save spectrogram
   
