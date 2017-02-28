@@ -35,10 +35,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   
   %% break trials up at NaNs on any channel
   
-  trl = data.sampleinfo;
-  for tr = 1:numel(data.trial)
-    
-  end
+  [artifact, count] = artifact_nan(data);
   
   %% calculate baseline separately
   

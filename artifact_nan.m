@@ -1,15 +1,19 @@
-function [ artifact ] = artifact_nan( data )
+function [ artifact,count ] = artifact_nan( data )
 % ARTIFACT_NAN marks NaNs on any channel as an artifact, taking FT format
 %   data structure & returning the same format as ft_artifact_xxx, for
-%   input to ft_rejectartifact
+%   input to ft_rejectartifact.  Can also output count of NaNs by trial &
+%   channel.
 %
 % by TEM 2/28/17
 
 artifact = [];
+count = zeros(numel(data.trial), numel(data.label));
 
 for tr = 1:numel(data.trial)
   % identify whether there are any NaNs at each timepoint
-  tnan = any(isnan(data.trial{tr}),1);  % need dim for single channel case
+  trlnan = isnan(data.trial{tr});
+  count(tr,:) = sum(trlnan,2);
+  tnan = any(trlnan,1);  % need dim for single channel case
   
   if any(tnan)
     % determine the file sample #s for this trial

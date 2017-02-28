@@ -63,7 +63,8 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
         freq.time = tnom;
         freq.dimord = [freq.dimord '_time'];
       else
-        freq.powspctrm = cat(4, freq.powspctrm, freqwin.powspctrm);
+        %%% breaks when a channel is eliminated %%%
+        freq.powspctrm = cat(4, freq.powspctrm, freqwin.powspctrm); 
         freq.crsspctrm = cat(4, freq.crsspctrm, freqwin.crsspctrm);
         freq.time = [freq.time tnom];
       end
