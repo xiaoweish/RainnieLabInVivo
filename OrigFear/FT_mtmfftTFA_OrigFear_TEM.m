@@ -35,14 +35,37 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   
   %% calculate baseline separately
   
-  for twin = 1:floor((range(wav.BLtoi)-mtm.movwin(1))/mtm.movwin(2))
+  cfg = mtm;
+  
+  nwins = floor((range(wav.BLtoi)-mtm.movwin(1))/mtm.movwin(2));
+  freqBLwin = cell(nwins,1);
+  h = waitbar(0, ['Calculating Baseline Spectrogram for rat #' ...
+    num2str(ratT.ratnums(r))]);
+  
+  for twin = 1:nwins
     tstart = wav.BLtoi(1) + (twin-1)*mtm.movwin(2);
     tend = tstart + mtm.movwin(1);
-    mtm.latency = [tstart tend];
-    mtm.trials = data.trialinfo(:,2) == 0; % wherever there's no stimulus type
-  
-    freqBLwin{twin} = ft_freqanalysis(mtm, data);
+    sel.latency = [tstart tend];  % have to make separate call to ft_selectdata because latency is forbidden in ft_freqanalysis
+    sel.trials = data.trialinfo(:,2) == 0; % wherever there's no stimulus type
+
+    tmpdat = alt_selectdata(sel, data);
+%     tmpdat = ft_selectdata(sel, data);  % each call takes 6s, so this would take 24 hours per rat!
+    % most time spent on repeated calls to unique, intersect, ismember, &
+    % union, which can all be avoided by selecting data manually
+    
+    cfg.channel = tmpdat.label(~any(isnan([tmpdat.trial{:}]),2));
+    
+    if ~isempty(cfg.channel)
+      freqBLwin{twin} = ft_freqanalysis(cfg, tmpdat);
+      
+      if all(isnan(freqBLwin{twin}.powspctrm(:)))
+        error('freq.powspctrm is all NaNs');
+      end
+    end
+    
+    waitbar(twin/nwins);
   end
+  close(h);
   
   %% merge all windows into one spectrogram
   
@@ -54,14 +77,20 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   
   %% calculate all tone trials together
   
-  for twin = 1:floor(range(wav.toi)/mtm.movwin(2))
+  nwins = floor(range(wav.toi)/mtm.movwin(2));
+  freqwin = cell(nwins,1);
+  h = waitbar(0, ['Calculating Trial Spectrograms for rat #' ...
+    num2str(ratT.ratnums(r))]);
+  for twin = 1:nwins
     tstart = wav.toi(1) - mtm.movwin(1)/2 + (twin-1)*mtm.movwin(2);
     tend = tstart + mtm.movwin(1);
-    mtm.toilim = [tstart tend]; % 1st & last windows will center on these times
-    mtm.trials = data.trialinfo(:,2) == 1;   % wherever there's a CS+
+    sel.latency = [tstart tend];  % have to make separate call to ft_selectdata because latency is forbidden in ft_freqanalysis
+    sel.trials = data.trialinfo(:,2) == 1;   % wherever there's a CS+
     
-    freqwin = ft_freqanalysis(mtm, data);
+    freqwin{twin} = ft_freqanalysis(mtm, ft_selectdata(sel, data));
+    waitbar(twin/nwins);
   end
+  close(h);
   
   %% merge all windows into one spectrogram
   
