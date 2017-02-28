@@ -38,7 +38,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   for twin = 1:floor((range(wav.BLtoi)-mtm.movwin(1))/mtm.movwin(2))
     tstart = wav.BLtoi(1) + (twin-1)*mtm.movwin(2);
     tend = tstart + mtm.movwin(1);
-    mtm.toilim = [tstart tend];
+    mtm.latency = [tstart tend];
     mtm.trials = data.trialinfo(:,2) == 0; % wherever there's no stimulus type
   
     freqBLwin{twin} = ft_freqanalysis(mtm, data);
