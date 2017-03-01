@@ -37,23 +37,28 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   %% select channels
   
   if ~ratT.finalch(r)
-    [~, count] = artifact_nan(data);   % count NaNs on each channel
+    [artifact, count] = artifact_nan(data);   % count NaNs on each channel
     fig = figure(r);  clf;  fig.WindowStyle = 'docked';
     imagesc(count,[0 6000]);  title(ratT.ratnums(r));   ylabel('Trials');
     xticks(1:numel(data.label));  xticklabels(data.label);
     for a = 1:numel(regions)
       % also look at wavelet spectrograms for fear patterns
+      % and histology for likely target hits
       bestchs(r).(regions{a}) = {input(['What is the best ' region ...
         ' channel?  '],'s')}; %#ok<SAGROW> preallocated in info_origfear
     end
   end
   
   cfg = [];
-  cfg.channel = ratT(r,end-1:end);
-
+  for a = 1:numel(regions)
+    cfg.channel{a} = ratT.(regions{a}){r};
+  end
+  
   data2ch = ft_selectdata(cfg, data);
-  data2ch.label = regions;  % rename each channel according to its region,
-  % necessary to later average across rats
+  data2ch.label = regions(~strcmpi('none', cfg.channel));   % rename each
+  % channel according to its region, necessary to later average across rats
+  
+  data = [];
   
   %% mark & remove artifacts
   
@@ -61,77 +66,64 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   cfg.artfctdef.nan.artifact  = artifact_nan(data2ch);
   cfg.artfctdef.reject        = 'partial';
   cfg.artfctdef.minaccepttim  = min(mtmc.t_ftimwin);
-  cfg.outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-    'Best2LFP_SubTrialData_z' num2str(zthresh) '_clip' num2str(cthresh) ...
-    '_' num2str(ratT.ratnums(r)) '.mat'];
   
   data2ch = ft_rejectartifact(cfg,data2ch);
   
-  %% calculate baseline separately
-  
-  sel.latency = [tstart tend];  % have to make separate call to ft_selectdata because latency is forbidden in ft_freqanalysis
-    sel.trials = data.trialinfo(:,2) == 0; % wherever there's no stimulus type
-
-    tmpdat = alt_selectdata(sel, data);   % approx 4 hours per rat?
-%     tmpdat = ft_selectdata(sel, data);  % each call takes 6s, so this would take 24 hours per rat!
-    % most time spent on repeated calls to unique, intersect, ismember, &
-    % union, which can all be avoided by selecting data manually
-    
-    cfg.channel = tmpdat.label(~any(isnan([tmpdat.trial{:}]),2));
-    
-    if ~isempty(cfg.channel)
-      freqwin = ft_freqanalysis(cfg, tmpdat);
-      if isempty(freqBL) && ~all(isnan(freqwin.powspctrm(:)))
-        freq = freqwin;
-        dbstop
-      end
-    else
-      dbstop
-    end
-  
-  %% save spectrogram
-  
-  save([datafolder num2str(ratT.ratnums(r)) filesep ...
-    'Baseline' num2str(ratT.ratnums(r)) 'mtmfftTFA.mat'], freq);
-  
-  %% calculate all tone trials together
-  
-  nwins = floor(range(wav.toi)/mtm.movwin(2));
-  freq = struct();
-  h = waitbar(0, ['Calculating Trial Spectrograms for rat #' ...
-    num2str(ratT.ratnums(r))]);
-  for twin = 1:nwins
-    tstart = wav.toi(1) - mtm.movwin(1)/2 + (twin-1)*mtm.movwin(2);
-    tend = tstart + mtm.movwin(1);
-    sel.latency = [tstart tend];  % have to make separate call to ft_selectdata because latency is forbidden in ft_freqanalysis
-    sel.trials = data.trialinfo(:,2) == 1;   % wherever there's a CS+
-    
-    tmpdat = alt_selectdata(sel, data);
-%     tmpdat = ft_selectdata(sel, data);  % each call takes 6s, so this would take 24 hours per rat!
-    % most time spent on repeated calls to unique, intersect, ismember, &
-    % union, which can all be avoided by selecting data manually
-    
-    cfg.channel = tmpdat.label(~any(isnan([tmpdat.trial{:}]),2));
-    
-    if ~isempty(cfg.channel)
-      freqwin{twin} = ft_freqanalysis(cfg, tmpdat);
-      
-      if all(isnan(freqwin{twin}.powspctrm(:)))
-        error('freq.powspctrm is all NaNs');
-      end
-    end
-    
-    waitbar(twin/nwins);
-  end
-  close(h);
-  
-  %% merge all windows into one spectrogram
+  %% separate baseline & break into sub-trials no longer than wav.pad
   
   cfg = [];
-  cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
-    'AllTones' num2str(ratT.ratnums(r)) 'mtmfftTFA.mat'];
+  cfg.trials = data2ch.trialinfo(:,2) == 0; % wherever there's no stimulus type
+  cfg.length    = wav.pad;
+  cfg.overlap   = 0;
   
-  freq = ft_appendfreq(cfg, freqwin); % will merge as rpt, need to restore time axis
+  dataBL = ft_redefinetrial(cfg, data2ch);
+  
+  %% calculate baseline separately
+  
+  cfg = mtmc;   % parameters defined in info_origfear
+  cfg.toi         = 0:min(mtmc.t_ftimwin)/2:3600;
+  cfg.keeptrials  = 'no';
+  cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
+    'Baseline' num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'];
+  
+  tmp = ft_freqanalysis(cfg, dataBL); %#ok<NASGU> saved to file
+  
+  %% trim tone-trials to core mtmc.pad time
+  
+  cfg = [];
+  cfg.trials  = data2ch.trialinfo(:,2) == 1;   % wherever there's a CS+
+  cfg.toilim  = [median(mtmc.toi)-mtmc.pad/2+1/fsample ...
+    median(mtmc.toi)+mtmc.pad/2-1/fsample];   % cut 2 samples to avoid rounding errors
+  
+  dataT = ft_redefinetrial(cfg, data2ch);
+  
+  %% calculate all tone trials together
+  % try this first - if memory causes problems, switch back to looping
+  % through trials as in wavTFAbyChTrl
+  
+  cfg = mtmc;   % parameters defined in info_origfear
+  cfg.keeptrials  = 'yes';
+  
+  tmp = ft_freqanalysis(cfg, dataT);
+  
+  %% merge sub-trials back into tone-trials & save
+  
+  trlinfo = unique(dataT.trialinfo,'rows','stable');
+  freq = struct(tmp);
+  fields = setdiff(fieldnames(tmp),{'powspctrm','crsspctrm'});
+  for df = fields
+    freq.(df) = tmp.(df);
+  end
+  for tr = 1:size(trlinfo,1)  % trial # across all phases
+    st = ismember(data1ch.trialinfo, trlinfo(tr,:), 'rows');
+    freq.powspctrm(tr,:,:,:) = mean(tmp.powspctrm(st,:,:,:),1,'omitnan');
+    freq.crsspctrm(tr,:,:,:) = mean(tmp.crsspctrm(st,:,:,:),1,'omitnan');
+    freq.trialinfo(tr,:) = trlinfo(tr,:);
+  end
+  
+  save([datafolder num2str(ratT.ratnums(r)) filesep ...
+    'AllTones' num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'],'freq');
+  
   
   %       catch ME
   %         warning(ME.message);
