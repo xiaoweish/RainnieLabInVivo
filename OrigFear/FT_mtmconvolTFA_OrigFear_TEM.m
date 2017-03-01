@@ -13,6 +13,20 @@ errlog = cell(size(ratT,1),numel(allchs));   % MEs saved w/in tr# cells
 %% full loop
 
 for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats on multiple computers
+  %% define outputfile
+  
+  outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+    'AllTones' num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'];
+  
+  %% check if it exists
+  
+  if exist(outputfile,'file') && ~redo
+        errlog{r,ch}{tr} = ['mtmconvolTFA already calculated for Rat #' ...
+          num2str(ratT.ratnums(r)) '. Skipping.'];
+        warning(errlog{r})
+        continue  % to next rat
+  end
+  
   %% define inputfile
   
   inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
@@ -108,23 +122,25 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   
   %% merge sub-trials back into tone-trials & save
   
-  trlinfo = unique(dataT.trialinfo,'rows','stable');
+  trlinfo = unique(tmp.trialinfo,'rows','stable');
   freq = struct(tmp);
-  fields = setdiff(fieldnames(tmp),{'powspctrm','crsspctrm'});
-  for df = fields
-    freq.(df) = tmp.(df);
+  for df = fieldnames(tmp)'
+    dims = size(tmp.(df{1}));
+    if ~any(dims == size(tmp.trialinfo,1))
+      freq.(df{1}) = tmp.(df{1});
+    elseif dims(1) == size(tmp.trialinfo,1)
+      freq.(df{1}) = nan([size(trlinfo,1),dims(2:end)]);
+      for tr = 1:size(trlinfo,1)  % trial # across all phases
+        st = ismember(tmp.trialinfo, trlinfo(tr,:), 'rows');
+        freq.(df{1})(tr,:,:,:) = mean(tmp.(df{1})(st,:,:,:),1,'omitnan');
+      end
+    else
+      error('add alternatives to dim(1) == # of trials')
+    end
   end
-  for tr = 1:size(trlinfo,1)  % trial # across all phases
-    st = ismember(data1ch.trialinfo, trlinfo(tr,:), 'rows');
-    freq.powspctrm(tr,:,:,:) = mean(tmp.powspctrm(st,:,:,:),1,'omitnan');
-    freq.crsspctrm(tr,:,:,:) = mean(tmp.crsspctrm(st,:,:,:),1,'omitnan');
-    freq.trialinfo(tr,:) = trlinfo(tr,:);
-  end
   
-  save([datafolder num2str(ratT.ratnums(r)) filesep ...
-    'AllTones' num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'],'freq');
-  
-  
+  save(outputfile,'freq');
+    
   %       catch ME
   %         warning(ME.message);
   %         errlog{r,ch}{tr} = ME;
