@@ -33,9 +33,23 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   data = S.data;
   S = [];   % use empty set instead of clearvars inside parfor loop
   
-  %% mark & count NaNs on each channel
+  %% select channels
   
-  [artifact, count] = artifact_nan(data);
+  if ~ratT.finalch(r)
+    [~, count] = artifact_nan(data);   % count NaNs on each channel
+    fig = figure(r);  clf;  fig.WindowStyle = 'docked';
+    imagesc(count,[0 6000]);  title(ratT.ratnums(r));   ylabel('Trials');
+    xticks(1:numel(data.label));  xticklabels(data.label);
+    for a = 1:numel(regions)
+      % also look at wavelet spectrograms for fear patterns
+      bestchs(r).(regions{a}) = {input(['What is the best ' region ....
+        ' channel?  '],'s')};
+    end
+  end
+  
+  %% mark & remove artifacts
+  
+      artifact = artifact_nan(data);   % mark NaNs as artifacts
   
   %% calculate baseline separately
   

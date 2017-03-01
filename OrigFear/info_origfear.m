@@ -263,10 +263,10 @@ end
 
 %% channels to use (or exclude if prefaced by '-') for each rat
 % defaults to 'AD*' if empty
-goodchs{1} = {'AD*','-AD16'};   % ,'-AD13' has 3.3s (vs 5.8) of clipping
+goodchs{1} = {'AD*','-AD16'};
 bestchs(1).mPFC = {'AD05'};
 bestchs(1).BLA(1) = {'AD11'};
-ratT.finalch(1) = false;
+ratT.finalch(1) = true;
 
 goodchs{2} = {'AD*'}; % was ,'-AD04','-AD07','-AD08','-AD15'
 % but NONE of these cause more than 152 ms of clipping within core trials
