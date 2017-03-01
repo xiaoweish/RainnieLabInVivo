@@ -55,7 +55,6 @@ goodchs = cell(size(ratT,1),1);  % cell array of strings can't be contained with
 notes = cell(size(ratT,1),numel(phases));
 toneTS = cell(size(ratT,1),numel(phases));  % needs to be preallocated so index doesn't exceed dimensions
 nexfile = cell(size(ratT,1),numel(phases));
-bestchs = cell2struct(cell(size(ratT,1),numel(regions)),regions,2);
 
 % any extra comments about each rat/session
 notes{1,3} = 'tone timestamps for 200''s Ext are in "toneTS{1,3}"';
@@ -264,79 +263,79 @@ end
 %% channels to use (or exclude if prefaced by '-') for each rat
 % defaults to 'AD*' if empty
 goodchs{1} = {'AD*','-AD16'};
-bestchs(1).mPFC = {'AD05'};
-bestchs(1).BLA(1) = {'AD11'};
+ratT.mPFC(1) = 'AD05';
+ratT.BLA(1) = 'AD11';
 ratT.finalch(1) = true;
 
 goodchs{2} = {'AD*'}; % was ,'-AD04','-AD07','-AD08','-AD15'
 % but NONE of these cause more than 152 ms of clipping within core trials
-bestchs(2).mPFC = {'AD05'};
-bestchs(2).BLA = {'AD14'};
+ratT.mPFC(2) = 'AD05';
+ratT.BLA(2) = 'AD14';
 ratT.finalch(2) = false;
 
 goodchs{3} = {'AD*','-AD06','-AD08','-AD13','-AD16'}; % maybe ,'-AD07','-AD09'
 % but these clip the same amount as others. 6 & 8 were disabled during recording
-bestchs(3).mPFC = {'AD03'};
-bestchs(3).BLA = {'AD14'};
+ratT.mPFC(3) = 'AD03';
+ratT.BLA(3) = 'AD14';
 ratT.finalch(3) = false;
 
 goodchs{4} = {'AD*','-AD16'};   % others clip similar amounts (medium)
-bestchs(4).mPFC = {'AD07'};
-bestchs(4).BLA = {'AD10'};
+ratT.mPFC(4) = 'AD07';
+ratT.BLA(4) = 'AD10';
 ratT.finalch(4) = false;
 
 goodchs{5} = {'AD*','-AD16'};   % others clip similar amounts (not much)
-bestchs(5).mPFC = {'AD06'};
-bestchs(5).BLA = {'AD13'};
+ratT.mPFC(5) = 'AD06';
+ratT.BLA(5) = 'AD13';
 ratT.finalch(5) = false;
 
 goodchs{6} = {'AD*'};  % 12-14 clip >9s, 11-15 >7s, 9-10 >5s, 1-4&16 >3s
-bestchs(6).mPFC = {'AD03'};
-bestchs(6).BLA = {'AD14'};
+ratT.mPFC(6) = 'AD03';
+ratT.BLA(6) = 'AD14';
 ratT.finalch(6) = false;
 
 goodchs{7} = {'AD*','-AD01','-AD02','-AD03','-AD04','-AD08',...
   '-AD09','-AD13','-AD15','-AD16'}; % no "notdeadchs" to replace this with
-bestchs(7).mPFC = {'AD05'};
-bestchs(7).BLA = {'AD14'};
+ratT.mPFC(7) = 'AD05';
+ratT.BLA(7) = 'AD14';
 ratT.finalch(7) = false;
 
 goodchs{8} = {'AD*','-AD01','-AD02','-AD13','-AD15','-AD16'};
 % these clip >17s, compared to <4s for the rest
-bestchs(8).mPFC = {'AD06'};
-bestchs(8).BLA = {'AD11'};
+ratT.mPFC(8) = 'AD06';
+ratT.BLA(8) = 'AD11';
 ratT.finalch(8) = false;
 
 % above based on clipping (notdeadchs), below not
 
 goodchs{9} = {'AD*','-AD01','-AD02','-AD03','-AD04','-AD05','-AD08',...  % all AD channels except...
   '-AD09','-AD10','-AD11','-AD12','-AD13','-AD14','-AD15','-AD16'};   % including these so test of correct # of channels will work
-bestchs(9).mPFC = {'none'};
-bestchs(9).BLA = {'AD07'};
+ratT.mPFC(9) = 'none';
+ratT.BLA(9) = 'AD07';
 ratT.finalch(9) = false;
 
 goodchs{10} = {'AD*','-AD01','-AD02','-AD03',...  % all AD channels except...
   '-AD09','-AD10','-AD11','-AD13','-AD14','-AD15'};
-bestchs(10).mPFC = {'AD07'};
-bestchs(10).BLA = {'AD12'};
+ratT.mPFC(10) = 'AD07';
+ratT.BLA(10) = 'AD12';
 ratT.finalch(10) = false;
 
 goodchs{11} = {'AD*','-AD07','-AD08',...  % all AD channels except...
   '-AD11','-AD13','-AD14','-AD16'};
-bestchs(11).mPFC = {'AD06'};
-bestchs(11).BLA = {'AD10'};
+ratT.mPFC(11) = 'AD06';
+ratT.BLA(11) = 'AD10';
 ratT.finalch(11) = false;
 
 goodchs{12} = {'AD*','-AD01','-AD02','-AD04','-AD06','-AD07',...  % all AD channels except...
   '-AD09','-AD10','-AD11'};
-bestchs(12).mPFC = {'AD05'};
-bestchs(12).BLA = {'AD12'};
+ratT.mPFC(12) = 'AD05';
+ratT.BLA(12) = 'AD12';
 ratT.finalch(12) = false;
 
 goodchs{13} = {'AD*','-AD01','-AD08',...  % all AD channels except...
-  '-AD14','-AD15','-AD16'};
-bestchs(13).mPFC = {'AD04'};
-bestchs(13).BLA = {'AD11'};
+  '-AD14','-AD15','-AD16';
+ratT.mPFC(13) = 'AD04';
+ratT.BLA(13) = 'AD11';
 ratT.finalch(13) = false;
 
 %% filenames
