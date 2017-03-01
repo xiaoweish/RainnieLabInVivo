@@ -265,46 +265,46 @@ end
 goodchs{1} = {'AD*','-AD16'};
 ratT.mPFC{1} = 'AD05';
 ratT.BLA{1} = 'AD11';
-ratT.finalch{1} = true;
+ratT.finalch(1) = true;
 
 goodchs{2} = {'AD*'}; % was ,'-AD04','-AD07','-AD08','-AD15'
 % but NONE of these cause more than 152 ms of clipping within core trials
 ratT.mPFC{2} = 'AD05';
 ratT.BLA{2} = 'AD14';
-ratT.finalch{2} = false;
+ratT.finalch(2) = false;
 
 goodchs{3} = {'AD*','-AD06','-AD08','-AD13','-AD16'}; % maybe ,'-AD07','-AD09'
 % but these clip the same amount as others. 6 & 8 were disabled during recording
 ratT.mPFC{3} = 'AD03';
 ratT.BLA{3} = 'AD14';
-ratT.finalch{3} = false;
+ratT.finalch(3) = false;
 
 goodchs{4} = {'AD*','-AD16'};   % others clip similar amounts (medium)
 ratT.mPFC{4} = 'AD07';
 ratT.BLA{4} = 'AD10';
-ratT.finalch{4} = false;
+ratT.finalch(4) = false;
 
 goodchs{5} = {'AD*','-AD16'};   % others clip similar amounts (not much)
 ratT.mPFC{5} = 'AD06';
 ratT.BLA{5} = 'AD13';
-ratT.finalch{5} = false;
+ratT.finalch(5) = false;
 
 goodchs{6} = {'AD*'};  % 12-14 clip >9s, 11-15 >7s, 9-10 >5s, 1-4&16 >3s
 ratT.mPFC{6} = 'AD03';
 ratT.BLA{6} = 'AD14';
-ratT.finalch{6} = false;
+ratT.finalch(6) = false;
 
 goodchs{7} = {'AD*','-AD01','-AD02','-AD03','-AD04','-AD08',...
   '-AD09','-AD13','-AD15','-AD16'}; % no "notdeadchs" to replace this with
 ratT.mPFC{7} = 'AD05';
 ratT.BLA{7} = 'AD14';
-ratT.finalch{7} = false;
+ratT.finalch(7) = false;
 
 goodchs{8} = {'AD*','-AD01','-AD02','-AD13','-AD15','-AD16'};
 % these clip >17s, compared to <4s for the rest
 ratT.mPFC{8} = 'AD06';
 ratT.BLA{8} = 'AD11';
-ratT.finalch{8} = false;
+ratT.finalch(8) = false;
 
 % above based on clipping (notdeadchs), below not
 
@@ -312,31 +312,31 @@ goodchs{9} = {'AD*','-AD01','-AD02','-AD03','-AD04','-AD05','-AD08',...  % all A
   '-AD09','-AD10','-AD11','-AD12','-AD13','-AD14','-AD15','-AD16'};   % including these so test of correct # of channels will work
 ratT.mPFC{9} = 'none';
 ratT.BLA{9} = 'AD07';
-ratT.finalch{9} = false;
+ratT.finalch(9) = false;
 
 goodchs{10} = {'AD*','-AD01','-AD02','-AD03',...  % all AD channels except...
   '-AD09','-AD10','-AD11','-AD13','-AD14','-AD15'};
 ratT.mPFC{10} = 'AD07';
 ratT.BLA{10} = 'AD12';
-ratT.finalch{10} = false;
+ratT.finalch(10) = false;
 
 goodchs{11} = {'AD*','-AD07','-AD08',...  % all AD channels except...
   '-AD11','-AD13','-AD14','-AD16'};
 ratT.mPFC{11} = 'AD06';
 ratT.BLA{11} = 'AD10';
-ratT.finalch{11} = false;
+ratT.finalch(11) = false;
 
 goodchs{12} = {'AD*','-AD01','-AD02','-AD04','-AD06','-AD07',...  % all AD channels except...
   '-AD09','-AD10','-AD11'};
 ratT.mPFC{12} = 'AD05';
 ratT.BLA{12} = 'AD12';
-ratT.finalch{12} = false;
+ratT.finalch(12) = false;
 
 goodchs{13} = {'AD*','-AD01','-AD08',...  % all AD channels except...
   '-AD14','-AD15','-AD16'};
 ratT.mPFC{13} = 'AD04';
 ratT.BLA{13} = 'AD11';
-ratT.finalch{13} = false;
+ratT.finalch(13) = false;
 
 %% filenames
 

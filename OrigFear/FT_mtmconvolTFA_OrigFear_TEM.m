@@ -14,6 +14,7 @@ errlog = cell(size(ratT,1),numel(allchs));   % MEs saved w/in tr# cells
 
 for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats on multiple computers
   %% define inputfile
+  
   inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
     'AllClean_z' num2str(zthresh) '_clip' num2str(cthresh) ...
     '_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
@@ -42,14 +43,29 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     xticks(1:numel(data.label));  xticklabels(data.label);
     for a = 1:numel(regions)
       % also look at wavelet spectrograms for fear patterns
-      bestchs(r).(regions{a}) = {input(['What is the best ' region ....
-        ' channel?  '],'s')};
+      bestchs(r).(regions{a}) = {input(['What is the best ' region ...
+        ' channel?  '],'s')}; %#ok<SAGROW> preallocated in info_origfear
     end
   end
   
+  cfg = [];
+  cfg.channel = ratT(r,end-1:end);
+
+  data2ch = ft_selectdata(cfg, data);
+  data2ch.label = regions;  % rename each channel according to its region,
+  % necessary to later average across rats
+  
   %% mark & remove artifacts
   
-      artifact = artifact_nan(data);   % mark NaNs as artifacts
+  cfg = [];
+  cfg.artfctdef.nan.artifact  = artifact_nan(data2ch);
+  cfg.artfctdef.reject        = 'partial';
+  cfg.artfctdef.minaccepttim  = min(mtmc.t_ftimwin);
+  cfg.outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+    'Best2LFP_SubTrialData_z' num2str(zthresh) '_clip' num2str(cthresh) ...
+    '_' num2str(ratT.ratnums(r)) '.mat'];
+  
+  data2ch = ft_rejectartifact(cfg,data2ch);
   
   %% calculate baseline separately
   
