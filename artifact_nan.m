@@ -1,8 +1,8 @@
 function [ artifact,count ] = artifact_nan( data )
 % ARTIFACT_NAN marks NaNs on any channel as an artifact, taking FT format
 %   data structure & returning the same format as ft_artifact_xxx, for
-%   input to ft_rejectartifact.  Can also output count of NaNs by trial &
-%   channel.
+%   input to ft_rejectartifact.  Can also output count of non-uniform NaNs
+%   (those not present on all channels) by trial & channel.
 %
 % by TEM 2/28/17
 
@@ -12,7 +12,7 @@ count = zeros(numel(data.trial), numel(data.label));
 for tr = 1:numel(data.trial)
   % identify whether there are any NaNs at each timepoint
   trlnan = isnan(data.trial{tr});
-  count(tr,:) = sum(trlnan,2);
+  count(tr,:) = sum(trlnan(:,~all(trlnan,1)),2);  % only count NaNs not on all channels
   tnan = any(trlnan,1);  % need dim for single channel case
   
   if any(tnan)
