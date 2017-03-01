@@ -21,7 +21,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   %% check if it exists
   
   if exist(outputfile,'file') && ~redo
-        errlog{r,ch}{tr} = ['mtmconvolTFA already calculated for Rat #' ...
+        errlog{r} = ['mtmconvolTFA already calculated for Rat #' ...
           num2str(ratT.ratnums(r)) '. Skipping.'];
         warning(errlog{r})
         continue  % to next rat
