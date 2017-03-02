@@ -83,11 +83,11 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   
   data2ch = ft_rejectartifact(cfg,data2ch);
   
-  %% separate baseline & break into sub-trials no longer than wav.pad
+  %% separate baseline & break into sub-trials no longer than mtmc.pad
   
   cfg = [];
   cfg.trials = data2ch.trialinfo(:,2) == 0; % wherever there's no stimulus type
-  cfg.length    = wav.pad;
+  cfg.length    = mtmc.pad;
   cfg.overlap   = 0;
   
   dataBL = ft_redefinetrial(cfg, data2ch);
@@ -101,6 +101,10 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     'Baseline' num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'];
   
   tmp = ft_freqanalysis(cfg, dataBL); %#ok<NASGU> saved to file
+  %%% breaks on single channel case because of powandcsd output.  trying
+  %%% different approach to artifact removal to conserve all channels.
+  %%% will return to this version and use if statement to change single
+  %%% channel data to pow only output if that doesn't work.
   
   %% trim tone-trials to core mtmc.pad time
   
