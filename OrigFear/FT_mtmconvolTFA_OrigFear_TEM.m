@@ -84,7 +84,16 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   for ch = 1:numel(freq.label)
     badt = [times{ch,:}];
     if ~isempty(badt)
-      ci = any(strcmp(freq.label{ch}, freq.labelcmb));
+      ci = find(any(strcmp(freq.label{ch}, freq.labelcmb)));
+      fig = figure(ch); clf; fig.WindowStyle = 'docked';
+      imagesc(10*log10(squeeze(freq.powspctrm(ch,:,:)))); axis xy; 
+      fig = figure(50+ch); clf; fig.WindowStyle = 'docked';
+      m = floor(sqrt(numel(ci))); n = ceil(numel(ci)/m);
+      for c = 1:numel(ci)
+        subplot(m,n,c);
+        imagesc(10*log10(abs(squeeze(freq.crsspctrm(ci(c),:,:)))));
+        axis xy
+      end
       for t = 1:numel(freq.time)
         for f = 1:numel(freq.freq)
           mint = freq.time(t) - freq.cfg.t_ftimwin(f);
@@ -95,11 +104,21 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
           end
         end
       end
+      fig = figure(100+ch); clf; fig.WindowStyle = 'docked'; 
+      imagesc(10*log10(squeeze(freq.powspctrm(ch,:,:)))); axis xy
+      fig = figure(150+ch); clf; fig.WindowStyle = 'docked';
+      for c = 1:numel(ci)
+        subplot(m,n,c);
+        imagesc(10*log10(abs(squeeze(freq.crsspctrm(ci(c),:,:)))));
+        axis xy
+      end
+      keyboard; % inspect & close figures
     end
   end
   
-  save([datafolder num2str(ratT.ratnums(r)) filesep ...
-    'Baseline' num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'], 'freq');
+  save([datafolder num2str(ratT.ratnums(r)) filesep 'Baseline' ...
+    num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'], 'freq', '-v7.3');
+  
   %% trim tone-trials to core mtmc.pad time
   
   cfg = [];
@@ -108,6 +127,20 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     median(mtmc.toi)+mtmc.pad/2-1/fsample];   % cut 2 samples to avoid rounding errors
   
   dataT = ft_redefinetrial(cfg, data);
+  
+  %% mark & remove artifacts
+  
+  [artifact,dataT,times] = artifact_nan2zero(dataT);
+  
+  cfg = [];
+  % naming this artifact "allnan" will leave a permanent record in the
+  % data.cfg.previous structure to remind me that non-uniform NaNs were
+  % replaced w/ 0s
+  cfg.artfctdef.allnan.artifact 	= artifact;
+  cfg.artfctdef.reject            = 'partial';
+  cfg.artfctdef.minaccepttim      = min(mtmc.t_ftimwin);
+  
+  dataT = ft_rejectartifact(cfg,dataT);
   
   %% calculate all tone trials together
   % try this first - if memory causes problems, switch back to looping
@@ -118,7 +151,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   
   tmp = ft_freqanalysis(cfg, dataT);
   
-  %% merge sub-trials back into tone-trials & save
+  %% merge sub-trials back into tone-trials
   
   trlinfo = unique(tmp.trialinfo,'rows','stable');
   freq = struct([]);
@@ -138,7 +171,46 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     end
   end
   
-  save(outputfile,'freq');
+  %% re-replace artifacts w/ NaNs in power & coherence & save freq
+  
+  for tr = 1:size(freq.trialinfo,1)
+  for ch = 1:numel(freq.label)
+    badt = [times{ch,tr}];
+    if ~isempty(badt)
+      ci = find(any(strcmp(freq.label{ch}, freq.labelcmb)));
+      fig = figure(ch); clf; fig.WindowStyle = 'docked';
+      imagesc(10*log10(squeeze(freq.powspctrm(tr,ch,:,:)))); axis xy; 
+      fig = figure(50+ch); clf; fig.WindowStyle = 'docked';
+      m = floor(sqrt(numel(ci))); n = ceil(numel(ci)/m);
+      for c = 1:numel(ci)
+        subplot(m,n,c);
+        imagesc(10*log10(abs(squeeze(freq.crsspctrm(tr,ci(c),:,:)))));
+        axis xy
+      end
+      for t = 1:numel(freq.time)
+        for f = 1:numel(freq.freq)
+          mint = freq.time(t) - freq.cfg.t_ftimwin(f);
+          maxt = freq.time(t) + freq.cfg.t_ftimwin(f);
+          if any(badt > mint & badt < maxt)
+            freq.powspctrm(tr,ch,f,t) = NaN;
+            freq.crsspctrm(tr,ci,f,t) = NaN;
+          end
+        end
+      end
+      fig = figure(100+ch); clf; fig.WindowStyle = 'docked'; 
+      imagesc(10*log10(squeeze(freq.powspctrm(tr,ch,:,:)))); axis xy
+      fig = figure(150+ch); clf; fig.WindowStyle = 'docked';
+      for c = 1:numel(ci)
+        subplot(m,n,c);
+        imagesc(10*log10(abs(squeeze(freq.crsspctrm(tr,ci(c),:,:)))));
+        axis xy
+      end
+      keyboard % inspect & close figures
+    end
+  end
+  end
+  
+  save(outputfile,'freq','-v7.3');
   
   %       catch ME
   %         warning(ME.message);
