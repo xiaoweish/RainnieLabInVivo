@@ -1,0 +1,117 @@
+function [data] = AutoArtReject_TEM(cfg,data)
+% AutoArtReject_TEM performs automated artifact rejection, processing each
+%   channel independently, removing clipping & large zvalue artifacts based
+%   on automated thresholds (best to run on all data from a given subject
+%   in one data structure, so the same threshold is applied consistently
+%   across conditions), and returning the data structure re-merged across
+%   channels, with NaNs in place of artifacts.
+%
+% Input cfg structure should contain:
+%   interactsubj  = true or false, whether to select visual artifacts per
+%                   subject & review all channels after automated detection
+%   interactch    = true or false, whether to preview detected artifacts &
+%                   select visual artifacts per channel
+%   artfctdef.clip struct as defined in ft_artifact_clip
+%   artfctdef.zvalue struct as defined in ft_artifact_zvalue
+
+%% load data
+
+load(cfg.inputfile);
+
+%% preview data & mark unusual cross-channel artifacts
+
+if cfg.interactsubj
+  cfgtmp  = [];
+  
+  cfgtmp = ft_databrowser(cfgtmp,data);
+  visual = cfgtmp.artfctdef.visual.artifact;  % not a field of artifact 
+  % because this will be reused for all channels, while the rest of
+  % artifact is cleared when starting each new channel
+else
+  visual = [];
+end
+
+%% perform artifact detection on each channel separately
+
+excludech = false(size(data.label));  % will change to true if any trials are rejected completely
+datch = cell(size(data.label));   % will be filled with each channel's cleaned data
+
+for ch = 1:numel(data.label)
+  artifact = [];
+  
+  %% divide data into channels
+  
+  cfgtmp           = [];
+  cfgtmp.channel   = data.label{ch};
+  
+  datch{ch} = ft_selectdata(cfgtmp,data);
+  
+  %% identify large zvalue artifacts
+  
+  cfgtmp                    = [];
+  cfgtmp.artfctdef.zvalue   = cfg.artfctdef.zvalue;
+  
+  [~, artifact.zvalue] = ft_artifact_zvalue(cfgtmp,datch{ch});
+  
+  %% take 1st derivative of signal
+  
+  cfgtmp          = [];
+  cfgtmp.absdiff  = 'yes';
+  
+  datd1 = ft_preprocessing(cfgtmp,datch{ch});
+  
+  %% define clipping artifacts
+  % applies absdiff again, so it's actually working on 2nd derivative data
+  
+  cfgtmp                  = [];
+  cfgtmp.artfctdef.clip   = cfg.artfctdef.clip;
+  
+  [~, artifact.clip] = ft_artifact_clip(cfgtmp,datd1);
+  
+  %% review artifacts if needed
+  
+  cfgtmp                               = [];
+  cfgtmp.artfctdef.clip.artifact       = artifact.clip;
+  cfgtmp.artfctdef.zvalue.artifact      = artifact.zvalue;
+  cfgtmp.artfctdef.visual.artifact     = visual;
+  
+  if cfg.interactch
+    cfgtmp = ft_databrowser(cfgtmp,datch{ch});
+    
+    artifact.visual   = cfgtmp.artfctdef.visual.artifact;
+    keyboard  % dbcont when satisfied
+    % excludech(ch) = true;   % exclude this channel if desired
+  end
+  
+  clearvars d1dat
+  
+  %% replace artifactual data with NaNs
+  
+  cfg.artfctdef.visual.artifact   = artifact.visual;
+  cfgtmp.artfctdef.reject         = 'nan';
+  cfgtmp.artfctdef.minaccepttim   = 0.25;
+  
+  datch{ch} = ft_rejectartifact(cfgtmp,datch{ch});
+  
+  % if any trials were rejected completely, exclude this channel, or it
+  % won't merge properly
+  if numel(datch{ch}.trial) ~= numel(data.trial)  
+    excludech(ch) = true;
+  end
+end   % for ch = 1:numel(data.label)
+
+%% remerge each channel file into one cleaned data file
+
+cfgtmp  = [];
+cfgtmp.outputfile   = cfg.outputfile;
+
+data = ft_appenddata(cfgtmp,datch(~excludech));
+
+%% visualize result
+
+if interactsubj
+  cfgtmp  = [];
+  
+  cfgtmp = ft_databrowser(cfgtmp,data); %#ok<NASGU> just for debugging
+  keyboard % dbcont when satisfied
+end
