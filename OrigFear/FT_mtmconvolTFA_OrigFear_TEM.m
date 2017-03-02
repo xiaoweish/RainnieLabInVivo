@@ -13,6 +13,7 @@ errlog = cell(size(ratT,1), sum(expected));   % MEs saved w/in cells
 %% full loop
 
 for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats on multiple computers
+  try
   %% define inputfile
   
   inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
@@ -181,17 +182,19 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     
     for ch = 1:numel(freq.label)
       badt = [times{ch,tr}];
-      if ~isempty(badt)
+      if ~isempty(badt) && any(...
+          badt > (min(freq.time) - max(freq.cfg.t_ftimwin)) & ...
+          badt < (max(freq.time) + max(freq.cfg.t_ftimwin)))
         ci = find(any(strcmp(freq.label{ch}, freq.labelcmb)));
-        fig = figure(ch); clf; fig.WindowStyle = 'docked';
-        imagesc(10*log10(squeeze(freq.powspctrm(ch,:,:)))); axis xy;
-        fig = figure(50+ch); clf; fig.WindowStyle = 'docked';
-        m = floor(sqrt(numel(ci))); n = ceil(numel(ci)/m);
-        for c = 1:numel(ci)
-          subplot(m,n,c);
-          imagesc(10*log10(abs(squeeze(freq.crsspctrm(ci(c),:,:)))));
-          axis xy
-        end
+%         fig = figure(ch); clf; fig.WindowStyle = 'docked';
+%         imagesc(10*log10(squeeze(freq.powspctrm(ch,:,:)))); axis xy;
+%         fig = figure(50+ch); clf; fig.WindowStyle = 'docked';
+%         m = floor(sqrt(numel(ci))); n = ceil(numel(ci)/m);
+%         for c = 1:numel(ci)
+%           subplot(m,n,c);
+%           imagesc(10*log10(abs(squeeze(freq.crsspctrm(ci(c),:,:)))));
+%           axis xy
+%         end
         for t = 1:numel(freq.time)
           for f = 1:numel(freq.freq)
             mint = freq.time(t) - freq.cfg.t_ftimwin(f);
@@ -202,21 +205,22 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
             end
           end
         end
-        fig = figure(100+ch); clf; fig.WindowStyle = 'docked';
-        imagesc(10*log10(squeeze(freq.powspctrm(ch,:,:)))); axis xy
-        fig = figure(150+ch); clf; fig.WindowStyle = 'docked';
-        for c = 1:numel(ci)
-          subplot(m,n,c);
-          imagesc(10*log10(abs(squeeze(freq.crsspctrm(ci(c),:,:)))));
-          axis xy
-        end
-        keyboard % inspect & close figures
+%         fig = figure(100+ch); clf; fig.WindowStyle = 'docked';
+%         imagesc(10*log10(squeeze(freq.powspctrm(ch,:,:)))); axis xy
+%         fig = figure(150+ch); clf; fig.WindowStyle = 'docked';
+%         for c = 1:numel(ci)
+%           subplot(m,n,c);
+%           imagesc(10*log10(abs(squeeze(freq.crsspctrm(ci(c),:,:)))));
+%           axis xy
+%         end
+%         keyboard % inspect figures
+%         close all
       end
     end
     savevar_TEM(outputfile,'freq');
   end
-  %       catch ME
-  %         warning(ME.message);
-  %         errlog{r,sum(expected)+1} = ME;
-  %       end
+        catch ME
+          warning(ME.message);
+          errlog{r,sum(expected)+1} = ME;
+        end
 end
