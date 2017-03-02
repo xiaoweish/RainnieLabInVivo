@@ -21,10 +21,10 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   %% check if it exists
   
   if exist(outputfile,'file') && ~redo
-        errlog{r} = ['mtmconvolTFA already calculated for Rat #' ...
-          num2str(ratT.ratnums(r)) '. Skipping.'];
-        warning(errlog{r})
-        continue  % to next rat
+    errlog{r} = ['mtmconvolTFA already calculated for Rat #' ...
+      num2str(ratT.ratnums(r)) '. Skipping.'];
+    warning(errlog{r})
+    continue  % to next rat
   end
   
   %% define inputfile
@@ -48,20 +48,6 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   data = S.data;
   S = [];   % use empty set instead of clearvars inside parfor loop
   
-  %% mark & remove artifacts
-  
-  [artifact,data,times] = artifact_nan2zero(data);
-  
-  cfg = [];
-  % naming this artifact "allnan" will leave a permanent record in the
-  % data.cfg.previous structure to remind me that non-uniform NaNs were
-  % replaced w/ 0s
-  cfg.artfctdef.allnan.artifact 	= artifact;
-  cfg.artfctdef.reject            = 'partial';
-  cfg.artfctdef.minaccepttim      = min(mtmc.t_ftimwin);
-  
-  data = ft_rejectartifact(cfg,data);
-  
   %% separate baseline & break into sub-trials no longer than mtmc.pad
   
   cfg = [];
@@ -71,16 +57,49 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   
   dataBL = ft_redefinetrial(cfg, data);
   
+  %% mark & remove artifacts
+  
+  [artifact,dataBL,times] = artifact_nan2zero(dataBL);
+  
+  cfg = [];
+  % naming this artifact "allnan" will leave a permanent record in the
+  % data.cfg.previous structure to remind me that non-uniform NaNs were
+  % replaced w/ 0s
+  cfg.artfctdef.allnan.artifact 	= artifact;
+  cfg.artfctdef.reject            = 'partial';
+  cfg.artfctdef.minaccepttim      = min(mtmc.t_ftimwin);
+  
+  dataBL = ft_rejectartifact(cfg,dataBL);
+  
   %% calculate baseline separately
   
   cfg = mtmc;   % parameters defined in info_origfear
   cfg.toi         = 0:min(mtmc.t_ftimwin)/2:3600;
   cfg.keeptrials  = 'no';
-  cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
-    'Baseline' num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'];
   
-  tmp = ft_freqanalysis(cfg, dataBL); %#ok<NASGU> saved to file
+  freq = ft_freqanalysis(cfg, dataBL);
   
+  %% re-replace artifacts w/ NaNs in power & coherence & save freq
+  
+  for ch = 1:numel(freq.label)
+    badt = [times{ch,:}];
+    if ~isempty(badt)
+      ci = any(strcmp(freq.label{ch}, freq.labelcmb));
+      for t = 1:numel(freq.time)
+        for f = 1:numel(freq.freq)
+          mint = freq.time(t) - freq.cfg.t_ftimwin(f);
+          maxt = freq.time(t) + freq.cfg.t_ftimwin(f);
+          if any(badt > mint & badt < maxt)
+            freq.powspctrm(ch,f,t) = NaN;
+            freq.crsspctrm(ci,f,t) = NaN;
+          end
+        end
+      end
+    end
+  end
+  
+  save([datafolder num2str(ratT.ratnums(r)) filesep ...
+    'Baseline' num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'], 'freq');
   %% trim tone-trials to core mtmc.pad time
   
   cfg = [];
@@ -120,7 +139,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   end
   
   save(outputfile,'freq');
-    
+  
   %       catch ME
   %         warning(ME.message);
   %         errlog{r,ch}{tr} = ME;
