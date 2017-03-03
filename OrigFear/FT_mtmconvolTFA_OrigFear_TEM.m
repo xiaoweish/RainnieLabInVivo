@@ -2,6 +2,8 @@
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
+h = waitbar(0,'Initializing...');   % will display progress through loop
+
 info_origfear   % load all background info & final parameters
 
 zthresh = 15;   % analyze data cleaned using this artifact threshold
@@ -28,9 +30,10 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     continue  % to next rat
   end
   
-  %% load input data (all channels, tone trials, artifacts replaced with nans)
+  %% load input data (all chans, tone trials, artifacts replaced w/ nans)
   
-  disp(['Loading allch data for rat #' num2str(ratT.ratnums(r))])
+  waitbar((r-1)/size(ratT,1), ...
+    ['Loading allch data for rat #' num2str(ratT.ratnums(r))]);
   S = load(inputfile,'data');
   data = S.data;
   S = [];   % use empty set instead of clearvars inside parfor loop
@@ -47,6 +50,9 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
       num2str(ratT.ratnums(r)) '''s Baseline. Skipping.'];
     warning(errlog{r,sum(expected)})
   else
+    waitbar((r-0.9)/size(ratT,1), ...
+      ['Preparing baseline data for rat #' num2str(ratT.ratnums(r))]);
+  
     %% separate baseline & break into sub-trials no longer than mtmc.pad
     
     cfg = [];
@@ -70,13 +76,23 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     
     tmpdat = ft_rejectartifact(cfg,tmpdat);
     
+    waitbar((r-0.8)/size(ratT,1), ...
+      ['Calculating baseline freq for rat #' num2str(ratT.ratnums(r))]);
+  
     %% calculate baseline freqanalysis
     
     cfg = mtmc;   % parameters defined in info_origfear
-    cfg.toi         = 0:min(mtmc.t_ftimwin)/2:3600;
+    cfg.toi = 0:min(mtmc.t_ftimwin)/2:min(3600,tmpdat.time{end}(end));
     cfg.keeptrials  = 'no';
     
     freq = ft_freqanalysis(cfg, tmpdat);
+    
+    %% check for errors
+    
+    assert(numel(cfg.foi) == numel(freq.freq))
+    assert(numel(cfg.toi) == numel(freq.time))
+    assert(all(ismembertol(freq.freq, cfg.foi, tol, 'DataScale', 1)))
+    assert(all(ismembertol(freq.time, cfg.toi, tol, 'DataScale', 1)))
     
     %% re-replace artifacts w/ NaNs in power & coherence & save freq
     
@@ -114,8 +130,14 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
         %       keyboard; % inspect & close figures
       end
     end
+    waitbar((r-0.6)/size(ratT,1), ...
+      ['Saving baseline freq for rat #' num2str(ratT.ratnums(r))]);
+  
     save(outputfile, 'freq', '-v7.3');
   end
+  
+  waitbar((r-0.5)/size(ratT,1), ...
+      ['Preparing tone trials for rat #' num2str(ratT.ratnums(r))]);
   
   %% trim tone-trials to core mtmc.pad time
   
@@ -164,6 +186,10 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
       continue  % to next trial
     end
     
+    waitbar((r-0.4+0.4*((tr-1)/size(trlinfo,1)))/size(ratT,1), ...
+      ['Calculating freq for tone trial #' ...
+      tr ', rat #' num2str(ratT.ratnums(r))]);
+  
     %% calculate trial spectrogram
     
     cfg         = mtmc;  % see info_origfear
@@ -217,6 +243,9 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
         %         close all
       end
     end
+    waitbar((r-0.4+0.4*((tr-0.5)/size(trlinfo,1)))/size(ratT,1), ...
+      ['Saving freq for tone trial #' tr ', rat #' num2str(ratT.ratnums(r))]);
+  
     save(outputfile, 'freq', '-v7.3');
   end
   %   catch ME
@@ -224,3 +253,5 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   %     errlog{r,sum(expected)+1} = ME;
   %   end
 end
+
+waitbar(1,'Done!');

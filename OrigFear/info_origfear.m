@@ -98,7 +98,11 @@ wav.pad   = (2^nextpow2((range(wav.toi)+max(wav.wavlen))*fsample))/fsample;
 BLtoi = 0:min(wav.wavlen)/2:3600; 	% for baseline files (first hour)
 
 tol = min(diff(wav.foi))/2;   % tolerance for comparable bins of freq (Hz) & time (s),
-% bin values must round to same multiple of tol to be included in aggregate
+% bin values must round to same multiple of tol to be included in any
+% aggregate, but that's dumb because the difference can be way less than
+% tol and cause bins to be dropped, so I'll probably end up submitting a
+% bug report & suggesting they change ft_appendfreq to use ismembertol() or
+% max(abs(diff()))
 
 %% for smoothed visualization & less memory use
 
