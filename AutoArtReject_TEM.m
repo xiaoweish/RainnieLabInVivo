@@ -103,9 +103,9 @@ for ch = 1:numel(data.label)
   
   %% replace artifactual data with NaNs
   
-  cfg.artfctdef.visual.artifact   = artifact.visual;
-  cfgtmp.artfctdef.reject         = 'nan';
-  cfgtmp.artfctdef.minaccepttim   = cfg.artfctdef.minaccepttim;
+  cfgtmp.artfctdef.visual.artifact  = artifact.visual;
+  cfgtmp.artfctdef.reject           = 'nan';
+  cfgtmp.artfctdef.minaccepttim     = cfg.artfctdef.minaccepttim;
   
   datch{ch} = ft_rejectartifact(cfgtmp,datch{ch});
   
