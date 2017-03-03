@@ -40,7 +40,7 @@ if cfg.interactsubj
   cfgtmp  = [];
   
   cfgtmp = ft_databrowser(cfgtmp,data);
-  visual = cfgtmp.artfctdef.visual.artifact;  % not a field of artifact 
+  visual = cfgtmp.artfctdef.visual.artifact;  % not a field of artifact
   % because this will be reused for all channels, while the rest of
   % artifact is cleared when starting each new channel
 else
@@ -66,6 +66,13 @@ for ch = 1:numel(data.label)
   
   cfgtmp                    = [];
   cfgtmp.artfctdef.zvalue   = cfg.artfctdef.zvalue;
+  if ~isfield(cfgtmp.artfctdef.zvalue,'interactive')
+    if interactch
+      cfgtmp.artfctdef.zvalue.interactive = 'yes';
+    else
+      cfgtmp.artfctdef.zvalue.interactive = 'no';
+    end
+  end
   
   [~, artifact.zvalue] = ft_artifact_zvalue(cfgtmp,datch{ch});
   
@@ -93,7 +100,7 @@ for ch = 1:numel(data.label)
   
   if cfg.interactch
     % any new visual artifacts will be automatically added to cfgtmp
-    cfgtmp = ft_databrowser(cfgtmp,datch{ch});  
+    cfgtmp = ft_databrowser(cfgtmp,datch{ch});
     keyboard  % dbcont when satisfied
     % excludech(ch) = true;   % exclude this channel if desired
   end
@@ -109,7 +116,7 @@ for ch = 1:numel(data.label)
   
   % if any trials were rejected completely, exclude this channel, or it
   % won't merge properly
-  if numel(datch{ch}.trial) ~= numel(data.trial)  
+  if numel(datch{ch}.trial) ~= numel(data.trial)
     excludech(ch) = true;
   end
 end   % for ch = 1:numel(data.label)
