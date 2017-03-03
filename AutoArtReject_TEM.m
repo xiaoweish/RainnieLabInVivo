@@ -92,9 +92,8 @@ for ch = 1:numel(data.label)
   cfgtmp.artfctdef.visual.artifact     = visual;
   
   if cfg.interactch
-    cfgtmp = ft_databrowser(cfgtmp,datch{ch});
-    
-    artifact.visual   = cfgtmp.artfctdef.visual.artifact;
+    % any new visual artifacts will be automatically added to cfgtmp
+    cfgtmp = ft_databrowser(cfgtmp,datch{ch});  
     keyboard  % dbcont when satisfied
     % excludech(ch) = true;   % exclude this channel if desired
   end
@@ -103,7 +102,6 @@ for ch = 1:numel(data.label)
   
   %% replace artifactual data with NaNs
   
-  cfgtmp.artfctdef.visual.artifact  = artifact.visual;
   cfgtmp.artfctdef.reject           = 'nan';
   cfgtmp.artfctdef.minaccepttim     = cfg.artfctdef.minaccepttim;
   
