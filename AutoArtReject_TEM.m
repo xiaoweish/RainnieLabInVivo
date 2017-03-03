@@ -7,16 +7,32 @@ function [data] = AutoArtReject_TEM(cfg,data)
 %   channels, with NaNs in place of artifacts.
 %
 % Input cfg structure should contain:
-%   interactsubj  = true or false, whether to select visual artifacts per
-%                   subject & review all channels after automated detection
-%   interactch    = true or false, whether to preview detected artifacts &
-%                   select visual artifacts per channel
-%   artfctdef.clip struct as defined in ft_artifact_clip
-%   artfctdef.zvalue struct as defined in ft_artifact_zvalue
+%   interactsubj   = true or false, whether to select visual artifacts per
+%     subject (i.e., per call to this function) & review all channels after
+%     automated detection
+%   interactch     = true or false, whether to preview detected artifacts
+%     & select visual artifacts per channel
+%   artfctdef.clip = struct as defined in ft_artifact_clip, but absdiff is
+%     applied before the data is passed to that function, so it's actually
+%     comparing these thresholds to the 2nd derivative of the original data
+%   artfctdef.zvalue        = struct as defined in ft_artifact_zvalue
+%   artfctdef.minaccepttim  = scalar as defined in ft_rejectartifact
+%
+% To facilitate data-handling and distributed computing you can use
+%   cfg.inputfile   =  ...
+%   cfg.outputfile  =  ...
+% If you specify one of these (or both) the input data will be read from a
+% *.mat file on disk and/or the output data will be written to a *.mat
+% file. These *.mat files should contain only a single variable 'data',
+% corresponding with ft_datatype_raw.
+%
+% written 3/2/17 by Teresa E. Madsen
 
-%% load data
+%% load data, if needed
 
-load(cfg.inputfile);
+if nargin < 2 && isfield(cfg,'inputfile')
+  load(cfg.inputfile);
+end
 
 %% preview data & mark unusual cross-channel artifacts
 
@@ -33,8 +49,8 @@ end
 
 %% perform artifact detection on each channel separately
 
-excludech = false(size(data.label));  % will change to true if any trials are rejected completely
-datch = cell(size(data.label));   % will be filled with each channel's cleaned data
+excludech = false(size(data.label));
+datch = cell(size(data.label));
 
 for ch = 1:numel(data.label)
   artifact = [];
@@ -72,7 +88,7 @@ for ch = 1:numel(data.label)
   
   cfgtmp                               = [];
   cfgtmp.artfctdef.clip.artifact       = artifact.clip;
-  cfgtmp.artfctdef.zvalue.artifact      = artifact.zvalue;
+  cfgtmp.artfctdef.zvalue.artifact     = artifact.zvalue;
   cfgtmp.artfctdef.visual.artifact     = visual;
   
   if cfg.interactch
@@ -89,7 +105,7 @@ for ch = 1:numel(data.label)
   
   cfg.artfctdef.visual.artifact   = artifact.visual;
   cfgtmp.artfctdef.reject         = 'nan';
-  cfgtmp.artfctdef.minaccepttim   = 0.25;
+  cfgtmp.artfctdef.minaccepttim   = cfg.artfctdef.minaccepttim;
   
   datch{ch} = ft_rejectartifact(cfgtmp,datch{ch});
   
@@ -103,7 +119,10 @@ end   % for ch = 1:numel(data.label)
 %% remerge each channel file into one cleaned data file
 
 cfgtmp  = [];
-cfgtmp.outputfile   = cfg.outputfile;
+
+if isfield(cfg,'outputfile')
+  cfgtmp.outputfile   = cfg.outputfile;
+end
 
 data = ft_appenddata(cfgtmp,datch(~excludech));
 
@@ -114,4 +133,5 @@ if interactsubj
   
   cfgtmp = ft_databrowser(cfgtmp,data); %#ok<NASGU> just for debugging
   keyboard % dbcont when satisfied
+end
 end

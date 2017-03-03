@@ -6,7 +6,7 @@ function [artifact,data,times] = artifact_nan2zero(data)
 %   breaking analysis functions.  Also returns times of replaced NaNs by
 %   trial & channel, so they can be changed back to NaNs in freq output.
 %
-% written by Teresa E. Madsen on 3/2/17
+% written 3/2/17 by Teresa E. Madsen
 
 artifact = [];
 times = cell(numel(data.trial), numel(data.label));
