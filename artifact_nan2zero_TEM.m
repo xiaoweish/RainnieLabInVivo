@@ -1,8 +1,8 @@
-function [artifact,data,times] = artifact_nan2zero(data)
-% ARTIFACT_NAN2ZERO marks NaNs that occur uniformly across all channels as
-%   artifacts, taking FT format data structure & returning the same format
-%   as ft_artifact_xxx, for input to ft_rejectartifact.  Non-uniform NaNs
-%   (those not present on all channels) are replaced with 0s to avoid
+function [artifact,data,times] = artifact_nan2zero_TEM(data)
+% ARTIFACT_NAN2ZERO_TEM marks NaNs that occur uniformly across all channels
+%   as artifacts, taking FT format data structure & returning the same
+%   format as ft_artifact_xxx, for input to ft_rejectartifact.  Non-uniform
+%   NaNs (those not present on all channels) are replaced with 0s to avoid
 %   breaking analysis functions.  Also returns times of replaced NaNs by
 %   trial & channel, so they can be changed back to NaNs in freq output.
 %
