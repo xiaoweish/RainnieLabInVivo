@@ -1,4 +1,4 @@
-function [artifact,data,times] = artifact_nan2zero_TEM(data)
+function [artifact,data,badtimes] = artifact_nan2zero_TEM(data)
 % ARTIFACT_NAN2ZERO_TEM marks NaNs that occur uniformly across all channels
 %   as artifacts, taking FT format data structure & returning the same
 %   format as ft_artifact_xxx, for input to ft_rejectartifact.  Non-uniform
@@ -9,7 +9,7 @@ function [artifact,data,times] = artifact_nan2zero_TEM(data)
 % written 3/2/17 by Teresa E. Madsen
 
 artifact = [];
-times = cell(numel(data.trial), numel(data.label));
+badtimes = cell(numel(data.trial), numel(data.label));
 
 for tr = 1:numel(data.trial)
   % find NaNs to mark as artifacts (present uniformly across all channels)
@@ -19,7 +19,7 @@ for tr = 1:numel(data.trial)
   % find, save timepoints, & replace non-uniform NaNs (not on all chs) w/ 0
   replacenan = trlnan & repmat(~allnan,size(trlnan,1),1);
   for ch = 1:numel(data.label)
-    times{tr,ch} = data.time{tr}(replacenan(ch,:));  % ID before replacing
+    badtimes{tr,ch} = data.time{tr}(replacenan(ch,:));  % ID before replacing
   end
   data.trial{tr}(replacenan) = 0;   % replace these w/ 0s
   

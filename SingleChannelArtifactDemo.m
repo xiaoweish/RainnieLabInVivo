@@ -9,6 +9,7 @@
 % written 3/3/17 by Teresa E. Madsen
 
 load(YourInputData);
+fsample = data.fsample;
 
 %% plan configuration for TFA
 
@@ -19,8 +20,7 @@ mtmc.foi        = 2.^(0:0.1:log2(300));   % 83 freqs, log2 spaced, 1-300 Hz
 mtmc.tapsmofrq  = mtmc.foi/10;            % smooth by 10%
 mtmc.t_ftimwin  = 2./mtmc.tapsmofrq;      % for 3 tapers (K=3), T=2/W
 mtmc.toi = -30:min(mtmc.t_ftimwin)/2:60;  % time windows overlap by >= 50%
-mtmc.pad = (2^nextpow2((range(mtmc.toi)+max(mtmc.t_ftimwin)) ...
-  *data.fsample))/data.fsample;
+mtmc.pad = (2^nextpow2((range(mtmc.toi)+max(mtmc.t_ftimwin))*fsample))/fsample;
 
 %% configure artifact rejection
 
