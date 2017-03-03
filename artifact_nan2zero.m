@@ -3,10 +3,10 @@ function [artifact,data,times] = artifact_nan2zero(data)
 %   artifacts, taking FT format data structure & returning the same format
 %   as ft_artifact_xxx, for input to ft_rejectartifact.  Non-uniform NaNs
 %   (those not present on all channels) are replaced with 0s to avoid
-%   breaking analysis functions.  Can also output times of replaced NaNs by
+%   breaking analysis functions.  Also returns times of replaced NaNs by
 %   trial & channel, so they can be changed back to NaNs in freq output.
 %
-% by TEM 3/2/17
+% written by Teresa E. Madsen on 3/2/17
 
 artifact = [];
 times = cell(numel(data.trial), numel(data.label));
@@ -17,7 +17,7 @@ for tr = 1:numel(data.trial)
   allnan = all(trlnan,1);   % need to specify dim in case of single channel
   
   % find, save timepoints, & replace non-uniform NaNs (not on all chs) w/ 0
-  replacenan = trlnan & repmat(~allnan,size(trlnan,1),1);  
+  replacenan = trlnan & repmat(~allnan,size(trlnan,1),1);
   for ch = 1:numel(data.label)
     times{tr,ch} = data.time{tr}(replacenan(ch,:));  % ID before replacing
   end
@@ -51,4 +51,3 @@ for tr = 1:numel(data.trial)
 end   % for tr = 1:numel(data.trial)
 
 end
-
