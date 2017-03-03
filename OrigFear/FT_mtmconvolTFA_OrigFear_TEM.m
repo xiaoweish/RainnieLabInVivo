@@ -34,9 +34,9 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   
   %% load input data (all chans, tone trials, artifacts replaced w/ nans)
   
-  waitbar((r-1)/size(ratT,1), ...
+  waitbar((r-1)/size(ratT,1), h, ...
     ['Loading allch data for rat #' num2str(ratT.ratnums(r)) ...
-    ', mean(rattime) = ' num2str(mean(rattime,'omitnan'))]);
+    ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
   S = load(inputfile,'data');
   data = S.data;
   S = [];   % use empty set instead of clearvars inside parfor loop
@@ -53,9 +53,9 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
       num2str(ratT.ratnums(r)) '''s Baseline. Skipping.'];
     warning(errlog{r,sum(expected)})
   else
-    waitbar((r-0.9)/size(ratT,1), ...
+    waitbar((r-0.9)/size(ratT,1), h, ...
       ['Preparing baseline data for rat #' num2str(ratT.ratnums(r)) ...
-      ', mean(rattime) = ' num2str(mean(rattime,'omitnan'))]);
+      ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
   
     %% separate baseline & break into sub-trials no longer than mtmc.pad
     
@@ -80,9 +80,9 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     
     tmpdat = ft_rejectartifact(cfg,tmpdat);
     
-    waitbar((r-0.8)/size(ratT,1), ...
+    waitbar((r-0.8)/size(ratT,1), h, ...
       ['Calculating baseline freq for rat #' num2str(ratT.ratnums(r)) ...
-      ', mean(rattime) = ' num2str(mean(rattime,'omitnan'))]);
+      ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
   
     %% calculate baseline freqanalysis
     
@@ -135,16 +135,16 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
         %       keyboard; % inspect & close figures
       end
     end
-    waitbar((r-0.6)/size(ratT,1), ...
-      ['Saving baseline freq for rat #' num2str(ratT.ratnums(r)) ...
-      ', mean(rattime) = ' num2str(mean(rattime,'omitnan'))]);
+    waitbar((r-0.6)/size(ratT,1), h, ['Saving baseline freq for rat #' ...
+      num2str(ratT.ratnums(r)) ', mean(rattime) = ' ...
+      num2str(mean(rattime,'omitnan')/60) ' minutes']);
   
     save(outputfile, 'freq', '-v7.3');
   end
   
-  waitbar((r-0.5)/size(ratT,1), ...
+  waitbar((r-0.5)/size(ratT,1), h, ...
     ['Preparing tone trials for rat #' num2str(ratT.ratnums(r)) ...
-    ', mean(rattime) = ' num2str(mean(rattime,'omitnan'))]);
+    ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
   
   %% trim tone-trials to core mtmc.pad time
   
@@ -193,10 +193,10 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
       continue  % to next trial
     end
     
-    waitbar((r-0.4+0.4*((tr-1)/size(trlinfo,1)))/size(ratT,1), ...
-      ['Calculating freq for tone trial #' ...
-      tr ', rat #' num2str(ratT.ratnums(r)) ...
-      ', mean(rattime) = ' num2str(mean(rattime,'omitnan'))]);
+    waitbar((r-0.4+0.4*((tr-1)/size(trlinfo,1)))/size(ratT,1), h, ...
+      ['Calculating freq for tone trial #' tr ', rat #' ...
+      num2str(ratT.ratnums(r)) ', mean(rattime) = ' ...
+      num2str(mean(rattime,'omitnan')/60) ' minutes']);
   
     %% calculate trial spectrogram
     
@@ -251,9 +251,9 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
         %         close all
       end
     end
-    waitbar((r-0.4+0.4*((tr-0.5)/size(trlinfo,1)))/size(ratT,1), ...
+    waitbar((r-0.4+0.4*((tr-0.5)/size(trlinfo,1)))/size(ratT,1), h, ...
       ['Saving freq for tone trial #' tr ', rat #' num2str(ratT.ratnums(r)) ...
-      ', mean(rattime) = ' num2str(mean(rattime,'omitnan'))]);
+      ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
   
     save(outputfile, 'freq', '-v7.3');
   end
@@ -264,4 +264,5 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   %   end
 end
 
-waitbar(1,'Done!');
+waitbar(1, h, ['Done!  Total time: ' ...
+  num2str(sum(rattime,'omitnan')/60) ' minutes']);
