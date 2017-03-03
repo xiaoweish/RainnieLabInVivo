@@ -215,7 +215,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     %% re-replace artifacts w/ NaNs in power & csd and save freq
     
     for ch = 1:numel(freq.label)
-      badt = [times{ch,tr}];
+      badt = [times{tr,ch}];
       if ~isempty(badt) && any(...
           badt > (min(freq.time) - max(freq.cfg.t_ftimwin)) & ...
           badt < (max(freq.time) + max(freq.cfg.t_ftimwin)))
