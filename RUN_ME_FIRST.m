@@ -6,7 +6,7 @@ warning('on')               % all warnings on by default
 warning('off','verbose')    % don't offer instructions to disable warning
 warning('on','backtrace')   % link to line where warning was generated
 
-opengl hardware             % not allowed on remote desktop
+opengl hardware             % may not work on remote desktop
 
 cd([fileparts(userpath) filesep 'MATLAB'])  % so Matlab can find pathdef
 path(pathdef)               % restore path saved at end of maintainGit

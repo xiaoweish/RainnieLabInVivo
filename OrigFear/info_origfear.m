@@ -55,7 +55,6 @@ goodchs = cell(size(ratT,1),1);  % cell array of strings can't be contained with
 notes = cell(size(ratT,1),numel(phases));
 toneTS = cell(size(ratT,1),numel(phases));  % needs to be preallocated so index doesn't exceed dimensions
 nexfile = cell(size(ratT,1),numel(phases));
-bestchs = cell2struct(cell(size(ratT,1),numel(regions)),regions,2);
 
 % any extra comments about each rat/session
 notes{1,3} = 'tone timestamps for 200''s Ext are in "toneTS{1,3}"';
@@ -81,18 +80,29 @@ fsample = 1000;   % sampling frequency
 %%% comfortable using this.  Will try manually moving windows through mtfft
 %%% instead (see multitaper params below).
 
+res = 20;   % resolution, # of frequency bins per power of 2
+
 wav.method = 'wavelet';   % compare speed & result with 'tfr'
 wav.output = 'pow';       % one channel at a time (is this necessary?)
 wav.keeptrials = 'no'; % refers to sub-trials, tone trials will be passed separately
-wav.res = 20;   % resolution, # of frequency bins per power of 2
-wav.foi = 2.^(0:(1/wav.res):log2(300));  % 165 freqs, log2 spaced, 1-300 Hz
+wav.foi = 2.^(0:(1/res):log2(300));  % 165 freqs, log2 spaced, 1-300 Hz
 wav.width = floor(1/((wav.foi(2)/wav.foi(1))-1)); % separates foi by about 1 sf
 % standard deviations:  sf = wav.foi ./ wav.width;   st = 1 ./ (2*pi .* sf);
 wav.gwidth = pi; % makes the wavelet length = width # of periods for each foi
 wav.wavlen = (wav.gwidth .* wav.width) ./ (pi .* wav.foi);
 wav.toi   = -30:min(wav.wavlen)/2:60;     % time windows overlap by >= 50%
-wav.BLtoi = 0:min(wav.wavlen)/2:3600; 	% for baseline files (first hour)
-wav.pad   = 'nextpow2';
+wav.pad   = (2^nextpow2((range(wav.toi)+max(wav.wavlen))*fsample))/fsample;   
+% change to 'nextpow2' for baseline, but this is an important minimum for
+% trial data, to keep frequency resolution smooth, to match baseline
+
+BLtoi = 0:min(wav.wavlen)/2:3600; 	% for baseline files (first hour)
+
+tol = min(diff(wav.foi))/2;   % tolerance for comparable bins of freq (Hz) & time (s),
+% bin values must round to same multiple of tol to be included in any
+% aggregate, but that's dumb because the difference can be way less than
+% tol and cause bins to be dropped, so I'll probably end up submitting a
+% bug report & suggesting they change ft_appendfreq to use ismembertol() or
+% max(abs(diff()))
 
 %% for smoothed visualization & less memory use
 
@@ -102,22 +112,43 @@ smtoi = -30:tshift:60;  % average powspctrm within +/- tshift of each
 %% multitaper params for calculation of power & coherence without time dim
 % or in manually sliding time windows
 
-mtm.method = 'mtmfft'; % this gives the whole spectrum with same freq resolution, like chronux
-mtm.output = 'powandcsd'; % all channels passed at once, using data with artifacts replaced with nans
-mtm.keeptrials  = 'yes';        % now refers to tone trials
-mtm.foilim      = [0.7, 300];   % full frequency range of preamp filters
+mtmf.method = 'mtmfft';   % this gives the whole spectrum with same freq resolution, like chronux
+mtmf.output = 'powandcsd';  % multiple channels passed together, but no nans allowed
+mtmf.keeptrials  = 'yes';        % now refers to tone trials
+mtmf.foilim      = [0.7, 300];   % full frequency range of preamp filters
 
-mtm.movwin = [8 0.25]; % window length & shift size 
+movwin = [6 0.25]; % window length & shift size 
 %%% NOTE:  MOVWIN MUST BE ADDED TO FIELDTRIP DIRECTLY!!! %%%
-% Otherwise, I'd have to call ft_freqanalysis 360x just for regular tone
-% trials, 14400x for baseline hour, and the overhead would add up to way
+% Otherwise, I'd have to call ft_freqanalysis 360x for each regular tone
+% trial, 14400x for baseline hour, and the overhead would add up to way
 % too much computation time.  Best hope is to insert windowing right before
 % fft calculation...or just use Chronux for this!
 
-mtm.pad         = (2^nextpow2(mtm.movwin(1)*fsample))/fsample;
-mtm.tapsmofrq   = max(0.25, 2/mtm.movwin(1));  
+%%% I forget why I'm not just using mtmconvol...  OCD about averaging,
+%%% frequency resolution, etc.?  Oh yeah, I don't understand it.  :(
+%%% And NaNs anywhere break the whole thing.
+
+mtmf.pad         = (2^nextpow2(movwin(1)*fsample))/fsample;
+mtmf.tapsmofrq   = max(0.25, 2/movwin(1));  
 % don't care about bands narrower than +/-0.25, but remember that
 % in each artifact-free subtrial, ndatsample must be >= 2/mtm.tapsmofrq
+
+%% multitaper params for calculation of spectrograms & coherograms
+% just keep best few channels since NaNs on any channel have to be removed
+
+mtmc.method     = 'mtmconvol';
+mtmc.output     = 'powandcsd';
+mtmc.taper      = 'dpss';
+mtmc.foi        = [0.75:0.25:7.75, 2.^(3:(1/res):log2(300))];
+mtmc.tapsmofrq  = mtmc.foi/wav.width;   % smooth each band by +/- 3.57%
+for f = find(mtmc.tapsmofrq < 0.25)   % don't care about narrower bands than this
+  mtmc.tapsmofrq(f) = 0.25;   % keeps time windows < 8 seconds
+end
+mtmc.t_ftimwin  = 2./mtmc.tapsmofrq;  % for 3 tapers (K=3), T=2/W
+mtmc.toi = -30:min(mtmc.t_ftimwin)/2:60;   % time windows overlap by >= 50%
+mtmc.pad        = wav.pad;
+% plot([mtmc.foi-mtmc.tapsmofrq; mtmc.foi; mtmc.foi+mtmc.tapsmofrq], ...
+%   reshape(1/3:1/3:numel(mtmc.foi),3,numel(mtmc.foi)));
 
 %% temp storage locations
 
@@ -235,81 +266,81 @@ end
 
 %% channels to use (or exclude if prefaced by '-') for each rat
 % defaults to 'AD*' if empty
-goodchs{1} = {'AD*','-AD16'};   % ,'-AD13' has 3.3s (vs 5.8) of clipping
-bestchs(1).mPFC = {'AD05'};
-bestchs(1).BLA(1) = {'AD11'};
-ratT.finalch(1) = false;
+goodchs{1} = {'AD*','-AD16'};
+ratT.mPFC{1} = 'AD05';
+ratT.BLA{1} = 'AD11';
+ratT.finalch(1) = true; % really
 
 goodchs{2} = {'AD*'}; % was ,'-AD04','-AD07','-AD08','-AD15'
 % but NONE of these cause more than 152 ms of clipping within core trials
-bestchs(2).mPFC = {'AD05'};
-bestchs(2).BLA = {'AD14'};
-ratT.finalch(2) = false;
+ratT.mPFC{2} = 'AD05';
+ratT.BLA{2} = 'AD14';
+ratT.finalch(2) = true; % just to get something done but really false;
 
 goodchs{3} = {'AD*','-AD06','-AD08','-AD13','-AD16'}; % maybe ,'-AD07','-AD09'
 % but these clip the same amount as others. 6 & 8 were disabled during recording
-bestchs(3).mPFC = {'AD03'};
-bestchs(3).BLA = {'AD14'};
-ratT.finalch(3) = false;
+ratT.mPFC{3} = 'AD03';
+ratT.BLA{3} = 'AD14';
+ratT.finalch(3) = true; % just to get something done but really false;
 
 goodchs{4} = {'AD*','-AD16'};   % others clip similar amounts (medium)
-bestchs(4).mPFC = {'AD07'};
-bestchs(4).BLA = {'AD10'};
-ratT.finalch(4) = false;
+ratT.mPFC{4} = 'AD07';
+ratT.BLA{4} = 'AD10';
+ratT.finalch(4) = true; % just to get something done but really false;
 
 goodchs{5} = {'AD*','-AD16'};   % others clip similar amounts (not much)
-bestchs(5).mPFC = {'AD06'};
-bestchs(5).BLA = {'AD13'};
-ratT.finalch(5) = false;
+ratT.mPFC{5} = 'AD06';
+ratT.BLA{5} = 'AD13';
+ratT.finalch(5) = true; % just to get something done but really false;
 
 goodchs{6} = {'AD*'};  % 12-14 clip >9s, 11-15 >7s, 9-10 >5s, 1-4&16 >3s
-bestchs(6).mPFC = {'AD03'};
-bestchs(6).BLA = {'AD14'};
-ratT.finalch(6) = false;
+ratT.mPFC{6} = 'AD03';
+ratT.BLA{6} = 'AD14';
+ratT.finalch(6) = true; % just to get something done but really false;
 
 goodchs{7} = {'AD*','-AD01','-AD02','-AD03','-AD04','-AD08',...
   '-AD09','-AD13','-AD15','-AD16'}; % no "notdeadchs" to replace this with
-bestchs(7).mPFC = {'AD05'};
-bestchs(7).BLA = {'AD14'};
-ratT.finalch(7) = false;
+ratT.mPFC{7} = 'AD05';
+ratT.BLA{7} = 'AD14';
+ratT.finalch(7) = true; % just to get something done but really false;
 
 goodchs{8} = {'AD*','-AD01','-AD02','-AD13','-AD15','-AD16'};
 % these clip >17s, compared to <4s for the rest
-bestchs(8).mPFC = {'AD06'};
-bestchs(8).BLA = {'AD11'};
-ratT.finalch(8) = false;
+ratT.mPFC{8} = 'AD06';
+ratT.BLA{8} = 'AD11';
+ratT.finalch(8) = true; % just to get something done but really false;
 
 % above based on clipping (notdeadchs), below not
 
 goodchs{9} = {'AD*','-AD01','-AD02','-AD03','-AD04','-AD05','-AD08',...  % all AD channels except...
   '-AD09','-AD10','-AD11','-AD12','-AD13','-AD14','-AD15','-AD16'};   % including these so test of correct # of channels will work
-bestchs(9).mPFC = {'none'};
-bestchs(9).BLA = {'AD07'};
-ratT.finalch(9) = false;
+ratT.mPFC{9} = 'none';
+ratT.BLA{9} = 'AD07';
+ratT.finalch(9) = true; % just to get something done but really false;
 
 goodchs{10} = {'AD*','-AD01','-AD02','-AD03',...  % all AD channels except...
   '-AD09','-AD10','-AD11','-AD13','-AD14','-AD15'};
-bestchs(10).mPFC = {'AD07'};
-bestchs(10).BLA = {'AD12'};
-ratT.finalch(10) = false;
+ratT.mPFC{10} = 'AD07';
+ratT.BLA{10} = 'AD12';
+ratT.finalch(10) = true; % just to get something done but really false;
 
 goodchs{11} = {'AD*','-AD07','-AD08',...  % all AD channels except...
   '-AD11','-AD13','-AD14','-AD16'};
-bestchs(11).mPFC = {'AD06'};
-bestchs(11).BLA = {'AD10'};
-ratT.finalch(11) = false;
+ratT.mPFC{11} = 'AD06';
+ratT.BLA{11} = 'AD10';
+ratT.finalch(11) = true; % just to get something done but really false;
 
 goodchs{12} = {'AD*','-AD01','-AD02','-AD04','-AD06','-AD07',...  % all AD channels except...
   '-AD09','-AD10','-AD11'};
-bestchs(12).mPFC = {'AD05'};
-bestchs(12).BLA = {'AD12'};
-ratT.finalch(12) = false;
+ratT.mPFC{12} = 'AD05';
+ratT.BLA{12} = 'AD12';
+ratT.finalch(12) = true; % just to get something done but really false;
 
 goodchs{13} = {'AD*','-AD01','-AD08',...  % all AD channels except...
   '-AD14','-AD15','-AD16'};
-bestchs(13).mPFC = {'AD04'};
-bestchs(13).BLA = {'AD11'};
-ratT.finalch(13) = false;
+ratT.mPFC{13} = 'AD04';
+ratT.BLA{13} = 'AD11';
+ratT.finalch(13) = true; % just to get something done but really false;
 
 %% filenames
 
@@ -436,10 +467,11 @@ nexfile{13,4} = [tserver 'PlexonData Backup' filesep '343' filesep ...
 % 2) X FT_AutoArtReject_OrigFear_TEM - consider adding interpolation to
 %     "repair" data lost to artifacts
 % 3)  FT_ica_Fear_TEM - may save this more complicated stuff for diff4fear
-% 4)  FT_TFAbyChTrl_OrigFear_TEM.m - calculate spectrograms for each
-%     channel & trial separately
-% 5)  FT_NormTFA_Fear_TEM.m - normalize & plot spectrograms
-% 6)  FT_GrpDescNormTFA_Fear_TEM.m - calculate group statistics on
+% 4) X FT_TFAbyChTrl_OrigFear_TEM.m - calculate spectrograms for each
+%     channel & trial separately (all in 2 doesn't work because of NaNs &
+%     memory limitations)
+% 5) X FT_NormTFA_OrigFear_TEM.m - normalize (& plot) spectrograms
+% 6)  FT_GrpDescTFA_OrigFear_TEM.m - calculate group statistics on
 %     normalized spectrograms
 % 7)  FT_timelessfreq_Fear_TEM.m - calculate multitaper spectrum &
 %     coherence for specific chunks of time (e.g., during tones)
