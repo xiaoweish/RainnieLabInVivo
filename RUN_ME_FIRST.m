@@ -1,10 +1,18 @@
 %% Execute this file every time Matlab starts up!
 % renamed from startup.m to avoid running on parallel pool workers
 
-dbstop if error   % preferred debugging options
-warning('on') %#ok<WNON>
-warning('off','verbose')
-warning('on','backtrace')
+dbstop if error             % preferred debugging options:
+warning('on')               % all warnings on by default
+warning('off','verbose')    % don't offer instructions to disable warning
+warning('on','backtrace')   % link to line where warning was generated
+
+opengl hardware             % may not work on remote desktop
+
+cd([fileparts(userpath) filesep 'MATLAB'])  % so Matlab can find pathdef
+path(pathdef)               % restore path saved at end of maintainGit
+
+global ft_default   % init global variable for use in all FT functions
+ft_default.debug = 'saveonerror';   % saves workspace upon errors in FT
 
 %% ask to check git status
 
@@ -37,3 +45,11 @@ switch button
   case 'No'
     clearvars   % gets rid of any leftover variables from this script
 end
+
+%% this should be copied into a QuickAccess Shortcut (icon 1)
+
+% % Execute this file every time Matlab starts
+% % up to set debug defaults and offer to 
+% % refresh git and/or load previously saved 
+% % workspace variables
+% RUN_ME_FIRST
