@@ -103,6 +103,16 @@ git rm --cached [file]
 % Changes the file name and prepares it for commit
 git mv [file-original] [file-renamed]   
 
+%% in case of merge conflicts
+
+% to keep the remote changes every time they conflict with yours
+git pull -s recursive -X theirs
+
+% to change back to the remote version altogether, keeping none of your
+% changes (like if you accidentally make changes to the master branch when
+% you don't have write access)
+git reset --hard origin/master
+
 %% to fix a repository that is broken by a computer crash
 % http://stackoverflow.com/questions/15317072/git-repository-broken-after-computer-died
 % try 
