@@ -21,8 +21,8 @@ powandcsd = cell(3,size(sessions,2),3); % save NAc power/BLA power/NAc-BLA CSD
 plt       = false;           % whether or not to plot spec/coherograms
 
 %% use try-catch when running unsupervised batches
-
-for r = 1:size(ratT,1)
+for r = 7:8
+% for r = 1:size(ratT,1)
     for s = 1:size(sessions,2)
         for p = 1:3 %numel of phases per day
             outputfile = [datafolder filesep 'PowSpectra_' ...
@@ -206,3 +206,7 @@ for r = 1:size(ratT,1)
     end
 end
                 save(powandcsd,[datafolder filesep 'PowandCsd_SI.mat']);
+                
+NAcPow = squeeze(powandcsd(1,:,:));
+BLAPow = squeeze(powandcsd(2,:,:));
+NAcBLAcsd = squeeze(powandcsd(3,:,:));

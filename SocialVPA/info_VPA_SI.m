@@ -1,206 +1,325 @@
 %% info needed for analyzing fear data, including all rats filenames
 %#ok<*SNASGU> just provides background info for other analysis protocols
 
-datafolder    = [tserver 'Analyses' filesep 'TempData' filesep];
+datafolder    = [tserver 'Analyses' filesep 'TempDataVPA' filesep 'SI'];
 configfolder  = [tserver 'Analyses' filesep 'MWAconfigs' filesep];
 
 % put new figures in a folder named by date, in the format 'yyyy-mm-dd'
-figurefolder  = [tserver 'Figures' filesep 'TempFigures' filesep ...
-  datestr(now,29) filesep];
+figurefolder  = [tserver 'Figures' filesep 'TempFiguresVPA' filesep ...
+ datestr(now,29) filesep];
 if ~exist(figurefolder,'dir')
   mkdir(figurefolder)
 end
 
 %% define MWA configuration(s)
 
-MWA = 'OldBatchOldFear';      % name for this microwire array configuration
+% MWA = '16chSocialRight';      % name for this microwire array configuration
+% 
+% lftchs = {'AD01','AD05'; ...  % mPFC array configuration, where increasing
+%   'AD02','AD06'; ...  % rows indicate electrodes ordered A -> P,
+%   'AD03','AD07'; ...  % and increasing columns indicate those
+%   'AD04','AD08'};     % ordered L -> R
+% 
+% rtchs = {'AD09','AD13'; ...   % BLA array configuration, where increasing
+%   'AD10','AD14'; ...   % rows indicate electrodes ordered A -> P,
+%   'AD11','AD15'; ...   % and increasing columns indicate those
+%   'AD12','AD16'};      % ordered L -> R
+% 
+% if exist([configfolder 'elec_' MWA '_Right.mat'],'file') && ...
+%     exist([configfolder 'layout_' MWA '_Right.mat'],'file')
+%   disp('using existing elec & layout files')
+% else
+%   cfg = [];   % all arrays were configured & implanted the same for this expt
+%   
+%   % array & target info
+%   cfg.atlascoord = [1.7, 1.60, -7.20; ... 	% AP/ML/DV relative to bregma
+%     -3.0, 4.80, -8.60];      % dim 1/2/3 for below
+%   cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
+%   cfg.angledim  = [2; 2];   % both probes angled along ML dim
+%   cfg.elecspac  = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
+%     0.25, 0.25];      % in mm
+%   
+%   cfg.label = {lftchs; rtchs}; 	% 2 cell arrays nested in another cell array
+%   cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
+%   
+%   % calculate sensor positions & define layout
+%   MWAlayout(cfg,[MWA '_Right'],configfolder);
+% end
+% 
+% % left
+% MWA = '16chSocialLeft';      % name for this microwire array configuration
+% 
+% lftchs = {'AD01','AD05'; ...  % BLA array configuration, where increasing
+%   'AD02','AD06'; ...  % rows indicate electrodes ordered A -> P,
+%   'AD03','AD07'; ...  % and increasing columns indicate those
+%   'AD04','AD08'};     % ordered L -> R
+% 
+% rtchs = {'AD09','AD13'; ...   % NAc array configuration, where increasing
+%   'AD10','AD14'; ...   % rows indicate electrodes ordered A -> P,
+%   'AD11','AD15'; ...   % and increasing columns indicate those
+%   'AD12','AD16'};      % ordered L -> R
+% 
+% if exist([configfolder 'elec_' MWA '_Left.mat'],'file') && ...
+%     exist([configfolder 'layout_' MWA '_Left.mat'],'file')
+%   disp('using existing elec & layout files')
+% else
+%   cfg = [];   % all arrays were configured & implanted the same for this expt
+%   
+%   % array & target info
+%   cfg.atlascoord = [ -3.0, 4.80, -8.60; ... 	% AP/ML/DV relative to bregma
+%      1.7, 1.60, -7.20];      % dim 1/2/3 for below
+%   cfg.angle     = [6; -6];  % + angle means approach from medial, in degrees
+%   cfg.angledim  = [2; 2];   % both probes angled along ML dim
+%   cfg.elecspac  = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
+%     0.25, 0.25];      % in mm
+%   
+%   cfg.label = {lftchs; rtchs}; 	% 2 cell arrays nested in another cell array
+%   cfg.side = {'Left';'Left'}; % which side of the brain each probe was on
+%   
+%   % calculate sensor positions & define layout
+%   MWAlayout(cfg,[MWA '_Left'],configfolder);
+% end
 
-lftchs = {'AD01','AD05'; ...  % mPFC array configuration, where increasing
-  'AD02','AD06'; ...  % rows indicate electrodes ordered A -> P,
-  'AD03','AD07'; ...  % and increasing columns indicate those
-  'AD04','AD08'};     % ordered L -> R
+MWA = '16chSocial';
 
-rtchs = {'AD09','AD13'; ...   % BLA array configuration, where increasing
-  'AD10','AD14'; ...   % rows indicate electrodes ordered A -> P,
-  'AD11','AD15'; ...   % and increasing columns indicate those
-  'AD12','AD16'};      % ordered L -> R
+%% info needed for analyzing RC data, including all rats filenames
+% RC = food reinforcement conditioning
+ratnums = [361; 362; 363; 364; 377; 378; 379; 380];
+excluded = logical([0; 0; 0; 0; 0; 0; 0; 0]);   % see notes for why
+treatment = {'VPA'; 'SAL'};
+groups = {'VPA';'Saline';'VPA';'Saline';'VPA';'Saline';'VPA';'Saline'};
+side = {'Right';'Left';'Left';'Right';'Right';'Left';'Left';'Right'};
 
-if exist([configfolder 'elec_' MWA '_Right.mat'],'file') && ...
-    exist([configfolder 'layout_' MWA '_Right.mat'],'file')
-  disp('using existing elec & layout files')
-else
-  cfg = [];   % all arrays were configured & implanted the same for this expt
-  
-  % array & target info
-  cfg.atlascoord = [2.7, 0.50, -5.00; ... 	% AP/ML/DV relative to bregma
-    -3.0, 5.20, -8.50];      % dim 1/2/3 for below
-  cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
-  cfg.angledim  = [2; 2];   % both probes angled along ML dim
-  cfg.elecspac  = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
-    0.25, 0.25];      % in mm
-  
-  cfg.label = {lftchs; rtchs}; 	% 2 cell arrays nested in another cell array
-  cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
-  
-  % calculate sensor positions & define layout
-  MWAlayout(cfg,[MWA '_Right'],configfolder);
+chNAc = cell(numel(ratnums),1);    % best channel to use for CFC
+chBLA = cell(numel(ratnums),1);     % best channel to use for CFC
+
+chNAc{1} = 'AD02';
+chNAc{2} = 'AD13';
+chNAc{3} = 'AD12';
+chNAc{4} = 'AD07';
+chNAc{5} = 'AD06';
+chNAc{6} = 'AD13';
+chNAc{7} = 'AD12';
+chNAc{8} = 'AD07';
+
+chBLA{1} = 'AD12';
+chBLA{2} = 'AD05';
+chBLA{3} = 'AD02';
+chBLA{4} = 'AD13';
+chBLA{5} = 'AD10';
+chBLA{6} = 'AD05';
+chBLA{7} = 'AD05';
+chBLA{8} = 'AD12';
+
+finalch = false([numel(ratnums),1]);
+ratT = table(ratnums, excluded, side, chNAc, chBLA, finalch, groups);
+
+VPAgroupInd = false(size(groups));
+SALgroupInd = false(size(groups));
+for r = 1:numel(ratnums)
+    VPAgroupInd(r,1) = strcmp(ratT.groups{r},'VPA');  
 end
 
-%% info needed for analyzing fear data, including all rats filenames
-ratnums = [200; 202; 203; 204; 205; 210; 211; 212];
-excluded = logical([0; 1; 0; 0; 0; 0; 1; 1]);   % see notes for why
-side = {'Right';'Right';'Right';'Right';'Right';'Right';'Right';'Right'};
-chNAc = cell(numel(ratnums),1);    % best channel to use for CFC
-chBLA = cell(numel(ratnums),1);     % best channel to use for CFC
-finalch = false([numel(ratnums),1]);
-ratT = table(ratnums, excluded, side, chNAc, chBLA, finalch);
-clearvars ratnums excluded side chmPFC chBLA finalch
 
+for r = 1:numel(ratnums)
+    SALgroupInd(r,1) = strcmp(ratT.groups{r},'Saline');
+end
+VPAgroup = ratnums(VPAgroupInd);
+SALgroup = ratnums(SALgroupInd);
 
-% each row # here corresponds to cell row (1st dim) in other variables
-ratnums = [361, 362, 363, 364, 377, 378, 379, 380;];
-excluded = logical([0; 0; 0; 0; 0; 0; 0; 0]);   % see notes for why
-
-Groups = {'VPA';'Saline';'VPA';'Saline';'VPA';'Saline';'VPA';'Saline';...
-    'VPA';'Saline';'Saline'};
-side = {'Right';'Right';'Right';'Right';'Right';'Right';'Right';'Right'};
-
-chNAc = cell(numel(ratnums),1);    % best channel to use for CFC
-chBLA = cell(numel(ratnums),1);     % best channel to use for CFC
-finalch = false([numel(ratnums),1]);
-ratT = table(ratnums, excluded, side, chNAc, chBLA, finalch);
-
+clearvars ratnums excluded side chNAc chBLA finalch groups
 
 % each column # here corresponds to cell column (2nd dim) in other variables
-experiment.social.phases = {'Session1', 'Session2'}; 
+sessions = {'SIDay1', 'SIDay2'};
 
-experiment.RC.phases = {'conditioning', [7]; 'extinction', [2]};
-experiment.RC.TLT = Phases{3} + Phases{4}; %total # of sessions of training
-experiment.RC.TotalTrial = 60; % total # of trail per session
+
+phases = {'SIDay1_1', 'SIDay1_2', 'SIDay1_3', ...
+   'SIDay2_1', 'SIDay2_2', 'SIDay2_3'};
+
+abbr = {'SI1_1', 'SI1_2', 'SI1_3', 'SI2_1', 'SI2_2', 'SI2_3'};
+  
+
+blocks = {'SI1_1r', 'SI1_2r', 'SI1_3r', 'SI2_1r', 'SI2_2r', 'SI2_3r', ...
+    'SI1_1o', 'SI1_2o', 'SI1_3o', 'SI2_1o', 'SI2_2o', 'SI2_3o'};
+
+TLT = numel(blocks); %total # of sessions of training
 
 % each row # here corresponds to the numerical code that will be saved in
-% trl and data.trialinfo to identify which trials correspond to which
+% trl and data.trialinfo to identify which subtrials correspond to which
 % interval types
-intervals = {'CagesObject'; 'AllRat'};
+intervals = {'Rat'; 'Empty'; 'After'};
 
 % each row # here corresponds to the numerical code that will represent
 % which region's data is being used for phase or amplitude source data
 regions = {'NAc'; 'BLA'};
 
 % initialize variables
-channels = cell(numel(ratnums),1);
-targets = cell(numel(ratnums),1);
-notes = cell(numel(ratnums),numel(phases));
-nexfile = cell(numel(ratnums),numel(phases));
-finalch = false([numel(ratnums),1]);
+goodchs   = cell(size(ratT,1),1);  % cellstr can't fit in 1 cell of a table
+notdeadchs = cell(size(ratT,1),1);
+notes     = cell(size(ratT,1),numel(sessions));
+SI_ts    = cell(size(ratT,1),numel(sessions));
+nexfile   = cell(size(ratT,1),numel(sessions));
+BLnexfile   = cell(size(ratT,1),1);
+BLtoneTS   = cell(size(ratT,1),1);
+chNAc = cell(size(ratT,1),1);    % best channel to use for CFC
+chBLA = cell(size(ratT,1),1);     % best channel to use for CFC
 
-% any extra comments about each rat
-notes{2,4} = 'subject rat knocked down USV microphone';
-notes{4,3} = 'subject rat froze throughout phase 2';
+% any extra comments about each 
 
-% channels to use for each rat, defaults to 'AD*' if empty
-channels{1} = {'AD05','AD13'};  
-targets{1} = {'BLA','NAc'};  
-finalch(1) = true;
-channels{2} = {'AD05','AD13'};  
-targets{2} = {'NAc','BLA'};  
-finalch(2) = true;
-channels{3} = {'AD05','AD13'};  
-targets{3} = {'BLA','NAc'};  
-finalch(3) = true;
-channels{4} = {'AD05','AD13'};  
-targets{4} = {'NAc','BLA'};  
-finalch(4) = true;
+% notes{1,3} = 'tone timestamps for 361''s RC3 are in "toneTS{1,3}"';
+% % toneTS{1,3} = [];
+% notes{1,4} = 'tone timestamps for 361''s RC4 are in "toneTS{1,4}"';
+% % toneTS{1,4} = [];
+% notes{1,5} = 'tone timestamps for 361''s RC5 are in "toneTS{1,5}"';
+% % toneTS{1,5} = [];
+% notes{1,6} = 'tone timestamps for 361''s RC6 are in "toneTS{1,6}"';
+% % toneTS{1,6} = [];
+% notes{2,3} = 'tone timestamps for 362''s RC3 are in "toneTS{2,3}"';
+% % toneTS{2,3} = [];
+% notes{2,4} = 'tone timestamps for 362''s RC4 are in "toneTS{2,4}"';
+% % toneTS{2,4} = [];
+% notes{2,5} = 'tone timestamps for 362''s RC5 are in "toneTS{2,5}"';
+% % toneTS{2,5} = [];
+% notes{2,5} = 'tone timestamps for 362''s RC6 are in "toneTS{2,6}"';
+% % toneTS{2,6} = [];
+% notes{3,3} = 'tone timestamps for 363''s RC3 are in "toneTS{3,3}"';
+% % toneTS{3,3} = [];
+% notes{3,4} = 'tone timestamps for 363''s RC4 are in "toneTS{3,4}"';
+% % toneTS{3,4} = [];
+% notes{3,5} = 'tone timestamps for 363''s RC5 are in "toneTS{3,5}"';
+% % toneTS{3,5} = [];
+% notes{3,6} = 'tone timestamps for 363''s RC6 are in "toneTS{3,6}"';
+% % toneTS{3,6} = [];
+% notes{4,3} = 'tone timestamps for 363''s RC3 are in "toneTS{4,3}"';
+% % toneTS{4,3} = [];
+% notes{4,4} = 'tone timestamps for 364''s RC4 are in "toneTS{4,4}"';
+% % toneTS{4,4} = [];
+% notes{4,5} = 'tone timestamps for 364''s RC5 are in "toneTS{4,5}"';
+% % toneTS{4,5} = [];
+% notes{4,6} = 'tone timestamps for 364''s RC6 are in "toneTS{4,6}"';
+% % toneTS{4,6} = [];
+% notes{6,3} = 'headstage unplugged once';
+% notes{7,2} = 'headstage unplugged once';
+% notes{7,4} = 'headstage unplugged three times';
+% notes{7,5} = 'headstage unplugged once';
+% notes{7,6} = 'headstage unplugged twice';
+% notes{7,7} = 'headstage unplugged twice';
+% 
+SI_ts{1,1} = [77000; 1080000; 2050000];
+SI_ts{1,2} = [45000; 1055000; 2091000];
+SI_ts{2,1} = [60000; 1024000; 1990000];
+SI_ts{2,2} = [51000; 1051000; 2005000];
+SI_ts{3,1} = [65000; 1030000; 2013000];
+SI_ts{3,2} = [73000; 1047000; 2009000];
+SI_ts{4,1} = [74000; 1057000; 2031000];
+SI_ts{4,2} = [90000; 1101000; 2120000];
+SI_ts{5,1} = [0; 1015000; 2040000];
+SI_ts{5,2} = [0; 970000; 1920000];
+SI_ts{6,1} = [];
+SI_ts{6,2} = [0; 965000; 1935000];
+SI_ts{7,1} = [0; 990000; 1960000];
+SI_ts{7,2} = [0; 980000; 1945000];
+SI_ts{8,1} = [0; 1037000; 2000000];
+SI_ts{8,2} = [0; 970000; 1930000];
 
-%% filenames and invalidated trials
-% Session 1
-nexfile{1,1} = 'S:\Teresa\PlexonData Backup\333\social interaction\333_150326_0012_social1-aligned.nex';
-nexfile{2,1} = 'S:\Teresa\PlexonData Backup\334\social interaction\334_150326_0013_social1-aligned.nex';
-nexfile{3,1} = 'S:\Teresa\PlexonData Backup\335\social interaction\335_150327_0016_social1-aligned.nex';
-nexfile{4,1} = 'S:\Teresa\PlexonData Backup\336\social interaction\336_150327_0017_social1-aligned.nex';
+chNAc{1} = 'AD02';
+chNAc{2} = 'AD13';
+chNAc{3} = 'AD12';
+chNAc{4} = 'AD07';
+chNAc{5} = 'AD06';
+chNAc{6} = 'AD13';
+chNAc{7} = 'AD12';
+chNAc{8} = 'AD07';
 
-% Session 2
-nexfile{1,2} = 'S:\Teresa\PlexonData Backup\333\social interaction\333_150401_0000_social2-aligned.nex';
-nexfile{2,2} = 'S:\Teresa\PlexonData Backup\334\social interaction\334_150401_0001_social2-aligned.nex';
-nexfile{3,2} = 'S:\Teresa\PlexonData Backup\335\social interaction\335_150402_0000_social2-aligned.nex';
-nexfile{4,2} = 'S:\Teresa\PlexonData Backup\336\social interaction\336_150402_0001_social2-aligned.nex';
+chBLA{1} = 'AD12';
+chBLA{2} = 'AD05';
+chBLA{3} = 'AD02';
+chBLA{4} = 'AD13';
+chBLA{5} = 'AD10';
+chBLA{6} = 'AD05';
+chBLA{7} = 'AD05';
+chBLA{8} = 'AD12';
 
-% Session 3
-nexfile{1,3} = 'S:\Teresa\PlexonData Backup\333\social interaction\333_150408_0009_social3-aligned.nex';
-nexfile{2,3} = 'S:\Teresa\PlexonData Backup\334\social interaction\334_150408_0010_social3-aligned.nex';
-nexfile{3,3} = 'S:\Teresa\PlexonData Backup\335\social interaction\335_150409_0000_social3-aligned.nex';
-nexfile{4,3} = 'S:\Teresa\PlexonData Backup\336\social interaction\336_150409_0001_social3-aligned.nex';
+%% channels to use for each rat, defaults to 'AD*' if empty
+goodchs{1} = {'AD*'};
+goodchs{2} = {'AD*'};
+goodchs{3} = {'AD*'};
+goodchs{4} = {'AD*'};
+goodchs{5} = {'AD*'};
+goodchs{6} = {'AD*'};
+goodchs{7} = {'AD*'};
+goodchs{8} = {'AD*'};
+%% filenames
+% Can't use PlexUtil or NeuroExplorer merged files because either FieldTrip
+% crashes or the timestamps are off after the merge.
+% FT_preproc_Fear_TEM.m can handle this cellstr.
 
-% Session 4
-nexfile{1,4} = 'S:\Teresa\PlexonData Backup\333\social interaction\333_150415_0005_social4-aligned.nex';
-nexfile{2,4} = 'S:\Teresa\PlexonData Backup\334\social interaction\334_150415_0006_social4-aligned.nex';
-nexfile{3,4} = 'S:\Teresa\PlexonData Backup\335\social interaction\335_150416_0004_social4-aligned.nex';
-nexfile{4,4} = 'S:\Teresa\PlexonData Backup\336\social interaction\336_150416_0005_social4-aligned.nex';
+% Baseline recording in social chamber
+BLnexfile{1,1} = [tserver 'PlexonData Backup' filesep '361' filesep ...
+  '361_160323_0000-aligned.nex'];
+BLnexfile{2,1} = [tserver 'PlexonData Backup' filesep '362' filesep ...
+  '362_160323_0001-aligned.nex'];
+BLnexfile{3,1} = [tserver 'PlexonData Backup' filesep '363' filesep ...
+  '363_160323_0002-aligned.nex'];
+BLnexfile{4,1} = [tserver 'PlexonData Backup' filesep '364' filesep ...
+  '364_160323_0003-aligned.nex'];
+BLnexfile{5,1} = [tserver 'PlexonData Backup' filesep '377' filesep ...
+  '377_160629_0001-aligned.nex'];
+BLnexfile{6,1} = [tserver 'PlexonData Backup' filesep '378' filesep ...
+  '378_160629_0002-aligned.nex'];
+BLnexfile{7,1} = [tserver 'PlexonData Backup' filesep '379' filesep ...
+  '379_160629_0003-aligned.nex'];
+BLnexfile{8,1} = [tserver 'PlexonData Backup' filesep '380' filesep ...
+  '380_160629_0004-aligned.nex'];
 
-% Session 5
-nexfile{1,3} = 'S:\Teresa\PlexonData Backup\333\social interaction\333_150408_0009_social3-aligned.nex';
-nexfile{2,3} = 'S:\Teresa\PlexonData Backup\334\social interaction\334_150408_0010_social3-aligned.nex';
-nexfile{3,3} = 'S:\Teresa\PlexonData Backup\335\social interaction\335_150409_0000_social3-aligned.nex';
-nexfile{4,3} = 'S:\Teresa\PlexonData Backup\336\social interaction\336_150409_0001_social3-aligned.nex';
 
-% Session 6
-nexfile{1,4} = 'S:\Teresa\PlexonData Backup\333\social interaction\333_150415_0005_social4-aligned.nex';
-nexfile{2,4} = 'S:\Teresa\PlexonData Backup\334\social interaction\334_150415_0006_social4-aligned.nex';
-nexfile{3,4} = 'S:\Teresa\PlexonData Backup\335\social interaction\335_150416_0004_social4-aligned.nex';
-nexfile{4,4} = 'S:\Teresa\PlexonData Backup\336\social interaction\336_150416_0005_social4-aligned.nex';
+% Conditioning Day 1
+nexfile{1,1} = [tserver 'PlexonData Backup' filesep '361' filesep ...
+  '361_160324_0000-aligned.nex'];
+nexfile{2,1} = [tserver 'PlexonData Backup' filesep '362' filesep ...
+  '362_160324_0001-aligned.nex'];
+nexfile{3,1} = [tserver 'PlexonData Backup' filesep '363' filesep ...
+  '363_160324_0002-aligned.nex'];
+nexfile{4,1} = [tserver 'PlexonData Backup' filesep '364' filesep ...
+  '364_160324_0003-aligned.nex'];
+nexfile{5,1} = [tserver 'PlexonData Backup' filesep '377' filesep ...
+  '377_160630_0001-aligned.nex'];
+% nexfile{6,1} = {[tserver 'PlexonData Backup' filesep '378' filesep ...
+%   '378_160630_0002-aligned.nex'];[tserver 'PlexonData Backup' filesep ...
+%   '378' filesep '378_160630_0003-aligned.nex'];[tserver ...
+%   'PlexonData Backup' filesep '378' filesep '378_160630_0004-aligned.nex']};
+nexfile{7,1} = [tserver 'PlexonData Backup' filesep '379' filesep ...
+  '379_160630_0005-aligned.nex'];
+nexfile{8,1} = [tserver 'PlexonData Backup' filesep '380' filesep ...
+  '380_160630_0006-aligned.nex'];
 
-% Session 7
-nexfile{1,3} = 'S:\Teresa\PlexonData Backup\333\social interaction\333_150408_0009_social3-aligned.nex';
-nexfile{2,3} = 'S:\Teresa\PlexonData Backup\334\social interaction\334_150408_0010_social3-aligned.nex';
-nexfile{3,3} = 'S:\Teresa\PlexonData Backup\335\social interaction\335_150409_0000_social3-aligned.nex';
-nexfile{4,3} = 'S:\Teresa\PlexonData Backup\336\social interaction\336_150409_0001_social3-aligned.nex';
+% Conditioning Day 2
+nexfile{1,2} = [tserver 'PlexonData Backup' filesep '361' filesep ...
+  '361_160325_0000-aligned.nex'];
+nexfile{2,2} = [tserver 'PlexonData Backup' filesep '362' filesep ...
+  '362_160325_0002-aligned.nex'];
+nexfile{3,2} = [tserver 'PlexonData Backup' filesep '363' filesep ...
+  '363_160325_0003-aligned.nex'];
+nexfile{4,2} = [tserver 'PlexonData Backup' filesep '364' filesep ...
+  '364_160325_0004-aligned.nex'];
+nexfile{5,2} = [tserver 'PlexonData Backup' filesep '377' filesep ...
+  '377_160701_0000-aligned.nex'];
+nexfile{6,2} = [tserver 'PlexonData Backup' filesep '378' filesep ...
+  '378_160701_0003-aligned.nex'];
+nexfile{7,2} = [tserver 'PlexonData Backup' filesep '379' filesep ...
+  '379_160701_0002-aligned.nex'];
+nexfile{8,2} = [tserver 'PlexonData Backup' filesep '380' filesep ...
+  '380_160701_0001-aligned.nex'];
 
-% Session 8
-nexfile{1,4} = 'S:\Teresa\PlexonData Backup\333\social interaction\333_150415_0005_social4-aligned.nex';
-nexfile{2,4} = 'S:\Teresa\PlexonData Backup\334\social interaction\334_150415_0006_social4-aligned.nex';
-nexfile{3,4} = 'S:\Teresa\PlexonData Backup\335\social interaction\335_150416_0004_social4-aligned.nex';
-nexfile{4,4} = 'S:\Teresa\PlexonData Backup\336\social interaction\336_150416_0005_social4-aligned.nex';
-
-% Session 9
-nexfile{1,4} = 'S:\Teresa\PlexonData Backup\333\social interaction\333_150415_0005_social4-aligned.nex';
-nexfile{2,4} = 'S:\Teresa\PlexonData Backup\334\social interaction\334_150415_0006_social4-aligned.nex';
-nexfile{3,4} = 'S:\Teresa\PlexonData Backup\335\social interaction\335_150416_0004_social4-aligned.nex';
-nexfile{4,4} = 'S:\Teresa\PlexonData Backup\336\social interaction\336_150416_0005_social4-aligned.nex';
-
-% Session 9
-nexfile{1,4} = 'S:\Teresa\PlexonData Backup\333\social interaction\333_150415_0005_social4-aligned.nex';
-nexfile{2,4} = 'S:\Teresa\PlexonData Backup\334\social interaction\334_150415_0006_social4-aligned.nex';
-nexfile{3,4} = 'S:\Teresa\PlexonData Backup\335\social interaction\335_150416_0004_social4-aligned.nex';
-nexfile{4,4} = 'S:\Teresa\PlexonData Backup\336\social interaction\336_150416_0005_social4-aligned.nex';
-
-% Session 10
-nexfile{1,4} = 'S:\Teresa\PlexonData Backup\333\social interaction\333_150415_0005_social4-aligned.nex';
-nexfile{2,4} = 'S:\Teresa\PlexonData Backup\334\social interaction\334_150415_0006_social4-aligned.nex';
-nexfile{3,4} = 'S:\Teresa\PlexonData Backup\335\social interaction\335_150416_0004_social4-aligned.nex';
-nexfile{4,4} = 'S:\Teresa\PlexonData Backup\336\social interaction\336_150416_0005_social4-aligned.nex';
-
-% Session 11
-nexfile{1,4} = 'S:\Teresa\PlexonData Backup\333\social interaction\333_150415_0005_social4-aligned.nex';
-nexfile{2,4} = 'S:\Teresa\PlexonData Backup\334\social interaction\334_150415_0006_social4-aligned.nex';
-nexfile{3,4} = 'S:\Teresa\PlexonData Backup\335\social interaction\335_150416_0004_social4-aligned.nex';
-nexfile{4,4} = 'S:\Teresa\PlexonData Backup\336\social interaction\336_150416_0005_social4-aligned.nex';
-%% update FieldTrip
-
-% change directory to local copy of FieldTrip
-cd 'S:\Teresa\Analyses\code\gitSandbox\fieldtrip'
-
-% Switch to master branch and update the working directory
-!git checkout master
-
-% update local master branch to the latest official version of FieldTrip
-!git pull upstream master  
-
-% update personal forked copy on GitHub (aka remote repository)
-!git push origin master  
-
-% remind yourself if you had any works in progress
-disp('Available branches (* indicates currently active branch):');
-!git branch
-
-% change directory back to general code folder
-cd 'S:\Teresa\Analyses\code'
+%% complete workflow:
+% 0) align original .plx files, save as .nex
+% 1) FT_preproc_Fear_TEM - Load all data from -aligned.nex files into
+% FieldTrip format & merge into 1 dataset per rat, using new trialfun_TEM.m
+% and supporting a cell array of strings for multiple filenames within one
+% phase (to avoid merged NEX files, which are hard to read correctly).
+% 2) FT_rejectArt_Fear_TEM
+% 3) FT_ica_Fear_TEM
+% 4) spectra/coher
+% 5) cross-frequency
+% 6) compare to behavior
+% 7) granger causality?

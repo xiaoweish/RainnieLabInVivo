@@ -30,9 +30,7 @@ function [trl, event] = trialfun_TEM(cfg)
 %   cfg.trialdef.poststim   = time to include after event in seconds
 %
 % If you want to read all data from a continous file in segments, specify
-%   cfg.trialdef.expandtrials = true;   % still requires above specs
-%     OR (to ignore events)
-%   cfg.trialdef.triallength = duration in seconds (can be Inf)
+
 %   cfg.trialdef.ntrials     = number of trials
 %
 % If you specify
