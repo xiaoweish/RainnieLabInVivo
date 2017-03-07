@@ -2,17 +2,23 @@
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
+h = waitbar(0,'Initializing...');   % will display progress through loop
+
 info_origfear   % load all background info & final parameters
 
 zthresh = 15;   % analyze data cleaned using this artifact threshold
 cthresh = 3;    % and this clipping threshold
 redo = true;    % to ignore & overwrite old files
 
-errlog = cell(size(ratT,1),numel(allchs));   % MEs saved w/in tr# cells
+errlog = cell(size(ratT,1), sum(expected));   % MEs saved w/in cells
+rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
 
 %% full loop
 
 for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats on multiple computers
+  %   try
+  tic   % will time computations per rat
+  
   %% define inputfile
   inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
     'AllClean_z' num2str(zthresh) '_clip' num2str(cthresh) ...
@@ -28,10 +34,11 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   
   %% load input data (all channels, tone trials, artifacts replaced with nans)
   
-  disp(['Loading allch data for rat #' num2str(ratT.ratnums(r))])
-  S = load(inputfile,'data');
-  data = S.data;
-  S = [];   % use empty set instead of clearvars inside parfor loop
+  waitbar((r-1)/size(ratT,1), h, ...
+    ['Loading allch data for rat #' num2str(ratT.ratnums(r)) ...
+    ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
+  
+  load(inputfile);
   
   %% define baseline outputfile
   
@@ -66,80 +73,124 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
       error('fewer than 1000 artifact-free windows present in baseline data')
     end
     
+    cfg = [];
+    cfg.trials = keeptrls;
+    tmpdat = ft_selectdata(cfg, tmpdat);
+    
     %% calculate baseline separately
     
     cfg = mtmf;
     freq = ft_freqanalysis(cfg, tmpdat);
+    
+    %% convert trial spectra to timebins of a spectrogram
+    
     freq.time = cellfun(@median, tmpdat.time);
-    freq.dimord = strrep(freq.dimord,'rpt','time');
+    dimtok_old = strsplit(freq.dimord, '_');
+    dimtok_old = strrep(dimtok_old, 'rpt', 'time');
+    freq.dimord = 'chan_freq_time';   % standard for output of other TFAs
+    dimtok_new = strsplit(freq.dimord, '_');
+    dimord = zeros(size(dimtok_new));
+    for dim = 1:numel(dimtok_new)
+      dimord(dim) = find(strcmp(dimtok_new{dim},dimtok_old));
+    end
+    freq.powspctrm = permute(freq.powspctrm, dimord);
+    freq.crsspctrm = permute(freq.crsspctrm, dimord);
+    freq.trialinfo = unique(freq.trialinfo, 'rows');
     
     %% save spectrogram
     
-    save([datafolder num2str(ratT.ratnums(r)) filesep ...
-      'Baseline' num2str(ratT.ratnums(r)) 'mtmfftTFA.mat'], freq);
+    waitbar((r-0.6)/size(ratT,1), h, ['Saving baseline freq for rat #' ...
+      num2str(ratT.ratnums(r)) ', mean(rattime) = ' ...
+      num2str(mean(rattime,'omitnan')/60) ' minutes']);
+    
+    save(outputfile, 'freq', '-v7.3');
   end
+  
+  waitbar((r-0.5)/size(ratT,1), h, ...
+    ['Preparing tone trials for rat #' num2str(ratT.ratnums(r)) ...
+    ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
   
   %% trim tone-trials to core 90s + 1 window length
   
   cfg = [];
   cfg.trials = data.trialinfo(:,2) == 1;   % wherever there's a CS+
-  cfg.toilim = [smtoi(1)-movwin(1)/2 smtoi(end)+movwin(1)/2];
+  cfg.toilim = [smtoi(1) - movwin(1)/2, smtoi(end) + movwin(1)/2];
   
-  tmpdat = ft_redefinetrial(cfg, data);
+  data = ft_redefinetrial(cfg, data);
   
-  %% restructure into moving windows as trials
+  %% process 1 trial at a time to minimize memory use
   
-  cfg = [];
-  cfg.length  = movwin(1);
-  cfg.overlap = (movwin(1)-movwin(2))/movwin(1);
-  
-  tmpdat = ft_redefinetrial(cfg, tmpdat);
-  
-  %% append window time to trialdata
-  
-  tmpdat.trialinfo(:,end+1) = cellfun(@median, tmpdat.time);
-  
-  %% calculate all tone trials together
-  
-  nwins = floor(range(wav.toi)/mtm.movwin(2));
-  freq = struct([]);
-  h = waitbar(0, ['Calculating Trial Spectrograms for rat #' ...
-    num2str(ratT.ratnums(r))]);
-  for twin = 1:nwins
-    tstart = wav.toi(1) - mtm.movwin(1)/2 + (twin-1)*mtm.movwin(2);
-    tend = tstart + mtm.movwin(1);
-    sel.latency = [tstart tend];  % have to make separate call to ft_selectdata because latency is forbidden in ft_freqanalysis
-    sel.trials = data.trialinfo(:,2) == 1;   % wherever there's a CS+
+  for tr = 1:numel(data.trial)
+    %% define trial outputfile
     
-    tmpdat = alt_selectdata(sel, data);
-    %     tmpdat = ft_selectdata(sel, data);  % each call takes 6s, so this would take 24 hours per rat!
-    % most time spent on repeated calls to unique, intersect, ismember, &
-    % union, which can all be avoided by selecting data manually
+    tn = data.trialinfo(tr,1);   % trial number within phase
+    s = data.trialinfo(tr,2);    % stimulus type (1 for CS+ or 0 for none)
+    p = data.trialinfo(tr,3);    % phase number
     
-    cfg.channel = tmpdat.label(~any(isnan([tmpdat.trial{:}]),2));
+    outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+      stimuli{s} num2str(tn) 'of' phases{p} '_' ...
+      num2str(ratT.ratnums(r)) 'mtmfftTFA.mat'];
     
-    if ~isempty(cfg.channel)
-      freqwin{twin} = ft_freqanalysis(cfg, tmpdat);
-      
-      if all(isnan(freqwin{twin}.powspctrm(:)))
-        error('freq.powspctrm is all NaNs');
-      end
+    %% check for outputfile
+    
+    if exist(outputfile,'file') && ~redo
+      errlog{r,tr} = ['mtmfftTFA already calculated for ' ...
+        stimuli{s} ' #' num2str(tn) ' of ' phases{p} ', Rat #' ...
+        num2str(ratT.ratnums(r)) '. Skipping.'];
+      warning(errlog{r,tr})
+      continue  % to next trial
     end
     
-    waitbar(twin/nwins);
+    waitbar((r-0.4+0.4*((tr-1)/numel(data.trial)))/size(ratT,1), h, ...
+      ['Calculating freq for tone trial #' tr ', rat #' ...
+      num2str(ratT.ratnums(r)) ', mean(rattime) = ' ...
+      num2str(mean(rattime,'omitnan')/60) ' minutes']);
+    
+    %% restructure into moving windows as trials
+    
+    cfg = [];
+    cfg.trials  = tr;
+    cfg.length  = movwin(1);
+    cfg.overlap = (movwin(1)-movwin(2))/movwin(1);
+    
+    tmpdat = ft_redefinetrial(cfg, data);
+    
+    %% calculate spectra
+    
+    cfg = mtmf;
+    freq = ft_freqanalysis(cfg, tmpdat);
+    
+    if all(isnan(freq.powspctrm(:)))
+      error('freq.powspctrm is all NaNs');
+    end
+    
+    %% convert trial spectra to timebins of a spectrogram
+    
+    freq.time = cellfun(@median, tmpdat.time);
+    dimtok_old = strsplit(freq.dimord, '_');
+    dimtok_old = strrep(dimtok_old, 'rpt', 'time');
+    freq.dimord = 'chan_freq_time';   % standard for output of other TFAs
+    dimtok_new = strsplit(freq.dimord, '_');
+    dimord = zeros(size(dimtok_new));
+    for dim = 1:numel(dimtok_new)
+      dimord(dim) = find(strcmp(dimtok_new{dim},dimtok_old));
+    end
+    freq.powspctrm = permute(freq.powspctrm, dimord);
+    freq.crsspctrm = permute(freq.crsspctrm, dimord);
+    freq.trialinfo = unique(freq.trialinfo, 'rows');
+    
+    %% save spectrogram
+    
+    save(outputfile, 'freq', '-v7.3');
+    
   end
-  close(h);
-  
-  %% merge all windows into one spectrogram
-  
-  cfg = [];
-  cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
-    'AllTones' num2str(ratT.ratnums(r)) 'mtmfftTFA.mat'];
-  
-  freq = ft_appendfreq(cfg, freqwin); % will merge as rpt, need to restore time axis
+  rattime(r) = toc;
   
   %       catch ME
   %         warning(ME.message);
-  %         errlog{r,ch}{tr} = ME;
+  %         errlog{r,tr} = ME;
   %       end
 end
+
+waitbar(1, h, ['Done!  Total time: ' ...
+  num2str(sum(rattime,'omitnan')/60) ' minutes']);
