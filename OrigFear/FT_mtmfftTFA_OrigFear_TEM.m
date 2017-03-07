@@ -6,7 +6,7 @@ info_origfear   % load all background info & final parameters
 
 zthresh = 15;   % analyze data cleaned using this artifact threshold
 cthresh = 3;    % and this clipping threshold
-redo = false;   % to ignore & overwrite old files
+redo = true;    % to ignore & overwrite old files
 
 errlog = cell(size(ratT,1),numel(allchs));   % MEs saved w/in tr# cells
 
@@ -33,51 +33,71 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   data = S.data;
   S = [];   % use empty set instead of clearvars inside parfor loop
   
-  %% calculate baseline separately
+  %% define baseline outputfile
   
-  cfg = mtm;
+  outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+    'Baseline' num2str(ratT.ratnums(r)) 'mtmfftTFA.mat'];
   
-  nwins = floor((range(wav.BLtoi)-mtm.movwin(1))/mtm.movwin(2));
-  freq = struct([]);
-  h = waitbar(0, ['Calculating Baseline Spectrogram for rat #' ...
-    num2str(ratT.ratnums(r))]);
+  %% check if it exists
   
-  for twin = 1:nwins
-    tstart = wav.BLtoi(1) + (twin-1)*mtm.movwin(2);
-    tend = tstart + mtm.movwin(1);
-    tnom = tstart + mtm.movwin(1)/2;  % nominal time, i.e., center of this window
-    sel.latency = [tstart tend];  % have to make separate call to ft_selectdata because latency is forbidden in ft_freqanalysis
-    sel.trials = data.trialinfo(:,2) == 0; % wherever there's no stimulus type
-
-    tmpdat = alt_selectdata(sel, data);   % approx 4 hours per rat?
-%     tmpdat = ft_selectdata(sel, data);  % each call takes 6s, so this would take 24 hours per rat!
-    % most time spent on repeated calls to unique, intersect, ismember, &
-    % union, which can all be avoided by selecting data manually
+  if exist(outputfile,'file') && ~redo
+    errlog{r,sum(expected)} = ['mtmfftTFA already calculated for Rat #' ...
+      num2str(ratT.ratnums(r)) '''s Baseline. Skipping.'];
+    warning(errlog{r,sum(expected)})
+  else
+    waitbar((r-0.9)/size(ratT,1), h, ...
+      ['Preparing baseline data for rat #' num2str(ratT.ratnums(r)) ...
+      ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
     
-    cfg.channel = tmpdat.label(~any(isnan([tmpdat.trial{:}]),2));
+    %% restructure into moving windows as trials
     
-    if ~isempty(cfg.channel)
-      freqwin = ft_freqanalysis(cfg, tmpdat);
-      if isempty(freq)
-        freq = freqwin;
-        freq.time = tnom;
-        freq.dimord = [freq.dimord '_time'];
-      else
-        %%% breaks when a channel is eliminated %%%
-        freq.powspctrm = cat(4, freq.powspctrm, freqwin.powspctrm); 
-        freq.crsspctrm = cat(4, freq.crsspctrm, freqwin.crsspctrm);
-        freq.time = [freq.time tnom];
-      end
+    cfg = [];
+    cfg.trials  = data.trialinfo(:,2) == 0;  % wherever there's no stimulus
+    cfg.length  = movwin(1);
+    cfg.overlap = (movwin(1)-movwin(2))/movwin(1);
+    
+    tmpdat = ft_redefinetrial(cfg, data);
+    
+    %% for baseline only, reject trials with any artifacts, keep 1st 1000
+    
+    badtrls = cellfun(@(x) any(isnan(x(:))), tmpdat.trial);
+    keeptrls = find(~badtrls,1000,'first');
+    if numel(keeptrls) < 1000   % bad channel(s) may need to be removed
+      error('fewer than 1000 artifact-free windows present in baseline data')
     end
     
-    waitbar(twin/nwins);
+    %% calculate baseline separately
+    
+    cfg = mtmf;
+    freq = ft_freqanalysis(cfg, tmpdat);
+    freq.time = cellfun(@median, tmpdat.time);
+    freq.dimord = strrep(freq.dimord,'rpt','time');
+    
+    %% save spectrogram
+    
+    save([datafolder num2str(ratT.ratnums(r)) filesep ...
+      'Baseline' num2str(ratT.ratnums(r)) 'mtmfftTFA.mat'], freq);
   end
-  close(h);
   
-  %% save spectrogram
+  %% trim tone-trials to core 90s + 1 window length
   
-  save([datafolder num2str(ratT.ratnums(r)) filesep ...
-    'Baseline' num2str(ratT.ratnums(r)) 'mtmfftTFA.mat'], freq);
+  cfg = [];
+  cfg.trials = data.trialinfo(:,2) == 1;   % wherever there's a CS+
+  cfg.toilim = [smtoi(1)-movwin(1)/2 smtoi(end)+movwin(1)/2];
+  
+  tmpdat = ft_redefinetrial(cfg, data);
+  
+  %% restructure into moving windows as trials
+  
+  cfg = [];
+  cfg.length  = movwin(1);
+  cfg.overlap = (movwin(1)-movwin(2))/movwin(1);
+  
+  tmpdat = ft_redefinetrial(cfg, tmpdat);
+  
+  %% append window time to trialdata
+  
+  tmpdat.trialinfo(:,end+1) = cellfun(@median, tmpdat.time);
   
   %% calculate all tone trials together
   
@@ -92,7 +112,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     sel.trials = data.trialinfo(:,2) == 1;   % wherever there's a CS+
     
     tmpdat = alt_selectdata(sel, data);
-%     tmpdat = ft_selectdata(sel, data);  % each call takes 6s, so this would take 24 hours per rat!
+    %     tmpdat = ft_selectdata(sel, data);  % each call takes 6s, so this would take 24 hours per rat!
     % most time spent on repeated calls to unique, intersect, ismember, &
     % union, which can all be avoided by selecting data manually
     

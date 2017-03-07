@@ -112,26 +112,16 @@ smtoi = -30:tshift:60;  % average powspctrm within +/- tshift of each
 %% multitaper params for calculation of power & coherence without time dim
 % or in manually sliding time windows
 
+movwin = [8 0.25]; % window length & shift size (restructure data into overlapping trials)
+
 mtmf.method = 'mtmfft';   % this gives the whole spectrum with same freq resolution, like chronux
 mtmf.output = 'powandcsd';  % multiple channels passed together, but no nans allowed
-mtmf.keeptrials  = 'yes';        % now refers to tone trials
-mtmf.foilim      = [0.7, 300];   % full frequency range of preamp filters
-
-movwin = [6 0.25]; % window length & shift size 
-%%% NOTE:  MOVWIN MUST BE ADDED TO FIELDTRIP DIRECTLY!!! %%%
-% Otherwise, I'd have to call ft_freqanalysis 360x for each regular tone
-% trial, 14400x for baseline hour, and the overhead would add up to way
-% too much computation time.  Best hope is to insert windowing right before
-% fft calculation...or just use Chronux for this!
-
-%%% I forget why I'm not just using mtmconvol...  OCD about averaging,
-%%% frequency resolution, etc.?  Oh yeah, I don't understand it.  :(
-%%% And NaNs anywhere break the whole thing.
-
+mtmf.keeptrials  = 'yes';        % now refers to moving windows
 mtmf.pad         = (2^nextpow2(movwin(1)*fsample))/fsample;
+mtmf.foilim      = [0.7, 300];   % full frequency range of preamp filters
 mtmf.tapsmofrq   = max(0.25, 2/movwin(1));  
 % don't care about bands narrower than +/-0.25, but remember that
-% in each artifact-free subtrial, ndatsample must be >= 2/mtm.tapsmofrq
+% in each artifact-free subtrial, ndatsample must be >= 2/mtmf.tapsmofrq
 
 %% multitaper params for calculation of spectrograms & coherograms
 % just keep best few channels since NaNs on any channel have to be removed
