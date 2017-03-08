@@ -8,7 +8,7 @@ info_origfear   % load all background info & final parameters
 
 zthresh = 15;   % analyze data cleaned using this artifact threshold
 cthresh = 3;    % and this clipping threshold
-redo = true;    % to ignore & overwrite old files
+redo = false;   % to ignore & overwrite old files
 
 errlog = cell(size(ratT,1), sum(expected));   % MEs saved w/in cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
