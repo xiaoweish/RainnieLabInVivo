@@ -155,23 +155,6 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     
     tmpdat = ft_redefinetrial(cfg, data);
     
-    %% invalidate trials for which all channels containing NaNs
-    
-    if any(all(~cellfun(@isempty,badtimes),2))  % for windows in which all channels contain NaNs
-      artifact = [artifact; tmpdat.sampleinfo(all(~cellfun(@isempty,badtimes),2),:)]; %#ok<AGROW> only once
-    end
-    
-    if ~isempty(artifact)
-      cfg = [];
-      % naming this artifact "allnan" will leave a permanent record in the
-      % data.cfg.previous structure to remind me that non-uniform NaNs were
-      % replaced w/ 0s
-      cfg.artfctdef.allnan.artifact 	= artifact;
-      cfg.artfctdef.reject            = 'complete';
-      
-      tmpdat = ft_rejectartifact(cfg,tmpdat);
-    end
-    
     %% calculate spectra
     
     cfg = mtmf;
@@ -179,7 +162,8 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     
     % verified that this error check is unnecessary:  mtmfft selectively
     % marks channel/trial pairs as NaNs when they contain any NaNs without
-    % affecting other channels & trials
+    % affecting other channels & trials, which also means it's unnecessary
+    % to remove those artifacts
 %     if any(isnan(freq.powspctrm(:))) || any(isnan(freq.crsspctrm(:)))
 %       twnan = false(size(freq.powspctrm,1), size(freq.labelcmb,1));
 %       for twin = 1:size(freq.powspctrm,1)
