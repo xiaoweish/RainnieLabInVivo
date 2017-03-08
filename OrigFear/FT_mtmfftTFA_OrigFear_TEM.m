@@ -160,8 +160,16 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     cfg = mtmf;
     freq = ft_freqanalysis(cfg, tmpdat);
     
-    if all(isnan(freq.powspctrm(:)))
-      error('freq.powspctrm is all NaNs');
+    if any(isnan(freq.powspctrm(:))) || any(isnan(freq.crsspctrm(:)))
+      twnan = false(size(freq.powspctrm,1), 1);
+      for twin = 1:size(freq.powspctrm,1)
+        twnan(twin,1) = all(all(isnan(freq.powspctrm(twin,:,:)))) || ...
+          all(all(isnan(freq.crsspctrm(twin,:,:))));
+      end
+      if any(twnan)
+        error(['freq.powspctrm and/or freq.crsspctrm is all NaNs for ' ...
+          sum(twnan) ' of ' numel(twnan) ' time windows.']);
+      end
     end
     
     %% convert trial spectra to timebins of a spectrogram
@@ -181,6 +189,10 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     
     %% save spectrogram
     
+    waitbar((r-0.4+0.4*((tr-0.5)/numel(data.trial)))/size(ratT,1), h, ...
+      ['Saving freq for tone trial #' tr ', rat #' num2str(ratT.ratnums(r)) ...
+      ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
+  
     save(outputfile, 'freq', '-v7.3');
     
   end
