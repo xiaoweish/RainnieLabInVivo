@@ -155,22 +155,49 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     
     tmpdat = ft_redefinetrial(cfg, data);
     
+    %% invalidate trials for which all channels containing NaNs
+    
+    if any(all(~cellfun(@isempty,badtimes),2))  % for windows in which all channels contain NaNs
+      artifact = [artifact; tmpdat.sampleinfo(all(~cellfun(@isempty,badtimes),2),:)]; %#ok<AGROW> only once
+    end
+    
+    if ~isempty(artifact)
+      cfg = [];
+      % naming this artifact "allnan" will leave a permanent record in the
+      % data.cfg.previous structure to remind me that non-uniform NaNs were
+      % replaced w/ 0s
+      cfg.artfctdef.allnan.artifact 	= artifact;
+      cfg.artfctdef.reject            = 'complete';
+      
+      tmpdat = ft_rejectartifact(cfg,tmpdat);
+    end
+    
     %% calculate spectra
     
     cfg = mtmf;
     freq = ft_freqanalysis(cfg, tmpdat);
     
-    if any(isnan(freq.powspctrm(:))) || any(isnan(freq.crsspctrm(:)))
-      twnan = false(size(freq.powspctrm,1), 1);
-      for twin = 1:size(freq.powspctrm,1)
-        twnan(twin,1) = all(all(isnan(freq.powspctrm(twin,:,:)))) || ...
-          all(all(isnan(freq.crsspctrm(twin,:,:))));
-      end
-      if any(twnan)
-        error(['freq.powspctrm and/or freq.crsspctrm is all NaNs for ' ...
-          sum(twnan) ' of ' numel(twnan) ' time windows.']);
-      end
-    end
+    % verified that this error check is unnecessary:  mtmfft selectively
+    % marks channel/trial pairs as NaNs when they contain any NaNs without
+    % affecting other channels & trials
+%     if any(isnan(freq.powspctrm(:))) || any(isnan(freq.crsspctrm(:)))
+%       twnan = false(size(freq.powspctrm,1), size(freq.labelcmb,1));
+%       for twin = 1:size(freq.powspctrm,1)
+%         for chp = 1:size(freq.labelcmb,1)
+%           twnan(twin,chp) = all(isnan(freq.crsspctrm(twin,chp,:)));
+%         end
+%         for ch = 1:numel(freq.label)
+%           twnan(twin,ch) = all(isnan(freq.powspctrm(twin,ch,:))) || ...
+%             twnan(twin,ch);   % or this was already marked as true for csd
+%         end
+%       end
+%       if any(twnan(:)) && ... % all channels either are or aren't NaNs together
+%           (all(all(twnan(:,1:numel(freq.label)),2) | all(~twnan(:,1:numel(freq.label)),2)) || ...   % for power
+%           all(all(twnan(:,(numel(freq.label)+1):end),2) | all(~twnan(:,(numel(freq.label)+1):end),2)))  % for csd
+%         error(['freq.powspctrm and/or freq.crsspctrm is all NaNs across all channels for ' ...
+%           num2str(sum(all(twnan,2))) ' of ' num2str(size(twnan,1)) ' time windows.']);
+%       end
+%     end
     
     %% convert trial spectra to timebins of a spectrogram
     
@@ -190,7 +217,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     %% save spectrogram
     
     waitbar((r-0.4+0.4*((tr-0.5)/numel(data.trial)))/size(ratT,1), h, ...
-      ['Saving freq for tone trial #' tr ', rat #' num2str(ratT.ratnums(r)) ...
+      ['Saving freq for tone trial #' num2str(tr) ', rat #' num2str(ratT.ratnums(r)) ...
       ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
   
     save(outputfile, 'freq', '-v7.3');
