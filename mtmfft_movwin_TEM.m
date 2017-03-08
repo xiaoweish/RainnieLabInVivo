@@ -115,21 +115,51 @@ if csd
   freq.crsspctrm = permute(freq.crsspctrm, dimord);
 end
 
+%% check and correct for multiple trials
+
 if size(unique(freq.trialinfo,'rows'),1) == 1
+  assert(numel(unique(freq.time)) == numel(freq.time), ...
+    'timebins repeat in spite of single trial identifier')
   freq.trialinfo = freq.trialinfo(1,:);
-else
+else % multiple trial IDs
+  warning('this code has not been tested!')
   trlinfo = unique(freq.trialinfo,'rows','stable');
   tmptime = unique(freq.time);
-  if keeptrials
-    [nrpt,nch,nfoi,ntoi] = size(freq.powspctrm);
-    assert(nrpt == 1,'something went wrong with assumed singleton dim')
-  else
-    [nch,nfoi,ntoi] = size(freq.powspctrm);
-  end
-  assert(ntoi == numel(tmptime)*size(trlinfo,1), ...
+  assert(size(freq.trialinfo,1) == numel(tmptime)*size(trlinfo,1), ...
     'something went wrong with trial-timebins')
+  if keeptrials
+    tmppow = nan(size(trlinfo,1), numel(freq.label), numel(freq.freq), ...
+      numel(tmptime));
+    assert(numel(tmppow) == numel(freq.powspctrm), 'dims are messed up')
+    if csd
+      tmpcsd = nan(size(trlinfo,1), size(freq.labelcmb,1), ...
+        numel(freq.freq), numel(tmptime));
+      assert(numel(tmpcsd) == numel(freq.crsspctrm), 'dims are messed up')
+    end
+  else % ~keeptrials
+    tmppow = nan(numel(freq.label), numel(freq.freq), numel(tmptime));
+    if csd
+      tmpcsd = nan(size(freq.labelcmb,1), numel(freq.freq), numel(tmptime));
+    end
+  end
   
-end
+  for tr = 1:size(trlinfo,1) % real trials
+    sts = ismember(freq.trialinfo,trlinfo(tr,:),'rows'); % subtrials
+    for t = 1:numel(tmptime) % timebins
+      if keeptrials
+        tmppow(tr,:,:,t) = freq.powspctrm(1,:,:,sts);
+        if csd
+          tmpcsd(tr,:,:,t) = freq.crsspctrm(1,:,:,sts);
+        end
+      else % average across trials
+        tmppow(:,:,t) = mean(freq.powspctrm(:,:,sts),3,'omitnan');
+        if csd
+          tmpcsd(:,:,t) = mean(freq.crsspctrm(:,:,sts),3,'omitnan');
+        end
+      end
+    end % for timebins
+  end % for real trials
+end % if # of trials
   
 %% save output if necessary
 

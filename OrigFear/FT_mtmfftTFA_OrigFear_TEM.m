@@ -34,9 +34,9 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   
   %% load input data (all channels, tone trials, artifacts replaced with nans)
   
-  waitbar((r-1)/size(ratT,1), h, ...
-    ['Loading allch data for rat #' num2str(ratT.ratnums(r)) ...
-    ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
+  waitbar((r-1)/size(ratT,1), h, ['Loading allch data for rat #' ...
+    num2str(ratT.ratnums(r)) ', mean(rattime) = ' ...
+    num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
   
   load(inputfile);
   
@@ -54,7 +54,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   else
     waitbar((r-0.9)/size(ratT,1), h, ...
       ['Preparing baseline data for rat #' num2str(ratT.ratnums(r)) ...
-      ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
+      ', mean(rattime) = ' num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
     
     %% restructure into moving windows as trials
     
@@ -101,14 +101,14 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     
     waitbar((r-0.6)/size(ratT,1), h, ['Saving baseline freq for rat #' ...
       num2str(ratT.ratnums(r)) ', mean(rattime) = ' ...
-      num2str(mean(rattime,'omitnan')/60) ' minutes']);
+      num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
     
     save(outputfile, 'freq', '-v7.3');
   end
   
   waitbar((r-0.5)/size(ratT,1), h, ...
     ['Preparing tone trials for rat #' num2str(ratT.ratnums(r)) ...
-    ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
+    ', mean(rattime) = ' num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
   
   %% trim tone-trials to core 90s + 1 window length
   
@@ -144,7 +144,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     waitbar((r-0.4+0.4*((tr-1)/numel(data.trial)))/size(ratT,1), h, ...
       ['Calculating freq for tone trial #' num2str(tr) ', rat #' ...
       num2str(ratT.ratnums(r)) ', mean(rattime) = ' ...
-      num2str(mean(rattime,'omitnan')/60) ' minutes']);
+      num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
     
     %% restructure into moving windows as trials
     
@@ -202,7 +202,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     
     waitbar((r-0.4+0.4*((tr-0.5)/numel(data.trial)))/size(ratT,1), h, ...
       ['Saving freq for tone trial #' num2str(tr) ', rat #' num2str(ratT.ratnums(r)) ...
-      ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
+      ', mean(rattime) = ' num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
   
     save(outputfile, 'freq', '-v7.3');
     
