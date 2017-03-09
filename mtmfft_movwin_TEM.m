@@ -58,20 +58,22 @@ if isfield(cfg,'output') && ~isempty(cfg.output)
     otherwise
       error('this function is designed for cfg.output = ''powandcsd'' or ''pow''');
   end
-elseif numel(data.label) > 1
+elseif numel(data.label) > 1  % default for multiple channels:
   cfg.output = 'powandcsd';
   csd = true;
-else
+else  % default for 1 channel:
   cfg.output = 'pow';
   csd = false;
 end
 
 if isfield(cfg,'keeptrials') && ~isempty(cfg.keeptrials)
   keeptrials = istrue(cfg.keeptrials);  % save original value for output
-elseif size(unique(data.trialinfo,'rows'),1) > 1
-  keeptrials = true;  % input trials are real and should be retained
-else  % input trials may already be artifact-free sub-trials or time windows
-  keeptrials = false;   % will treat as a single-trial spectrogram
+  % If false, output dimord will be 'chan_freq_time' as if it were an
+  % average across trials.  This makes other functions unable to determine
+  % the dimord of freq.trialinfo, so it is removed.
+else % use default:
+  keeptrials = true;  % retain any trials with unique rows of trialinfo
+  % and leave a singleton 'rpt' dim if all trialinfo are identical
 end
 cfg.keeptrials = 'yes';   % trials passed to ft_freqanalysis must be kept
 
@@ -88,7 +90,7 @@ end
 
 tmpdat = ft_redefinetrial(cfgtmp, data);
 
-%% calculate spectra
+%% calculate spectra using input configuration
 
 freq = ft_freqanalysis(cfg, tmpdat);
 
@@ -122,7 +124,7 @@ if size(unique(freq.trialinfo,'rows'),1) == 1
     'timebins repeat in spite of single trial identifier')
   freq.trialinfo = freq.trialinfo(1,:);
 else % multiple trial IDs
-  warning('this code has not been tested!')
+  warning('this code has not been tested!') % it is too memory intensive to run multiple trials at once anyway
   trlinfo = unique(freq.trialinfo,'rows','stable');
   tmptime = unique(freq.time);
   assert(size(freq.trialinfo,1) == numel(tmptime)*size(trlinfo,1), ...
