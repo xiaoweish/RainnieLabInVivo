@@ -2,12 +2,14 @@ function [ cfg ] = get_cfg_TEM( analysis, expt, BL )
 % GET_CFG_TEM generates a cfg structure with appropriate defaults for a
 %   particular analysis applied to a given expt.  See code for details.
 %     BL is an optional boolean flag for different baseline toi
+%
+% written March 9, 2017 by Teresa E. Madsen, Ph.D.
 
 switch expt
   case 'OrigFear'
     toilim = [-30 60];    % time range of interest, in seconds
     foilim = [0.7 300];   % frequency range of interest, in seconds
-    flogres = 20;   % log frequency resolution in # of bins per power of 2
+    flogres = 20;     % log frequency resolution in # of bins per power of 2
     flinres = 0.25;   % linear freq res in Hz per bin, & min useful bandwidth
     fsample = 1000;   % sampling frequency for LFPs
   otherwise
@@ -16,49 +18,48 @@ end
 
 switch analysis
   case 'wav'  % input to ft_freqanalysis for wavelet-based time-freq analysis
-cfg.method = 'wavelet';   % need to compare speed & result with 'tfr'
-cfg.output = 'pow';   % only because I don't understand how wavelet coherence works...but then, I don't really understand wavelets at all
-cfg.keeptrials = 'no';  % refers to artifact-free sub-trials, tone trials should be passed separately
-cfg.foi = 2.^(ceil(log2(foilim(1))*flogres)/flogres:(1/flogres):log2(foilim(2)));
-cfg.width = floor(1/((cfg.foi(2)/cfg.foi(1))-1));   % separates foi by about 1 sf
-% standard deviations:  sf = cfg.foi ./ cfg.width;   st = 1 ./ (2*pi .* sf);
-cfg.gwidth = pi;  % makes the wavelet length = width # of periods for each foi
-cfg.wavlen = (cfg.gwidth .* cfg.width) ./ (pi .* cfg.foi);
-cfg.toi = toilim(1):min(cfg.wavlen)/2:toilim(2);  % time windows overlap by >= 50%
-cfg.pad = (2^nextpow2((range(cfg.toi)+max(cfg.wavlen))*fsample))/fsample;   
+    cfg.method = 'wavelet';   % need to compare speed & result with 'tfr'
+    cfg.output = 'pow';   % only because I don't understand how wavelet coherence works...but then, I don't really understand wavelets at all
+    cfg.keeptrials = 'no';  % refers to artifact-free sub-trials, tone trials should be passed separately
+    cfg.foi = 2.^(ceil(log2(foilim(1))*flogres)/flogres:(1/flogres):log2(foilim(2)));
+    cfg.width = floor(1/((cfg.foi(2)/cfg.foi(1))-1));   % separates foi by about 1 sf
+    % standard deviations:  sf = cfg.foi ./ cfg.width;   st = 1 ./ (2*pi .* sf);
+    cfg.gwidth = pi;  % makes the wavelet length = width # of periods for each foi
+    cfg.wavlen = (cfg.gwidth .* cfg.width) ./ (pi .* cfg.foi);
+    cfg.toi = toilim(1):min(cfg.wavlen)/2:toilim(2);  % time windows overlap by >= 50%
+    cfg.pad = (2^nextpow2((range(cfg.toi)+max(cfg.wavlen))*fsample))/fsample;
     
   case 'mtmfft_movwin'  % input to custom function mtmfft_movwin_TEM.m for Chronux-like spectrograms & coherograms
     cfg.movwin = [8 0.25];  % window length & shift size (data is restructured into overlapping trials)
-cfg.method = 'mtmfft';  % this gives the whole spectrum with same freq resolution
-cfg.output = 'powandcsd';   % if multiple channels are passed together
-cfg.keeptrials = 'yes';   % now refers to any unique rows of data.trialinfo
-cfg.pad = (2^nextpow2(cfg.movwin(1)*fsample))/fsample;
-cfg.foilim = foilim;  % full frequency range of preamp filters
-cfg.tapsmofrq = max(flinres, 2/cfg.movwin(1));  
-% don't care about bands narrower than +/-flinres, but remember that
-% in each artifact-free subtrial, ndatsample must be >= 2/cfg.tapsmofrq
-
+    cfg.method = 'mtmfft';  % this gives the whole spectrum with same freq resolution
+    cfg.output = 'powandcsd';   % if multiple channels are passed together
+    cfg.keeptrials = 'yes';   % now refers to any unique rows of data.trialinfo
+    cfg.pad = (2^nextpow2(cfg.movwin(1)*fsample))/fsample;
+    cfg.foilim = foilim;  % full frequency range of preamp filters
+    cfg.tapsmofrq = max(flinres, 2/cfg.movwin(1));
+    % don't care about bands narrower than +/-flinres, but remember that
+    % in each artifact-free subtrial, ndatsample must be >= 2/cfg.tapsmofrq
+    
   case 'mtmconvol'  % input to ft_freqanalysis for their version of multi-taper time-frequency analysis
-cfg.method = 'mtmconvol';
-cfg.output = 'powandcsd';
-cfg.taper = 'dpss';
-cfg.foi = unique([(ceil(foilim(1)*flinres)/flinres):flinres:8, ... % part linear
-  2.^(3:(1/flogres):log2(foilim(2)))]);                   % part log-scale
-cfg.tapsmofrq  = [flinres diff(cfg.foi)];   % smooth each band by diff from next higher
-for f = find(cfg.tapsmofrq < flinres)   % don't care about narrower bands than this
-  cfg.tapsmofrq(f) = flinres;   % keeps time windows reasonably short
-end
-cfg.t_ftimwin = 2./cfg.tapsmofrq;  % for 3 tapers (K=3), T=2/W
-cfg.toi = toilim(1):min(cfg.t_ftimwin)/2:toilim(2);   % time windows overlap by >= 50%
-cfg.pad = (2^nextpow2((range(cfg.toi)+max(cfg.wavlen))*fsample))/fsample;   
+    cfg.method = 'mtmconvol';
+    cfg.output = 'powandcsd';
+    cfg.taper = 'dpss';
+    cfg.foi = unique([(ceil(foilim(1)*flinres)/flinres):flinres:8, ... % part linear
+      2.^(3:(1/flogres):log2(foilim(2)))]);                   % part log-scale
+    cfg.tapsmofrq  = [flinres diff(cfg.foi)];   % smooth each band by diff from next higher
+    for f = find(cfg.tapsmofrq < flinres)   % don't care about narrower bands than this
+      cfg.tapsmofrq(f) = flinres;   % keeps time windows reasonably short
+    end
+    cfg.t_ftimwin = 2./cfg.tapsmofrq;  % for 3 tapers (K=3), T=2/W
+    cfg.toi = toilim(1):min(cfg.t_ftimwin)/2:toilim(2);   % time windows overlap by >= 50%
+    cfg.pad = (2^nextpow2((range(cfg.toi)+max(cfg.wavlen))*fsample))/fsample;
     
   otherwise
     error('type not defined')
 end
 
-if nargin >2 && istrue(BL)
+if nargin >2 && istrue(BL) && isfield(cfg,'toi')
   cfg.toi = 0:mean(diff(cfg.toi)):3600;
 end
 
 end
-
