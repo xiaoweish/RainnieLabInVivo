@@ -1,4 +1,4 @@
-%% Convert cross-spectra to coherograms, normalize to baseline, & plot if desired
+%% Normalize spectrograms & coherograms to baseline, plot if desired
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
@@ -9,9 +9,9 @@ h(1).Interpreter = 'none';
 info_origfear   % load all background info & final parameters
 
 spectype = 'mtmfft';
-pownormtype = 'z_dB';  % pseudo-z-score of dB transformed spectrograms
-csdnormtype = 'z-score';  % pseudo-z-score of coherograms (no transform)
-redo = false;   % to ignore & overwrite old files
+normtype.pow = 'z_dB';     % pseudo-z-score of dB transformed spectrograms
+normtype.csd = 'z-score';  % pseudo-z-score of coherograms (no transform)
+redo = false;             % to ignore & overwrite old files
 
 errlog = cell(size(ratT,1), sum(expected));   % MEs saved w/in cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
@@ -22,16 +22,21 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   %   try
   tic   % will time computations per rat
   
+  %% loop through powspctrm & cohspctrm
+  
+  fields = fieldnames(normtype);
+  
+  for s = 1:numel(fields)
   %% define baseline freq inputfile
   
   inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-    'Baseline' num2str(ratT.ratnums(r)) 'mtmfftTFA.mat'];
+    'Baseline' num2str(ratT.ratnums(r)) 'mtmfftTFA' fields{s} '.mat'];
   
   %% verify existence
   
   if ~exist(inputfile,'file')
-    warning(['Skipping rat #' num2str(ratT.ratnums(r)) ...
-      ' because ' inputfile ' was not found.'])
+    warning(['Skipping rat #' num2str(ratT.ratnums(r)) ' ' fields{s} ...
+      'spctrm because ' inputfile ' was not found.'])
     continue % to next rat
   end
   
@@ -39,50 +44,22 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   
   waitbar((r-1)/size(ratT,1), wb, ...
     ['Loading baseline freq file: ' inputfile(numel(datafolder):end)])
-  S = load(inputfile,'freq');
-  BLfreq = S.freq;
+  S = load(inputfile);
+  varname = fieldnames(S);   % may be freq (for pow) or stat (for coh)
+  BLfreq = S.(varname{1});
   S = [];
-  
-  %% convert crsspctrm to coherence
-  
-  cfg = [];
-  cfg.method  = 'coh';
-  cfg.complex = 'complex';
-  
-  stat = ft_connectivityanalysis(cfg,BLfreq);
-  %%% gives warning that dimord can't be determined for BLfreq.trialinfo
-  %%% (because there aren't supposed to be trials in the data) but it
-  %%% doesn't seem to matter, except that it isn't returned in the output,
-  %%% but then, neither is powspctrm.  I'm not sure what is the most
-  %%% efficient way to handle this:  save cohspctrm separately from
-  %%% powspctrm?  Also, how do I get the phase info, since this coherence
-  %%% value is real?
-  
-  %% loop through tones
-  
-  waitbar((r-1)/size(ratT,1), wb, ...
-    ['Converting coherograms for rat #' num2str(ratT.ratnums(r))]);
-  
-  %% trim tone-trials to core 90s + 1 window length
-  
-  cfg = [];
-  cfg.trials = data.trialinfo(:,2) == 1;   % wherever there's a CS+
-  cfg.toilim = [smtoi(1) - movwin(1)/2, smtoi(end) + movwin(1)/2];
-  
-  data = ft_redefinetrial(cfg, data);
   
   %% process 1 trial at a time to minimize memory use
   
-  for tr = 1:numel(data.trial)
+  s = 1;  % there are only CS+s in this experiment
+  
+  for p = 1:3    % phase number, excluding baseline
+    for tn = 1:expected(p)   % trial number within phase
     %% define trial outputfile
     
-    tn = data.trialinfo(tr,1);   % trial number within phase
-    s = data.trialinfo(tr,2);    % stimulus type (1 for CS+ or 0 for none)
-    p = data.trialinfo(tr,3);    % phase number
-    
     outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-      stimuli{s} num2str(tn) 'of' phases{p} '_' ...
-      num2str(ratT.ratnums(r)) 'mtmfftTFA.mat'];
+      stimuli{s} num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
+      'mtmfftTFA' normtype 'Norm' fields{s} '.mat'];
     
     %% check for outputfile
     
