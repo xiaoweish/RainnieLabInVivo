@@ -8,10 +8,10 @@ h(1).Interpreter = 'none';
 
 info_origfear   % load all background info & final parameters
 
-spectype = 'mtmfft';
-normtype.pow = 'z_dB';     % pseudo-z-score of dB transformed spectrograms
-normtype.csd = 'z-score';  % pseudo-z-score of coherograms (no transform)
-redo = false;             % to ignore & overwrite old files
+spectype = 'mtmfft';        % w/ overlapping trials as moving windows
+normtype.pow = 'z_dB';      % pseudo-z-score of dB transformed spectrograms
+normtype.csd = 'z-score';   % pseudo-z-score of coherograms (no transform)
+redo = false;               % to ignore & overwrite old files
 
 errlog = cell(size(ratT,1), sum(expected));   % MEs saved w/in cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
@@ -26,124 +26,232 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   
   fields = fieldnames(normtype);
   
-  for s = 1:numel(fields)
-  %% define baseline freq inputfile
-  
-  inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-    'Baseline' num2str(ratT.ratnums(r)) 'mtmfftTFA' fields{s} '.mat'];
-  
-  %% verify existence
-  
-  if ~exist(inputfile,'file')
-    warning(['Skipping rat #' num2str(ratT.ratnums(r)) ' ' fields{s} ...
-      'spctrm because ' inputfile ' was not found.'])
-    continue % to next rat
-  end
-  
-  %% load baseline freq
-  
-  waitbar((r-1)/size(ratT,1), wb, ...
-    ['Loading baseline freq file: ' inputfile(numel(datafolder):end)])
-  S = load(inputfile);
-  varname = fieldnames(S);   % may be freq (for pow) or stat (for coh)
-  BLfreq = S.(varname{1});
-  S = [];
-  
-  %% process 1 trial at a time to minimize memory use
-  
-  s = 1;  % there are only CS+s in this experiment
-  
-  for p = 1:3    % phase number, excluding baseline
-    for tn = 1:expected(p)   % trial number within phase
-    %% define trial outputfile
+  for sf = 1:numel(fields)  % spectral field
+    %% define baseline freq inputfile
     
-    outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-      stimuli{s} num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) ...
-      'mtmfftTFA' normtype 'Norm' fields{s} '.mat'];
+    inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+      'Baseline' num2str(ratT.ratnums(r)) 'mtmfftTFA' fields{sf} '.mat'];
     
-    %% check for outputfile
+    %% verify existence
     
-    if exist(outputfile,'file') && ~redo
-      errlog{r,tr} = ['mtmfftTFA already calculated for ' ...
-        stimuli{s} ' #' num2str(tn) ' of ' phases{p} ', Rat #' ...
-        num2str(ratT.ratnums(r)) '. Skipping.'];
-      warning(errlog{r,tr})
-      continue  % to next trial
+    if ~exist(inputfile,'file')
+      warning(['Skipping rat #' num2str(ratT.ratnums(r)) '''s ' ...
+        fields{sf} 'spctrm because ' inputfile ' was not found.'])
+      continue % to next field
     end
     
-    waitbar((r-0.4+0.4*((tr-1)/numel(data.trial)))/size(ratT,1), wb, ...
-      ['Calculating freq for tone trial #' num2str(tr) ', rat #' ...
-      num2str(ratT.ratnums(r)) ', mean(rattime) = ' ...
-      num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
+    %% load baseline freq
     
-    %% restructure into moving windows as trials
+    waitbar((r-1)/size(ratT,1), wb, ...
+      ['Loading baseline freq file: ' inputfile(numel(datafolder):end)])
+    S = load(inputfile);
+    varname = fieldnames(S);   % may be freq (for pow) or stat (for coh)
+    BLfreq = S.(varname{1});
+    S = [];
     
-    cfg = [];
-    cfg.trials  = tr;
-    cfg.length  = movwin(1);
-    cfg.overlap = (movwin(1)-movwin(2))/movwin(1);
+    %% process 1 trial at a time to minimize memory use
     
-    tmpdat = ft_redefinetrial(cfg, data);
+    s = 1;  % there are only CS+s in this experiment
     
-    %% calculate spectra
-    
-    cfg = mtmf;
-    freq = ft_freqanalysis(cfg, tmpdat);
-    
-    % verified that this error check is unnecessary:  mtmfft selectively
-    % marks channel/trial pairs as NaNs when they contain any NaNs without
-    % affecting other channels & trials, which also means it's unnecessary
-    % to remove those artifacts
-%     if any(isnan(freq.powspctrm(:))) || any(isnan(freq.crsspctrm(:)))
-%       twnan = false(size(freq.powspctrm,1), size(freq.labelcmb,1));
-%       for twin = 1:size(freq.powspctrm,1)
-%         for chp = 1:size(freq.labelcmb,1)
-%           twnan(twin,chp) = all(isnan(freq.crsspctrm(twin,chp,:)));
-%         end
-%         for ch = 1:numel(freq.label)
-%           twnan(twin,ch) = all(isnan(freq.powspctrm(twin,ch,:))) || ...
-%             twnan(twin,ch);   % or this was already marked as true for csd
-%         end
-%       end
-%       if any(twnan(:)) && ... % all channels either are or aren't NaNs together
-%           (all(all(twnan(:,1:numel(freq.label)),2) | all(~twnan(:,1:numel(freq.label)),2)) || ...   % for power
-%           all(all(twnan(:,(numel(freq.label)+1):end),2) | all(~twnan(:,(numel(freq.label)+1):end),2)))  % for csd
-%         error(['freq.powspctrm and/or freq.crsspctrm is all NaNs across all channels for ' ...
-%           num2str(sum(all(twnan,2))) ' of ' num2str(size(twnan,1)) ' time windows.']);
-%       end
-%     end
-    
-    %% convert trial spectra to timebins of a spectrogram
-    
-    freq.time = cellfun(@median, tmpdat.time);
-    dimtok_old = strsplit(freq.dimord, '_');
-    dimtok_old = strrep(dimtok_old, 'rpt', 'time');
-    freq.dimord = 'chan_freq_time';   % standard for output of other TFAs
-    dimtok_new = strsplit(freq.dimord, '_');
-    dimord = zeros(size(dimtok_new));
-    for dim = 1:numel(dimtok_new)
-      dimord(dim) = find(strcmp(dimtok_new{dim},dimtok_old));
-    end
-    freq.powspctrm = permute(freq.powspctrm, dimord);
-    freq.crsspctrm = permute(freq.crsspctrm, dimord);
-    freq.trialinfo = unique(freq.trialinfo, 'rows');
-    
-    %% save spectrogram
-    
-    waitbar((r-0.4+0.4*((tr-0.5)/numel(data.trial)))/size(ratT,1), wb, ...
-      ['Saving freq for tone trial #' num2str(tr) ', rat #' num2str(ratT.ratnums(r)) ...
-      ', mean(rattime) = ' num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
-  
-    save(outputfile, 'freq', '-v7.3');
-    
-  end
+    for p = 1:3    % phase number, excluding baseline
+      for tn = 1:expected(p)   % trial number within phase
+        %% define trial outputfile
+        
+        outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+          normtype 'Norm_' fields{sf} '_mtmfftTFA_' stimuli{s} num2str(tn) ...
+          'of' phases{p} '_' num2str(ratT.ratnums(r)) '.mat'];
+        
+        %% check for outputfile
+        
+        if exist(outputfile,'file') && ~redo
+          errlog{r,tr} = ['mtmfftTFA ' fields{sf} 'spctrm already normalized for ' ...
+            stimuli{s} ' #' num2str(tn) ' of ' phases{p} ', Rat #' ...
+            num2str(ratT.ratnums(r)) '. Skipping.'];
+          warning(errlog{r,tr})
+          continue  % to next trial
+        end
+        
+        waitbar((r-0.4+0.4*((tr-1)/numel(data.trial)))/size(ratT,1), wb, ...
+          ['Normalizing ' fields{sf} 'spctrm for tone trial #' num2str(tr) ...
+          ', rat #' num2str(ratT.ratnums(r)) ', mean(rattime) = ' ...
+          num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
+        
+        %% define configuration params & check for normalized freq file
+                
+                cfg = [];
+                cfg.parameter   = 'powspctrm';
+                cfg.baseline    = 'BLfreq';
+                cfg.tol         = tol;   % Hz diff btwn foi, set in info script
+                
+                switch normtype
+                  case 'standard'  % based on FieldTrip's cfg.baselinetype = 'dB';
+                    % decibel transform of power ratio
+                    cfg.baselinecent  = 'mean';
+                    cfg.baselinetype  = 'relative';
+                    cfg.transtype     = 'dB';
+                    cfg.transorder    = 'after';
+                    
+                  case 'z-score'  % my original proposal
+                    cfg.baselinecent  = 'mean';
+                    cfg.baselinetype  = 'z-score';
+                    cfg.transtype     = 'ln';   % arbitrarily avoiding confusion with familiar dB
+                    cfg.transorder    = 'before';
+                    
+                  case 'z_dB'  % my revised proposal
+                    cfg.baselinecent  = 'mean';
+                    cfg.baselinetype  = 'z-score';
+                    cfg.transtype     = 'dB';   % capitalizes on familiarity of dB transform
+                    cfg.transorder    = 'before';
+                    
+                  otherwise
+                    error('You need to define this normtype here.')
+                    
+                end
+                
+                cfg.outputfile = [ratfolder normtype 'Norm' ...
+                  stimuli{s} num2str(tn) 'of' phases{p} '_' ...
+                  num2str(ratT.ratnums(r)) allchs{ch} '.mat'];
+                
+                %% stop here to avoid continue
+                
+                if exist(cfg.outputfile,'file')
+                  errlog{r,ch}{p,tn}.warning = ...
+                    ['Already calculated ' normtype ' normalized data for ' ...
+                    stimuli{s} ' ' num2str(tn) ' of ' phases{p} ' for rat #' ...
+                    num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+                  warning(errlog{r,ch}{p,tn}.warning)
+                  if ~redo
+                    continue % to next tone
+                  end
+                end
+                
+                %% check for raw freq file
+                
+                k = filenums(tonenum == tn);
+                
+                if isempty(k)
+                  errlog{r,ch}{p,tn}.warning = ...
+                    ['No inputfile found for ' stimuli{s} ' #' tn ' of ' ...
+                    phases{p} ' for rat #' num2str(ratT.ratnums(r)) ', ' ...
+                    allchs{ch}];
+                  warning(errlog{r,ch}{p,tn}.warning)
+                  continue  % to next tone
+                end
+                
+                %% load the raw freq file
+                
+                rawfile = [ratfolder ...
+                  fileS(filenums(tonenum == tn)).filename];
+                disp(['Loading trial freq data for ' stimuli{s} ' ' ...
+                  num2str(tn) ' of ' phases{p} ' for rat #' ...
+                  num2str(ratT.ratnums(r)) ', ' allchs{ch}])
+                S = load(rawfile,'freq');
+                freq = S.freq;
+                S = [];
+                
+                %% stop here to avoid continue
+                
+                if all(isnan(freq.powspctrm(:)))
+                  errlog{r,ch}{p,tn}.warning = ...
+                    ['Spectrogram is all NaNs for ' stimuli{s} ' ' ...
+                    num2str(tn) ' of ' phases{p} ' for rat #' ...
+                    num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+                  warning(errlog{r,ch}{p,tn}.warning)
+                  continue % to next tone
+                elseif any(all(isnan(freq.powspctrm),3),2) % keeping this separate so I can comment it out if necessary
+                  errlog{r,ch}{p,tn}.warning = ...
+                    ['Spectrogram has all NaNs for at least one frequency during ' ...
+                    stimuli{s} ' ' num2str(tn) ' of ' phases{p} ...
+                    ' for rat #' num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+                  warning(errlog{r,ch}{p,tn}.warning)
+                  continue % to next tone
+                end
+                
+                %% verify that shocks occur on CS+ trials during Acquisition and only then
+                
+                if all(all(isnan(freq.powspctrm(1,:,abs(freq.time - 29.75) < 0.3)))) % 29.45-30.05 because there should be 50ms of artifact padding
+                  if ~(p == 1 && tn > 10) % if there are artifacts at shock time, verify they're not shocks
+                    errlog{r,ch}{p,tn}.warning = ...
+                      ['Shock time is all NaNs for ' stimuli{s} ' ' ...
+                      num2str(tn) ' of ' phases{p} ' for rat #' ...
+                      num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+                    warning(errlog{r,ch}{p,tn}.warning)
+                    
+                    fig = figure(100+tn); clf; fig.WindowStyle = 'docked';
+                    imagesc(freq.time, 1:numel(freq.freq), squeeze(10*log10(freq.powspctrm)))
+                    axis xy
+                    title('dB transformed rawfile freq input (10*log10(uv^2/Hz))')
+                    keyboard % visual inspection may be the easiest way to verify this (raw data would be more obvious)
+                  end
+                elseif p == 1 && tn > 10 % if there are no shock artifacts when there should be
+                  errlog{r,ch}{p,tn}.warning = ...
+                    ['Shock time is NOT all NaNs for ' stimuli{s} ' ' ...
+                    num2str(tn) ' of ' phases{p} ' for rat #' ...
+                    num2str(ratT.ratnums(r)) ', ' allchs{ch}];
+                  error(errlog{r,ch}{p,tn}.warning)
+                  
+                  %%% Shock time is NOT all NaNs for CS+ 11, 13-17 of
+                  %%% Conditioning for rat #200, AD01 !!!
+                  
+                  %               keyboard  % reverse the stimuli
+                end
+                
+                %% verify sufficiently similar foi to baseline
+                
+                if numel(freq.freq) ~= numel(BLfreq.freq)
+                  errlog{r,ch}{p,tn}.warning = ...
+                    ['Trial freq file contains ' numel(freq.freq) ...
+                    ' of baseline freq''s ' numel(BLfreq.freq) ' foi'];
+                  warning(errlog{r,ch}{p,tn}.warning)
+                  continue % to next tone
+                end
+                
+                if max(diff([freq.freq; BLfreq.freq],1,1)) >= ...
+                    min(min(diff([freq.freq; BLfreq.freq],1,2)))/2 || ...
+                    max(diff([freq.freq; BLfreq.freq],1,1)) >= cfg.tol
+                  errlog{r,ch}{p,tn}.warning = ...
+                    ['Trial freq foi differs from baseline freq foi by up to ' ...
+                    num2str(max(diff([freq.freq; BLfreq.freq],1,1)))];
+                  warning(errlog{r,ch}{p,tn}.warning)
+                  continue % to next tone
+                end
+                
+                %% normalize the raw freq file by baseline
+                
+                normfreq = BLnorm(cfg,freq,BLfreq);
+                
+                if plt
+                  fig = figure(200 + tn); clf; fig.WindowStyle = 'docked';
+                  ax1 = subplot(2,1,1);
+                  imagesc(normfreq.time, 1:numel(normfreq.freq), squeeze(normfreq.powspctrm))
+                  axis xy; colormap(jet); colorbar;
+                  yticks(1:wav.res:numel(normfreq.freq))
+                  yticklabels(cellstr(num2str(round(normfreq.freq(1:wav.res:end)'))));
+                  title(['baseline normalized trial freq: ' normtype])
+                  
+                  ax2 = subplot(2,1,2);
+                  edges = linspace(floor(min(normfreq.powspctrm(:))), ceil(max(normfreq.powspctrm(:))), 100);
+                  N = zeros(numel(normfreq.freq), numel(edges)-1);
+                  for f = 1:numel(normfreq.freq)
+                    N(f,:) = histcounts(normfreq.powspctrm(1,f,:), edges, 'Normalization', 'probability');
+                  end
+                  imagesc(1:numel(normfreq.freq), edges(2:end), N');
+                  axis xy; colormap(jet); colorbar;
+                  xticks(1:wav.res:numel(normfreq.freq))
+                  xticklabels(cellstr(num2str(round(normfreq.freq(1:wav.res:end)'))));
+                  
+                  keyboard % pause to check output
+                end % if plt
+      end   % for trial
+    end   % for phase
+  end   % for spectral field
   rattime(r) = toc;
   
   %       catch ME
   %         warning(ME.message);
   %         errlog{r,tr} = ME;
   %       end
-end
+end   % for rat
 
 waitbar(1, wb, ['Done!  Total time: ' ...
   num2str(sum(rattime,'omitnan')/60) ' minutes']);
