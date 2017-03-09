@@ -1,4 +1,4 @@
-%% Calculate raw spectrograms & coherograms using mtmfft in moving windows
+%% Calculate raw spectrograms & coherograms using mtmfft_movwin_TEM.m
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
@@ -21,6 +21,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   tic   % will time computations per rat
   
   %% define inputfile
+  
   inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
     'AllClean_z' num2str(zthresh) '_clip' num2str(cthresh) ...
     '_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
@@ -182,7 +183,6 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
         num2str(ratT.ratnums(r)) '.'];
       warning(errlog{r,sum(expected)})
       load(outputold)
-      goodchs{r} = intersect(goodchs{r}, freq.label); % reduce to what is best across all trials
     else
       waitbar((r-0.4+0.4*((tr-1)/numel(data.trial)))/size(ratT,1), h, ...
       ['Calculating freq for tone trial #' num2str(tr) ', rat #' ...
