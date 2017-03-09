@@ -4,7 +4,8 @@ CleanSlate  % provides a clean slate to start working with new data/scripts
 
 h = waitbar(0,'Initializing...');   % will display progress through loop
 
-info_origfear   % load all background info & final parameters
+% load all background info & final analysis parameters
+info_origfear %#ok<*SAGROW> multiple variables preallocated here  
 
 zthresh = 15;   % analyze data cleaned using this artifact threshold
 cthresh = 3;    % and this clipping threshold
@@ -55,12 +56,14 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     errlog{r,sum(expected)} = ['mtmfftTFA already calculated and converted for Rat #' ...
       num2str(ratT.ratnums(r)) '''s Baseline. Skipping.'];
     warning(errlog{r,sum(expected)})
+    goodchs{r} = allchs;
   else
     if exist(outputold,'file')
       errlog{r,sum(expected)} = ['mtmfftTFA already calculated, but not converted, for Rat #' ...
         num2str(ratT.ratnums(r)) '''s Baseline.'];
       warning(errlog{r,sum(expected)})
       load(outputold)
+      goodchs{r} = freq.label; 
     else
       waitbar((r-0.9)/size(ratT,1), h, ...
         ['Preparing baseline data for rat #' num2str(ratT.ratnums(r)) ...
@@ -87,7 +90,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
       end
       
       [~, chnum] = sort(sum(goodchtrls,2),'descend');
-      goodchs{r} = tmpdat.label(sort(chnum(1:ngoodchs))); % best channels sorted back into numerical order
+      goodchs{r} = tmpdat.label(sort(chnum(1:ngoodchs))); % best chans sorted back into numerical order
       goodtrls = find(all(goodchtrls(cfg.channels,:),1),1000,'first');
       
       if numel(goodtrls) < 1000
@@ -127,6 +130,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     cfg = [];
     cfg.method      = 'coh';
     cfg.complex     = 'complex';
+    cfg.channel     = goodchs{r};
     cfg.outputfile  = outputcoh;
     
     stat = ft_connectivityanalysis(cfg,freq);
@@ -189,6 +193,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
         num2str(ratT.ratnums(r)) '.'];
       warning(errlog{r,sum(expected)})
       load(outputold)
+      goodchs{r} = intersect(goodchs{r}, freq.label); % reduce to what is best across all trials
     else
       waitbar((r-0.4+0.4*((tr-1)/numel(data.trial)))/size(ratT,1), h, ...
       ['Calculating freq for tone trial #' num2str(tr) ', rat #' ...
@@ -207,6 +212,8 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     %% calculate spectra
     
     cfg = mtmf;
+    cfg.channel   = goodchs{r};
+    
     freq = ft_freqanalysis(cfg, tmpdat);
     
     % verified that this error check is unnecessary:  mtmfft selectively
@@ -248,11 +255,14 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     freq.trialinfo = unique(freq.trialinfo, 'rows');
     end
     
+    goodchs{r} = intersect(goodchs{r}, freq.label); % reduce to what is best across all trials
+    
     %% convert crsspctrm to cohspctrm & save
     
     cfg = [];
     cfg.method      = 'coh';
     cfg.complex     = 'complex';
+    cfg.channel     = goodchs{r};
     cfg.outputfile  = outputcoh;
     
     stat = ft_connectivityanalysis(cfg,freq);
@@ -278,3 +288,11 @@ end
 
 waitbar(1, h, ['Done!  Total time: ' ...
   num2str(sum(rattime,'omitnan')/60) ' minutes']);
+
+%% save goodchs & errlog
+
+save([datafolder 'goodchs' datestr(now,29) ...
+  '_FT_mtmfftTFA_OrigFear_TEM'],'goodchs')
+
+save([datafolder 'errlog' datestr(now,29) ...
+  '_FT_mtmfftTFA_OrigFear_TEM'],'errlog')
