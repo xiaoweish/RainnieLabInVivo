@@ -93,8 +93,9 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
       end
       
       [~, chnum] = sort(sum(goodchtrls,2),'descend');
-      goodchs{r} = tmpdat.label(sort(chnum(1:ngoodchs))); % best chans sorted back into numerical order
-      goodtrls = find(all(goodchtrls(cfg.channels,:),1),1000,'first');
+      bestchs = sort(chnum(1:ngoodchs));  % cleanest chs sorted back into numerical order
+      goodchs{r} = tmpdat.label(bestchs);   % name strings
+      goodtrls = find(all(goodchtrls(bestchs,:),1),1000,'first');
       
       if numel(goodtrls) < 1000
         error('problem finding 1000 artifact-free windows in baseline data')
