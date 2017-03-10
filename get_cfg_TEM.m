@@ -1,7 +1,6 @@
-function [ cfg ] = get_cfg_TEM( analysis, expt, BL )
+function [ cfg ] = get_cfg_TEM( analysis, expt )
 % GET_CFG_TEM generates a cfg structure with appropriate defaults for a
 %   particular analysis applied to a given expt.  See code for details.
-%     BL is an optional boolean flag for different baseline toi
 %
 % written March 9, 2017 by Teresa E. Madsen, Ph.D.
 
@@ -9,9 +8,11 @@ switch expt
   case 'OrigFear'
     toilim = [-30 60];    % time range of interest, in seconds
     foilim = [0.7 300];   % frequency range of interest, in seconds
-    flogres = 20;     % log frequency resolution in # of bins per power of 2
-    flinres = 0.25;   % linear freq res in Hz per bin, & min useful bandwidth
-    fsample = 1000;   % sampling frequency for LFPs
+    flogres = 20;   % log frequency resolution in # of bins per power of 2
+    flinres = 0.25; % linear frequency resolution in Hz per bin
+    fsample = 1000; % sampling frequency for LFPs
+    minw = 0.25;    % Hz, narrowest meaningful bandwidth (f +/- w)
+    max60w = 2.5;   % Hz, widest bandwidth allowed at 60 Hz
   otherwise
     error('experiment not yet defined')
 end
@@ -44,22 +45,20 @@ switch analysis
     cfg.method = 'mtmconvol';
     cfg.output = 'powandcsd';
     cfg.taper = 'dpss';
-    cfg.foi = unique([(ceil(foilim(1)*flinres)/flinres):flinres:8, ... % part linear
-      2.^(3:(1/flogres):log2(foilim(2)))]);                   % part log-scale
-    cfg.tapsmofrq  = [flinres diff(cfg.foi)];   % smooth each band by diff from next higher
-    for f = find(cfg.tapsmofrq < flinres)   % don't care about narrower bands than this
-      cfg.tapsmofrq(f) = flinres;   % keeps time windows reasonably short
+    cfg.foi = foilim(1);  % lowest frequency of interest
+    cfg.tapsmofrq = minw;   % narrowest bandwidth of interest
+    while cfg.foi(end) < foilim(2)  % highest frequency of interest
+      cfg.foi(end+1) = cfg.foi(end) + cfg.tapsmofrq(end);
+      cfg.tapsmofrq(end+1)  = (max60w-minw)/60*cfg.foi(end) + minw ...
+        - (max60w-minw)/60*cfg.foi(1);  % keeps smoothing between minw for foilim(1) & max60w for 60 Hz
     end
+    cfg.foi = cfg.foi(1:end-1); cfg.tapsmofrq = cfg.tapsmofrq(1:end-1);
     cfg.t_ftimwin = 2./cfg.tapsmofrq;  % for 3 tapers (K=3), T=2/W
     cfg.toi = toilim(1):min(cfg.t_ftimwin)/2:toilim(2);   % time windows overlap by >= 50%
-    cfg.pad = (2^nextpow2((range(cfg.toi)+max(cfg.wavlen))*fsample))/fsample;
+    cfg.pad = (2^nextpow2((range(cfg.toi)+max(cfg.t_ftimwin))*fsample))/fsample;
     
   otherwise
     error('type not defined')
-end
-
-if nargin >2 && istrue(BL) && isfield(cfg,'toi')
-  cfg.toi = 0:mean(diff(cfg.toi)):3600;
 end
 
 end
