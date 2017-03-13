@@ -1,7 +1,7 @@
 function freq = BLnorm_TEM(cfg,freq,BLfreq)
-% BLnorm - performs baseline "normalization" for time-frequency data and/or
-%   transforms it according to preferences specified in cfg structure as
-%   follows (similar to those of FieldTrip function ft_freqbaseline):
+% BLnorm_TEM - performs baseline "normalization" for time-frequency data
+%   and/or transforms it according to preferences specified in cfg
+%   structure as follows (similar to those of ft_freqbaseline):
 %
 %     cfg.parameter = field of freq for which to apply transformation
 %       and/or baseline normalization, or cell array of strings to specify
@@ -54,11 +54,7 @@ function freq = BLnorm_TEM(cfg,freq,BLfreq)
 %           central tendency for the skewed distribution of power values
 %           over time.  However, I understand that FieldTrip's
 %           cfg.baselinetype = 'db'; is a standard decibel conversion of
-%           the power ratio (V^2/V^2), so I'm not sure if it *ever* makes
-%           sense to use dB *without* dividing one condition by another -
-%           it just seems better suited to single values per frequency, as
-%           with the output of ft_freqanalysis using cfg.method = 'mtmfft';
-%           which lacks a time dimension.
+%           the power ratio (V^2/V^2).
 %
 %   The 2nd input variable "freq" can be loaded from a file, using:
 %     cfg.inputfile     = full path string
@@ -118,7 +114,7 @@ else
           S = load(cfg.baselinefile,'freq');
           BLfreq = S.freq;
           S = []; %#ok<NASGU> clearing memory
-        else
+        else  % include [] as 2nd input arg if using cfg.inputfile & last input arg is BLfreq
           error('3rd input variable BLfreq or cfg.baselinefile is required when cfg.baselinetype = ''BLfreq'';')
         end
       end

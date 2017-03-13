@@ -1,4 +1,5 @@
 %% Normalizes trial spectrograms & plots if desired
+%%% old version that lists all filenames for no good reason %%%
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 % by clearing all variables, figures, and the command window
