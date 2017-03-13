@@ -12,7 +12,7 @@ spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
 normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
 normtype.csd  = 'Z';        % pseudo-z-score of coherograms (no transform)
 redo          = false;      % to ignore & overwrite old files
-plt           = true;       % to plot normalized spectrograms & coherograms
+plt           = false;      % to plot normalized spectrograms & coherograms
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
@@ -61,7 +61,7 @@ for r = find(~ratT.excluded)'
         %% define configuration params, input & output files
         
         cfg = [];
-        cfg.parameter   = 'powspctrm';
+        cfg.parameter   = [fields{s} 'spctrm'];
         cfg.baseline    = 'BLfreq';
         cfg.tol = min(diff(BLfreq.freq))/2; % Hz diff btwn foi in BL & trial freqs
 
@@ -122,26 +122,63 @@ for r = find(~ratT.excluded)'
         
         freq = BLnorm_TEM(cfg,[],BLfreq);
         
+        %% plot EVERY output (don't really keep plt = true for full loop)
+        
         if plt
-          fig = figure(200 + tn); clf; fig.WindowStyle = 'docked';
-          ax1 = subplot(2,1,1);
-          imagesc(freq.time, 1:numel(freq.freq), squeeze(freq.powspctrm))
-          axis xy; colormap(jet); colorbar;
-          yticks(1:wav.res:numel(freq.freq))
-          yticklabels(cellstr(num2str(round(freq.freq(1:wav.res:end)'))));
-          title(['baseline normalized trial freq: ' normtype])
-          
-          ax2 = subplot(2,1,2);
-          edges = linspace(floor(min(freq.powspctrm(:))), ceil(max(freq.powspctrm(:))), 100);
-          N = zeros(numel(freq.freq), numel(edges)-1);
-          for f = 1:numel(freq.freq)
-            N(f,:) = histcounts(freq.powspctrm(1,f,:), edges, 'Normalization', 'probability');
+          if numel(unique(diff(freq.freq))) < (numel(freq.freq)-1)/2
+            flog = false;   % linear spacing of most frequencies
+            faxis = freq.freq;
+          else
+            flog = true;  % log spacing requires custom axis
+            faxis = 1:numel(freq.freq);
           end
-          imagesc(1:numel(freq.freq), edges(2:end), N');
-          axis xy; colormap(jet); colorbar;
-          xticks(1:wav.res:numel(freq.freq))
-          xticklabels(cellstr(num2str(round(freq.freq(1:wav.res:end)'))));
+          frnd = 2.^(ceil(log2(freq.freq(1))):log2(freq.freq(end)));
+          fndx = zeros(size(freq.freq));
+          for f = 1:numel(freq.freq) % find nearest power of 2 for each foi
+            [~,fndx(f)] = min(abs(freq.freq(f)-frnd));
+          end
+          edges = linspace(floor(min(freq.([fields{s} 'spctrm'])(:))), ...
+            ceil(max(freq.([fields{s} 'spctrm'])(:))), 100);
+            
+          for ch = 1:numel(freq.label)
+            fig = figure(ch); clf; fig.WindowStyle = 'docked';
+            ax1 = subplot(2,1,1);
+            imagesc(freq.time, faxis, ...
+              squeeze(freq.([fields{s} 'spctrm'])(ch,:,:)))
+            axis xy; colormap(jet); colorbar; 
+            caxis([-edges(end) edges(end)])
+            if flog
+              yticks(unique(fndx))
+              yticklabels(cellstr(num2str(frnd)));
+            end
+            title([normtype.(fields{sf}) ' normalized ' spectype 'TFA ' ...
+              fields{sf} 'spctrm' newline 'for rat ' ...
+              num2str(ratT.ratnums(r)) ', ' freq.label{ch} ', ' ...
+              stimuli{s} ' ' num2str(tn) ' of ' phases{p}])
+            xlabel('Time from Tone Onset (s)')
+            ylabel('Frequency (Hz)')
           
+            ax2 = subplot(2,1,2);
+            N = zeros(numel(freq.freq), numel(edges)-1);
+            for f = 1:numel(freq.freq)
+              N(f,:) = histcounts(freq.([fields{s} 'spctrm'])(ch,f,:), ...
+                edges, 'Normalization', 'probability');
+            end
+            imagesc(faxis, edges(2:end), N');
+            axis xy; colormap(jet); colorbar;
+            if flog
+              xticks(unique(fndx))
+              xticklabels(cellstr(num2str(frnd)));
+            end
+            xlabel('Frequency (Hz)')
+            ylabel(normtype.(fields{sf}))
+            avespctrm = nan(size(frnd));
+            for f = 1:numel(frnd)
+              avespctrm(f) = mean(mean(...
+                freq.([fields{s} 'spctrm'])(ch,fndx == f,:)));
+            end
+            hold all; plot(frnd, avespctrm, '-ow', 'LineWidth', 2)
+          end % for channels
           keyboard % pause to check output
         end % if plt
       end   % for trial
