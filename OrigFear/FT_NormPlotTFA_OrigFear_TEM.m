@@ -176,7 +176,8 @@ for r = find(~ratT.excluded)'
             avespctrm = nan(size(frnd));
             for f = 1:numel(frnd)
               avespctrm(f) = mean(mean(...
-                freq.([fields{s} 'spctrm'])(ch,fndx == f,:)));
+                freq.([fields{s} 'spctrm'])(ch,fndx == f,:), ...
+                'omitnan'), 'omitnan');
             end
             hold all; plot(frnd, avespctrm, '-ow', 'LineWidth', 2)
           end % for channels
