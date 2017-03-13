@@ -1,4 +1,6 @@
 %% Calculate raw spectrograms & coherograms using mtmfft_movwin_TEM.m
+% took approx 29 hours as is (3/10/17), produced warnings about trialinfo
+% dimord and java errors, but nothing blocking progress
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
@@ -35,7 +37,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     continue
   end
   
-  %% load input data (all channels, tone trials, artifacts replaced with nans)
+  %% load input data (all chans, tone trials, artifacts replaced w/ nans)
   
   waitbar((r-1)/size(ratT,1), h, ['Loading allch data for rat #' ...
     num2str(ratT.ratnums(r)) '/n mean(rattime) = ' ...
@@ -55,19 +57,22 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   %% check if it exists
   
   if exist(outputpow,'file') && exist(outputcoh,'file') && ~redo
-    errlog{r,sum(expected)} = ['mtmfftTFA already calculated and converted for Rat #' ...
+    errlog{r,sum(expected)} = ...
+      ['mtmfftTFA already calculated and converted for Rat #' ...
       num2str(ratT.ratnums(r)) '''s Baseline. Skipping.'];
     warning(errlog{r,sum(expected)})
     goodchs{r} = allchs;
   else
     if exist(outputold,'file')
-      errlog{r,sum(expected)} = ['mtmfftTFA already calculated, but not converted, for Rat #' ...
+      errlog{r,sum(expected)} = ...
+        ['mtmfftTFA already calculated, but not converted, for Rat #' ...
         num2str(ratT.ratnums(r)) '''s Baseline.'];
       warning(errlog{r,sum(expected)})
       load(outputold)
       goodchs{r} = freq.label; 
     else
-      waitbar((r-0.9)/size(ratT,1), h, ['Calculating baseline freq for rat #' ...
+      waitbar((r-0.9)/size(ratT,1), h, ...
+        ['Calculating baseline freq for rat #' ...
         num2str(ratT.ratnums(r)) '/n mean(rattime) = ' ...
         num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
       
@@ -76,7 +81,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       % step of selecting good channels & trials
       
       cfg = [];
-      cfg.trials  = data.trialinfo(:,2) == 0;  % wherever there's no stimulus
+      cfg.trials  = data.trialinfo(:,2) == 0;  % wherever there's no tone
       cfg.length  = movwin(1);
       cfg.overlap = (movwin(1)-movwin(2))/movwin(1);
       
@@ -87,15 +92,15 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       goodchtrls = cell2mat(cellfun(@(x) all(~isnan(x),2), ...
         tmpdat.trial, 'UniformOutput', false));
       ngoodchspertrl = sort(sum(goodchtrls,1),'descend');
-      ngoodchs = ngoodchspertrl(1000);  % >= 1000 trials have >= this many good channels
+      ngoodchs = ngoodchspertrl(1000);  % >= 1000 trials have >= n good chs
       
       if ngoodchs < 2   % coherence calculation won't work
         error('fewer than 2 good channels found in baseline data')
       end
       
-      [~, chnum] = sort(sum(goodchtrls,2),'descend');
-      bestchs = sort(chnum(1:ngoodchs));  % cleanest chs sorted back into numerical order
-      goodchs{r} = tmpdat.label(bestchs);   % name strings
+      [~, chnum] = sort(sum(goodchtrls,2),'descend');  % sort best to worst
+      bestchs = sort(chnum(1:ngoodchs));  % keep best, re-sort numerically
+      goodchs{r} = tmpdat.label(bestchs);   % convert #s back to strings
       goodtrls = find(all(goodchtrls(bestchs,:),1),1000,'first');
       
       if numel(goodtrls) < 1000
@@ -180,7 +185,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     end
     
     if exist(outputold,'file')
-      errlog{r,sum(expected)} = ['mtmfftTFA already calculated, but not converted, for ' ...
+      errlog{r,sum(expected)} = ...
+        ['mtmfftTFA already calculated, but not converted, for ' ...
         stimuli{s} ' #' num2str(tn) ' of ' phases{p} ', Rat #' ...
         num2str(ratT.ratnums(r)) '.'];
       warning(errlog{r,sum(expected)})
@@ -194,15 +200,16 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     %% calculate spectrograms & coherograms
       
       cfg = mtmf;
-      cfg.trials  = tr;
+      cfg.trials    = tr;
       cfg.channel   = goodchs{r};
-      cfg.movwin  = movwin;
+      cfg.movwin    = movwin;
       
       freq = mtmfft_movwin_TEM(cfg,data);
     
     end
     
-    goodchs{r} = intersect(goodchs{r}, freq.label); % reduce to what is best across all trials
+    % reduce to what is best across all trials
+    goodchs{r} = intersect(goodchs{r}, freq.label); 
     
     %% convert crsspctrm to cohspctrm & save
     

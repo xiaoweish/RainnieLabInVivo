@@ -67,13 +67,14 @@ else  % default for 1 channel:
 end
 
 if isfield(cfg,'keeptrials') && ~isempty(cfg.keeptrials)
-  keeptrials = istrue(cfg.keeptrials);  % save original value for output
+  keeptrials = istrue(cfg.keeptrials);  % Save original value for output.
   % If false, output dimord will be 'chan_freq_time' as if it were an
   % average across trials.  This makes other functions unable to determine
-  % the dimord of freq.trialinfo, so it is removed.
-else % use default:
-  keeptrials = true;  % retain any trials with unique rows of trialinfo
-  % and leave a singleton 'rpt' dim if all trialinfo are identical
+  % the dimord of freq.trialinfo, so they remove it.
+else  % use default:
+  keeptrials = true;  % Retain any trials with unique rows of trialinfo
+  % and leave a singleton 'rpt' dim if all trialinfo are identical.  This
+  % makes trialinfo more clearly interpretable by other FT functions.
 end
 cfg.keeptrials = 'yes';   % trials passed to ft_freqanalysis must be kept
 
