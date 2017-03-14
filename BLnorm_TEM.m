@@ -108,9 +108,9 @@ end
 
 %% plot raw distributions, if desired
 
-if compare
-  cfg.skewin = skewness(freq.(cfg.parameter),1,timedim);
+cfg.skewin = skewness(freq.(cfg.parameter),1,timedim);
   
+if compare
   [minskew,minsi] = min(cfg.skewin(:));
   [minI,minJ] = ind2sub(size(cfg.skewin),minsi);  % assumes timedim & ndims = 3
   figure; subplot(2,2,1); 
@@ -161,6 +161,11 @@ else
       end
       
       assert(isfield(BLfreq,cfg.parameter));
+      if ~isreal(BLfreq.(cfg.parameter))
+        warning('input BLfreq.(cfg.parameter) is complex - only abs(BLfreq.(cfg.parameter)) will be used')
+        BLfreq.(cfg.parameter) = abs(BLfreq.(cfg.parameter));
+      end
+
       if strcmp(cfg.parameter,'cohspctrm')
         assert(isequal(freq.labelcmb,BLfreq.labelcmb));
       else
@@ -317,9 +322,9 @@ end
 
 %% compare normalized distribution to raw, if desired
 
-if compare
-  cfg.skewout = skewness(freq.(cfg.parameter),1,timedim);
+cfg.skewout = skewness(freq.(cfg.parameter),1,timedim);
   
+if compare
   [minskew,minsi] = min(cfg.skewout(:));
   [minI,minJ] = ind2sub(size(cfg.skewout),minsi);  % assumes timedim & ndims = 3
   subplot(2,2,3); 
