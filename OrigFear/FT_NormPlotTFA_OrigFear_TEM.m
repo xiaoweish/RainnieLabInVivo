@@ -28,6 +28,12 @@ for r = find(~ratT.excluded)'
   fields = fieldnames(normtype);
   
   for sf = 1:numel(fields)  % spectral field
+    if strcmp(fields{sf},'coh')
+      chnames = 'labelcmb';
+    else
+      chnames = 'label';
+    end
+    
     %% define baseline freq inputfile
     
     inputfile = [datafolder num2str(ratT.ratnums(r)) filesep 'Baseline' ...
@@ -61,7 +67,7 @@ for r = find(~ratT.excluded)'
         %% define configuration params, input & output files
         
         cfg = [];
-        cfg.parameter   = [fields{s} 'spctrm'];
+        cfg.parameter   = [fields{sf} 'spctrm'];
         cfg.baseline    = 'BLfreq';
         
         switch normtype.(fields{sf})
@@ -113,14 +119,15 @@ for r = find(~ratT.excluded)'
           continue  % to next trial
         end
         
-        waitbar((r-1+(sf-1+((tr-1)/sum(expected)))/numel(fields))/size(ratT,1), ...
+        waitbar((r-1+(sf-1+(tr-1)/sum(expected))/numel(fields))/size(ratT,1), ...
           wb, ['Normalizing ' fields{sf} 'spctrm for trial #' num2str(tr) ...
           ', rat #' num2str(ratT.ratnums(r)) ',' newline 'mean(rattime) = ' ...
           num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
         
         %% normalize the raw freq file by baseline
+        % if plt, plot comparison of raw vs. normalized value distributions
         
-        freq = BLnorm_TEM(cfg,[],BLfreq);
+        freq = BLnorm_TEM(cfg,[],BLfreq,plt);
         
         %% plot EVERY output (don't really keep plt = true for full loop)
         
@@ -137,31 +144,32 @@ for r = find(~ratT.excluded)'
           for f = 1:numel(freq.freq) % find nearest power of 2 for each foi
             [~,fndx(f)] = min(abs(freq.freq(f)-frnd));
           end
-          edges = linspace(floor(min(freq.([fields{s} 'spctrm'])(:))), ...
-            ceil(max(freq.([fields{s} 'spctrm'])(:))), 100);
+          chrange = [floor(min(min(freq.([fields{sf} 'spctrm']),[],3),[],2)), ...
+            ceil(max(max(freq.([fields{sf} 'spctrm']),[],3),[],2))];
             
-          for ch = 1:numel(freq.label)
+          for ch = 1:size(freq.(chnames),1)
             fig = figure(ch); clf; fig.WindowStyle = 'docked';
             ax1 = subplot(2,1,1);
             imagesc(freq.time, faxis, ...
-              squeeze(freq.([fields{s} 'spctrm'])(ch,:,:)))
+              squeeze(freq.([fields{sf} 'spctrm'])(ch,:,:)))
             axis xy; colormap(jet); colorbar; 
-            caxis([-edges(end) edges(end)])
+            caxis([-max(chrange(:,2)) max(chrange(:,2))])
             if flog
               yticks(unique(fndx))
               yticklabels(cellstr(num2str(frnd)));
             end
             title([normtype.(fields{sf}) ' normalized ' spectype 'TFA ' ...
-              fields{sf} 'spctrm' newline 'for rat ' ...
-              num2str(ratT.ratnums(r)) ', ' freq.label{ch} ', ' ...
+              fields{sf} 'spctrm' newline 'for rat ' num2str(ratT.ratnums(r)) ...
+              ', ' strjoin({freq.(chnames){ch,:}},' vs. ') ', ' ...
               stimuli{s} ' ' num2str(tn) ' of ' phases{p}])
             xlabel('Time from Tone Onset (s)')
             ylabel('Frequency (Hz)')
           
             ax2 = subplot(2,1,2);
+            edges = linspace(chrange(ch,1),chrange(ch,2),100);
             N = zeros(numel(freq.freq), numel(edges)-1);
             for f = 1:numel(freq.freq)
-              N(f,:) = histcounts(freq.([fields{s} 'spctrm'])(ch,f,:), ...
+              N(f,:) = histcounts(freq.([fields{sf} 'spctrm'])(ch,f,:), ...
                 edges, 'Normalization', 'probability');
             end
             imagesc(faxis, edges(2:end), N');
@@ -175,7 +183,7 @@ for r = find(~ratT.excluded)'
             avespctrm = nan(size(frnd));
             for f = 1:numel(frnd)
               avespctrm(f) = mean(mean(...
-                freq.([fields{s} 'spctrm'])(ch,fndx == f,:), ...
+                freq.([fields{sf} 'spctrm'])(ch,fndx == f,:), ...
                 'omitnan'), 'omitnan');
             end
             hold all; plot(frnd, avespctrm, '-ow', 'LineWidth', 2)
