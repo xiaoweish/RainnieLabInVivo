@@ -9,7 +9,7 @@ h(1).Interpreter = 'none';
 info_origfear   % load all background info & final parameters
 
 spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
-normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
+% normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
 normtype.coh  = 'Z';        % pseudo-z-score of coherograms (no transform)
 redo          = false;      % to ignore & overwrite old files
 plt           = false;      % to plot normalized spectrograms & coherograms

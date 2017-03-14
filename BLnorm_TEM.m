@@ -69,8 +69,9 @@ function freq = BLnorm_TEM(cfg,freq,BLfreq)
 
 if nargin < 2 || isempty(freq)
   if isfield(cfg,'inputfile') && ~isempty(cfg.inputfile)
-    S = load(cfg.inputfile,'freq');
-    freq = S.freq;
+    S = load(cfg.inputfile);
+    varname = fieldnames(S);  % may be freq (for pow) or stat (for coh)
+    BLfreq = S.(varname{1});  % there should only be 1
     S = []; %#ok<NASGU> clearing memory
   else
     error('2nd input variable freq or cfg.inputfile is required')
