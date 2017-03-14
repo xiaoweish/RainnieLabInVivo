@@ -10,7 +10,7 @@ info_origfear   % load all background info & final parameters
 
 spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
 % normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
-normtype.coh  = 'Z';        % pseudo-z-score of coherograms (no transform)
+normtype.coh  = 'Zraw';     % pseudo-z-score of coherograms (no transform)
 redo          = false;      % to ignore & overwrite old files
 plt           = false;      % to plot normalized spectrograms & coherograms
 
@@ -65,23 +65,23 @@ for r = find(~ratT.excluded)'
         cfg.baseline    = 'BLfreq';
         
         switch normtype.(fields{sf})
-          case 'standard'  % based on FieldTrip's cfg.baselinetype = 'dB';
+          case 'FTdB'  % based on FieldTrip's cfg.baselinetype = 'dB';
             % decibel transform of power ratio
             cfg.baselinecent  = 'mean';
             cfg.baselinetype  = 'relative';
             cfg.transtype     = 'dB';
             cfg.transorder    = 'after';
             
-          case 'Z'  % my original proposal
+          case 'Zraw'  % for cohspctrm
             cfg.baselinecent  = 'mean';
             cfg.baselinetype  = 'z-score';
-            cfg.transtype     = 'ln';   % arbitrarily avoiding confusion with familiar dB
+            cfg.transtype     = 'none';   % already normally distributed
             cfg.transorder    = 'before';
             
-          case 'ZdB'  % my revised proposal
+          case 'ZdB'  % for powspctrm
             cfg.baselinecent  = 'mean';
             cfg.baselinetype  = 'z-score';
-            cfg.transtype     = 'dB';   % capitalizes on familiarity of dB transform
+            cfg.transtype     = 'dB';
             cfg.transorder    = 'before';
             
           otherwise
