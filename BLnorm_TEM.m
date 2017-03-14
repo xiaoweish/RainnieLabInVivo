@@ -15,7 +15,7 @@ function freq = BLnorm_TEM(cfg,freq,BLfreq)
 %           of ft_freqanalysis for a separate baseline recording), or
 %       'no' (default)
 %
-%     cfg.tol = scalar in same units as frequency (e.g., Hz), max allowable 
+%     cfg.tol = scalar in same units as frequency (e.g., Hz), max allowable
 %           difference between baseline & freq frequency bins, defaults to
 %           half the smallest distance between frequencies within either
 %           scale
@@ -71,7 +71,7 @@ if nargin < 2 || isempty(freq)
   if isfield(cfg,'inputfile') && ~isempty(cfg.inputfile)
     S = load(cfg.inputfile);
     varname = fieldnames(S);  % may be freq (for pow) or stat (for coh)
-    BLfreq = S.(varname{1});  % there should only be 1
+    freq = S.(varname{1});  % there should only be 1
     S = []; %#ok<NASGU> clearing memory
   else
     error('2nd input variable freq or cfg.inputfile is required')
@@ -112,8 +112,9 @@ else
       
       if nargin < 3 || isempty(BLfreq)
         if isfield(cfg,'baselinefile') && ~isempty(cfg.baselinefile)
-          S = load(cfg.baselinefile,'freq');
-          BLfreq = S.freq;
+          S = load(cfg.baselinefile);
+          varname = fieldnames(S);  % may be freq (for pow) or stat (for coh)
+          BLfreq = S.(varname{1});  % there should only be 1
           S = []; %#ok<NASGU> clearing memory
         else  % include [] as 2nd input arg if using cfg.inputfile & last input arg is BLfreq
           error('3rd input variable BLfreq or cfg.baselinefile is required when cfg.baselinetype = ''BLfreq'';')
@@ -123,7 +124,7 @@ else
       assert(isequal(freq.label,BLfreq.label));
       assert(isfield(BLfreq,cfg.parameter));
       assert(max(diff([freq.freq; BLfreq.freq],1,1)) < cfg.tol)
-              
+      
       BLdimord = strsplit(BLfreq.dimord,'_');
       assert(isequal(numel(BLdimord),ndims(BLfreq.(cfg.parameter))));
       
