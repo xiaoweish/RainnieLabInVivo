@@ -10,7 +10,7 @@ info_origfear   % load all background info & final parameters
 
 spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
 normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
-normtype.csd  = 'Z';        % pseudo-z-score of coherograms (no transform)
+normtype.coh  = 'Z';        % pseudo-z-score of coherograms (no transform)
 redo          = false;      % to ignore & overwrite old files
 plt           = false;      % to plot normalized spectrograms & coherograms
 
@@ -109,7 +109,7 @@ for r = find(~ratT.excluded)'
           continue % to next tone
         elseif ~exist(cfg.inputfile,'file')
           errlog{r,tr} = ['Inputfile not found: ' ...
-            inputfile(numel(datafolder):end)];
+            cfg.inputfile(numel(datafolder):end)];
           warning(errlog{r,tr})
           continue  % to next trial
         end
