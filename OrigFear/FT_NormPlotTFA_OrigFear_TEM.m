@@ -63,8 +63,7 @@ for r = find(~ratT.excluded)'
         cfg = [];
         cfg.parameter   = [fields{s} 'spctrm'];
         cfg.baseline    = 'BLfreq';
-        cfg.tol = min(diff(BLfreq.freq))/2; % Hz diff btwn foi in BL & trial freqs
-
+        
         switch normtype.(fields{sf})
           case 'standard'  % based on FieldTrip's cfg.baselinetype = 'dB';
             % decibel transform of power ratio
