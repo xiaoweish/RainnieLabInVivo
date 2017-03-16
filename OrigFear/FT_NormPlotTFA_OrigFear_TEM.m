@@ -1,4 +1,5 @@
 %% Normalize spectrograms & coherograms to baseline, plot if desired
+% took 30 hours for coherence normalization only
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
