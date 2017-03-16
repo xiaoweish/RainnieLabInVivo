@@ -256,7 +256,9 @@ end
 
 %% channels to use (or exclude if prefaced by '-') for each rat
 % defaults to 'AD*' if empty
-goodchs{1} = {'AD*','-AD16'};
+goodchs{1} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
+% {'AD*','-AD16'};   before mtmfft
 ratT.mPFC{1} = 'AD05';
 ratT.BLA{1} = 'AD11';
 ratT.finalch(1) = true; % really
@@ -278,23 +280,27 @@ ratT.mPFC{4} = 'AD07';
 ratT.BLA{4} = 'AD10';
 ratT.finalch(4) = true; % just to get something done but really false;
 
-goodchs{5} = {'AD*','-AD16'};   % others clip similar amounts (not much)
+goodchs{5} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15'};  % all but 16, from mtmfft
 ratT.mPFC{5} = 'AD06';
 ratT.BLA{5} = 'AD13';
 ratT.finalch(5) = true; % just to get something done but really false;
 
-goodchs{6} = {'AD*'};  % 12-14 clip >9s, 11-15 >7s, 9-10 >5s, 1-4&16 >3s
+goodchs{6} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
 ratT.mPFC{6} = 'AD03';
 ratT.BLA{6} = 'AD14';
 ratT.finalch(6) = true; % just to get something done but really false;
 
-goodchs{7} = {'AD*','-AD01','-AD02','-AD03','-AD04','-AD08',...
-  '-AD09','-AD13','-AD15','-AD16'}; % no "notdeadchs" to replace this with
-ratT.mPFC{7} = 'AD05';
-ratT.BLA{7} = 'AD14';
-ratT.finalch(7) = true; % just to get something done but really false;
+% goodchs{7} = {'AD*','-AD01','-AD02','-AD03','-AD04','-AD08',...
+%   '-AD09','-AD13','-AD15','-AD16'};  % doesn't matter - excluded
+% ratT.mPFC{7} = 'AD05';
+% ratT.BLA{7} = 'AD14';
+% ratT.finalch(7) = true; % just to get something done but really false;
 
-goodchs{8} = {'AD*','-AD01','-AD02','-AD13','-AD15','-AD16'};
+goodchs{8} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
+% {'AD*','-AD01','-AD02','-AD13','-AD15','-AD16'};   % before mtmfft
 % these clip >17s, compared to <4s for the rest
 ratT.mPFC{8} = 'AD06';
 ratT.BLA{8} = 'AD11';
@@ -302,32 +308,40 @@ ratT.finalch(8) = true; % just to get something done but really false;
 
 % above based on clipping (notdeadchs), below not
 
-goodchs{9} = {'AD*','-AD01','-AD02','-AD03','-AD04','-AD05','-AD08',...  % all AD channels except...
-  '-AD09','-AD10','-AD11','-AD12','-AD13','-AD14','-AD15','-AD16'};   % including these so test of correct # of channels will work
+goodchs{9} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08'};  % only 1 array present, from mtmfft
+% {'AD*','-AD01','-AD02','-AD03','-AD04','-AD05','-AD08',...  % before mtmfft
 ratT.mPFC{9} = 'none';
 ratT.BLA{9} = 'AD07';
 ratT.finalch(9) = true; % just to get something done but really false;
 
-goodchs{10} = {'AD*','-AD01','-AD02','-AD03',...  % all AD channels except...
-  '-AD09','-AD10','-AD11','-AD13','-AD14','-AD15'};
+goodchs{10} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
+% {'AD*','-AD01','-AD02','-AD03',...  % before mtmfft
+%   '-AD09','-AD10','-AD11','-AD13','-AD14','-AD15'};
 ratT.mPFC{10} = 'AD07';
 ratT.BLA{10} = 'AD12';
 ratT.finalch(10) = true; % just to get something done but really false;
 
-goodchs{11} = {'AD*','-AD07','-AD08',...  % all AD channels except...
-  '-AD11','-AD13','-AD14','-AD16'};
+goodchs{11} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
+% {'AD*','-AD07','-AD08',...  % before mtmfft
+%   '-AD11','-AD13','-AD14','-AD16'};
 ratT.mPFC{11} = 'AD06';
 ratT.BLA{11} = 'AD10';
 ratT.finalch(11) = true; % just to get something done but really false;
 
-goodchs{12} = {'AD*','-AD01','-AD02','-AD04','-AD06','-AD07',...  % all AD channels except...
-  '-AD09','-AD10','-AD11'};
+goodchs{12} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
+% {'AD*','-AD01','-AD02','-AD04','-AD06','-AD07',...  % before mtmfft
+%   '-AD09','-AD10','-AD11'};
 ratT.mPFC{12} = 'AD05';
 ratT.BLA{12} = 'AD12';
 ratT.finalch(12) = true; % just to get something done but really false;
 
-goodchs{13} = {'AD*','-AD01','-AD08',...  % all AD channels except...
-  '-AD14','-AD15','-AD16'};
+goodchs{13} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
+% {'AD*','-AD01','-AD08',...  % before mtmfft
+%   '-AD14','-AD15','-AD16'};
 ratT.mPFC{13} = 'AD04';
 ratT.BLA{13} = 'AD11';
 ratT.finalch(13) = true; % just to get something done but really false;
