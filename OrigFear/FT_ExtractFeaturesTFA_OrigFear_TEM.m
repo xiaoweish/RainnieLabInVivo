@@ -29,6 +29,9 @@ tn = 1;   % 1st tone
 s = 1;    % CS+
 sf = 1;   % pow
 chnames = 'label';  % for pow
+tr = sum([tn expected(1:p-1)]);     % trl # over whole expt. for data
+winlen = 2^nextpow2(8*fsample);     % 8s windows
+tlim = [-30-winlen/fsample 2*nperseg*winlen/fsample];
 
 datainputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
     'AllClean_z' num2str(zthresh) '_clip' num2str(cthresh) ...
@@ -37,14 +40,29 @@ datainputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
 load(datainputfile)
 
 ch = ismember(data.label,ratT.mPFC{r});
-dat = data.trial{tn}(ch,:);
-td = data.time{tn};
+td = data.time{tr};
+tndx = td >= tlim(1) & td <= tlim(2);
+dat = data.trial{tr}(ch,tndx);
+td = td(tndx);
 
 clearvars data
 
 %% experiment with "synchrosqueezed" Fourier transform for noise reduction
 
-[sst,f] = fsst(dat,fsample);
+[sst,f] = fsst(dat,fsample,winlen);
+
+tfmsc = sst.*repmat(f,1,size(sst,2));  % scale by 1/f
+mx = max(abs(tfmsc(:)))*ones(size(td));
+nr = 10;
+% nfb = find(foi >= 6,1,'first') - find(foi <= 4,1,'last');
+nfb = find(f == max(fridge(:,1)));
+fridge = tfridge(tfmsc,f,1,'NumRidges',nr,'NumFrequencyBins',nfb);
+imagesc(td,f,tfmsc);
+colormap(jet); colorbar; axis xy; ylim([min(f) max(fridge(:))]);
+hold all; 
+for n = 1:nr
+  plot(td,fridge(:,n));
+end
 
 %% or spectro/coherograms
 
