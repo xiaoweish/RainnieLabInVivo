@@ -1,7 +1,7 @@
 %% extract features from spectrograms & coherograms for statistical
 % comparison, behavioral correlation, and/or tracking over time
 
-CleanSlate  % provides a clean slate to start working with new data/scripts
+% CleanSlate  % provides a clean slate to start working with new data/scripts
 
 % wb = waitbar(0,'Initializing...');   % will display progress through loop
 % h = findall(wb,'Type','text');
@@ -17,7 +17,7 @@ normtype.coh  = 'Zraw';     % pseudo-z-score of coherograms (no transform)
 redo          = false;      % to ignore & overwrite old files
 plt           = true;       % to plot visualization of extracted features
 
-errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
+% errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 % rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
 fields = fieldnames(normtype);
 
@@ -29,40 +29,46 @@ tn = 1;   % 1st tone
 s = 1;    % CS+
 sf = 1;   % pow
 chnames = 'label';  % for pow
-tr = sum([tn expected(1:p-1)]);     % trl # over whole expt. for data
-winlen = 2^nextpow2(8*fsample);     % 8s windows
-tlim = [-30-winlen/fsample 2*nperseg*winlen/fsample];
-
-datainputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-    'AllClean_z' num2str(zthresh) '_clip' num2str(cthresh) ...
-    '_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
-
-load(datainputfile)
-
-ch = ismember(data.label,ratT.mPFC{r});
-td = data.time{tr};
-tndx = td >= tlim(1) & td <= tlim(2);
-dat = data.trial{tr}(ch,tndx);
-td = td(tndx);
-
-clearvars data
-
-%% experiment with "synchrosqueezed" Fourier transform for noise reduction
-
-[sst,f] = fsst(dat,fsample,winlen);
-
-tfmsc = sst.*repmat(f,1,size(sst,2));  % scale by 1/f
-mx = max(abs(tfmsc(:)))*ones(size(td));
-nr = 10;
-% nfb = find(foi >= 6,1,'first') - find(foi <= 4,1,'last');
-nfb = find(f == max(fridge(:,1)));
-fridge = tfridge(tfmsc,f,1,'NumRidges',nr,'NumFrequencyBins',nfb);
-imagesc(td,f,tfmsc);
-colormap(jet); colorbar; axis xy; ylim([min(f) max(fridge(:))]);
-hold all; 
-for n = 1:nr
-  plot(td,fridge(:,n));
-end
+% winlen = 2^nextpow2(4*fsample);   % 4s windows
+% tlim = [-10 10];  % just for a sample of how it does at tone onset
+% 
+% %% load cleaned data
+% 
+% datainputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+%     'AllClean_z' num2str(zthresh) '_clip' num2str(cthresh) ...
+%     '_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
+% 
+% % load(datainputfile)
+% 
+% ch = ismember(data.label,ratT.mPFC{r});
+% tr = ismember(data.trialinfo,[tn s p],'rows');
+% td = data.time{tr};
+% tndx = td >= tlim(1) & td <= tlim(2);
+% dat = data.trial{tr}(ch,tndx);
+% td = td(tndx);
+% 
+% % clearvars data
+% 
+% %% experiment with "synchrosqueezed" Fourier transform for noise reduction
+% % may not be appropriate for neural signals because of the pink noise background
+% 
+% [sst,f] = fsst(dat,fsample,winlen);   % window doesn't seem to matter much
+% 
+% sst = abs(sst);
+% figure; imagesc(td,f,sst); colormap(jet); colorbar; axis xy; 
+% % plotting log scale power here looks really strange because of so many 0s?
+% 
+% % nr = 3;
+% % nfb = find(foi >= 6,1,'first') - find(foi <= 4,1,'last');
+% % nfb = find(f == max(fridge(:,1)));
+% fridge = tfridge(sst,f,1); %,'NumRidges',nr,'NumFrequencyBins',nfb);
+% % 1st goes from 8-11 Hz before tone to 3-4 Hz during
+% % 2nd swaps from 1-6 Hz before tone to 7-13 Hz during
+% 
+% ylim([min(f) max(fridge(:))]); hold all; 
+% for n = 1:nr
+%   plot(td,fridge(:,n));
+% end
 
 %% or spectro/coherograms
 
@@ -70,7 +76,7 @@ freqinputfile = [datafolder num2str(ratT.ratnums(r)) filesep stimuli{s} ...
   num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) spectype 'TFA' ...
   fields{sf} '.mat'];
 
-load(freqinputfile)
+% load(freqinputfile)
 
 goodchs{r} = freq.label;
 ch = ismember(freq.label,ratT.mPFC{r});
@@ -78,21 +84,28 @@ tfm = squeeze(freq.([fields{sf} 'spctrm'])(ch,:,:));
 foi = freq.freq;
 toi = freq.time;
 
-clearvars freq
+% clearvars freq
 
 %% experiment w/ ridge extraction to identify delta frequency & strength
-% have to start with unnormalized (& untransformed) spectrogram
+% have to start with unnormalized (& untransformed) spectrogram (expects energy)
 
-tfmsc = tfm.*repmat(foi',1,size(tfm,2));  % scale by 1/f
-mx = max(abs(tfmsc(:)))*ones(size(toi));
-nr = 10;
+% single ridge with no penalty for switching frequencies is simple & works fine
+% for this strong delta signal
+
+% tfmsc = tfm.*repmat(foi',1,size(tfm,2));  % scale by 1/f
+mx = max(abs(tfm(:)))*ones(size(toi));
+% nr = 3;
 % nfb = find(foi >= 6,1,'first') - find(foi <= 4,1,'last');
-nfb = find(foi == max(fridge(:,1)));
-fridge = tfridge(tfmsc,foi,1,'NumRidges',nr,'NumFrequencyBins',nfb);
-imagesc(toi,foi,tfmsc);
+% nfb = find(foi == max(fridge(:,1)));
+fridge = tfridge(tfm,foi); %,0.01,'NumRidges',nr,'NumFrequencyBins',nfb);
+% 1st ranges 1.8-10.1 Hz before tone, drifts from 3.5 to 2.8 Hz during tone,
+% ranges 2.3-5 Hz after tone
+figure; imagesc(toi,foi,10*log10(tfm));
 colormap(jet); colorbar; axis xy; ylim([min(foi) max(fridge(:))]);
 hold all; 
 for n = 1:nr
   plot(toi,fridge(:,n));
 end
+
+%% quantify ridge prominence?
 
