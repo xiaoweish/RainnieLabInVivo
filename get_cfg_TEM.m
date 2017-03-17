@@ -4,20 +4,25 @@ function [ cfg ] = get_cfg_TEM( analysis, expt )
 %
 % written March 9, 2017 by Teresa E. Madsen, Ph.D.
 
+%% select parameters of interest by experiment
+
 switch expt
   case 'OrigFear'
-    toilim = [-30 60];    % time range of interest, in seconds
-    foilim = [0.7 300];   % frequency range of interest, in seconds
-    flogres = 20;   % log frequency resolution in # of bins per power of 2
-    flinres = 0.25; % linear frequency resolution in Hz per bin
-    fsample = 1000; % sampling frequency for LFPs
-    minw = 0.25;    % Hz, narrowest meaningful bandwidth (f +/- w)
-    max60w = 2.5;   % Hz, widest bandwidth allowed at 60 Hz
+    toilim    = [-30 60];   % time range of interest, in seconds
+    foilim    = [0.7 300];  % frequency range of interest, in seconds
+    flogres   = 20;         % log freq resolution in # of bins per power of 2
+    flinres   = 0.25;       % linear frequency resolution in Hz per bin
+    fsample   = 1000;       % sampling frequency for LFPs
+    minw      = 0.5;        % Hz, narrowest meaningful bandwidth (f +/- w)
+    max60w    = 2.5;        % Hz, widest bandwidth allowed at 60 Hz
   otherwise
     error('experiment not yet defined')
 end
 
+%% create cfg for specific type of analysis
+
 switch analysis
+  %% ft_freqanalysis
   case 'wav'  % input to ft_freqanalysis for wavelet-based time-freq analysis
     cfg.method = 'wavelet';   % need to compare speed & result with 'tfr'
     cfg.output = 'pow';   % only because I don't understand how wavelet coherence works...but then, I don't really understand wavelets at all
@@ -31,10 +36,10 @@ switch analysis
     cfg.pad = (2^nextpow2((range(cfg.toi)+max(cfg.wavlen))*fsample))/fsample;
     
   case 'mtmfft_movwin'  % input to custom function mtmfft_movwin_TEM.m for Chronux-like spectrograms & coherograms
-    cfg.movwin = [8 0.25];  % window length & shift size (data is restructured into overlapping trials)
+    cfg.movwin = [4 0.2];   % window length & shift size (data is restructured into overlapping trials)
     cfg.method = 'mtmfft';  % this gives the whole spectrum with same freq resolution
     cfg.output = 'powandcsd';   % if multiple channels are passed together
-    cfg.keeptrials = 'yes';   % now refers to any unique rows of data.trialinfo
+    cfg.keeptrials = 'yes';     % refers to any unique rows of data.trialinfo
     cfg.pad = (2^nextpow2(cfg.movwin(1)*fsample))/fsample;
     cfg.foilim = foilim;  % full frequency range of preamp filters
     cfg.tapsmofrq = max(flinres, 2/cfg.movwin(1));
@@ -56,6 +61,29 @@ switch analysis
     cfg.t_ftimwin = 2./cfg.tapsmofrq;  % for 3 tapers (K=3), T=2/W
     cfg.toi = toilim(1):min(cfg.t_ftimwin)/2:toilim(2);   % time windows overlap by >= 50%
     cfg.pad = (2^nextpow2((range(cfg.toi)+max(cfg.t_ftimwin))*fsample))/fsample;
+    
+    %% BLnorm
+  case 'FTdB'  % based on FieldTrip's cfg.baselinetype = 'dB';
+    % standard decibel transform of power ratio
+    cfg.baseline      = 'BLfreq';
+    cfg.baselinecent  = 'mean';
+    cfg.baselinetype  = 'relative';
+    cfg.transtype     = 'dB';
+    cfg.transorder    = 'after';
+    
+  case 'Zraw'  % for cohspctrm (limited to 0-1 range, not positively skewed)
+    cfg.baseline      = 'BLfreq';
+    cfg.baselinecent  = 'mean';
+    cfg.baselinetype  = 'z-score';
+    cfg.transtype     = 'none';
+    cfg.transorder    = 'before';
+    
+  case 'ZdB'  % for powspctrm
+    cfg.baseline      = 'BLfreq';
+    cfg.baselinecent  = 'mean';
+    cfg.baselinetype  = 'z-score';
+    cfg.transtype     = 'dB';
+    cfg.transorder    = 'before';
     
   otherwise
     error('type not defined')

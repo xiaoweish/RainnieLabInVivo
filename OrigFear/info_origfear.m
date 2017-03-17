@@ -72,73 +72,12 @@ notes{12,3} = 'lost headcap before Ext';  % Rcl is fine!
 
 fsample = 1000;   % sampling frequency
 
-%% wavelet parameters for time-frequency analysis
-% optimized for < 2.5 Hz smoothing @ 60 Hz, < 29.5 s wavelet lengths,
-% and nice round numbers to explain easily in methods section
-
-%%% I still don't understand wavelets very well, so I'm not sure I'm
-%%% comfortable using this.  Will try manually moving windows through mtfft
-%%% instead (see multitaper params below).
-
-res = 20;   % resolution, # of frequency bins per power of 2
-
-wav.method = 'wavelet';   % compare speed & result with 'tfr'
-wav.output = 'pow';       % one channel at a time (is this necessary?)
-wav.keeptrials = 'no'; % refers to sub-trials, tone trials will be passed separately
-wav.foi = 2.^(0:(1/res):log2(300));  % 165 freqs, log2 spaced, 1-300 Hz
-wav.width = floor(1/((wav.foi(2)/wav.foi(1))-1)); % separates foi by about 1 sf
-% standard deviations:  sf = wav.foi ./ wav.width;   st = 1 ./ (2*pi .* sf);
-wav.gwidth = pi; % makes the wavelet length = width # of periods for each foi
-wav.wavlen = (wav.gwidth .* wav.width) ./ (pi .* wav.foi);
-wav.toi   = -30:min(wav.wavlen)/2:60;     % time windows overlap by >= 50%
-wav.pad   = (2^nextpow2((range(wav.toi)+max(wav.wavlen))*fsample))/fsample;   
-% change to 'nextpow2' for baseline, but this is an important minimum for
-% trial data, to keep frequency resolution smooth, to match baseline
-
-BLtoi = 0:min(wav.wavlen)/2:3600; 	% for baseline files (first hour)
-
-tol = min(diff(wav.foi))/2;   % tolerance for comparable bins of freq (Hz) & time (s),
+tol = 0.01;   % tolerance for appending comparable bins of freq (Hz) & time (s),
 % bin values must round to same multiple of tol to be included in any
 % aggregate, but that's dumb because the difference can be way less than
 % tol and cause bins to be dropped, so I'll probably end up submitting a
 % bug report & suggesting they change ft_appendfreq to use ismembertol() or
 % max(abs(diff()))
-
-%% for smoothed visualization & less memory use
-
-tshift = 0.25;          % shift time windows by tshift
-smtoi = -30:tshift:60;  % average powspctrm within +/- tshift of each
-
-%% multitaper params for calculation of power & coherence without time dim
-% or in manually sliding time windows
-
-movwin = [8 0.25]; % window length & shift size (restructure data into overlapping trials)
-
-mtmf.method = 'mtmfft';   % this gives the whole spectrum with same freq resolution, like chronux
-mtmf.output = 'powandcsd';  % multiple channels passed together, but no nans allowed
-mtmf.keeptrials  = 'yes';        % now refers to moving windows
-mtmf.pad         = (2^nextpow2(movwin(1)*fsample))/fsample;
-mtmf.foilim      = [0.7, 300];   % full frequency range of preamp filters
-mtmf.tapsmofrq   = max(0.25, 2/movwin(1));  
-% don't care about bands narrower than +/-0.25, but remember that
-% in each artifact-free subtrial, ndatsample must be >= 2/mtmf.tapsmofrq
-
-%% multitaper params for calculation of spectrograms & coherograms
-% just keep best few channels since NaNs on any channel have to be removed
-
-mtmc.method     = 'mtmconvol';
-mtmc.output     = 'powandcsd';
-mtmc.taper      = 'dpss';
-mtmc.foi        = [0.75:0.25:7.75, 2.^(3:(1/res):log2(300))];
-mtmc.tapsmofrq  = mtmc.foi/wav.width;   % smooth each band by +/- 3.57%
-for f = find(mtmc.tapsmofrq < 0.25)   % don't care about narrower bands than this
-  mtmc.tapsmofrq(f) = 0.25;   % keeps time windows < 8 seconds
-end
-mtmc.t_ftimwin  = 2./mtmc.tapsmofrq;  % for 3 tapers (K=3), T=2/W
-mtmc.toi = -30:min(mtmc.t_ftimwin)/2:60;   % time windows overlap by >= 50%
-mtmc.pad        = wav.pad;
-% plot([mtmc.foi-mtmc.tapsmofrq; mtmc.foi; mtmc.foi+mtmc.tapsmofrq], ...
-%   reshape(1/3:1/3:numel(mtmc.foi),3,numel(mtmc.foi)));
 
 %% temp storage locations
 
@@ -206,12 +145,12 @@ else
     cfg = [];
     
     % array & target info
-    cfg.atlascoord = [2.7, 0.50, -5.00; ... 	% AP/ML/DV relative to bregma
-      -3.0, 5.20, -8.50];      % dim 1/2/3 for below
-    cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
-    cfg.angledim  = [2; 2];   % both probes angled along ML dim
-    cfg.elecspac  = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
-      0.25, 0.25];      % in mm
+    cfg.atlascoord  = [2.7, 0.50, -5.00; ...  % AP/ML/DV relative to bregma
+                      -3.0, 5.20, -8.50];     % dim 1/2/3 for below
+    cfg.angle       = [-6; 6];  % + angle means approach from medial, in degrees
+    cfg.angledim    = [2; 2];   % both probes angled along ML dim
+    cfg.elecspac    = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
+                      0.25, 0.25];      % in mm
     
     cfg.label = {lftchs; rtchs}; 	% 2 cell arrays nested in another cell array
     cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
@@ -229,12 +168,12 @@ else
     cfg = [];
     
     % array & target info
-    cfg.atlascoord = [2.7, 0.50, -6.00; ... 	% AP/ML/DV relative to bregma
-      -3.0, 4.80, -8.60];      % dim 1/2/3 for below
-    cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
-    cfg.angledim  = [2; 2];   % both probes angled along ML dim
-    cfg.elecspac  = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
-      0.25, 0.25];      % in mm
+    cfg.atlascoord  = [2.7, 0.50, -6.00; ... 	% AP/ML/DV relative to bregma
+                      -3.0, 4.80, -8.60];     % dim 1/2/3 for below
+    cfg.angle       = [-6; 6];  % + angle means approach from medial, in degrees
+    cfg.angledim    = [2; 2];   % both probes angled along ML dim
+    cfg.elecspac    = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
+                      0.25, 0.25];      % in mm
     
     %% for rats implanted on right side of brain
     
