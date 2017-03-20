@@ -13,15 +13,21 @@ switch expt
     flogres   = 20;         % log freq resolution in # of bins per power of 2
     flinres   = 0.25;       % linear frequency resolution in Hz per bin
     fsample   = 1000;       % sampling frequency for LFPs
-    minw      = 0.5;        % Hz, narrowest meaningful bandwidth (f +/- w)
+    minw      = 0.5;        % Hz, narrowest meaningful bandwidth (f +/-w)
     max60w    = 2.5;        % Hz, widest bandwidth allowed at 60 Hz
   otherwise
     error('experiment not yet defined')
 end
 
-%% create cfg for specific type of analysis
+%% create cfg for specific type of analysis 
 
 switch analysis
+  case 'gen'  % general parameters defined under "switch expt"
+    fields = setdiff(who,{'analysis','expt'});  % exclude input arguments
+    for f = 1:numel(fields)
+      cfg.(fields{f}) = eval(fields{f});  % turn each variable into a cfg field
+    end
+    
   %% ft_freqanalysis
   case 'wav'  % input to ft_freqanalysis for wavelet-based time-freq analysis
     cfg.method = 'wavelet';   % need to compare speed & result with 'tfr'
@@ -86,7 +92,7 @@ switch analysis
     cfg.transorder    = 'before';
     
   otherwise
-    error('type not defined')
+    error('type not yet defined')
 end
 
 end

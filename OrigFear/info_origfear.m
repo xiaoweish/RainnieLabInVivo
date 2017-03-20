@@ -79,6 +79,8 @@ tol = 0.01;   % tolerance for appending comparable bins of freq (Hz) & time (s),
 % bug report & suggesting they change ft_appendfreq to use ismembertol() or
 % max(abs(diff()))
 
+% other analysis parameters moved to function:  get_cfg_TEM
+
 %% temp storage locations
 
 if ~isdir(tserver)

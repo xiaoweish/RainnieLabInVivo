@@ -6,16 +6,17 @@ CleanSlate  % provides a clean slate to start working with new data/scripts
 
 h = waitbar(0,'Initializing...');   % will display progress through loop
 
-% load all background info & final analysis parameters
-info_origfear %#ok<*SAGROW> multiple variables preallocated here  
+info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here  
+gen = get_cfg_TEM('gen', 'OrigFear');  % collect general parameters of interest
+mtmf = get_cfg_TEM('mtmfft_movwin', 'OrigFear');  % and parameters for analysis
 
-zthresh = 15;     % analyze data cleaned using this artifact threshold
-cthresh = 3;      % and this clipping threshold
-redo = false;     % to ignore & overwrite old files
-skiprats = 1:4;   % already processed or running on another computer
-
-errlog = cell(size(ratT,1), sum(expected));   % MEs saved w/in cells
-rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
+zthresh   = 15;     % use data cleaned with this artifact threshold
+cthresh   = 3;      % and this clipping threshold
+redo      = false;  % to ignore & overwrite old files
+skiprats  = [];     % already processed or running on another computer
+      
+errlog = cell(size(ratT,1), sum(expected));   % preallocate for error messages
+rattime = NaN(size(ratT,1), 1);   % preallocate for computation time per rat
 
 %% full loop
 
@@ -82,8 +83,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       cfg = [];
       cfg.trials  = data.trialinfo(:,2) == 0;  % wherever there's no tone
-      cfg.length  = movwin(1);
-      cfg.overlap = (movwin(1)-movwin(2))/movwin(1);
+      cfg.length  = mtmf.movwin(1);
+      cfg.overlap = (mtmf.movwin(1)-mtmf.movwin(2))/mtmf.movwin(1);
       
       tmpdat = ft_redefinetrial(cfg, data);
       
@@ -117,7 +118,6 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       %% calculate baseline separately
       
       cfg = mtmf;
-      cfg.movwin = movwin;
       
       freq = mtmfft_movwin_TEM(cfg,tmpdat);
     end
@@ -150,8 +150,9 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   %% trim tone-trials to core 90s + 1 window length
   
   cfg = [];
-  cfg.trials = data.trialinfo(:,2) == 1;   % wherever there's a CS+
-  cfg.toilim = [smtoi(1) - movwin(1)/2, smtoi(end) + movwin(1)/2];
+  cfg.trials = data.trialinfo(:,2) == 1;  % wherever there's a CS+
+  cfg.toilim = [gen.toilim(1) - mtmf.movwin(1)/2, ...   % so 1st & last windows are
+    gen.toilim(end) + mtmf.movwin(1)/2];  % centered on (not limited by) 1st & last toi
   
   data = ft_redefinetrial(cfg, data);
   
@@ -202,7 +203,6 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       cfg = mtmf;
       cfg.trials    = tr;
       cfg.channel   = goodchs{r};
-      cfg.movwin    = movwin;
       
       freq = mtmfft_movwin_TEM(cfg,data);
     

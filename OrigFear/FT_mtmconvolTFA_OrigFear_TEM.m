@@ -68,7 +68,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     
     %% mark & remove artifacts from baseline data
     
-    [artifact,tmpdat,times] = artifact_nan2zero(tmpdat);
+    [artifact,tmpdat,times] = artifact_nan2zero_TEM(tmpdat);
     
     cfg = [];
     % naming this artifact "allnan" will leave a permanent record in the
