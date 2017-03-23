@@ -1,7 +1,7 @@
-%% extract features from spectrograms & coherograms for statistical
-% comparison, behavioral correlation, and/or tracking over time
+%% extract features from spectrograms & coherograms for stats, correlation
+% with behavior, and/or tracking over time
 
-% CleanSlate  % provides a clean slate to start working with new data/scripts
+CleanSlate  % provides a clean slate to start working with new data/scripts
 
 % wb = waitbar(0,'Initializing...');   % will display progress through loop
 % h = findall(wb,'Type','text');
@@ -76,13 +76,14 @@ freqinputfile = [datafolder num2str(ratT.ratnums(r)) filesep stimuli{s} ...
   num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) spectype 'TFA' ...
   fields{sf} '.mat'];
 
-% load(freqinputfile)
+load(freqinputfile)
 
 goodchs{r} = freq.label;
 ch = ismember(freq.label,ratT.mPFC{r});
 tfm = squeeze(freq.([fields{sf} 'spctrm'])(ch,:,:));
 foi = freq.freq;
 toi = freq.time;
+w = freq.cfg.tapsmofrq;
 
 % clearvars freq
 
@@ -100,12 +101,19 @@ mx = max(abs(tfm(:)))*ones(size(toi));
 fridge = tfridge(tfm,foi); %,0.01,'NumRidges',nr,'NumFrequencyBins',nfb);
 % 1st ranges 1.8-10.1 Hz before tone, drifts from 3.5 to 2.8 Hz during tone,
 % ranges 2.3-5 Hz after tone
-figure; imagesc(toi,foi,10*log10(tfm));
-colormap(jet); colorbar; axis xy; ylim([min(foi) max(fridge(:))]);
+mf = find(foi > (max(fridge(:)) + w),1,'first');
+figure; imagesc(toi,foi(1:(mf+1)), 10*log10(tfm(1:(mf+1),:)));
+colormap(jet); colorbar; axis xy; 
 hold all; 
-for n = 1:nr
-  plot(toi,fridge(:,n));
-end
+% for n = 1:nr
+plot(toi,fridge,'w');   % (:,n)
+% end
 
-%% quantify ridge prominence?
+%% quantify ridge prominence
 
+rpow = sum(tfm(foi' > fridge'-w & foi' < fridge'+w),1,'includenan');
+% not sure why this doesn't work...guess I need to loop through timebins
+
+rprom = rpow./sum(tfm,1,'includenan');
+figure; plot(toi,rpow); hold all; 
+yyaxis right; plot(toi,rprom);
