@@ -135,3 +135,15 @@ legend({'Before','During','After'})
 stat = struct('peakf',fridge', 'peakpow',rpow, 'peakprom',rprom, 'time',toi);
 % but with dimord subj_rpt_chan_time? do any functions use both subj & rpt?
 % I guess I could just add rat # as a column in trialinfo
+
+% FT_FREQDESCRIPTIVES computes descriptive univariate statistics of the
+% frequency or time-frequency decomposition of the EEG/MEG signal, thus the
+% power spectrum and its standard error - only across trials or subjects (1st
+% dim, which is removed from output). 
+
+% FT_FREQSTATISTICS computes significance probabilities and/or critical values
+% of a parametric statistical test or a non-parametric permutation test - across
+% trials, subjects, or separate inputs, grouped according to a custom design
+% matrix.
+
+% http://www.fieldtriptoolbox.org/faq/how_can_i_test_for_correlations_between_neuronal_data_and_quantitative_stimulus_and_behavioural_variables?s[]=design
