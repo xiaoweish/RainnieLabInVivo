@@ -147,9 +147,12 @@ stat = struct('peakf',fridge', 'peakpow',rpow, 'peakprom',rprom, 'time',toi);
 % matrix.
 
 % http://www.fieldtriptoolbox.org/faq/how_can_i_test_for_correlations_between_neuronal_data_and_quantitative_stimulus_and_behavioural_variables?s[]=design
+% http://www.fieldtriptoolbox.org/walkthrough#statistics
 
-% Since my trials are meaningfully distinct and not just "repeats" to analyze
-% variability among as a group, I may need to change the dimord to something
-% like 'trl_chan_time' so it doesn't detect 'rpt'.
+cfg.design = freq.trialinfo(:,[1 3])';  % tone #s & phases, could use freezing instead
+cfg.ivar = 1:2;   % both independent variables
+cfg.uvar = 3;   % units of observation, if I add rat # as a 3rd row of design after concatenating trials
 
-
+% for stats, it might be easier to just do mtmfft on before, during, and after,
+% but that would require way too much tapering (or averaging or whatever other
+% kind of smoothing across frequencies)
