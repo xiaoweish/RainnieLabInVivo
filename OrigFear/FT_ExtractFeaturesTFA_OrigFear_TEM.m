@@ -107,13 +107,24 @@ colormap(jet); colorbar; axis xy;
 hold all; 
 % for n = 1:nr
 plot(toi,fridge,'w');   % (:,n)
+plot(toi,fridge - 2*w,'--w');
+plot(toi,fridge + 2*w,'--w');
 % end
 
 %% quantify ridge prominence
 
-rpow = sum(tfm(foi' > fridge'-w & foi' < fridge'+w),1,'includenan');
-% not sure why this doesn't work...guess I need to loop through timebins
-
+rpow = NaN(size(toi));
+for t = 1:numel(toi)
+  rpow(t) = sum(tfm(foi >= (fridge(t) - 2*w) & foi <= (fridge(t) + 2*w), t), ...
+    1, 'includenan');
+end
 rprom = rpow./sum(tfm,1,'includenan');
 figure; plot(toi,rpow); hold all; 
 yyaxis right; plot(toi,rprom);
+
+%% correlate freq & tuning
+
+figure; scatter(fridge(toi <= 0), rprom(toi <= 0)); hold all; 
+scatter(fridge(toi > 0 & toi <= 30), rprom(toi > 0 & toi <= 30))
+scatter(fridge(toi > 30), rprom(toi > 30))
+legend({'Before','During','After'})
