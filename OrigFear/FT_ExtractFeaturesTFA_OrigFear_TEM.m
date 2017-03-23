@@ -3,9 +3,9 @@
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
-% wb = waitbar(0,'Initializing...');   % will display progress through loop
-% h = findall(wb,'Type','text');
-% h(1).Interpreter = 'none';
+wb = waitbar(0,'Initializing...');   % will display progress through loop
+h = findall(wb,'Type','text');
+h(1).Interpreter = 'none';
 
 info_origfear   % load all background info & final parameters
 
@@ -13,62 +13,52 @@ zthresh       = 15;         % analyze data cleaned using this artifact threshold
 cthresh       = 3;          % and this clipping threshold
 spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
 normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
-normtype.coh  = 'Zraw';     % pseudo-z-score of coherograms (no transform)
+% normtype.coh  = 'Zraw';     % pseudo-z-score of coherograms (no transform)
 redo          = false;      % to ignore & overwrite old files
 plt           = true;       % to plot visualization of extracted features
 
 % errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 % rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
-fields = fieldnames(normtype);
+% fields = fieldnames(normtype);
 
-%% experiment with poster rat's best data
+%% loop through all rats
 
-r = 1;    % 200
-p = 2;    % recall
-tn = 1;   % 1st tone
-s = 1;    % CS+
-sf = 1;   % pow
-chnames = 'label';  % for pow
-% winlen = 2^nextpow2(4*fsample);   % 4s windows
-% tlim = [-10 10];  % just for a sample of how it does at tone onset
-% 
-% %% load cleaned data
-% 
-% datainputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-%     'AllClean_z' num2str(zthresh) '_clip' num2str(cthresh) ...
-%     '_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
-% 
-% % load(datainputfile)
-% 
-% ch = ismember(data.label,ratT.mPFC{r});
-% tr = ismember(data.trialinfo,[tn s p],'rows');
-% td = data.time{tr};
-% tndx = td >= tlim(1) & td <= tlim(2);
-% dat = data.trial{tr}(ch,tndx);
-% td = td(tndx);
-% 
-% % clearvars data
-% 
-% %% experiment with "synchrosqueezed" Fourier transform for noise reduction
-% % may not be appropriate for neural signals because of the pink noise background
-% 
-% [sst,f] = fsst(dat,fsample,winlen);   % window doesn't seem to matter much
-% 
-% sst = abs(sst);
-% figure; imagesc(td,f,sst); colormap(jet); colorbar; axis xy; 
-% % plotting log scale power here looks really strange because of so many 0s?
-% 
-% % nr = 3;
-% % nfb = find(foi >= 6,1,'first') - find(foi <= 4,1,'last');
-% % nfb = find(f == max(fridge(:,1)));
-% fridge = tfridge(sst,f,1); %,'NumRidges',nr,'NumFrequencyBins',nfb);
-% % 1st goes from 8-11 Hz before tone to 3-4 Hz during
-% % 2nd swaps from 1-6 Hz before tone to 7-13 Hz during
-% 
-% ylim([min(f) max(fridge(:))]); hold all; 
-% for n = 1:nr
-%   plot(td,fridge(:,n));
-% end
+for r = setdiff(find(~ratT.excluded)',skiprats)
+  tic   % will time computations per rat
+  %% preallocate aggregate variable
+
+  stat = struct('dimord','rpt_chan_time', 'peakf',[], 'peakpow',[], 'peakprom',[]);
+
+  %% define baseline freq inputfile
+    
+    inputfile = [datafolder num2str(ratT.ratnums(r)) filesep 'Baseline' ...
+      num2str(ratT.ratnums(r)) spectype 'TFApow.mat'];
+    
+    %% verify existence
+    
+    if ~exist(inputfile,'file')
+      warning(['Skipping rat #' num2str(ratT.ratnums(r)) '''s powspctrm because ' ...
+        inputfile(numel(datafolder):end) ' was not found.'])
+      continue % to next field
+    end
+    
+    %% load baseline freq
+    
+    waitbar((r-1)/size(ratT,1), wb, ['Loading baseline freq file: ' ...
+      newline inputfile(numel(datafolder):end)])
+    S = load(inputfile);
+    varname = fieldnames(S);  % may be freq (for pow) or stat (for coh)
+    BLfreq = S.(varname{1});  % there should only be 1
+    S = [];
+    
+    %% process 1 trial at a time to minimize memory use
+    
+    s = 1;  % there are only CS+s in this experiment
+    
+    for p = 1:3    % phase number, excluding baseline
+      for tn = 1:expected(p)   % trial number within phase
+        tr = sum([tn expected(1:p-1)]); % trl # over whole expt. for errlog
+    
 
 %% or spectro/coherograms
 

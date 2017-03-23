@@ -156,3 +156,6 @@ cfg.uvar = 3;   % units of observation, if I add rat # as a 3rd row of design af
 % for stats, it might be easier to just do mtmfft on before, during, and after,
 % but that would require way too much tapering (or averaging or whatever other
 % kind of smoothing across frequencies)
+
+% output from freqstats has same dimord as input, minus rpt/subj dim
+% 
