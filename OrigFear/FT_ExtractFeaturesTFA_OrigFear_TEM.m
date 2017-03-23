@@ -128,3 +128,10 @@ figure; scatter(fridge(toi <= 0), rprom(toi <= 0)); hold all;
 scatter(fridge(toi > 0 & toi <= 30), rprom(toi > 0 & toi <= 30))
 scatter(fridge(toi > 30), rprom(toi > 30))
 legend({'Before','During','After'})
+
+%% explore similar FT functions to identify a reasonable data structure
+
+% maybe something like
+stat = struct('peakf',fridge', 'peakpow',rpow, 'peakprom',rprom, 'time',toi);
+% but with dimord subj_rpt_chan_time? do any functions use both subj & rpt?
+% I guess I could just add rat # as a column in trialinfo
