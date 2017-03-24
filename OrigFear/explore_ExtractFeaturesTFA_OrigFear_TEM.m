@@ -12,6 +12,7 @@ info_origfear   % load all background info & final parameters
 zthresh       = 15;         % analyze data cleaned using this artifact threshold
 cthresh       = 3;          % and this clipping threshold
 spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
+winlen        = 4;          % movwin(1) = window length (s)
 normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
 normtype.coh  = 'Zraw';     % pseudo-z-score of coherograms (no transform)
 redo          = false;      % to ignore & overwrite old files
@@ -29,6 +30,8 @@ tn = 1;   % 1st tone
 s = 1;    % CS+
 sf = 1;   % pow
 chnames = 'label';  % for pow
+% sf = 2;   % coh
+% chnames = 'labelcmb';  % for coh
 % winlen = 2^nextpow2(4*fsample);   % 4s windows
 % tlim = [-10 10];  % just for a sample of how it does at tone onset
 % 
@@ -40,7 +43,7 @@ chnames = 'label';  % for pow
 % 
 % % load(datainputfile)
 % 
-% ch = ismember(data.label,ratT.mPFC{r});
+% ch = ismember(data.(chnames),ratT.mPFC{r});
 % tr = ismember(data.trialinfo,[tn s p],'rows');
 % td = data.time{tr};
 % tndx = td >= tlim(1) & td <= tlim(2);
@@ -74,59 +77,88 @@ chnames = 'label';  % for pow
 
 freqinputfile = [datafolder num2str(ratT.ratnums(r)) filesep stimuli{s} ...
   num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) spectype 'TFA' ...
-  fields{sf} '.mat'];
+  fields{sf} num2str(winlen) 's.mat'];
 
-load(freqinputfile)
-
-goodchs{r} = freq.label;
-ch = ismember(freq.label,ratT.mPFC{r});
-tfm = squeeze(freq.([fields{sf} 'spctrm'])(ch,:,:));
+S = load(freqinputfile);
+    varname = fieldnames(S);  % may be freq (for pow) or stat (for coh)
+    freq = S.(varname{1});  % there should only be 1
+    S = [];
+    
+% goodchs{r} = freq.(chnames);
+ch = ismember(freq.(chnames),ratT.mPFC{r});
+% ch = sum(ismember(freq.(chnames),ratT.mPFC{r}),2) + ...
+%   sum(ismember(freq.(chnames),ratT.BLA{r}),2) == 2;
+tfm = abs(squeeze(freq.([fields{sf} 'spctrm'])(1,ch,:,:)));
 foi = freq.freq;
 toi = freq.time;
-w = freq.cfg.tapsmofrq;
+w = ft_findcfg(freq.cfg,'tapsmofrq');   % finds field w/in nested previous cfgs
 
-% clearvars freq
+clearvars freq
 
 %% experiment w/ ridge extraction to identify delta frequency & strength
 % have to start with unnormalized (& untransformed) spectrogram (expects energy)
 
 % single ridge with no penalty for switching frequencies is simple & works fine
-% for this strong delta signal
+% for this strong delta signal - ONLY FOR RAW POWSPCTRM, not cohspctrm, & not
+% normalized (those may work with some penalty, but I can't think of an
+% objective way to set it)
 
-% tfmsc = tfm.*repmat(foi',1,size(tfm,2));  % scale by 1/f
+% tfmsc = tfm.*repmat(foi',1,size(tfm,2));  % scale by 1/f (this is only going
+% to work for delta anyway, so don't bother)
 mx = max(abs(tfm(:)))*ones(size(toi));
 % nr = 3;
 % nfb = find(foi >= 6,1,'first') - find(foi <= 4,1,'last');
 % nfb = find(foi == max(fridge(:,1)));
 fridge = tfridge(tfm,foi); %,0.01,'NumRidges',nr,'NumFrequencyBins',nfb);
+% fridge = tfridge(tfm,foi,1);
 % 1st ranges 1.8-10.1 Hz before tone, drifts from 3.5 to 2.8 Hz during tone,
 % ranges 2.3-5 Hz after tone
 mf = find(foi > (max(fridge(:)) + w),1,'first');
-figure; imagesc(toi,foi(1:(mf+1)), 10*log10(tfm(1:(mf+1),:)));
+if isempty(mf)
+  mf = numel(foi);
+end
+figure; imagesc(toi, foi(1:mf), tfm(1:mf,:));
 colormap(jet); colorbar; axis xy; 
 hold all; 
 % for n = 1:nr
 plot(toi,fridge,'w');   % (:,n)
-plot(toi,fridge - 2*w,'--w');
-plot(toi,fridge + 2*w,'--w');
+plot(toi,fridge - w,'--w');
+plot(toi,fridge + w,'--w');
 % end
 
 %% quantify ridge prominence
 
 rpow = NaN(size(toi));
+bandpow = NaN(size(toi));
+% lfpow = NaN(size(toi));
 for t = 1:numel(toi)
-  rpow(t) = sum(tfm(foi >= (fridge(t) - 2*w) & foi <= (fridge(t) + 2*w), t), ...
+  rpow(t) = sum(tfm(foi >= (fridge(t) - w) & foi <= (fridge(t) + w), t), ...
     1, 'includenan');
+    bandpow(t) = sum(tfm(foi >= (fridge(t) - 3*w) & foi <= (fridge(t) + 3*w), t), ...
+      1, 'includenan');
+%   lfpow(t) = sum(tfm(foi <= 30, t), 1, 'includenan');
 end
-rprom = rpow./sum(tfm,1,'includenan');
+rtun = rpow./(bandpow-rpow);  % tuning of peak band compared to same size bands above & below
+% rprom = rpow./lfpow;  % prominence within low freq band (don't know for sure that all peaks will be <30 Hz
+rprom = rpow./sum(tfm,1,'includenan');  % prominence w/in total spectral power
 figure; plot(toi,rpow); hold all; 
-yyaxis right; plot(toi,rprom);
+yyaxis right; plot(toi,rprom,toi,rtun);
 
 %% correlate freq & tuning
 
 figure; scatter(fridge(toi <= 0), rprom(toi <= 0)); hold all; 
 scatter(fridge(toi > 0 & toi <= 30), rprom(toi > 0 & toi <= 30))
 scatter(fridge(toi > 30), rprom(toi > 30))
+legend({'Before','During','After'})
+
+figure; scatter(fridge(toi <= 0), rpow(toi <= 0)); hold all; 
+scatter(fridge(toi > 0 & toi <= 30), rpow(toi > 0 & toi <= 30))
+scatter(fridge(toi > 30), rpow(toi > 30))
+legend({'Before','During','After'})
+
+figure; scatter(fridge(toi <= 0), rtun(toi <= 0)); hold all; 
+scatter(fridge(toi > 0 & toi <= 30), rtun(toi > 0 & toi <= 30))
+scatter(fridge(toi > 30), rtun(toi > 30))
 legend({'Before','During','After'})
 
 %% explore similar FT functions to identify a reasonable data structure

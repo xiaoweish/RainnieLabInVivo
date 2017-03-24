@@ -12,14 +12,15 @@ info_origfear   % load all background info & final parameters
 zthresh       = 15;         % analyze data cleaned using this artifact threshold
 cthresh       = 3;          % and this clipping threshold
 spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
+winlen        = 3;          % movwin(1) = length of moving windows
 normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
-% normtype.coh  = 'Zraw';     % pseudo-z-score of coherograms (no transform)
+normtype.coh  = 'Zraw';     % pseudo-z-score of coherograms (no transform)
 redo          = false;      % to ignore & overwrite old files
 plt           = true;       % to plot visualization of extracted features
 
-% errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
-% rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
-% fields = fieldnames(normtype);
+errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
+rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
+fields = fieldnames(normtype);
 
 %% loop through all rats
 
@@ -29,16 +30,27 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
 
   stat = struct('dimord','rpt_chan_time', 'peakf',[], 'peakpow',[], 'peakprom',[]);
 
-  %% define baseline freq inputfile
+  %% loop through powspctrm & cohspctrm
+  
+  fields = fieldnames(normtype);
+  
+  for sf = 1:numel(fields)  % spectral field
+    if strcmp(fields{sf},'coh')
+      chnames = 'labelcmb';
+    else
+      chnames = 'label';
+    end
+    
+    %% define baseline freq inputfile
     
     inputfile = [datafolder num2str(ratT.ratnums(r)) filesep 'Baseline' ...
-      num2str(ratT.ratnums(r)) spectype 'TFApow.mat'];
+      num2str(ratT.ratnums(r)) spectype 'TFA' fields{sf} num2str(winlen) 's.mat'];
     
     %% verify existence
     
     if ~exist(inputfile,'file')
-      warning(['Skipping rat #' num2str(ratT.ratnums(r)) '''s powspctrm because ' ...
-        inputfile(numel(datafolder):end) ' was not found.'])
+      warning(['Skipping rat #' num2str(ratT.ratnums(r)) '''s ' fields{sf} ...
+        'spctrm because ' inputfile(numel(datafolder):end) ' was not found.'])
       continue % to next field
     end
     
@@ -51,6 +63,10 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     BLfreq = S.(varname{1});  % there should only be 1
     S = [];
     
+    %% identify & quantify time-frequency ridges in baseline data
+    
+    
+    
     %% process 1 trial at a time to minimize memory use
     
     s = 1;  % there are only CS+s in this experiment
@@ -58,13 +74,12 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     for p = 1:3    % phase number, excluding baseline
       for tn = 1:expected(p)   % trial number within phase
         tr = sum([tn expected(1:p-1)]); % trl # over whole expt. for errlog
-    
-
-%% or spectro/coherograms
+        
+        %% or spectro/coherograms
 
 freqinputfile = [datafolder num2str(ratT.ratnums(r)) filesep stimuli{s} ...
   num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) spectype 'TFA' ...
-  fields{sf} '.mat'];
+  fields{sf} num2str(mtmf.movwin(1)) 's.mat'];
 
 load(freqinputfile)
 
