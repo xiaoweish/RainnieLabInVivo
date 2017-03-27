@@ -110,8 +110,8 @@ git pull -s recursive -X theirs
 
 % to change back to the remote version altogether, keeping none of your changes
 % (like if you accidentally make changes to the master branch when you don't
-% have write access, but you may want to stash these changes and apply them to
-% another branch first)
+% have write access, but you may want to create another branch to save these
+% changes first)
 git reset --hard origin/master
 
 %% to fix a repository that is broken by a computer crash
