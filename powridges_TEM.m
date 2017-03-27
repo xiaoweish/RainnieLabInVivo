@@ -86,7 +86,8 @@ stat.label = freq.label;  % cell array included above makes stat into a non-scal
 for tr = 1:numel(cfg.trials)
   for ch = 1:numel(cfg.channel)
     tfm = abs(squeeze(freq.powspctrm(tr,ch,:,:)));
-    stat.fridge(tr,ch,:) = tfridge(tfm,freq.freq);
+    tnan = any(isnan(tfm),1);
+    stat.fridge(tr,ch,~tnan) = tfridge(tfm(:,~tnan),freq.freq);
     for t = 1:numel(freq.time)
       stat.rpow(tr,ch,t) = sum(tfm(freq.freq >= (stat.fridge(tr,ch,t) - w) & ...
         freq.freq <= (stat.fridge(tr,ch,t) + w), t), 1, 'includenan');
@@ -97,12 +98,6 @@ for tr = 1:numel(cfg.trials)
     end
   stat.rprom(tr,ch,:) = stat.rpow(tr,ch,:)./shiftdim(sum(tfm,1,'includenan'),-1);
   end
-end
-
-%% check for appropriate handling of NaNs
-
-if any(isnan([stat.rprom(:); stat.rpow(:); stat.rtun(:); stat.fridge(:)]))
-  keyboard
 end
 
 %% save output variable, if desired

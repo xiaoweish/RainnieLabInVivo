@@ -78,12 +78,23 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) spectype ...
         'TFApow' num2str(winlen) 's_powridges.mat'];
       
+      %% check whether files exist
+      
       if exist(cfg.outputfile,'file') && ~redo
         errlog{r,tr} = ['tfridges already extracted from Rat #' ...
           num2str(ratT.ratnums(r)) '''s CS+' num2str(tn) 'of' phases{p} '. Skipping.'];
         warning(errlog{r,tr})
         continue  % to next tone
       end
+      
+      if ~exist(cfg.inputfile,'file')
+        errlog{r,tr} = ['input file does not exist for Rat #' num2str(ratT.ratnums(r)) ...
+          '''s CS+' num2str(tn) 'of' phases{p} '. Skipping.'];
+        warning(errlog{r,tr})
+        continue  % to next tone
+      end
+      
+      %% extract powridges
       
       stat = powridges_TEM(cfg);
       
@@ -100,8 +111,9 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           scatter(stat.rprom(1,ch,stat.time > 30), ...
             stat.fridge(1,ch,stat.time > 30))
           xlabel('Ridge Prominence'); ylabel('Frequency (Hz)');
-          title(stat.label{ch}); legend({'Before','During','After'})
+          title(stat.label{ch}); 
         end
+        legend({'Before','During','After'})
       end
     end
     if plt
