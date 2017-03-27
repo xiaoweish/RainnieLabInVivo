@@ -10,9 +10,11 @@ cd([fileparts(userpath) filesep 'GitHub' filesep 'fieldtrip'])
 disp('     running "git fetch --all --prune -v"')
 git fetch --all --prune -v
 
-% update local master branch with changes made on another computer
-disp('     running "git pull origin master:master -v"')
-git pull origin master:master -v
+% % update local master branch with changes made on another computer - commented
+% % because we shouldn't need to do this, as there should never be any changes
+% % made to origin/master that aren't in upstream/master
+% disp('     running "git pull origin master:master -v"')
+% git pull origin master:master -v
 
 % update local master branch to the latest official version of FieldTrip
 disp('     running "git pull upstream master:master -v"')
@@ -50,11 +52,11 @@ disp('     running "git fetch --all --prune -v"')
 git fetch --all --prune -v
 
 % update local master branch with changes made on another computer - errors
-% here may indicate that you have made local changes that need to be pushed
+% here may indicate that you have made local changes that need to be committed
 % first (see below).  If you're not the repo owner and accidentally made
 % changes to the master branch, create a new branch from it, then revert
-% the changes to master, using:
-% git reset --hard <last common commit with origin/master>
+% the local master branch back to the remote version, using:
+% git reset --hard origin/master
 disp('     running "git pull origin master:master -v"')
 git pull origin master:master -v
 
