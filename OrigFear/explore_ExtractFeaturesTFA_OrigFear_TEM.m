@@ -13,8 +13,8 @@ zthresh       = 15;         % analyze data cleaned using this artifact threshold
 cthresh       = 3;          % and this clipping threshold
 spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
 winlen        = 4;          % movwin(1) = window length (s)
-normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
-normtype.coh  = 'Zraw';     % pseudo-z-score of coherograms (no transform)
+% normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
+% normtype.coh  = 'Zraw';     % pseudo-z-score of coherograms (no transform)
 redo          = false;      % to ignore & overwrite old files
 plt           = true;       % to plot visualization of extracted features
 
