@@ -88,7 +88,7 @@ for tr = 1:numel(cfg.trials)
     tfm = abs(squeeze(freq.powspctrm(tr,ch,:,:)));
     tnan = any(isnan(tfm),1);
     stat.fridge(tr,ch,~tnan) = tfridge(tfm(:,~tnan),freq.freq);
-    for t = 1:numel(freq.time)
+    for t = find(~tnan)
       stat.rpow(tr,ch,t) = sum(tfm(freq.freq >= (stat.fridge(tr,ch,t) - w) & ...
         freq.freq <= (stat.fridge(tr,ch,t) + w), t), 1, 'includenan');
       stat.rtun(tr,ch,t) = stat.rpow(tr,ch,t) ./ ...

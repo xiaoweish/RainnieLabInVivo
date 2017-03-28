@@ -14,11 +14,17 @@ cthresh       = 3;          % and this clipping threshold
 spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
 winlen        = 4;          % movwin(1) = length of moving windows
 redo          = true;       % to ignore & overwrite old files
-plt           = true;       % to plot visualization of extracted features
+plt           = false;      % to plot visualization of extracted features
 skiprats      = [];         % already processed or running on another computer
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
+
+%% preallocate aggregate table
+
+ridgeT = table([], [], [], [], [], [], [], [], ...
+  'VariableNames',{'rat','channel','trial','time','fridge','rpow','rprom','rtun',});
+outputfile = [datafolder 'powridges_agg' datestr(now,29) '.mat'];
 
 %% loop through all rats
 
@@ -81,8 +87,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       %% check whether files exist
       
       if exist(cfg.outputfile,'file') && ~redo
-        errlog{r,tr} = ['tfridges already extracted from Rat #' ...
-          num2str(ratT.ratnums(r)) '''s CS+' num2str(tn) 'of' phases{p} '. Skipping.'];
+        errlog{r,tr} = ['tfridges already extracted from Rat #' num2str(ratT.ratnums(r)) ...
+          '''s CS+ ' num2str(tn) ' of ' phases{p} '. Skipping.'];
         warning(errlog{r,tr})
         continue  % to next tone
       end
@@ -98,6 +104,17 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       stat = powridges_TEM(cfg);
       
+      %% statistically compare fridge/rpow/rprom/rtun before/during/after tone
+      
+      for ch = 1:numel(stat.label)
+        chT = table(repmat(num2str(ratT.ratnums(r)),numel(stat.time),1), ...
+          repmat(stat.label{ch},numel(stat.time),1), repmat(tr,numel(stat.time),1), ...
+          stat.time', squeeze(stat.fridge(1,ch,:)), squeeze(stat.rpow(1,ch,:)), ...
+          squeeze(stat.rprom(1,ch,:)), squeeze(stat.rtun(1,ch,:)), ...
+          'VariableNames',{'rat','channel','trial','time','fridge','rpow','rprom','rtun',});
+        ridgeT = [ridgeT; rmmissing(chT)]; %#ok<AGROW>
+      end
+      
       %% plot visualizations if desired
       
       if plt
@@ -105,21 +122,40 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         for ch = 1:numel(stat.label)
           subplot(4,4,ch);
           scatter(stat.rprom(1,ch,stat.time < 0), ...
-            stat.fridge(1,ch,stat.time < 0)); hold all;
+            stat.fridge(1,ch,stat.time < 0), '.'); hold all;
           scatter(stat.rprom(1,ch,stat.time > 0 & stat.time < 30), ...
-            stat.fridge(1,ch,stat.time > 0 & stat.time < 30))
+            stat.fridge(1,ch,stat.time > 0 & stat.time < 30), '.')
           scatter(stat.rprom(1,ch,stat.time > 30), ...
-            stat.fridge(1,ch,stat.time > 30))
+            stat.fridge(1,ch,stat.time > 30), '.')
           xlabel('Ridge Prominence'); ylabel('Frequency (Hz)');
-          title(stat.label{ch}); 
+          title(stat.label{ch}); axis tight;
         end
-        legend({'Before','During','After'})
+        legend({'Before','During','After'}, 'FontSize',6, 'Location','Best')
       end
+      
+      %% save progress on ridgeT
+      
+      save(outputfile,'ridgeT');
+      
     end
     if plt
       keyboard % pause to examine figures
     end
   end
+  %% statistically compare ridge measurements by trial & reltime for each ch
+  
+  for ch = 1:numel(stat.label)
+    partialT = ridgeT(ismember(ridgeT.rat,num2str(ratT.ratnums(r)),'rows') ...
+      & ismember(ridgeT.channel,stat.label{ch},'rows'),3:end);
+    partialT.reltime = discretize(partialT.time, [min(stat.time) 0 30 max(stat.time)], ...
+      'categorical',{'Before','During','After'}, 'IncludedEdge','right');
+    partialT.block = discretize(partialT.trial, [0 3 7 10 14 17 20 29 32 35 44 47], ...
+      'categorical',{'EarlyHabit','MidHabit','LateHabit','EarlyAcq','LateAcq',...
+      'EarlyExt1','MidExt1','LateExt1','EarlyExt2','MidExt2','LateExt2'}, 'IncludedEdge','right');
+    [p,tbl,stats,terms] = anovan(y,group,Name,Value);
+  end
+  
+  %% save processing time
   rattime(r) = toc;
 end
 

@@ -11,7 +11,6 @@ switch expt
     toilim    = [-30 60];   % time range of interest, in seconds
     foilim    = [0.7 300];  % frequency range of interest, in seconds
     flogres   = 20;         % log freq resolution in # of bins per power of 2
-    flinres   = 0.25;       % linear frequency resolution in Hz per bin
     fsample   = 1000;       % sampling frequency for LFPs
     minw      = 0.5;        % Hz, narrowest meaningful bandwidth (f +/-w)
     max60w    = 2.5;        % Hz, widest bandwidth allowed at 60 Hz
@@ -42,14 +41,14 @@ switch analysis
     cfg.pad = (2^nextpow2((range(cfg.toi)+max(cfg.wavlen))*fsample))/fsample;
     
   case 'mtmfft_movwin'  % input to custom function mtmfft_movwin_TEM.m for Chronux-like spectrograms & coherograms
-    cfg.movwin = [4 0.2];   % window length & shift size (data is restructured into overlapping trials)
+    cfg.movwin = [2 0.2];   % window length & shift size (data is restructured into overlapping trials)
     cfg.method = 'mtmfft';  % this gives the whole spectrum with same freq resolution
     cfg.output = 'powandcsd';   % if multiple channels are passed together
     cfg.keeptrials = 'yes';     % refers to any unique rows of data.trialinfo
     cfg.pad = (2^nextpow2(cfg.movwin(1)*fsample))/fsample;
     cfg.foilim = foilim;  % full frequency range of preamp filters
-    cfg.tapsmofrq = max(flinres, 2/cfg.movwin(1));
-    % don't care about bands narrower than +/-flinres, but remember that
+    cfg.tapsmofrq = max(minw, 2/cfg.movwin(1));
+    % don't care about bands narrower than +/-minw, but remember that
     % in each artifact-free subtrial, ndatsample must be >= 2/cfg.tapsmofrq
     
   case 'mtmconvol'  % input to ft_freqanalysis for their version of multi-taper time-frequency analysis
