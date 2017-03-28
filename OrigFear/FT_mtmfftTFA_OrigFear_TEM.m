@@ -1,7 +1,7 @@
 %% Calculate raw spectrograms & coherograms using mtmfft_movwin_TEM.m
 % took approx 29 hours for 4 or 8s windows (3/24 & 3/10/17, respectively),
 % produced warnings about trialinfo dimord and java errors, but nothing blocking
-% progress
+% progress.  <24 hours for 2s windows (3/27/17) w/ no java errors.
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
