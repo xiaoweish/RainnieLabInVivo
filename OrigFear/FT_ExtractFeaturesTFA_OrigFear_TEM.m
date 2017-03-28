@@ -22,8 +22,8 @@ rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
 
 %% preallocate aggregate table
 
-ridgeT = table([], [], [], [], [], [], [], [], ...
-  'VariableNames',{'rat','channel','trial','time','fridge','rpow','rprom','rtun',});
+ridgeT = table([], [], [], [], [], [], [], [], 'VariableNames', ...
+  {'rat','channel','trial','time','fridge','rpow','rprom','rtun',});
 outputfile = [datafolder 'powridges_agg' datestr(now,29) '.mat'];
 
 %% loop through all rats
@@ -47,7 +47,20 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       num2str(ratT.ratnums(r)) '''s Baseline. Skipping.'];
     warning(errlog{r,sum(expected)})
   else
-    stat = powridges_TEM(cfg);
+    %% extract powridges
+      
+      stat = powridges_TEM(cfg);
+      
+      %% arrange data in a table, remove missing values, and append to aggregate
+      
+      for ch = 1:numel(stat.label)
+        chT = table(repmat(num2str(ratT.ratnums(r)),numel(stat.time),1), ...
+          repmat(stat.label{ch},numel(stat.time),1), repmat(sum(expected),numel(stat.time),1), ...
+          stat.time', squeeze(stat.fridge(1,ch,:)), squeeze(stat.rpow(1,ch,:)), ...
+          squeeze(stat.rprom(1,ch,:)), squeeze(stat.rtun(1,ch,:)), ...
+          'VariableNames',{'rat','channel','trial','time','fridge','rpow','rprom','rtun',});
+        ridgeT = [ridgeT; rmmissing(chT)]; %#ok<AGROW>
+      end
     
     %% plot visualizations if desired
     
@@ -90,6 +103,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         errlog{r,tr} = ['tfridges already extracted from Rat #' num2str(ratT.ratnums(r)) ...
           '''s CS+ ' num2str(tn) ' of ' phases{p} '. Skipping.'];
         warning(errlog{r,tr})
+%         load(outputfile);   % get most recent ridgeT?
         continue  % to next tone
       end
       
@@ -104,7 +118,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       stat = powridges_TEM(cfg);
       
-      %% statistically compare fridge/rpow/rprom/rtun before/during/after tone
+      %% arrange data in a table, remove missing values, and append to aggregate
       
       for ch = 1:numel(stat.label)
         chT = table(repmat(num2str(ratT.ratnums(r)),numel(stat.time),1), ...
@@ -145,14 +159,23 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   %% statistically compare ridge measurements by trial & reltime for each ch
   
   for ch = 1:numel(stat.label)
+    %% simplify table
     partialT = ridgeT(ismember(ridgeT.rat,num2str(ratT.ratnums(r)),'rows') ...
       & ismember(ridgeT.channel,stat.label{ch},'rows'),3:end);
-    partialT.reltime = discretize(partialT.time, [min(stat.time) 0 30 max(stat.time)], ...
-      'categorical',{'Before','During','After'}, 'IncludedEdge','right');
-    partialT.block = discretize(partialT.trial, [0 3 7 10 14 17 20 29 32 35 44 47], ...
-      'categorical',{'EarlyHabit','MidHabit','LateHabit','EarlyAcq','LateAcq',...
-      'EarlyExt1','MidExt1','LateExt1','EarlyExt2','MidExt2','LateExt2'}, 'IncludedEdge','right');
-    [p,tbl,stats,terms] = anovan(y,group,Name,Value);
+    partialT.block = discretize(partialT.trial, blkedges, ...
+      'categorical',blknames, 'IncludedEdge','right');
+    partialT.reltime = discretize(partialT.time, [-inf 0 30 60 inf], ...
+      'categorical', {'Before','During','After','NoTones'}, 'IncludedEdge','right');
+    partialT.reltime(ismember(partialT.block,'Baseline','rows'),:) = 'NoTones';
+    
+    %% run stats
+%     [d,p,stats] = manova1(partialT{ismember(partialT.reltime,'During','rows'), 3:6}, ...
+%       partialT.block(ismember(partialT.reltime,'During','rows')));
+%     manovacluster(stats)
+    [p,tbl,stats,terms] = anovan(partialT.rpow, ...
+      [{partialT.reltime} {partialT.block}], 'model','full', ...
+      'varnames',{'reltime','block'});
+    [c,m,h,gnames] = multcompare(stats,'Dimension',[1 2]);
   end
   
   %% save processing time

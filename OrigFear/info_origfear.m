@@ -41,6 +41,14 @@ abbr = {'FC', 'Rcl', 'Ext', 'BL'};  % for filenames
 % expected # of trials per phase, for error checking
 expected = [17 15 15 1];
 
+% break into 3-4 tone blocks to use as grouping for rough stats
+blkedges = unique(ceil([linspace(0,10,4) linspace(10,expected(1),3) ...
+  linspace(expected(1),sum(expected(1:2)),6) ...
+  linspace(sum(expected(1:2)),sum(expected(1:3)),6) sum(expected)]));
+blknames = {'Hab1','Hab2','Hab3','Acq1','Acq2','Rcl1', ...
+  'Rcl2','Rcl3','Rcl4','Rcl5','Ext1','Ext2','Ext3','Ext4','Ext5','BL'};
+% verify lineup with [blknames'  num2cell(cumsum(diff(blkedges')))]
+
 % each row # here corresponds to the numerical code that will represent
 % which region's data is being used for phase or amplitude source data
 regions = {'mPFC'; 'BLA'};
