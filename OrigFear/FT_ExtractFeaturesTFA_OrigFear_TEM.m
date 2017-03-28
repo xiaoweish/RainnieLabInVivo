@@ -12,9 +12,10 @@ info_origfear   % load all background info & final parameters
 zthresh       = 15;         % analyze data cleaned using this artifact threshold
 cthresh       = 3;          % and this clipping threshold
 spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
-winlen        = 4;          % movwin(1) = length of moving windows
-redo          = true;       % to ignore & overwrite old files
+winlen        = 2;          % movwin(1) = length of moving windows
+redo          = false;      % to ignore & overwrite old files
 plt           = false;      % to plot visualization of extracted features
+dostats       = false;      % rough group stats for each channel - NOT DONE
 skiprats      = [];         % already processed or running on another computer
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
@@ -24,7 +25,18 @@ rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
 
 ridgeT = table([], [], [], [], [], [], [], [], 'VariableNames', ...
   {'rat','channel','trial','time','fridge','rpow','rprom','rtun',});
-outputfile = [datafolder 'powridges_agg' datestr(now,29) '.mat'];
+outputfile = [datafolder 'powridges' num2str(winlen) 's_agg' datestr(now,29) '.mat'];
+
+if exist(outputfile,'file') && ~redo
+  load(outputfile)
+  done = struct('rat',unique(ridgeT.rat,'rows'), 'trial',unique(ridgeT.trial), ...
+    'channel',unique(ridgeT.channel,'rows'), ...
+    'count',crosstab(ridgeT.rat,ridgeT.trial,ridgeT.channel));
+  for r = find(ismember(ratT.ratnums,done.rat))'
+    % FIXME: write something that checks if it's all done & add that rat to
+    % skiprats
+  end
+end
 
 %% loop through all rats
 
@@ -158,6 +170,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   end
   %% statistically compare ridge measurements by trial & reltime for each ch
   
+  if dostats
   for ch = 1:numel(stat.label)
     %% simplify table
     partialT = ridgeT(ismember(ridgeT.rat,num2str(ratT.ratnums(r)),'rows') ...
@@ -176,6 +189,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       [{partialT.reltime} {partialT.block}], 'model','full', ...
       'varnames',{'reltime','block'});
     [c,m,h,gnames] = multcompare(stats,'Dimension',[1 2]);
+  end
   end
   
   %% save processing time
