@@ -206,31 +206,39 @@ end
 %% channels to use (or exclude if prefaced by '-') for each rat
 % defaults to 'AD*' if empty
 goodchs{1} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft2s
 % {'AD*','-AD16'};   before mtmfft
 ratT.mPFC{1} = 'AD05';
 ratT.BLA{1} = 'AD11';
 ratT.finalch(1) = true; % really
 
-goodchs{2} = {'AD*'}; % was ,'-AD04','-AD07','-AD08','-AD15'
+goodchs{2} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft2s
+% before mtmfft:  {'AD*'}; % was ,'-AD04','-AD07','-AD08','-AD15'
 % but NONE of these cause more than 152 ms of clipping within core trials
 ratT.mPFC{2} = 'AD05';
 ratT.BLA{2} = 'AD14';
 ratT.finalch(2) = true; % just to get something done but really false;
 
-goodchs{3} = {'AD*','-AD06','-AD08','-AD13','-AD16'}; % maybe ,'-AD07','-AD09'
-% but these clip the same amount as others. 6 & 8 were disabled during recording
+goodchs{3} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD07'; ...  % 6 & 8 were disabled during recording
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};   % otherwise all, from mtmfft2s
+% before mtmfft:  {'AD*','-AD06','-AD08','-AD13','-AD16'}; % maybe ,'-AD07','-AD09'
+% but these clip the same amount as others.
 ratT.mPFC{3} = 'AD03';
 ratT.BLA{3} = 'AD14';
 ratT.finalch(3) = true; % just to get something done but really false;
 
-goodchs{4} = {'AD*','-AD16'};   % others clip similar amounts (medium)
+goodchs{4} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft2s
+% before mtmfft:  {'AD*','-AD16'};   % others clip similar amounts (medium)
 ratT.mPFC{4} = 'AD07';
 ratT.BLA{4} = 'AD10';
 ratT.finalch(4) = true; % just to get something done but really false;
 
 goodchs{5} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15'};  % all but 16, from mtmfft
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft2s
+% before mtmfft2s:  {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+%   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15'};  % all but 16, from mtmfft8s?
 ratT.mPFC{5} = 'AD06';
 ratT.BLA{5} = 'AD13';
 ratT.finalch(5) = true; % just to get something done but really false;
@@ -257,7 +265,7 @@ ratT.finalch(8) = true; % just to get something done but really false;
 
 % above based on clipping (notdeadchs), below not
 
-goodchs{9} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08'};  % only 1 array present, from mtmfft
+goodchs{9} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08'};  % only 1 array present, otherwise all, from mtmfft
 % {'AD*','-AD01','-AD02','-AD03','-AD04','-AD05','-AD08',...  % before mtmfft
 ratT.mPFC{9} = 'none';
 ratT.BLA{9} = 'AD07';
