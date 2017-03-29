@@ -1,5 +1,6 @@
 %% extract features from spectrograms & coherograms for stats, correlation
 % with behavior, and/or tracking over time
+% took 14 hours (w/ redo, plt, & dostats all false) on 3/28/17
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
@@ -15,16 +16,21 @@ spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
 winlen        = 2;          % movwin(1) = length of moving windows
 redo          = false;      % to ignore & overwrite old files
 plt           = false;      % to plot visualization of extracted features
-dostats       = false;      % rough group stats for each channel - NOT DONE
+dostats       = false;      % rough group stats for each channel
+display       = 'off';      % on or off for stats outputs
 skiprats      = [];         % already processed or running on another computer
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
 
-%% preallocate aggregate table
+%% preallocate aggregate table & struct
 
 ridgeT = table([], [], [], [], [], [], [], [], 'VariableNames', ...
   {'rat','channel','trial','time','fridge','rpow','rprom','rtun',});
+posthoc = struct('stats',cell(numel(allchs), size(ratT,1)), ...
+  'p',NaN(((numel(blknames)-1)*3)*((numel(blknames)-1)*3-1)/2, ...
+  numel(allchs), size(ratT,1)));
+
 outputfile = [datafolder 'powridges' num2str(winlen) 's_agg' datestr(now,29) '.mat'];
 
 if exist(outputfile,'file') && ~redo
@@ -177,18 +183,25 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       & ismember(ridgeT.channel,stat.label{ch},'rows'),3:end);
     partialT.block = discretize(partialT.trial, blkedges, ...
       'categorical',blknames, 'IncludedEdge','right');
-    partialT.reltime = discretize(partialT.time, [-inf 0 30 60 inf], ...
-      'categorical', {'Before','During','After','NoTones'}, 'IncludedEdge','right');
-    partialT.reltime(ismember(partialT.block,'Baseline','rows'),:) = 'NoTones';
-    
+    partialT.reltime = discretize(partialT.time, [-inf 0 30 inf], ...
+      'categorical', {'Before','During','After'}, 'IncludedEdge','right');
+    partialT(ismember(partialT.block,'BL','rows'),:) = [];
+%     crosstab(partialT.reltime,partialT.block)
+
     %% run stats
+    
 %     [d,p,stats] = manova1(partialT{ismember(partialT.reltime,'During','rows'), 3:6}, ...
 %       partialT.block(ismember(partialT.reltime,'During','rows')));
 %     manovacluster(stats)
-    [p,tbl,stats,terms] = anovan(partialT.rpow, ...
+    [p,tbl,stats,terms] = anovan(partialT.rtun, ...
       [{partialT.reltime} {partialT.block}], 'model','full', ...
-      'varnames',{'reltime','block'});
-    [c,m,h,gnames] = multcompare(stats,'Dimension',[1 2]);
+      'varnames',{'reltime','block'}, 'display',display);
+    posthoc.anovaT{ch,r} = tbl;   % copy ANOVA table into aggregate array
+    [c,m,h,gnames] = multcompare(stats,'Dimension',[1 2], 'display',display);
+    posthoc.p(:,ch,r) = c(:,6);   % copy posthoc p values into aggregate array
+    if ~isfield(posthoc,'gnames')
+      posthoc.gnames = gnames;
+    end
   end
   end
   
