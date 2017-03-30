@@ -5,36 +5,39 @@
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
 wb = waitbar(0,'Initializing...');   % will display progress through loop
-h = findall(wb,'Type','text');
-h(1).Interpreter = 'none';
 
 info_origfear   % load all background info & final parameters
 
-zthresh       = 15;         % analyze data cleaned using this artifact threshold
-cthresh       = 3;          % and this clipping threshold
 spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
 winlen        = 2;          % movwin(1) = length of moving windows
-redo          = false;      % to ignore & overwrite old files
-plt           = false;      % to plot visualization of extracted features
+redo          = false;       % to ignore & overwrite old files
+plt           = false;      % to show scatterplots of extracted features
 dostats       = false;      % rough group stats for each channel
-display       = 'off';      % on or off for stats outputs
+display       = 'off';      % on or off for stats outputs (ANOVA table & posthoc results)
 skiprats      = [];         % already processed or running on another computer
+
+%% preallocate aggregate variables
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
 
-%% preallocate aggregate table & struct
-
+metrics = {'fridge','rpow','rprom','rtun'};
 ridgeT = table([], [], [], [], [], [], [], [], 'VariableNames', ...
-  {'rat','channel','trial','time','fridge','rpow','rprom','rtun',});
-posthoc = struct('stats',cell(numel(allchs), size(ratT,1)), ...
-  'p',NaN(((numel(blknames)-1)*3)*((numel(blknames)-1)*3-1)/2, ...
-  numel(allchs), size(ratT,1)));
+  [{'rat','channel','trial','time'} metrics]);
 
-outputfile = [datafolder 'powridges' num2str(winlen) 's_agg' datestr(now,29) '.mat'];
+posthoc = struct;
+for v = 1:numel(metrics)      
+  posthoc.(metrics{v}) = struct('p',NaN( ...
+    ((numel(blknames)-1)*3)*((numel(blknames)-1)*3-1)/2, ...  % comparisons between each reltime x trlblk
+    numel(allchs), size(ratT,1)));
+  posthoc.(metrics{v}).anovaT = cell(numel(allchs), size(ratT,1));
+end
 
-if exist(outputfile,'file') && ~redo
-  load(outputfile)
+outputagg = [datafolder 'powridges' num2str(winlen) 's_agg' datestr(now,29) '.mat'];
+outputstats = [datafolder 'powridges' num2str(winlen) 's_stats' datestr(now,29) '.mat'];
+
+if exist(outputagg,'file') && ~redo
+  load(outputagg)
   done = struct('rat',unique(ridgeT.rat,'rows'), 'trial',unique(ridgeT.trial), ...
     'channel',unique(ridgeT.channel,'rows'), ...
     'count',crosstab(ridgeT.rat,ridgeT.trial,ridgeT.channel));
@@ -44,6 +47,12 @@ if exist(outputfile,'file') && ~redo
   end
 end
 
+if exist(outputstats,'file') && ~redo
+  load(outputstats)
+  % FIXME: write something that checks if it's all done & add that rat to
+  % skiprats
+end
+
 %% loop through all rats
 
 for r = setdiff(find(~ratT.excluded)',skiprats)
@@ -51,7 +60,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   
   waitbar((r-1)/sum(~ratT.excluded), wb, ...
     ['processing baseline for rat #' num2str(ratT.ratnums(r))])
-    
+  
   %% identify & quantify time-frequency ridges in baseline data
   
   cfg = [];
@@ -66,19 +75,19 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     warning(errlog{r,sum(expected)})
   else
     %% extract powridges
-      
-      stat = powridges_TEM(cfg);
-      
-      %% arrange data in a table, remove missing values, and append to aggregate
-      
-      for ch = 1:numel(stat.label)
-        chT = table(repmat(num2str(ratT.ratnums(r)),numel(stat.time),1), ...
-          repmat(stat.label{ch},numel(stat.time),1), repmat(sum(expected),numel(stat.time),1), ...
-          stat.time', squeeze(stat.fridge(1,ch,:)), squeeze(stat.rpow(1,ch,:)), ...
-          squeeze(stat.rprom(1,ch,:)), squeeze(stat.rtun(1,ch,:)), ...
-          'VariableNames',{'rat','channel','trial','time','fridge','rpow','rprom','rtun',});
-        ridgeT = [ridgeT; rmmissing(chT)]; %#ok<AGROW>
-      end
+    
+    stat = powridges_TEM(cfg);
+    
+    %% arrange data in a table, remove missing values, and append to aggregate
+    
+    for ch = 1:numel(stat.label)
+      chT = table(repmat(num2str(ratT.ratnums(r)),numel(stat.time),1), ...
+        repmat(stat.label{ch},numel(stat.time),1), repmat(sum(expected),numel(stat.time),1), ...
+        stat.time', squeeze(stat.fridge(1,ch,:)), squeeze(stat.rpow(1,ch,:)), ...
+        squeeze(stat.rprom(1,ch,:)), squeeze(stat.rtun(1,ch,:)), ...
+        'VariableNames',ridgeT.Properties.VariableNames);
+      ridgeT = [ridgeT; rmmissing(chT)]; %#ok<AGROW>
+    end
     
     %% plot visualizations if desired
     
@@ -106,7 +115,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       waitbar((r-1 + tr/sum(expected))/sum(~ratT.excluded), wb, ...   % no -1 for tr because baseline is done
         ['processing CS+ ' num2str(tn) ' of ' phases{p} ' for rat #' ...
         num2str(ratT.ratnums(r))])
-    
+      
       cfg = [];
       cfg.inputfile = [datafolder num2str(ratT.ratnums(r)) filesep 'CS+' ...
         num2str(tn) 'of' phases{p} '_' num2str(ratT.ratnums(r)) spectype ...
@@ -121,7 +130,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         errlog{r,tr} = ['tfridges already extracted from Rat #' num2str(ratT.ratnums(r)) ...
           '''s CS+ ' num2str(tn) ' of ' phases{p} '. Skipping.'];
         warning(errlog{r,tr})
-%         load(outputfile);   % get most recent ridgeT?
+        %         load(outputfile);   % get most recent ridgeT?
         continue  % to next tone
       end
       
@@ -143,7 +152,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           repmat(stat.label{ch},numel(stat.time),1), repmat(tr,numel(stat.time),1), ...
           stat.time', squeeze(stat.fridge(1,ch,:)), squeeze(stat.rpow(1,ch,:)), ...
           squeeze(stat.rprom(1,ch,:)), squeeze(stat.rtun(1,ch,:)), ...
-          'VariableNames',{'rat','channel','trial','time','fridge','rpow','rprom','rtun',});
+          'VariableNames',ridgeT.Properties.VariableNames);
         ridgeT = [ridgeT; rmmissing(chT)]; %#ok<AGROW>
       end
       
@@ -167,7 +176,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       %% save progress on ridgeT
       
-      save(outputfile,'ridgeT');
+      save(outputagg,'ridgeT');
       
     end
     if plt
@@ -177,32 +186,42 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   %% statistically compare ridge measurements by trial & reltime for each ch
   
   if dostats
-  for ch = 1:numel(stat.label)
-    %% simplify table
-    partialT = ridgeT(ismember(ridgeT.rat,num2str(ratT.ratnums(r)),'rows') ...
-      & ismember(ridgeT.channel,stat.label{ch},'rows'),3:end);
-    partialT.block = discretize(partialT.trial, blkedges, ...
-      'categorical',blknames, 'IncludedEdge','right');
-    partialT.reltime = discretize(partialT.time, [-inf 0 30 inf], ...
-      'categorical', {'Before','During','After'}, 'IncludedEdge','right');
-    partialT(ismember(partialT.block,'BL','rows'),:) = [];
-%     crosstab(partialT.reltime,partialT.block)
-
-    %% run stats
-    
-%     [d,p,stats] = manova1(partialT{ismember(partialT.reltime,'During','rows'), 3:6}, ...
-%       partialT.block(ismember(partialT.reltime,'During','rows')));
-%     manovacluster(stats)
-    [p,tbl,stats,terms] = anovan(partialT.rtun, ...
-      [{partialT.reltime} {partialT.block}], 'model','full', ...
-      'varnames',{'reltime','block'}, 'display',display);
-    posthoc.anovaT{ch,r} = tbl;   % copy ANOVA table into aggregate array
-    [c,m,h,gnames] = multcompare(stats,'Dimension',[1 2], 'display',display);
-    posthoc.p(:,ch,r) = c(:,6);   % copy posthoc p values into aggregate array
-    if ~isfield(posthoc,'gnames')
-      posthoc.gnames = gnames;
+    for ch = 1:numel(stat.label)
+      %% simplify table
+      partialT = ridgeT(ismember(ridgeT.rat,num2str(ratT.ratnums(r)),'rows') ...
+        & ismember(ridgeT.channel,stat.label{ch},'rows'),3:end);
+      partialT.block = discretize(partialT.trial, blkedges, ...
+        'categorical',blknames, 'IncludedEdge','right');
+      partialT.reltime = discretize(partialT.time, [-inf 0 30 inf], ...
+        'categorical', {'Before','During','After'}, 'IncludedEdge','right');
+      partialT(ismember(partialT.block,'BL','rows'),:) = [];
+      %     crosstab(partialT.reltime,partialT.block)
+      
+      %% run stats
+      
+      %     [d,p,stats] = manova1(partialT{ismember(partialT.reltime,'During','rows'), metrics}, ...
+      %       partialT.block(ismember(partialT.reltime,'During','rows')));
+      %     manovacluster(stats)
+      for v = 1:numel(metrics)
+        [p,tbl,stats,terms] = anovan(partialT.(metrics{v}), ...
+          [{partialT.reltime} {partialT.block}], 'model','full', ...
+          'varnames',{'reltime','block'}, 'display',display);
+        posthoc.(metrics{v}).anovaT{ch,r} = tbl;   % copy ANOVA table into aggregate array
+        
+        if strcmp(display,'on')
+          figure;
+        end
+        [c,m,h,gnames] = multcompare(stats,'Dimension',[1 2], 'display',display);
+        posthoc.(metrics{v}).p(:,ch,r) = c(:,6);   % copy posthoc p values into aggregate array
+      end
     end
-  end
+    if ~isfield(posthoc,'gnames')
+        posthoc.gnames = gnames;
+    end
+    %% save progress on stats
+      
+    save(outputstats,'posthoc');
+      
   end
   
   %% save processing time

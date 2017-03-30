@@ -35,7 +35,6 @@ w = ft_findcfg(freq.cfg,'tapsmofrq');   % finds field w/in nested previous cfgs
 % FIXME:  expand this to work with other methods of ft_freqanalysis
 
 dimord = strsplit(freq.dimord,'_');
-dimsiz = size(freq.powspctrm);
 
 if ~any(strcmpi(dimord,'chan'))
   assert(numel(freq.label) == 1 && (isempty(cfg) || ~isfield(cfg,'channel') ...
@@ -45,14 +44,12 @@ if ~any(strcmpi(dimord,'chan'))
   cfg.channel = 1;
   dimord = [{'chan'} dimord];
   freq.powspctrm = shiftdim(freq.powspctrm,-1);   % adds singleton dimension
-  dimsiz = size(freq.powspctrm);
 end
 
 if ~any(strcmpi(dimord,'rpt'))
   cfg.trials = 1;
   dimord = [{'rpt'} dimord];
   freq.powspctrm = shiftdim(freq.powspctrm,-1);   % adds singleton dimension
-  dimsiz = size(freq.powspctrm);
 end
 
 assert(strcmpi(strjoin(dimord,'_'),'rpt_chan_freq_time'),'dimord is not as expected')
@@ -68,7 +65,7 @@ end   % otherwise, assume it already contains numeric indices
 
 if isempty(cfg) || ~isfield(cfg,'trials') || isempty(cfg.trials) ...
     || strcmpi(cfg.trials,'all')
-  cfg.trials = 1:dimsiz(1);
+  cfg.trials = 1:size(freq.powspctrm,1);
 elseif islogical(cfg.trials) || ...
     (any(cfg.trials == 0) && all(cfg.trials == 0 || cfg.trials == 1))
   cfg.trials = find(cfg.trials);
@@ -76,18 +73,28 @@ end   % otherwise, assume it already contains numeric indices
 
 %% preallocate output struct
 
-stat = struct('time',freq.time, 'trialinfo',freq.trialinfo, 'dimord','rpt_chan_time', ...
-  'fridge',NaN(dimsiz([1 2 4])), 'rpow',NaN(dimsiz([1 2 4])), ...
-  'rprom',NaN(dimsiz([1 2 4])), 'rtun',NaN(dimsiz([1 2 4])));
-stat.label = freq.label;  % cell array included above makes stat into a non-scalar structure
+dimsiz = [numel(cfg.trials) numel(cfg.channel) numel(freq.time)];
+
+stat = struct('time',freq.time, 'trialinfo',freq.trialinfo(cfg.trials,:), ...
+  'dimord','rpt_chan_time', 'fridge',NaN(dimsiz), 'rpow',NaN(dimsiz), ...
+  'rprom',NaN(dimsiz), 'rtun',NaN(dimsiz));
+stat.label = freq.label(cfg.channel);  % cell array included above makes stat into a non-scalar structure
 
 %% extract ridges
 
 for tr = 1:numel(cfg.trials)
   for ch = 1:numel(cfg.channel)
-    tfm = abs(squeeze(freq.powspctrm(tr,ch,:,:)));
+    tfm = abs(squeeze(freq.powspctrm(cfg.trials(tr),cfg.channel(ch),:,:)));
     tnan = any(isnan(tfm),1);
+    
+    if sum(~tnan) <= 1  % input to tfridge won't be a vector
+      warning(['insufficient valid timepoints for ' freq.label{cfg.channel(ch)} ...
+        ', on trial with trialinfo = ' num2str(freq.trialinfo(cfg.trials(tr),:))]);
+      continue  % to next channel
+    end
+    
     stat.fridge(tr,ch,~tnan) = tfridge(tfm(:,~tnan),freq.freq);
+    
     for t = find(~tnan)
       stat.rpow(tr,ch,t) = sum(tfm(freq.freq >= (stat.fridge(tr,ch,t) - w) & ...
         freq.freq <= (stat.fridge(tr,ch,t) + w), t), 1, 'includenan');
@@ -96,13 +103,19 @@ for tr = 1:numel(cfg.trials)
         freq.freq <= (stat.fridge(tr,ch,t) + 3*w), t), 1, 'includenan') ...
         - stat.rpow(tr,ch,t));
     end
-  stat.rprom(tr,ch,:) = stat.rpow(tr,ch,:)./shiftdim(sum(tfm,1,'includenan'),-1);
+    stat.rprom(tr,ch,:) = stat.rpow(tr,ch,:)./shiftdim(sum(tfm,1,'includenan'),-1);
   end
 end
 
+%% save cfg history
+
+stat.cfg = cfg;
+stat.cfg.previous = freq.cfg;
+
 %% save output variable, if desired
-  
+
 if isfield(cfg,'outputfile')
+  disp(['saving stat to ' cfg.outputfile])
   save(cfg.outputfile,'stat')
 end
 
