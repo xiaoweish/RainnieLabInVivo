@@ -9,10 +9,9 @@ function [zscore,pval,h,modS,otc,fft_otc,pwrN] = crossOTCave_TEM(trdata,cfg,wave
 %                       trdata,cfg,wavelets,plt);
 %
 %   Inputs:
-%       trdata      = 2 cells containing the unfiltered time series, as row
-%           vectors (1xN), each will be used as both the low frequency,
-%           phase-modulating signal and the high frequency,
-%           amplitude-modulated signal
+%       trdata      = a 2xN matrix of unfiltered time series - each will be used
+%           as both the low frequency, phase-modulating signal and the high
+%           frequency, amplitude-modulated signal
 %       cfg         = configuration structure including fields:
 %           foi_mod     = central frequencies for modulated amplitude
 %           foi_osc     = wavelet frequencies to find oscillations
@@ -47,12 +46,9 @@ function [zscore,pval,h,modS,otc,fft_otc,pwrN] = crossOTCave_TEM(trdata,cfg,wave
 
 if nargin < 4 || isempty(plt);  plt = 'n';  end
 
-[m,n] = size(trdata{1});
-if m~=1
+[m,n] = size(trdata);
+if m~=2
     error('Data must be a row vector (1xN)');
-end
-if size(trdata{1}) ~= size(trdata{2})
-    error('Data vectors must be the same size');
 end
 
 if any(~isfield(cfg,{'foi_mod','foi_osc','Fs','wFactor','powerTh',...
@@ -74,7 +70,7 @@ alpha = 0.05/length(cfg.foi_mod); % corrected for multiple comparisons
 %% normalize data
 
 for a = 1:2
-    trdata{a} = trdata{a}/std(trdata{a});
+    trdata(a,:) = trdata(a,:)/std(trdata(a,:));
 end
 
 %% store samples and frequencies of high power oscillations
@@ -85,7 +81,7 @@ for bI = 1:numel(cfg.foi_osc)
     N = round((length(psi)-1)/2);
     
     for a = 1:2
-        c = conv(trdata{a},psi); % convolution
+        c = conv(trdata(a,:),psi); % convolution
         c = c(N+1:N+n);
         power = (abs(c)).^2;
         pwrN{a}(bI,1:n) = power/std(power); % normalized power
@@ -149,7 +145,7 @@ for bI=1:length(cfg.foi_mod)
             [zscore{LFPM,HFAM}(bI),pval{LFPM,HFAM}(bI),...
                 h{LFPM,HFAM}(bI),modS{LFPM,HFAM}(bI),...
                 otc{LFPM,HFAM}(bI,:)] = sig_OTCave_TEM(...
-                samples{HFAM,bI},trdata{LFPM},cfg.winLen,alpha);
+                samples{HFAM,bI},trdata(LFPM,:),cfg.winLen,alpha);
             end
         end
     end

@@ -10,12 +10,20 @@ info_origfear   % load all background info & final parameters
 
 zthresh   = 15;     % use data cleaned with this artifact threshold
 cthresh   = 3;      % and this clipping threshold
-plt       = true;   % plot CFC
+plt       = false;  % plot CFC
 redo      = false;  % to ignore & overwrite old files
 skiprats  = [];     % already processed or running on another computer
 
 errlog = cell(size(ratT,1), sum(expected));   % preallocate for error messages
 rattime = NaN(size(ratT,1), 1);   % preallocate for computation time per rat
+
+%% load saved analysis params
+
+paramfile = [datafolder 'crossOTCparams.mat'];
+
+if exist(paramfile,'file')
+  load(paramfile)
+else
 
 %% set analysis parameters
 
@@ -50,6 +58,9 @@ for bI = 1:length(cfg.foi_osc)
   wavelets{bI} = psi;
 end
 
+save(paramfile,'cfg','wavelets');
+end
+
 %% make 2d Cross-Frequency Modulation plots for each rat/session/interval
 
 for r = setdiff(find(~ratT.excluded)',skiprats)
@@ -57,214 +68,225 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   tic   % will time computations per rat
   
   %% define inputfile
-
+  
   inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-        'AllClean_z' num2str(zthresh) '_clip' num2str(cthresh) ...
-        '_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
-      outputfile1 = [datafolder num2str(ratT.ratnums(r)) filesep ...
-       'WaveletTransform_' num2str(ratT.ratnums(r)) '.mat'];
-      outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
-       'crossOTCave_' num2str(ratT.ratnums(r)) '.mat'];
-      
-      if ~exist(inputfile,'file')
-        error('inputfile does not exist');
-      end
-      
-      if exist(outputfile1,'file') && exist(outputfile2,'file')
-        disp(['Data for Rat # ' num2str(ratT.ratnums(r)) ' already analyzed!']);
-        if plt == 'y'
-          disp('Loading previous analysis results from file.');
-          load(outputfile2);
-        end
-      else
-        %% preallocate memory for variables
-        
-        zscore = cell(numel(intervals),2,2);
-        pval = cell(numel(intervals),2,2);
-        h = cell(numel(intervals),2,2);
-        modS = cell(numel(intervals),2,2);
-        otc = cell(numel(intervals),2,2);
-        fft_otc = cell(numel(intervals),2,2);
-        pwrN = cell(numel(intervals),2);
-        
-        fpeak = cell(numel(intervals),2,2);
-        otcpeak = cell(numel(intervals),2,2);
-        L = cell(numel(intervals),1);
-        Lsort = cell(numel(intervals),1);
-        otcmean = cell(numel(intervals),2,2);
-        fftmean = cell(numel(intervals),2,2);
-        modSmean = cell(numel(intervals),2,2);
-        cmax = 0;
-        
-        %% load data
-        load(inputfile);
-        
-        %% analyze data
-        for int = 1:numel(intervals)
-          trials = find(data.trialinfo(:,2) == int & ...
-            data.sampleinfo(:,2)-data.sampleinfo(:,1) >= 1200);
-          % trials = 1:length(pwrN{int,1});   % if loading previous results for further analysis
-          if isempty(trials)
-            warning(['No ' intervals{int} ...
-              ' intervals found for Rat # ' ...
-              num2str(ratT.ratnums(r)) ', ' phases{p} ...
-              '.  Skipping.']);
-          else
-            trlen = zeros(numel(trials),1);
-            for t = 1:numel(trials)
-              waitbar(t/numel(trials),hx,...
-                {['Calculating OTC for Rat # ' ...
-                num2str(ratT.ratnums(r)) ',']; ...
-                [phases{p} ', ' intervals{int}]});
-              trdata{1} = data.trial{trials(t)}(chmPFC,:);
-              trdata{2} = data.trial{trials(t)}(chBLA,:);
-              [zscoretemp,pvaltemp,htemp,modStemp,otctemp,...
-                fft_otctemp,pwrNtemp] = ...
-                crossOTCave_TEM(trdata,cfg,wavelets);
-              for pr = 1:2 % each phase modulating region
-                pwrN{int,pr}{t}(:,:) = ...
-                  pwrNtemp{pr};
-                for ar = 1:2 % each amp modulated region
-                  zscore{int,pr,ar}(:,t) = ...
-                    zscoretemp{pr,ar};
-                  pval{int,pr,ar}(:,t) = ...
-                    pvaltemp{pr,ar};
-                  h{int,pr,ar}(:,t) = ...
-                    htemp{pr,ar};
-                  modS{int,pr,ar}(:,t) = ...
-                    modStemp{pr,ar};
-                  otc{int,pr,ar}(:,:,t) = ...
-                    otctemp{pr,ar};
-                  fft_otc{int,pr,ar}(:,:,t) = ...
-                    fft_otctemp{pr,ar};
-                end
-              end
-              trlen(t) = size(pwrN{int,1}{t},2);
-            end
-            [L{int},Lsort{int}] = sort(trlen);
-            for pr = 1:2 % each phase modulating region
-              for ar = 1:2 % each amp modulated region
-                M = max(nanmean(zscore{int,pr,ar},2),[],...
-                  'omitnan');
-                cmax = max(M,cmax);
-                % CONSIDER WEIGHTING TRIALS BY # OF EVENTS
-                otcmean{int,pr,ar} = nanmean(...
-                  otc{int,pr,ar}(:,:,:),3);
-                fftmean{int,pr,ar} = fft(...
-                  otcmean{int,pr,ar},cfg.nfft,2);
-                modSmean{int,pr,ar} = range(...
-                  otcmean{int,pr,ar},2);
-                [~,I] = max(modSmean{int,pr,ar},[],...
-                  'omitnan');
-                fpeak{int,pr,ar} = cfg.foi_mod(I);
-                otcpeak{int,pr,ar} = ...
-                  otcmean{int,pr,ar}(I,:);
-              end
-            end
+    'AllClean_z' num2str(zthresh) '_clip' num2str(cthresh) ...
+    '_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
+  outputfile1 = [datafolder num2str(ratT.ratnums(r)) filesep ...
+    'WaveletTransform_' num2str(ratT.ratnums(r)) '.mat'];
+  outputfile2 = [datafolder num2str(ratT.ratnums(r)) filesep ...
+    'crossOTCave_' num2str(ratT.ratnums(r)) '.mat'];
+  
+  if exist(outputfile1,'file') && exist(outputfile2,'file')
+    disp(['Data for Rat # ' num2str(ratT.ratnums(r)) ' already analyzed!']);
+    if plt == 'y'
+      disp('Loading previous analysis results from file.');
+      load(outputfile2);
+    end
+  else
+    %% preallocate memory for variables
+    
+    zscore = cell(sum(expected),2,2);
+    pval = cell(sum(expected),2,2);
+    h = cell(sum(expected),2,2);
+    modS = cell(sum(expected),2,2);
+    otc = cell(sum(expected),2,2);
+    fft_otc = cell(sum(expected),2,2);
+    pwrN = cell(sum(expected),2);
+    
+    fpeak = cell(sum(expected),2,2);
+    otcpeak = cell(sum(expected),2,2);
+    L = cell(sum(expected),1);
+    Lsort = cell(sum(expected),1);
+    otcmean = cell(sum(expected),2,2);
+    fftmean = cell(sum(expected),2,2);
+    modSmean = cell(sum(expected),2,2);
+    cmax = 0;
+    
+    %% load data
+    
+    load(inputfile)
+    
+    %     S = load([datafolder num2str(ratT.ratnums(r)) filesep ...
+    %       'Clean_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
+    %       ratT.mPFC{r} 'SubTrialData_' num2str(ratT.ratnums(r)) '.mat'],'data');
+    %     datmPFC = S.data;
+    %     S = load([datafolder num2str(ratT.ratnums(r)) filesep ...
+    %       'Clean_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
+    %       ratT.BLA{r} 'SubTrialData_' num2str(ratT.ratnums(r)) '.mat'],'data');
+    %     datBLA = S.data;
+    
+    %% reduce to channels of interest (latency keeps screwing up!)
+    
+    tmpcfg = [];
+    tmpcfg.channel  = [ratT.mPFC(r); ratT.BLA(r)];
+    
+    data = ft_selectdata(tmpcfg,data);
+
+    %% remove NaNs that replaced artifacts
+    
+    tmpcfg = [];
+    tmpcfg.artfctdef.reject   = 'partial';
+    tmpcfg.artfctdef.minaccepttim = (max(cellfun(@length,wavelets)) + ...
+      cfg.winLen*2) / cfg.Fs;
+    tmpcfg.artfctdef.nan.artifact    = artifact_nan(data);
+    
+    data = ft_rejectartifact(tmpcfg, data);
+    
+    %% analyze data
+    
+    trlinfo = unique(data.trialinfo,'rows','stable');
+    for tr = 1:size(trlinfo,1)
+      trials = find(ismember(data.trialinfo,trlinfo(tr,:),'rows'));
+      for t = 1:numel(trials)
+        waitbar(((t-1)/numel(trials)+(tr-1))/size(trlinfo,1),hx,...
+          {['Calculating OTC for Rat # ' ...
+          num2str(ratT.ratnums(r)) ',']; ...
+          ['trialinfo = ' num2str(trlinfo(tr,:))]});
+        toi = data.time{trials(t)} > 32 & data.time{trials(t)} < 62;
+        trdata = data.trial{trials(t)}(:,toi);
+        [zscoretemp,pvaltemp,htemp,modStemp,otctemp,...
+          fft_otctemp,pwrNtemp] = ...
+          crossOTCave_TEM(trdata,cfg,wavelets);
+        for pr = 1:2 % each phase modulating region
+          pwrN{tr,pr}{t}(:,:) = ...
+            pwrNtemp{pr};
+          for ar = 1:2 % each amp modulated region
+            zscore{tr,pr,ar}(:,t) = ...
+              zscoretemp{pr,ar};
+            pval{tr,pr,ar}(:,t) = ...
+              pvaltemp{pr,ar};
+            h{tr,pr,ar}(:,t) = ...
+              htemp{pr,ar};
+            modS{tr,pr,ar}(:,t) = ...
+              modStemp{pr,ar};
+            otc{tr,pr,ar}(:,:,t) = ...
+              otctemp{pr,ar};
+            fft_otc{tr,pr,ar}(:,:,t) = ...
+              fft_otctemp{pr,ar};
           end
         end
-        
-        %% save analysis results
-        %                 keyboard; % double-check result before saving!
-        disp(['writing wavelet transform to file ' outputfile1]);
-        save(outputfile1, 'pwrN', '-v7.3');
-        
-        disp(['writing results to file ' outputfile2]);
-        save(outputfile2, 'cfg', 'zscore', 'pval', 'h', ...
-          'modS*', 'fft*', 'otc*', 'L*', 'fpeak', 'cmax', ...
-          '-v7.3');
-        
       end
-      if plt == 'y'
-        %% plot results - needs updating!!!
-        for int = 1:numel(intervals)
-          if isempty(zscore{int,1,1})
-            warning(['No ' intervals{int} ...
-              ' intervals found for Rat # ' ...
-              num2str(ratT.ratnums(r)) ', ' phases{p} ...
-              '.  Skipping.']);
-          else
-            for pr = 1:2 % each phase modulating region
-              for ar = 1:2 % each amp modulated region
-                %% plot z-scores for each trial + mean
-                figure(pr+(ar-1)*2); clf;
-                imagesc([], cfg.foi_mod, ...
-                  [zscore{int,pr,ar}(:,Lsort{int}) ...
-                  nanmean(zscore{int,pr,ar},2)],...
-                  [0 max(max(zscore{int,pr,ar}))]);
-                axis xy tight; hold on;
-                plot([size(zscore{int,pr,ar},2)+0.5 ...
-                  size(zscore{int,pr,ar},2)+0.5],...
-                  [cfg.foi_mod(1) cfg.foi_mod(end)],...
-                  'w','LineWidth',2);
-                set(gca, 'FontName', 'Arial', 'FontSize', 12);
-                xlabel('Interaction Interval (sorted by duration) + Mean');
-                ylabel('Modulated Frequency (Hz)');
-                title({['Rat # ' num2str(ratT.ratnums(r)) ', ' ...
-                  char(phases(p)) ', ' intervals{int}]; ...
-                  [regions{pr} ' phase modulating ' ...
-                  regions{ar} ' amplitude']; ...
-                  [num2str(size(zscore{int,pr,ar},2)) ...
-                  ' Interactions']});
-                colormap(jet); colorbar;
-                set(gcf,'WindowStyle','docked');
-                saveas(gcf,[figurefolder 'crossOTCavez_'...
-                  num2str(ratT.ratnums(r)) phases{p} '_' ...
-                  intervals{int} '_' regions{pr} 'PhaseMod' ...
-                  regions{ar} 'Amp_fullint.png'])
-                
-                %% plot mean OTCG
-                figure(pr+(ar-1)*2+4); clf;
-                subplot(1,5,1:3);
-                imagesc([-cfg.winLen cfg.winLen], ...
-                  cfg.foi_mod, otcmean{int,pr,ar});
-                axis xy tight; hold on;
-                plot([0 0],[cfg.foi_mod(1) cfg.foi_mod(end)],...
-                  'w','LineWidth',2);
-                plot(-cfg.winLen:cfg.winLen-1,otcpeak{int,pr,ar}...
-                  +fpeak{int,pr,ar},'k');
-                set(gca, 'FontName', 'Arial', 'FontSize', 12);
-                xlabel('Time from Oscillatory Peak (ms)');
-                ylabel('Modulated Frequency (Hz)');
-                title({['Rat # ' num2str(ratT.ratnums(r)) ', ' ...
-                  char(phases(p)) ', ' intervals{int}]; ...
-                  [regions{pr} ' phase modulating ' ...
-                  regions{ar} ' amplitude']; ...
-                  ['Average of  ' ...
-                  num2str(size(zscore{int,pr,ar},2)) ...
-                  ' Interactions']});
-                colormap(jet); colorbar;
-                set(gcf,'WindowStyle','docked');
-                
-                %% plot modulation strength of mean OTCG
-                subplot(1,5,4);
-                plot(modSmean{int,pr,ar},cfg.foi_mod,'k');
-                axis xy tight
-                xlabel('Modulation Strength');
-                
-                %% plot FFT of mean OTCG
-                subplot(1,5,5);
-                imagesc(cfg.f_fft(cfg.f_plot), cfg.foi_mod, ...
-                  2*abs(fftmean{int,pr,ar}(:,cfg.f_plot)));
-                axis xy tight; hold on;
-                set(gca, 'FontName', 'Arial', 'FontSize', 12);
-                xlabel('Modulating Frequency (Hz)');
-                title({['Rat # ' num2str(ratT.ratnums(r)) ', ' ...
-                  char(phases(p)) ', ' intervals{int}]; ...
-                  [regions{pr} ' phase modulating ' ...
-                  regions{ar} ' amplitude']; ...
-                  ['Average of  ' ...
-                  num2str(size(zscore{int,pr,ar},2)) ...
-                  ' Interactions']});
-                colormap(jet); colorbar;
-                set(gcf,'WindowStyle','docked');
-                saveas(gcf,[figurefolder 'crossOTCGave_'...
-                  num2str(ratT.ratnums(r)) phases{p} '_' ...
-                  intervals{int} '_' regions{pr} 'PhaseMod' ...
-                  regions{ar} 'Amp_fullint.png'])
-              end
-            end
-          end
+      for pr = 1:2 % each phase modulating region
+        for ar = 1:2 % each amp modulated region
+          M = max(nanmean(zscore{tr,pr,ar},2),[],...
+            'omitnan');
+          cmax = max(M,cmax);
+          % CONSIDER WEIGHTING TRIALS BY # OF EVENTS
+          otcmean{tr,pr,ar} = nanmean(...
+            otc{tr,pr,ar}(:,:,:),3);
+          fftmean{tr,pr,ar} = fft(...
+            otcmean{tr,pr,ar},cfg.nfft,2);
+          modSmean{tr,pr,ar} = range(...
+            otcmean{tr,pr,ar},2);
+          [~,I] = max(modSmean{tr,pr,ar},[],...
+            'omitnan');
+          fpeak{tr,pr,ar} = cfg.foi_mod(I);
+          otcpeak{tr,pr,ar} = ...
+            otcmean{tr,pr,ar}(I,:);
+        end
+      end
+    end
+  end
+  
+  %% save analysis results
+  %                 keyboard; % double-check result before saving!
+  disp(['writing wavelet transform to file ' outputfile1]);
+  save(outputfile1, 'pwrN', '-v7.3');
+  
+  disp(['writing results to file ' outputfile2]);
+  save(outputfile2, 'cfg', 'zscore', 'pval', 'h', ...
+    'modS*', 'fft*', 'otc*', 'L*', 'fpeak', 'cmax', ...
+    '-v7.3');
+  
+end
+if plt == 'y'
+  %% plot results - needs updating!!!
+  for tr = 1:sum(expected)
+    if isempty(zscore{tr,1,1})
+      warning(['No ' join(string(data.trialinfo(tr,:)),'_') ...
+        ' trials found for Rat # ' ...
+        num2str(ratT.ratnums(r)) ', ' phases{p} ...
+        '.  Skipping.']);
+    else
+      for pr = 1:2 % each phase modulating region
+        for ar = 1:2 % each amp modulated region
+          %% plot z-scores for each trial + mean
+          figure(pr+(ar-1)*2); clf;
+          imagesc([], cfg.foi_mod, ...
+            [zscore{tr,pr,ar}(:,Lsort{tr}) ...
+            nanmean(zscore{tr,pr,ar},2)],...
+            [0 max(max(zscore{tr,pr,ar}))]);
+          axis xy tight; hold on;
+          plot([size(zscore{tr,pr,ar},2)+0.5 ...
+            size(zscore{tr,pr,ar},2)+0.5],...
+            [cfg.foi_mod(1) cfg.foi_mod(end)],...
+            'w','LineWidth',2);
+          set(gca, 'FontName', 'Arial', 'FontSize', 12);
+          xlabel('Interaction Interval (sorted by duration) + Mean');
+          ylabel('Modulated Frequency (Hz)');
+          title({['Rat # ' num2str(ratT.ratnums(r)) ', ' ...
+            char(phases(p)) ', ' join(string(data.trialinfo(tr,:)),'_')]; ...
+            [regions{pr} ' phase modulating ' ...
+            regions{ar} ' amplitude']; ...
+            [num2str(size(zscore{tr,pr,ar},2)) ...
+            ' Interactions']});
+          colormap(jet); colorbar;
+          set(gcf,'WindowStyle','docked');
+          saveas(gcf,[figurefolder 'crossOTCavez_'...
+            num2str(ratT.ratnums(r)) phases{p} '_' ...
+            join(string(data.trialinfo(tr,:)),'_') '_' regions{pr} 'PhaseMod' ...
+            regions{ar} 'Amp_fullint.png'])
+          
+          %% plot mean OTCG
+          figure(pr+(ar-1)*2+4); clf;
+          subplot(1,5,1:3);
+          imagesc([-cfg.winLen cfg.winLen], ...
+            cfg.foi_mod, otcmean{tr,pr,ar});
+          axis xy tight; hold on;
+          plot([0 0],[cfg.foi_mod(1) cfg.foi_mod(end)],...
+            'w','LineWidth',2);
+          plot(-cfg.winLen:cfg.winLen-1,otcpeak{tr,pr,ar}...
+            +fpeak{tr,pr,ar},'k');
+          set(gca, 'FontName', 'Arial', 'FontSize', 12);
+          xlabel('Time from Oscillatory Peak (ms)');
+          ylabel('Modulated Frequency (Hz)');
+          title({['Rat # ' num2str(ratT.ratnums(r)) ', ' ...
+            char(phases(p)) ', ' join(string(data.trialinfo(tr,:)),'_')]; ...
+            [regions{pr} ' phase modulating ' ...
+            regions{ar} ' amplitude']; ...
+            ['Average of  ' ...
+            num2str(size(zscore{tr,pr,ar},2)) ...
+            ' Interactions']});
+          colormap(jet); colorbar;
+          set(gcf,'WindowStyle','docked');
+          
+          %% plot modulation strength of mean OTCG
+          subplot(1,5,4);
+          plot(modSmean{tr,pr,ar},cfg.foi_mod,'k');
+          axis xy tight
+          xlabel('Modulation Strength');
+          
+          %% plot FFT of mean OTCG
+          subplot(1,5,5);
+          imagesc(cfg.f_fft(cfg.f_plot), cfg.foi_mod, ...
+            2*abs(fftmean{tr,pr,ar}(:,cfg.f_plot)));
+          axis xy tight; hold on;
+          set(gca, 'FontName', 'Arial', 'FontSize', 12);
+          xlabel('Modulating Frequency (Hz)');
+          title({['Rat # ' num2str(ratT.ratnums(r)) ', ' ...
+            char(phases(p)) ', ' join(string(data.trialinfo(tr,:)),'_')]; ...
+            [regions{pr} ' phase modulating ' ...
+            regions{ar} ' amplitude']; ...
+            ['Average of  ' ...
+            num2str(size(zscore{tr,pr,ar},2)) ...
+            ' Interactions']});
+          colormap(jet); colorbar;
+          set(gcf,'WindowStyle','docked');
+          saveas(gcf,[figurefolder 'crossOTCGave_'...
+            num2str(ratT.ratnums(r)) phases{p} '_' ...
+            join(string(data.trialinfo(tr,:)),'_') '_' regions{pr} 'PhaseMod' ...
+            regions{ar} 'Amp_fullint.png'])
         end
       end
     end
