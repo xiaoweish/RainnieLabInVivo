@@ -1,7 +1,7 @@
 %% extract features from spectrograms & coherograms for stats, correlation
 % with behavior, and/or tracking over time
 % took 14 hours (w/ redo, plt, & dostats all false) on 3/28/17
-% 20 hours for winlen = 2s on 3/30/17
+% 20 hours w/ java "exceptions" but no errors for winlen = 2s on 3/30/17
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
