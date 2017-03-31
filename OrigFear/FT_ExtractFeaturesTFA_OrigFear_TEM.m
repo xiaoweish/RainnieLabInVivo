@@ -1,6 +1,7 @@
 %% extract features from spectrograms & coherograms for stats, correlation
 % with behavior, and/or tracking over time
 % took 14 hours (w/ redo, plt, & dostats all false) on 3/28/17
+% 20 hours for winlen = 2s on 3/30/17
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
@@ -10,7 +11,7 @@ info_origfear   % load all background info & final parameters
 
 spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
 winlen        = 2;          % movwin(1) = length of moving windows
-redo          = false;       % to ignore & overwrite old files
+redo          = true;       % to ignore & overwrite old files
 plt           = false;      % to show scatterplots of extracted features
 dostats       = false;      % rough group stats for each channel
 display       = 'off';      % on or off for stats outputs (ANOVA table & posthoc results)
