@@ -24,41 +24,41 @@ paramfile = [datafolder 'crossOTCparams.mat'];
 if exist(paramfile,'file')
   load(paramfile)
 else
-
-%% set analysis parameters
-
-cfg = [];
-cfg.Fs        = 1000;         % Plexon's LFP sampling frequency
-cfg.foi_mod   = 20:300;       % central frequencies of modulated signals
-cfg.wFactor   = 8;            % scale factor
-cfg.powerTh   = 2;            % power threshold (S.D.)
-cfg.winLen    = 0.6*cfg.Fs;   % OTC window (+/- 0.6 s from oscillatory event)
-cfg.nfft      = 2^nextpow2(2*cfg.winLen);             % # of frequencies for fft
-cfg.f_fft     = cfg.Fs/2*linspace(0,1,cfg.nfft/2+1);  % actual freqs of fft
-cfg.f_plot    = cfg.f_fft<cfg.foi_mod(1);             % which freqs to plot
-
-% wavelet frequencies to find oscillations
-cfg.foi_osc = floor(cfg.foi_mod(1)-cfg.foi_mod(1)/cfg.wFactor):...
-  ceil(cfg.foi_mod(end)+cfg.foi_mod(end)/cfg.wFactor);
-
-%% create set of Morlet wavelets - check this for accuracy!
-
-wavelets = cell(size(cfg.foi_osc));
-for bI = 1:length(cfg.foi_osc)
-  f = cfg.foi_osc(bI);
-  sigmaF = f/cfg.wFactor; % practical setting for spectral bandwidth (Tallon-Baudry)
-  sigmaT = 1/(sigmaF*pi*2); % wavelet duration
-  t = -4*sigmaT*cfg.Fs:4*sigmaT*cfg.Fs;
-  t = t/cfg.Fs;
-  if rem(length(t),2) == 0; t = t(1:end-1); end
-  S1 = exp((-1*(t.^2)) / (2*sigmaT^2));
-  S2 = exp(2*1i*pi*f*t);
-  A = (sigmaT * sqrt(pi))^(-0.5); % normalization
-  psi = A*S1.*S2;
-  wavelets{bI} = psi;
-end
-
-save(paramfile,'cfg','wavelets');
+  
+  %% set analysis parameters
+  
+  cfg = [];
+  cfg.Fs        = 1000;         % Plexon's LFP sampling frequency
+  cfg.foi_mod   = 20:300;       % central frequencies of modulated signals
+  cfg.wFactor   = 8;            % scale factor
+  cfg.powerTh   = 2;            % power threshold (S.D.)
+  cfg.winLen    = 0.6*cfg.Fs;   % OTC window (+/- 0.6 s from oscillatory event)
+  cfg.nfft      = 2^nextpow2(2*cfg.winLen);             % # of frequencies for fft
+  cfg.f_fft     = cfg.Fs/2*linspace(0,1,cfg.nfft/2+1);  % actual freqs of fft
+  cfg.f_plot    = cfg.f_fft<cfg.foi_mod(1);             % which freqs to plot
+  
+  % wavelet frequencies to find oscillations
+  cfg.foi_osc = floor(cfg.foi_mod(1)-cfg.foi_mod(1)/cfg.wFactor):...
+    ceil(cfg.foi_mod(end)+cfg.foi_mod(end)/cfg.wFactor);
+  
+  %% create set of Morlet wavelets - check this for accuracy!
+  
+  wavelets = cell(size(cfg.foi_osc));
+  for bI = 1:length(cfg.foi_osc)
+    f = cfg.foi_osc(bI);
+    sigmaF = f/cfg.wFactor; % practical setting for spectral bandwidth (Tallon-Baudry)
+    sigmaT = 1/(sigmaF*pi*2); % wavelet duration
+    t = -4*sigmaT*cfg.Fs:4*sigmaT*cfg.Fs;
+    t = t/cfg.Fs;
+    if rem(length(t),2) == 0; t = t(1:end-1); end
+    S1 = exp((-1*(t.^2)) / (2*sigmaT^2));
+    S2 = exp(2*1i*pi*f*t);
+    A = (sigmaT * sqrt(pi))^(-0.5); % normalization
+    psi = A*S1.*S2;
+    wavelets{bI} = psi;
+  end
+  
+  save(paramfile,'cfg','wavelets');
 end
 
 %% make 2d Cross-Frequency Modulation plots for each rat/session/interval
@@ -79,7 +79,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   
   if exist(outputfile1,'file') && exist(outputfile2,'file')
     disp(['Data for Rat # ' num2str(ratT.ratnums(r)) ' already analyzed!']);
-    if plt == 'y'
+    if plt
       disp('Loading previous analysis results from file.');
       load(outputfile2);
     end
@@ -122,7 +122,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     tmpcfg.channel  = [ratT.mPFC(r); ratT.BLA(r)];
     
     data = ft_selectdata(tmpcfg,data);
-
+    
     %% remove NaNs that replaced artifacts
     
     tmpcfg = [];
@@ -143,7 +143,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           {['Calculating OTC for Rat # ' ...
           num2str(ratT.ratnums(r)) ',']; ...
           ['trialinfo = ' num2str(trlinfo(tr,:))]});
-        toi = data.time{trials(t)} > 32 & data.time{trials(t)} < 62;
+        toi = data.time{trials(t)} > -32 & data.time{trials(t)} < 62;
         trdata = data.trial{trials(t)}(:,toi);
         [zscoretemp,pvaltemp,htemp,modStemp,otctemp,...
           fft_otctemp,pwrNtemp] = ...
@@ -194,7 +194,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   disp(['writing wavelet transform to file ' outputfile1]);
   save(outputfile1, 'pwrN', '-v7.3');
   
-  disp(['writing results to file ' outputfile2]);
+  disp(['writing OTC results to file ' outputfile2]);
   save(outputfile2, 'cfg', 'zscore', 'pval', 'h', ...
     'modS*', 'fft*', 'otc*', 'L*', 'fpeak', 'cmax', ...
     '-v7.3');
