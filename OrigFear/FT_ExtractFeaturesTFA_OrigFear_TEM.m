@@ -13,7 +13,7 @@ spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
 winlen        = 2;          % movwin(1) = length of moving windows
 redo          = true;       % to ignore & overwrite old files
 plt           = false;      % to show scatterplots of extracted features
-dostats       = false;      % rough group stats for each channel
+dostats       = true;      % rough group stats for each channel
 display       = 'off';      % on or off for stats outputs (ANOVA table & posthoc results)
 skiprats      = [];         % already processed or running on another computer
 
@@ -34,8 +34,8 @@ for v = 1:numel(metrics)
   posthoc.(metrics{v}).anovaT = cell(numel(allchs), size(ratT,1));
 end
 
-outputagg = [datafolder 'powridges' num2str(winlen) 's_agg' datestr(now,29) '.mat'];
-outputstats = [datafolder 'powridges' num2str(winlen) 's_stats' datestr(now,29) '.mat'];
+outputagg = [datafolder 'powridges' num2str(winlen) 's_agg.mat'];
+outputstats = [datafolder 'powridges' num2str(winlen) 's_stats.mat'];
 
 if exist(outputagg,'file') && ~redo
   load(outputagg)
