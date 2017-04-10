@@ -10,10 +10,10 @@ wb = waitbar(0,'Initializing...');   % will display progress through loop
 info_origfear   % load all background info & final parameters
 
 spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
-winlen        = 2;          % movwin(1) = length of moving windows
+winlen        = 4;          % movwin(1) = length of moving windows
 redo          = true;       % to ignore & overwrite old files
 plt           = false;      % to show scatterplots of extracted features
-dostats       = true;      % rough group stats for each channel
+dostats       = true;       % rough group stats for each channel
 display       = 'off';      % on or off for stats outputs (ANOVA table & posthoc results)
 skiprats      = [];         % already processed or running on another computer
 
@@ -22,36 +22,37 @@ skiprats      = [];         % already processed or running on another computer
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
 
-metrics = {'fridge','rpow','rprom','rtun'};
-ridgeT = table([], [], [], [], [], [], [], [], 'VariableNames', ...
-  [{'rat','channel','trial','time'} metrics]);
-
-posthoc = struct;
-for v = 1:numel(metrics)      
-  posthoc.(metrics{v}) = struct('p',NaN( ...
-    ((numel(blknames)-1)*3)*((numel(blknames)-1)*3-1)/2, ...  % comparisons between each reltime x trlblk
-    numel(allchs), size(ratT,1)));
-  posthoc.(metrics{v}).anovaT = cell(numel(allchs), size(ratT,1));
-end
-
 outputagg = [datafolder 'powridges' num2str(winlen) 's_agg.mat'];
 outputstats = [datafolder 'powridges' num2str(winlen) 's_stats.mat'];
 
+metrics = {'fridge','rpow','rprom','rtun'};
+
 if exist(outputagg,'file') && ~redo
   load(outputagg)
-  done = struct('rat',unique(ridgeT.rat,'rows'), 'trial',unique(ridgeT.trial), ...
-    'channel',unique(ridgeT.channel,'rows'), ...
+  done = struct('rat',unique(ridgeT.rat,'rows'), ...
+    'trial',unique(ridgeT.trial), 'channel',unique(ridgeT.channel,'rows'), ...
     'count',crosstab(ridgeT.rat,ridgeT.trial,ridgeT.channel));
-  for r = find(ismember(ratT.ratnums,done.rat))'
-    % FIXME: write something that checks if it's all done & add that rat to
-    % skiprats
-  end
+  [eRt,eTr,eCh] = ind2sub(size(done.count), find(done.count == 0));
+  incRt = unique(eRt);  % incomplete rats
+  % FIXME: write something that checks if it's all done & add that rat to
+  % skiprats
+else
+  ridgeT = table([], [], [], [], [], [], [], [], 'VariableNames', ...
+    [{'rat','channel','trial','time'} metrics]);
 end
 
 if exist(outputstats,'file') && ~redo
   load(outputstats)
   % FIXME: write something that checks if it's all done & add that rat to
   % skiprats
+else
+  posthoc = struct;
+  for v = 1:numel(metrics)
+    posthoc.(metrics{v}) = struct('p',NaN( ...
+      ((numel(blknames)-1)*3)*((numel(blknames)-1)*3-1)/2, ...  % comparisons between each reltime x trlblk
+      numel(allchs), size(ratT,1)));
+    posthoc.(metrics{v}).anovaT = cell(numel(allchs), size(ratT,1));
+  end
 end
 
 %% loop through all rats
@@ -217,12 +218,12 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       end
     end
     if ~isfield(posthoc,'gnames')
-        posthoc.gnames = gnames;
+      posthoc.gnames = gnames;
     end
     %% save progress on stats
-      
+    
     save(outputstats,'posthoc');
-      
+    
   end
   
   %% save processing time
