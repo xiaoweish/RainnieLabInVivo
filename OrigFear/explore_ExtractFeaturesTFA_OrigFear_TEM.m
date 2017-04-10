@@ -17,6 +17,7 @@ normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
 normtype.coh  = 'Zraw';     % pseudo-z-score of coherograms (no transform)
 redo          = false;      % to ignore & overwrite old files
 plt           = true;       % to plot visualization of extracted features
+skiprats      = [];
 
 % errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 % rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
@@ -196,11 +197,13 @@ cfg.uvar = 3;   % units of observation, if I add rat # as a 3rd row of design af
 
 load([datafolder 'powridges' num2str(winlen) 's_agg.mat'])
 
+metrics = ridgeT.Properties.VariableNames(end-3:end);
+
 display = 'on';
 
 %% loop
 
-for r = 1:setdiff(find(~ratT.excluded)',skiprats)
+for r = setdiff(find(~ratT.excluded)',skiprats)
   for ch = 1:numel(allchs)
     %% simplify table
     partialT = ridgeT(ismember(ridgeT.rat,num2str(ratT.ratnums(r)),'rows') ...
@@ -212,8 +215,6 @@ for r = 1:setdiff(find(~ratT.excluded)',skiprats)
     partialT(ismember(partialT.block,'BL','rows'),:) = [];
     %     crosstab(partialT.reltime,partialT.block)
     
-    close all force
-    
     %% run stats
     
     %     [d,p,stats] = manova1(partialT{ismember(partialT.reltime,'During','rows'), metrics}, ...
@@ -222,8 +223,8 @@ for r = 1:setdiff(find(~ratT.excluded)',skiprats)
     for v = 1:numel(metrics)
       [p,tbl,stats,terms] = anovan(partialT.(metrics{v}), ...
         [{partialT.reltime} {partialT.block}], 'model','full', ...
-        'varnames',{'reltime','block'}, 'display',display);
-      posthoc.(metrics{v}).anovaT{ch,r} = tbl;   % copy ANOVA table into aggregate array
+        'varnames',{'reltime','block'}, 'display','off');
+      posthoc.(metrics{v}).anovaT{ch,r} = tbl;  % copy ANOVA table into aggregate array
       
       [c,m,h,gnames] = multcompare(stats,'Dimension',[1 2], 'display',display);
       posthoc.(metrics{v}).p(:,ch,r) = c(:,6);  % copy posthoc p values into aggregate array
@@ -243,7 +244,7 @@ for r = 1:setdiff(find(~ratT.excluded)',skiprats)
   end
 end
 
-%% save progress on stats
-    
-save([datafolder 'powridges' num2str(winlen) 's_stats.mat'],'posthoc');
+% save progress on stats   
+save(['C:\Users\Teresa\Documents\Work\OrigFear\powridges' ...
+  num2str(winlen) 's_stats.mat'], 'posthoc');
     
