@@ -10,17 +10,19 @@ h(1).Interpreter = 'none';
 info_origfear   % load all background info & final parameters
 
 spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
-% normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
+winlen        = '4s';       % movwin length as string, if applicable, '' if not
+normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
 normtype.coh  = 'Zraw';     % pseudo-z-score of coherograms (no transform)
 redo          = false;      % to ignore & overwrite old files
 plt           = false;      % to plot normalized spectrograms & coherograms
+skiprats      = [];         % already processed or running on another computer
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
 
 %% full loop
 
-for r = find(~ratT.excluded)'
+for r = setdiff(find(~ratT.excluded)',skiprats)
   %   try
   tic   % will time computations per rat
   
@@ -38,7 +40,7 @@ for r = find(~ratT.excluded)'
     %% define baseline freq inputfile
     
     inputfile = [datafolder num2str(ratT.ratnums(r)) filesep 'Baseline' ...
-      num2str(ratT.ratnums(r)) spectype 'TFA' fields{sf} '.mat'];
+      num2str(ratT.ratnums(r)) spectype 'TFA' fields{sf} winlen '.mat'];
     
     %% verify existence
     
@@ -98,9 +100,9 @@ for r = find(~ratT.excluded)'
           
         cfg.inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
           stimuli{s} num2str(tn) 'of' phases{p} '_' ...
-          num2str(ratT.ratnums(r)) spectype 'TFA' fields{sf} '.mat'];
+          num2str(ratT.ratnums(r)) spectype 'TFA' fields{sf} winlen '.mat'];
         cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
-          normtype.(fields{sf}) '_Norm_' spectype 'TFA' fields{sf} '_' ...
+          normtype.(fields{sf}) '_Norm_' spectype winlen 'TFA' fields{sf} '_' ...
           num2str(ratT.ratnums(r)) phases{p} '_' stimuli{s} num2str(tn) '.mat'];
         
         %% check for in/output files
@@ -108,7 +110,7 @@ for r = find(~ratT.excluded)'
         if exist(cfg.outputfile,'file') && ~redo
           errlog{r,tr} = ...
             ['Already calculated ' normtype.(fields{sf}) ' normalized ' ...
-            spectype 'TFA ' fields{sf} 'spctrm for ' ...
+            spectype winlen 'TFA ' fields{sf} 'spctrm for ' ...
             stimuli{s} ' ' num2str(tn) ' of ' phases{p} ' for rat #' ...
             num2str(ratT.ratnums(r))];
           warning(errlog{r,tr})
@@ -159,7 +161,7 @@ for r = find(~ratT.excluded)'
               yticks(unique(fndx))
               yticklabels(cellstr(num2str(frnd)));
             end
-            title([normtype.(fields{sf}) ' normalized ' spectype 'TFA ' ...
+            title([normtype.(fields{sf}) ' normalized ' spectype winlen 'TFA ' ...
               fields{sf} 'spctrm' newline 'for rat ' num2str(ratT.ratnums(r)) ...
               ', ' strjoin({freq.(chnames){ch,:}},' vs. ') ', ' ...
               stimuli{s} ' ' num2str(tn) ' of ' phases{p}])
