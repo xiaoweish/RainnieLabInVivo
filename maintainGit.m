@@ -6,14 +6,11 @@
 fprintf('\n          UPDATING FIELDTRIP\n')
 cd([fileparts(userpath) filesep 'GitHub' filesep 'fieldtrip'])
 
-% update local repo with all remote changes, pruning deleted branches
-disp('     running "git fetch --all --prune -v"')
-git fetch --all --prune -v
-
-% update current branch with changes made on another computer - errors here may
-% indicate that you have made local changes that need to be committed first
-disp('     running "git pull -v"')
-git pull -v
+% update local repo with all remote changes (fetches all, but only merges
+% changes into current branch) - errors here may indicate that you have made
+% local changes that need to be committed first
+disp('     running "git pull --all -v"')
+git pull --all -v
 
 % update local master branch to the latest official version of FieldTrip
 disp('     running "git pull upstream master:master -v"')
@@ -46,14 +43,11 @@ git status
 fprintf('\n          UPDATING RAINNIELABINVIVO\n')
 cd([fileparts(userpath) filesep 'GitHub' filesep 'RainnieLabInVivo'])
 
-% update local repo with all remote changes, pruning deleted branches
-disp('     running "git fetch --all --prune -v"')
-git fetch --all --prune -v
-
-% update current branch with changes made on another computer - errors here may
-% indicate that you have made local changes that need to be committed first
-disp('     running "git pull -v"')
-git pull -v
+% update local repo with all remote changes (fetches all, but only merges
+% changes into current branch) - errors here may indicate that you have made
+% local changes that need to be committed first
+disp('     running "git pull --all -v"')
+git pull --all -v
 
 % update local master branch with changes made on another computer - If you're
 % not the repo owner and accidentally made changes to the master branch, create
@@ -69,7 +63,7 @@ git merge master -v
 
 % send changes on current branch to GitLab - don't push all because master
 % branch is protected - repo owner should push to it manually, using:
-% git push origin --all --prune -v
+% git push origin --all -v
 disp('     running "git push origin -v"')
 git push origin -v
 
