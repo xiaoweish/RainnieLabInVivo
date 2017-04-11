@@ -10,7 +10,7 @@ h(1).Interpreter = 'none';
 info_origfear   % load all background info & final parameters
 
 spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
-winlen        = '4s';       % movwin length as string, if applicable, '' if not
+winlen        = '2s';       % movwin length as string, if applicable, '' if not
 normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
 normtype.coh  = 'Zraw';     % pseudo-z-score of coherograms (no transform)
 redo          = false;      % to ignore & overwrite old files
@@ -51,6 +51,10 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     end
     
     %% load baseline freq
+    
+    if ~wait4server_TEM(inputfile)
+      error('Server connection lost')
+    end
     
     waitbar((r-1)/size(ratT,1), wb, ['Loading baseline freq file: ' ...
       newline inputfile(numel(datafolder):end)])
@@ -135,6 +139,9 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         %% plot EVERY output (don't really keep plt = true for full loop)
         
         if plt
+          tdim = find(ismember(strsplit(freq.dimord,'_'),'time'));
+          fdim = find(ismember(strsplit(freq.dimord,'_'),'freq'));
+          chdim = find(ismember(strsplit(freq.dimord,'_'),'chan'));
           if numel(unique(diff(freq.freq))) < (numel(freq.freq)-1)/2
             flog = false;   % linear spacing of most frequencies
             faxis = freq.freq;
@@ -147,16 +154,25 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           for f = 1:numel(freq.freq) % find nearest power of 2 for each foi
             [~,fndx(f)] = min(abs(freq.freq(f)-frnd));
           end
-          chrange = [floor(min(min(freq.([fields{sf} 'spctrm']),[],3),[],2)), ...
-            ceil(max(max(freq.([fields{sf} 'spctrm']),[],3),[],2))];
+          chmin = floor(min(min(freq.([fields{sf} 'spctrm']),[],tdim),[],fdim));
+          chmax = ceil(max(max(freq.([fields{sf} 'spctrm']),[],tdim),[],fdim));
             
           for ch = 1:size(freq.(chnames),1)
             fig = figure(ch); clf; fig.WindowStyle = 'docked';
             ax1 = subplot(2,1,1);
-            imagesc(freq.time, faxis, ...
-              squeeze(freq.([fields{sf} 'spctrm'])(ch,:,:)))
+            
+            if chdim == 1
+              imagesc(freq.time, faxis, ...
+                squeeze(freq.([fields{sf} 'spctrm'])(ch,:,:)))
+            elseif chdim == 2
+              imagesc(freq.time, faxis, ...
+                squeeze(freq.([fields{sf} 'spctrm'])(:,ch,:,:)))
+            else
+              error('unexpected dimord')
+            end
+            
             axis xy; colormap(jet); colorbar; 
-            caxis([-max(chrange(:,2)) max(chrange(:,2))])
+            caxis([-max(chmax) max(chmax)])
             if flog
               yticks(unique(fndx))
               yticklabels(cellstr(num2str(frnd)));
@@ -169,12 +185,21 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
             ylabel('Frequency (Hz)')
           
             ax2 = subplot(2,1,2);
-            edges = linspace(chrange(ch,1),chrange(ch,2),100);
+            edges = linspace(chmin(ch), chmax(ch), 100);
             N = zeros(numel(freq.freq), numel(edges)-1);
+            
             for f = 1:numel(freq.freq)
-              N(f,:) = histcounts(freq.([fields{sf} 'spctrm'])(ch,f,:), ...
-                edges, 'Normalization', 'probability');
+              if chdim == 1 && fdim == 2
+                N(f,:) = histcounts(freq.([fields{sf} 'spctrm'])(ch,f,:), ...
+                  edges, 'Normalization', 'probability');
+              elseif chdim == 2 && fdim == 3
+                N(f,:) = histcounts(freq.([fields{sf} 'spctrm'])(:,ch,f,:), ...
+                  edges, 'Normalization', 'probability');
+              else
+                error('unexpected dimord')
+              end
             end
+            
             imagesc(faxis, edges(2:end), N');
             axis xy; colormap(jet); colorbar;
             if flog
@@ -184,11 +209,21 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
             xlabel('Frequency (Hz)')
             ylabel(normtype.(fields{sf}))
             avespctrm = nan(size(frnd));
+            
             for f = 1:numel(frnd)
-              avespctrm(f) = mean(mean(...
-                freq.([fields{sf} 'spctrm'])(ch,fndx == f,:), ...
-                'omitnan'), 'omitnan');
+              if chdim == 1 && fdim == 2
+                avespctrm(f) = mean(mean(...
+                  freq.([fields{sf} 'spctrm'])(ch,fndx == f,:), ...
+                  'omitnan'), 'omitnan');
+              elseif chdim == 2 && fdim == 3
+                avespctrm(f) = mean(mean(squeeze(...
+                  freq.([fields{sf} 'spctrm'])(:,ch,fndx == f,:)), ...
+                  'omitnan'), 'omitnan');
+              else
+                error('unexpected dimord')
+              end
             end
+            
             hold all; plot(frnd, avespctrm, '-ow', 'LineWidth', 2)
           end % for channels
           keyboard % pause to check output

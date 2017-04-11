@@ -74,6 +74,10 @@ function freq = BLnorm_TEM(cfg,freq,BLfreq,compare)
 
 if nargin < 2 || isempty(freq)
   if isfield(cfg,'inputfile') && ~isempty(cfg.inputfile)
+    if ~wait4server_TEM(cfg.inputfile)
+      error('Server connection lost')
+    end
+    
     S = load(cfg.inputfile);
     varname = fieldnames(S);  % may be freq (for pow) or stat (for coh)
     freq = S.(varname{1});  % there should only be 1
@@ -151,6 +155,10 @@ else
       
       if nargin < 3 || isempty(BLfreq)
         if isfield(cfg,'baselinefile') && ~isempty(cfg.baselinefile)
+          if ~wait4server_TEM(cfg.baselinefile)
+            error('Server connection lost')
+          end
+    
           S = load(cfg.baselinefile);
           varname = fieldnames(S);  % may be freq (for pow) or stat (for coh)
           BLfreq = S.(varname{1});  % there should only be 1
