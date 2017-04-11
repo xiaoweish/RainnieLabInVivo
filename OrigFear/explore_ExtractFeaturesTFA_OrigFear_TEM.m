@@ -238,15 +238,15 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         print([figurefolder num2str(ratT.ratnums(r)) allchs{ch} spectype ...
           num2str(winlen) 'sTFApowridges_' metrics{v} '_posthoc'],'-dpng')
       end
-    end
+    end   % for all metrics
     if ~isfield(posthoc,'gnames')
       posthoc.gnames = gnames;    % group names
     end
     if ~isfield(posthoc,'gcomp')
       posthoc.gcomp = c(:,1:2);   % order of group comparisons
     end
-  end
-end
+  end   % for all chs
+end   % for all rats
 
 % save progress on stats   
 save(['C:\Users\Teresa\Documents\Work\OrigFear\powridges' ...
