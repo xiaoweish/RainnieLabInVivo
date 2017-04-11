@@ -11,9 +11,10 @@ switch expt
     toilim    = [-30 60];   % time range of interest, in seconds
     foilim    = [0.7 300];  % frequency range of interest, in seconds
     flogres   = 20;         % log freq resolution in # of bins per power of 2
+    fover     = 2;          % frequency oversampling in # of bins per bandwidth
     fsample   = 1000;       % sampling frequency for LFPs
-    minw      = 0.5;        % Hz, narrowest meaningful bandwidth (f +/-w)
-    max60w    = 2.5;        % Hz, widest bandwidth allowed at 60 Hz
+    minw      = 0.3;        % Hz, narrowest meaningful bandwidth (f +/-w)
+    max60w    = 3;          % Hz, widest bandwidth allowed at 60 Hz
   otherwise
     error('experiment not yet defined')
 end
@@ -58,9 +59,15 @@ switch analysis
     cfg.foi = foilim(1);  % lowest frequency of interest
     cfg.tapsmofrq = minw;   % narrowest bandwidth of interest
     while cfg.foi(end) < foilim(2)  % highest frequency of interest
-      cfg.foi(end+1) = cfg.foi(end) + cfg.tapsmofrq(end);
+      cfg.foi(end+1) = cfg.foi(end) + cfg.tapsmofrq(end)/fover;
       cfg.tapsmofrq(end+1)  = (max60w-minw)/60*cfg.foi(end) + minw ...
-        - (max60w-minw)/60*cfg.foi(1);  % keeps smoothing between minw for foilim(1) & max60w for 60 Hz
+        - (max60w-minw)/60*cfg.foi(1);  % linear increase in smoothing between minw for foilim(1) & max60w for 60 Hz
+      
+      % minw = m*cfg.foi(1) + b;    max60w = m*60 + b;
+      % b = minw - m*cfg.foi(1);    b = max60w - m*60;
+      % minw - m*cfg.foi(1) = max60w - m*60;
+      % m = (max60w - minw)/(60 - cfg.foi(1));
+      % b = 
     end
     cfg.foi = cfg.foi(1:end-1); cfg.tapsmofrq = cfg.tapsmofrq(1:end-1);
     cfg.t_ftimwin = 2./cfg.tapsmofrq;  % for 3 tapers (K=3), T=2/W

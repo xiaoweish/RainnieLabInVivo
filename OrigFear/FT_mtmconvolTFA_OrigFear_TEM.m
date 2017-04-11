@@ -1,17 +1,20 @@
-%% Calculate raw spectrograms & coherograms using mtmfft in moving windows
+%% Calculate raw spectrograms & coherograms using mtmconvol
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
 h = waitbar(0,'Initializing...');   % will display progress through loop
 
-info_origfear   % load all background info & final parameters
+info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
+gen = get_cfg_TEM('gen', 'OrigFear');  % collect general parameters of interest
+mtmf = get_cfg_TEM('mtmfft_movwin', 'OrigFear');  % and parameters for analysis
 
-zthresh = 15;   % analyze data cleaned using this artifact threshold
-cthresh = 3;    % and this clipping threshold
-redo = false;   % to ignore & overwrite old files
+zthresh   = 15;     % use data cleaned with this artifact threshold
+cthresh   = 3;      % and this clipping threshold
+redo      = false;  % to ignore & overwrite old files
+skiprats  = [];     % already processed or running on another computer
 
-errlog = cell(size(ratT,1), sum(expected));   % MEs saved w/in cells
-rattime = NaN(size(ratT,1),1);   % will save computation time per rat
+errlog = cell(size(ratT,1), sum(expected));   % preallocate for error messages
+rattime = NaN(size(ratT,1), 1);   % preallocate for computation time per rat
 
 %% full loop
 
