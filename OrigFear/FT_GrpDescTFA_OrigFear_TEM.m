@@ -11,8 +11,10 @@ errlog = cell(size(ratT,1), numel(allchs)); 	% MEs saved w/in nested cells
 
 %% which freq files to group
 
-spectype  = 'wav';  % wavelet TFA
-normtype = 'z_dB';  % z-score based on mu & sigma of dB-transformed baseline spectrograms
+spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
+winlen        = '2s';       % movwin length as string, if applicable, '' if not
+normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
+normtype.coh  = 'Zraw';     % pseudo-z-score of coherograms (no transform)
 redoavg = false;    % to ignore pre-existing outputs and overwrite them
 redoplt = false;    % to ignore pre-existing outputs and overwrite them
 
