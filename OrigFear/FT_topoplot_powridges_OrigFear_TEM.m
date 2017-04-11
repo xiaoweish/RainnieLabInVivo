@@ -1,29 +1,48 @@
 %% Plots spectrograms in a topographic arrangement
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
-% by clearing all variables, figures, and the command window
 
-info_origfear            % load all background info & final parameters
+wb = waitbar(0,'Initializing...');   % will display progress through loop
 
-errlog = cell(size(ratT,1), 1);   % MEs saved w/in nested cells:
-% rat #, then tone x phase, then ch #
-
-%% which spectrograms to plot
+info_origfear   % load all background info & final parameters
 
 spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
-winlen        = '2s';       % movwin length as string, if applicable, '' if not
-normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
-normtype.coh  = 'Zraw';     % pseudo-z-score of coherograms (no transform)
-redo      = false;  % to ignore & overwrite pre-existing output files
+winlen        = 2;          % movwin(1) = length of moving windows
+redo          = true;       % to ignore & overwrite old files
 skiprats      = [];         % already processed or running on another computer
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
 
+outputagg     = [datafolder 'powridges' num2str(winlen) 's_agg.mat'];
+outputstats   = [datafolder 'powridges' num2str(winlen) 's_stats.mat'];
+
+%% load stats
+
+if ~wait4server_TEM(datafolder)
+  error('Server connection lost')
+end
+load(outputstats)   % posthoc structure
+
 %% full loop
 
 for r = setdiff(find(~ratT.excluded)',skiprats)
-  ratfolder = [datafolder num2str(ratT.ratnums(r)) filesep];
+  
+%% find lowest p-values for main & interaction effects
+
+
+
+%% find lowest posthoc p-values
+
+
+
+%% plot comparisons
+
+
+
+%% the rest...
+
+ratfolder = [datafolder num2str(ratT.ratnums(r)) filesep];
   
   cfg = [];
   cfg.layout    = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
