@@ -10,14 +10,12 @@ wb = waitbar(0,'Initializing...');   % will display progress through loop
 info_origfear   % load all background info & final parameters
 
 spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
-winlen        = 4;          % movwin(1) = length of moving windows
-redo          = true;       % to ignore & overwrite old files
+winlen        = 2;          % movwin(1) = length of moving windows
+redo          = false;      % to ignore & overwrite old files
 plt           = false;      % to show scatterplots of extracted features
 dostats       = true;       % rough group stats for each channel
 display       = 'off';      % on or off for stats outputs (ANOVA table & posthoc results)
 skiprats      = [];         % already processed or running on another computer
-
-%% preallocate aggregate variables
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
@@ -26,6 +24,8 @@ outputagg = [datafolder 'powridges' num2str(winlen) 's_agg.mat'];
 outputstats = [datafolder 'powridges' num2str(winlen) 's_stats.mat'];
 
 metrics = {'fridge','rpow','rprom','rtun'};
+
+%% preallocate aggregate variables
 
 if exist(outputagg,'file') && ~redo
   load(outputagg)
