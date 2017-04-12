@@ -1,6 +1,8 @@
 %% Execute this file every time Matlab starts up!
 % renamed from startup.m to avoid running on parallel pool workers
 
+disp('Setting defaults, please wait...')  % before the questdlg shows up
+
 dbstop if error             % preferred debugging options:
 warning('on')               % all warnings on by default
 warning('off','verbose')    % don't offer instructions to disable warning
@@ -24,7 +26,9 @@ switch button
     maintainGit
   case 'No'
     warning('git status unknown')
-    ft_defaults   % included in maintainGit
+    % included in maintainGit:
+    cd([fileparts(userpath) filesep 'GitHub' filesep 'RainnieLabInVivo'])
+    ft_defaults   
 end
 
 %% ask to load workspace variables

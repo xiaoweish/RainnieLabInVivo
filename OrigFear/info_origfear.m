@@ -91,7 +91,7 @@ tol = 0.01;   % tolerance for appending comparable bins of freq (Hz) & time (s),
 
 %% temp storage locations
 
-if ~isdir(tserver)
+if ~wait4server_TEM(tserver)  % provides opportunity to connect before following this backup plan
   disp('You do not appear to be connected to the S drive.')
   warning('Inputs may not be accessible, and outputs will be stored locally.')
   
@@ -143,7 +143,7 @@ rtchs  = {'AD09','AD13'; ...  % farthest left array configuration, where
 
 allchs = sort([lftchs(:); rtchs(:)]);
 
-if ~isdir(tserver)
+if ~wait4server_TEM(tserver)
   warning('MWA config files are not currently accessible.  They can be recreated locally if necessary.')
 else
   MWA = 'OldBatchOldFear';      % name for this microwire array configuration
