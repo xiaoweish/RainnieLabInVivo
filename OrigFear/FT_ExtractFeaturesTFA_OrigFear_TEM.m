@@ -278,6 +278,7 @@ reltime = discretize(ridgeT.time, [-inf 0 30 60 inf], ...
 reltime(ismember(ridgeT.block,'BL') & ...
   ismember(reltime,{'Before','During','After'})) = 'NoTones';   % doesn't work w/in table
 ridgeT.reltime = reltime;   % crosstab(ridgeT.reltime,ridgeT.block)
+ridgeT.channel = categorical(cellstr(ridgeT.channel), allchs);
 
 save(outputagg,'ridgeT');
 
