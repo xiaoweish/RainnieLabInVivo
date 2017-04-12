@@ -30,15 +30,28 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   
 %% find lowest p-values for main & interaction effects
 
+rprom_pT = table(nan(size(allchs)),nan(size(allchs)),nan(size(allchs)), ...
+  nan(size(allchs)),nan(size(allchs)),nan(size(allchs)), ...
+  cell(size(allchs)),cell(size(allchs)), 'VariableNames', ...
+  {posthoc.rprom.anovaT{1,1}{2:3,1},'Interaction','MinPosthocP', ...
+  'StdDevofMeans','RangeofMeans','LowestMean','HighestMean'},'RowNames',allchs);
 
+for ch = 1:numel(allchs)
+  rprom_pT(ch,1:6) = {posthoc.rprom.anovaT{ch,r}{2:4,7}, ... % 3 ANOVA p-values
+    min(posthoc.rprom.pvals(:,ch,r),[],1,'omitnan'), ...  % 1 posthoc p-value
+    std(posthoc.rprom.means(:,ch,r),[],1,'omitnan'), ...  % how variable are the group means
+    range(posthoc.rprom.means(:,ch,r),1)};  % largest absolute difference in means
+  rprom_pT(ch,7) = posthoc.gnames(posthoc.rprom.means(:,ch,r) == ...
+    min(posthoc.rprom.means(:,ch,r),[],1,'omitnan'));
+  rprom_pT(ch,8) = posthoc.gnames(posthoc.rprom.means(:,ch,r) == ...
+    max(posthoc.rprom.means(:,ch,r),[],1,'omitnan'));
+end
 
-%% find lowest posthoc p-values
+%% select best channels & plot comparisons
 
-
-
-%% plot comparisons
-
-
+for a = 1:numel(regions)
+  
+end
 
 %% the rest...
 

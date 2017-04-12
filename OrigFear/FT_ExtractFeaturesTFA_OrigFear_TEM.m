@@ -269,6 +269,20 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   rattime(r) = toc;
 end
 
+%% discretize ridgeT
+
+ridgeT.block = discretize(ridgeT.trial, blkedges, ...
+  'categorical',blknames, 'IncludedEdge','right');
+reltime = discretize(ridgeT.time, [-inf 0 30 60 inf], ...
+  'categorical', {'Before','During','After','NoTones'}, 'IncludedEdge','right');
+reltime(ismember(ridgeT.block,'BL') & ...
+  ismember(reltime,{'Before','During','After'})) = 'NoTones';   % doesn't work w/in table
+ridgeT.reltime = reltime;   % crosstab(ridgeT.reltime,ridgeT.block)
+
+save(outputagg,'ridgeT');
+
+%% finish
+
 if ~all(isempty(errlog(:)))
   warning('errlog is not empty - please review')
 end
