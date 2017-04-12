@@ -113,6 +113,12 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   %% identify & quantify time-frequency ridges in trial data
   
   for p = 1:3    % phase number, excluding baseline
+    if isempty(nexfile{r,p})
+      warning(['Skipping rat ' num2str(ratT.ratnums(r)) '''s ' phases{p} ...
+        ' due to missing data.'])
+      continue  % to next phase, w/o saving warning in errlog, since it's expected
+    end
+    
     for tn = 1:expected(p)   % trial number within phase
       tr = sum([tn expected(1:p-1)]);   % trl # over whole expt. for errlog
       
