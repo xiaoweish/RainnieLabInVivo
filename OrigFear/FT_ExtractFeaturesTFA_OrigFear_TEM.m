@@ -61,7 +61,7 @@ end
 for r = setdiff(find(~ratT.excluded)',skiprats)
   tic   % will time computations per rat
   
-  waitbar((r-1)/sum(~ratT.excluded), wb, ...
+  waitbar((r-1)/size(ratT,1), wb, ...
     ['processing baseline for rat #' num2str(ratT.ratnums(r))])
   
   %% identify & quantify time-frequency ridges in baseline data
@@ -116,7 +116,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     for tn = 1:expected(p)   % trial number within phase
       tr = sum([tn expected(1:p-1)]);   % trl # over whole expt. for errlog
       
-      waitbar((r-1 + tr/sum(expected))/sum(~ratT.excluded), wb, ...   % no -1 for tr because baseline is done
+      waitbar((r-1 + tr/sum(expected))/size(ratT,1), wb, ...   % no -1 for tr because baseline is done
         ['processing CS+ ' num2str(tn) ' of ' phases{p} ' for rat #' ...
         num2str(ratT.ratnums(r))])
       
@@ -220,6 +220,22 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         posthoc.(metrics{v}).anovaT{ch,r} = tbl;  % copy ANOVA table into aggregate array
         
         [c,m,h,gnames] = multcompare(stats,'Dimension',[1 2], 'display',display);
+        
+        if isfield(posthoc,'gnames') && numel(gnames) < numel(posthoc.gnames)
+          m_orig = m; m = NaN(numel(posthoc.gnames), size(m_orig,2));
+          c_orig = c; c = NaN(size(posthoc.gcomp,1), size(c_orig,2));
+          gcomp = c_orig(:,1:2);   % group comparisons as indices into gnames
+          [~,gI] = ismember(gnames, posthoc.gnames);  % index correction
+          for g = 1:numel(gI)
+            m(gI(g),:) = m_orig(g,:); 	% copy row from m_orig into correct row of new m
+            gcomp(gcomp == g) = gI(g);  % replace w/ indices into posthoc.gnames
+          end
+          [~,gcI] = ismember(gcomp, posthoc.gcomp, 'rows'); 	% index correction
+          for gc = 1:numel(gcI)
+            c(gcI(gc),:) = [gcomp(gc,:), c_orig(gc,3:end)];  % use corrected indices for group names as well as comparisons
+          end
+        end
+        
         posthoc.(metrics{v}).pvals(:,ch,r) = c(:,6);  % copy posthoc p values into aggregate array
         posthoc.(metrics{v}).means(:,ch,r) = m(:,1);  % copy mean per block-time into agg
         
@@ -230,10 +246,10 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       end   % for all metrics
     end   % for all channels
     
-    if ~isfield(posthoc,'gnames')
+    if ~isfield(posthoc,'gnames') || numel(gnames) > numel(posthoc.gnames)
       posthoc.gnames = gnames;    % group names
     end
-    if ~isfield(posthoc,'gcomp')
+    if ~isfield(posthoc,'gcomp') || numel(gcomp) > numel(posthoc.gcomp)
       posthoc.gcomp = c(:,1:2);   % order of group comparisons
     end
     
