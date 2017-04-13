@@ -43,18 +43,17 @@ load(outputstats)   % posthoc structure
 % %   tall logical
 % %    0
 
+waitbar(0,wb, 'calculating descriptive statistics - may take up to 5 minutes')
 tic
 statarray = grpstats(tallridge,{'rat','channel','block','reltime'}, ...
-  {'mean','std','kurtosis'}, 'DataVars',{'fridge','rprom'});
-toc
+  {'mean','std','kurtosis'}, 'DataVars',{'fridge','rprom'}) %#ok<NOPTS> output variable not created when terminated with ; !?
+toc   % Elapsed time is 253.040767 seconds.
 
 %% view distribution of group means to decide which groups to focus on
 
-fig = figure; fig.WindowStyle = 'docked';
-grpvar = split(reshape(repmat(posthoc.gnames, ...
-  [1, size(posthoc.rprom.means,2), size(posthoc.rprom.means,3)]), [], 1), ...
-  {'=',','});
-boxplot(posthoc.rprom.means(:), {grpvar(:,4), grpvar(:,2)}, ...
+fig = figure(size(ratT,1)+numel(allchs)+1); clf; fig.WindowStyle = 'docked';
+boxplot(gather(statarray.mean_rprom), ...
+  {gather(statarray.block),gather(statarray.reltime)}, ...
   'Colors','brg', 'Jitter',1, 'Notch','on', 'PlotStyle','compact', 'Whisker',0.1)
 % best comparisons across all rats & channels:  
 % Hab3 vs. Acq2 During (grp #8 & 14, comp #293)
@@ -63,43 +62,66 @@ grps = [8, 14, 16:17];  colors = {'g','m','b','r'};
 comps = [293, 556];   cmpname = {'During_Hab3_vs_Acq2','Before_vs_During_Rcl1'};
 blks = [3, 5, 6, 6];    % to visualize progression over time w/in whole trials
 relts = [2 2 1 2];      % to mark specific times of interest for each
+labels = join([intervals(relts), blknames(blks)']);
 
 %% full loop
 
 for r = setdiff(find(~ratT.excluded)',skiprats)
+  ratstats = sortrows(gather(statarray(statarray.rat == ratT.ratnums(r),:)), ...
+    {'channel','block','reltime'});
+  
 %% plot summary for this rat
 
-fig = figure; fig.WindowStyle = 'docked';
-grpvar = split(reshape(repmat(posthoc.gnames, ...
-  [1, size(posthoc.rprom.means,2)]), [], 1), {'=',','});
-boxplot(reshape(posthoc.rprom.means(:,:,r), [], 1), {grpvar(:,4), grpvar(:,2)}, ...
-  'Colors','brg', 'Jitter',1, 'Notch','on', 'PlotStyle','compact', 'Whisker',0)
+fig = figure(r); clf; fig.WindowStyle = 'docked';
 
-%% find lowest p-values for main & interaction effects and posthoc comparisons
+kedges = linspace(floor(min(ratstats.kurtosis_rprom)),...
+  ceil(max(ratstats.kurtosis_rprom)),10);
+
+for ch = 1:numel(allchs)
+  subplot(2,2,1:2);
+  plot(ratstats.mean_rprom(ratstats.channel == allchs{ch}))
+  hold all
+  subplot(2,2,3); 
+  histogram(ratstats.kurtosis_rprom(ratstats.channel == allchs{ch}),kedges)
+  hold all
+end
+
+subplot(2,2,1:2); xticks(2:3:(numel(blknames)*numel(intervals))); 
+xticklabels(blknames); xtickangle(45); ylabel('Ridge Prominence');
+legend(allchs,'Location','EastOutside')
+
+subplot(2,2,3); 
+xlabel('Kurtosis of Ridge Prominence'); ylabel('Count');
+
+subplot(2,2,4); 
+gscatter(ratstats.mean_fridge, ratstats.mean_rprom, ...
+  {ratstats.channel}); xlabel('Ridge Freq (Hz)'); ylabel('Ridge Prom');
+legend('Location','EastOutside')
+
+%% find p-values for main & interaction effects and effect sizes for posthoc comparisons
 % effect size (ES) = (mean(fear) - mean(no fear))/std(no fear)
 
 rpromT = table(nan(size(allchs)),nan(size(allchs)),nan(size(allchs)), ...
-  nan(size(allchs)),nan(size(allchs)),nan(size(allchs)), ...
-  cell(size(allchs)),cell(size(allchs)), 'VariableNames', ...
-  {posthoc.rprom.anovaT{1,1}{2:3,1}, 'Interaction', ...
+  nan(size(allchs)),nan(size(allchs)),nan(size(allchs)),nan(size(allchs)), ...
+  'VariableNames',{posthoc.rprom.anovaT{1,1}{2:3,1}, 'Interaction', ...
   'p_During_Hab3_vs_Acq2', 'ES_During_Hab3_vs_Acq2', ...
   'p_Before_vs_During_Rcl1', 'ES_Before_vs_During_Rcl1'}, 'RowNames',allchs);
 
 for ch = 1:numel(allchs)
-  rpromT(ch,1:6) = {posthoc.rprom.anovaT{ch,r}{2:4,7}, ... % 3 ANOVA p-values
-    min(posthoc.rprom.pvals(:,ch,r),[],1,'omitnan'), ...  % 1 posthoc p-value
-    std(posthoc.rprom.means(:,ch,r),[],1,'omitnan'), ...  % how variable are the group means
-    range(posthoc.rprom.means(:,ch,r),1)};  % largest absolute difference in means
-  rpromT(ch,7) = posthoc.gnames(posthoc.rprom.means(:,ch,r) == ...
-    min(posthoc.rprom.means(:,ch,r),[],1,'omitnan'));
-  rpromT(ch,8) = posthoc.gnames(posthoc.rprom.means(:,ch,r) == ...
-    max(posthoc.rprom.means(:,ch,r),[],1,'omitnan'));
+  chstats = ratstats(ratstats.channel == allchs{ch},:);   % so row #s == grps
+  ES = [(chstats.mean_rprom(grps(2)) - chstats.mean_rprom(grps(1))) / ...
+    chstats.std_rprom(grps(1)), ...
+    (chstats.mean_rprom(grps(4)) - chstats.mean_rprom(grps(3))) / ...
+    chstats.std_rprom(grps(3))];
+  rpromT(ch,:) = {posthoc.rprom.anovaT{ch,r}{2:4,7}, ... % 3 ANOVA p-values
+    posthoc.rprom.pvals(comps(1),ch,r), ES(1), ...
+    posthoc.rprom.pvals(comps(2),ch,r), ES(2)};
 end
 
 %% visualize largest differences per channel
 
 for ch = 1:numel(allchs)
-  fig = figure(ch); clf; fig.WindowStyle = 'docked';
+  fig = figure(size(ratT,1)+ch); clf; fig.WindowStyle = 'docked';
 
   rchT = gather(tallridge(tallridge.rat == ratT.ratnums(r) & tallridge.channel == allchs{ch} & ...
     ismember(tallridge.block,blknames(blks)),:));
