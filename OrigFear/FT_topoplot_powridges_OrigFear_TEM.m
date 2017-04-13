@@ -23,21 +23,67 @@ if ~wait4server_TEM(datafolder)
   error('Server connection lost')
 end
 load(outputagg)     % ridgeT table
+tallridge = tall(ridgeT);
+clearvars ridgeT
+
 load(outputstats)   % posthoc structure
+
+%% get descriptive stats
+
+% tic
+% statarray = grpstats(tallridge,{'rat','channel','block','reltime'}, ...
+%   {'all-stats'}, 'DataVars',{'fridge','rprom'})
+% toc
+% % statarray =
+% %   8,132×34 tall table
+% %           GroupLabel          rat    channel    block    reltime    GroupCount    numel_fridge    count_fridge    nnz_fridge    min_fridge    max_fridge    range_fridge    mean_fridge     meanci_fridge         predci_fridge        std_fridge    var_fridge    skewness_fridge    kurtosis_fridge    sem_fridge    numel_rprom    count_rprom    nnz_rprom    min_rprom    max_rprom    range_rprom    mean_rprom       meanci_rprom          predci_rprom       std_rprom    var_rprom    skewness_rprom    kurtosis_rprom    sem_rprom
+% % Elapsed time is 310.403268 seconds.
+% any(statarray.GroupCount ~= statarray.nnz_fridge)
+% % ans =
+% %   tall logical
+% %    0
+
+tic
+statarray = grpstats(tallridge,{'rat','channel','block','reltime'}, ...
+  {'mean','std','kurtosis'}, 'DataVars',{'fridge','rprom'});
+toc
+
+%% view distribution of group means to decide which groups to focus on
+
+fig = figure; fig.WindowStyle = 'docked';
+grpvar = split(reshape(repmat(posthoc.gnames, ...
+  [1, size(posthoc.rprom.means,2), size(posthoc.rprom.means,3)]), [], 1), ...
+  {'=',','});
+boxplot(posthoc.rprom.means(:), {grpvar(:,4), grpvar(:,2)}, ...
+  'Colors','brg', 'Jitter',1, 'Notch','on', 'PlotStyle','compact', 'Whisker',0.1)
+% best comparisons across all rats & channels:  
+% Hab3 vs. Acq2 During (grp #8 & 14, comp #293)
+% Rcl1 Before vs. During (grp #16 & 17, comp #556)
+grps = [8, 14, 16:17];  colors = {'g','m','b','r'};
+comps = [293, 556];   cmpname = {'During_Hab3_vs_Acq2','Before_vs_During_Rcl1'};
+blks = [3, 5, 6, 6];    % to visualize progression over time w/in whole trials
+relts = [2 2 1 2];      % to mark specific times of interest for each
 
 %% full loop
 
 for r = setdiff(find(~ratT.excluded)',skiprats)
-  
+%% plot summary for this rat
+
+fig = figure; fig.WindowStyle = 'docked';
+grpvar = split(reshape(repmat(posthoc.gnames, ...
+  [1, size(posthoc.rprom.means,2)]), [], 1), {'=',','});
+boxplot(reshape(posthoc.rprom.means(:,:,r), [], 1), {grpvar(:,4), grpvar(:,2)}, ...
+  'Colors','brg', 'Jitter',1, 'Notch','on', 'PlotStyle','compact', 'Whisker',0)
+
 %% find lowest p-values for main & interaction effects and posthoc comparisons
-%%% NEED TO SWITCH TO LARGEST DIFFERENCES WITHIN BLOCKS AND WITHIN RELTIMES %%%
-% it doesn't mean much when the biggest change is different in both
+% effect size (ES) = (mean(fear) - mean(no fear))/std(no fear)
 
 rpromT = table(nan(size(allchs)),nan(size(allchs)),nan(size(allchs)), ...
   nan(size(allchs)),nan(size(allchs)),nan(size(allchs)), ...
   cell(size(allchs)),cell(size(allchs)), 'VariableNames', ...
-  {posthoc.rprom.anovaT{1,1}{2:3,1},'Interaction','MinPosthocP', ...
-  'StdDevofMeans','RangeofMeans','LowestMean','HighestMean'},'RowNames',allchs);
+  {posthoc.rprom.anovaT{1,1}{2:3,1}, 'Interaction', ...
+  'p_During_Hab3_vs_Acq2', 'ES_During_Hab3_vs_Acq2', ...
+  'p_Before_vs_During_Rcl1', 'ES_Before_vs_During_Rcl1'}, 'RowNames',allchs);
 
 for ch = 1:numel(allchs)
   rpromT(ch,1:6) = {posthoc.rprom.anovaT{ch,r}{2:4,7}, ... % 3 ANOVA p-values
@@ -54,36 +100,34 @@ end
 
 for ch = 1:numel(allchs)
   fig = figure(ch); clf; fig.WindowStyle = 'docked';
-  lowest = strsplit(rpromT.LowestMean{ch},{'=',','});
-  highest = strsplit(rpromT.HighestMean{ch},{'=',','});
-  
-  rchI = ridgeT.rat == ratT.ratnums(r) & ridgeT.channel == allchs{ch} & ...
-    (ridgeT.block == lowest{4} | ridgeT.block == highest{4});
-  for tr = unique(ridgeT.trial(rchI))'
+
+  rchT = gather(tallridge(tallridge.rat == ratT.ratnums(r) & tallridge.channel == allchs{ch} & ...
+    ismember(tallridge.block,blknames(blks)),:));
+  for tr = unique(rchT.trial)'
     % plot whole trials as black lines
-    trI = find(rchI & ridgeT.trial == tr);
-    h = plot3(ridgeT.time(trI),ridgeT.fridge(trI),ridgeT.rprom(trI),'k'); 
-    alpha(h,1/sum(expected));
+    trI = find(rchT.trial == tr);
+    plot3(rchT.fridge(trI),rchT.rprom(trI),rchT.time(trI),'k:'); 
     hold all
   end
   
-  %%% NEED TO FIGURE OUT HOW TO DEFAULT TO YZ VIEW %%%
+  view(2); h = cell(size(grps));
   
-  % plot lowest reltime as blue circles
-  trI = find(rchI & ridgeT.(lowest{1}) == lowest{2} & ridgeT.(lowest{3}) == lowest{4});
-  scatter3(ridgeT.time(trI),ridgeT.fridge(trI),ridgeT.rprom(trI),36,'b');
+  for g = 1:numel(grps)
+    % plot each grp as color-coded circles
+    trI = find(rchT.block == blknames{blks(g)} & ...
+      rchT.reltime == intervals{relts(g)});
+    h{g} = scatter3(rchT.fridge(trI),rchT.rprom(trI),rchT.time(trI),36,colors{g}, ...
+      'DisplayName',[intervals{relts(g)} ' ' blknames{blks(g)}]);
+  end
   
-  % plot highest reltime as red circles
-  trI = find(ridgeT.rat == ratT.ratnums(r) & ridgeT.channel == allchs{ch} & ...
-    ridgeT.(highest{1}) == highest{2} & ridgeT.(highest{3}) == highest{4});
-  scatter3(ridgeT.time(trI),ridgeT.fridge(trI),ridgeT.rprom(trI),36,'r')
+  zlabel('Time from Tone Onset (s)'); xlabel('Ridge Frequency (Hz)')
+  ylabel('Ridge Prominence (ridge/total power)')
+  title(['ANOVA interaction effect p < 10^{-' num2str(floor(-log10(rpromT.Interaction(ch)))) ...
+    '}, posthoc p''s < 10^{-' num2str(floor(-log10(posthoc.rprom.pvals(comps,ch,r)'))) '}'])
+  legend([h{:}],posthoc.gnames(grps),'Location','Best');
   
-  xlabel('Time from Tone Onset (s)'); ylabel('Ridge Frequency (Hz)')
-  zlabel('Ridge Prominence (fraction of total power)')
-  title(['ANOVA interaction effect p = ' num2str(rpromT.Interaction(ch)) ...
-    ', min posthoc p = ' num2str(rpromT.MinPosthocP(ch))])
-  legend({strjoin(unique([lowest(4) highest(4)]),' & '), ...
-    rpromT.LowestMean{ch}, rpromT.HighestMean{ch}}, 'Location','Best');
+  print([figurefolder num2str(ratT.ratnums(r)) allchs{ch} spectype ...
+            num2str(winlen) 's_fridge_vs_rprom'],'-dpng')
 end
 
 %% plot topographically
