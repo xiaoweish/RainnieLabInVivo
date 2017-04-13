@@ -1,5 +1,6 @@
 %% Normalize spectrograms & coherograms to baseline, plot if desired
-% took 30 hours for coherence normalization only
+% took 30.6 hours for power & coherence normalization of mtmfft2s spectra for
+% 8.5/12 rats
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
