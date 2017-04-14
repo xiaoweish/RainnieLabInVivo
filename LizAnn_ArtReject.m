@@ -1,7 +1,5 @@
 %% demo FieldTrip artifact rejection for Liz Ann
 
-CleanSlate
-
 load('F:\Teresa_20170414\Chan1_dc.mat')
 load('F:\Teresa_20170414\Chan5_dc.mat')
 load('F:\Teresa_20170414\Chan9_dc.mat')
