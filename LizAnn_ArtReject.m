@@ -9,7 +9,7 @@ load('F:\Teresa_20170414\dataStructAndParams.mat')
 
 %% structure data for FieldTrip
 
-data = struct();  % ft_datatype_raw
+data = struct();
 data.trial={[Chan1_dc; Chan5_dc; Chan9_dc]};
 data.label={'Chan1','Chan5','Chan9'};
 data.time={(1:numel(Chan1_dc))/samplerate_dc};
@@ -27,7 +27,7 @@ cfg.artfctdef.clip.timethreshold    = 0.05;     % s
 cfg.artfctdef.clip.amplthreshold    = 3e-6;     % 1000's of Volts???
 
 cfg.artfctdef.zvalue.channel        = 'all';
-cfg.artfctdef.zvalue.cutoff         = 10;
+cfg.artfctdef.zvalue.cutoff         = 4;  % you might want to experiment with lower values
 cfg.artfctdef.zvalue.trlpadding     = 0;
 cfg.artfctdef.zvalue.fltpadding     = 0;
 cfg.artfctdef.zvalue.artpadding     = 0.1;

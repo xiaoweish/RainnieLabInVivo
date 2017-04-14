@@ -194,7 +194,8 @@ for r = find(~ratT.excluded)'
       end
       
       % bug in convert_event, lines 180 & 181 should be swapped - prevents
-      % plotting of all but the first large & jump artifacts
+      % plotting of all but the first large & jump artifacts - but it's easier
+      % to just prevent any artifacts from including samples after the end!
       cfg = ft_databrowser(cfg,data1ch);
       
       artifact.visual   = cfg.artfctdef.visual.artifact;
