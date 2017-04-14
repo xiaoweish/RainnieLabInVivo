@@ -18,6 +18,8 @@ function [data] = AutoArtReject_TEM(cfg,data)
 %   artfctdef.zvalue        = struct as defined in ft_artifact_zvalue
 %   artfctdef.minaccepttim  = scalar as defined in ft_rejectartifact
 %
+% Data should be ft_datatype_raw
+%
 % To facilitate data-handling and distributed computing you can use
 %   cfg.inputfile   =  ...
 %   cfg.outputfile  =  ...
@@ -67,7 +69,7 @@ for ch = 1:numel(data.label)
   cfgtmp                    = [];
   cfgtmp.artfctdef.zvalue   = cfg.artfctdef.zvalue;
   if ~isfield(cfgtmp.artfctdef.zvalue,'interactive')
-    if interactch
+    if cfg.interactch
       cfgtmp.artfctdef.zvalue.interactive = 'yes';
     else
       cfgtmp.artfctdef.zvalue.interactive = 'no';
@@ -90,6 +92,8 @@ for ch = 1:numel(data.label)
   cfgtmp.artfctdef.clip   = cfg.artfctdef.clip;
   
   [~, artifact.clip] = ft_artifact_clip(cfgtmp,datd1);
+  
+  artifact.clip(artifact.clip < 1) = 1;
   
   %% review artifacts if needed
   
