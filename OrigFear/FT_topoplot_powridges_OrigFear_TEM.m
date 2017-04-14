@@ -17,6 +17,8 @@ rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
 outputagg     = [datafolder 'powridges' num2str(winlen) 's_agg.mat'];
 outputstats   = [datafolder 'powridges' num2str(winlen) 's_stats.mat'];
 
+chclrs = jet(16)*0.9;
+
 %% load stats
 
 if ~wait4server_TEM(datafolder)
@@ -79,10 +81,11 @@ kedges = linspace(floor(min(ratstats.kurtosis_rprom)),...
 
 for ch = 1:numel(allchs)
   subplot(2,2,1:2);
-  plot(ratstats.mean_rprom(ratstats.channel == allchs{ch}))
+  plot(ratstats.mean_rprom(ratstats.channel == allchs{ch}),'Color',chclrs(ch,:))
   hold all
   subplot(2,2,3); 
-  histogram(ratstats.kurtosis_rprom(ratstats.channel == allchs{ch}),kedges)
+  histogram(ratstats.kurtosis_rprom(ratstats.channel == allchs{ch}),kedges,...
+    'FaceColor',chclrs(ch,:))
   hold all
 end
 
@@ -95,7 +98,7 @@ xlabel('Kurtosis of Ridge Prominence'); ylabel('Count');
 
 subplot(2,2,4); 
 gscatter(ratstats.mean_fridge, ratstats.mean_rprom, ...
-  {ratstats.channel}); xlabel('Ridge Freq (Hz)'); ylabel('Ridge Prom');
+  {ratstats.channel},chclrs); xlabel('Ridge Freq (Hz)'); ylabel('Ridge Prom');
 legend('Location','EastOutside')
 
 %% find p-values for main & interaction effects and effect sizes for posthoc comparisons
@@ -160,7 +163,6 @@ cfg = [];
   cfg.layout    = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
   cfg.colormap  = jet;
   
-
 %% select best channels & plot comparisons
 
 for a = 1:numel(regions)
