@@ -209,7 +209,7 @@ goodchs{1} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft2s
 % {'AD*','-AD16'};   before mtmfft
 ratT.mPFC{1} = 'AD05';
-ratT.BLA{1} = 'AD11';
+ratT.BLA{1} = 'AD10';   % selected by ridge prominence
 ratT.finalch(1) = true; % really
 
 goodchs{2} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...

@@ -53,11 +53,11 @@ toc   % Elapsed time is 253.040767 seconds.
 
 %% view distribution of group means to decide which groups to focus on
 
-fig = figure(size(ratT,1)+numel(allchs)+1); clf; fig.WindowStyle = 'docked';
+fig = figure(size(ratT,1)*2+1); clf; fig.WindowStyle = 'docked';
 boxplot(gather(statarray.mean_rprom), ...
   {gather(statarray.block),gather(statarray.reltime)}, ...
   'Colors','brg', 'Jitter',1, 'Notch','on', 'PlotStyle','compact', 'Whisker',0.1)
-% best comparisons across all rats & channels:  
+% best comparisons across all rats & channels:
 % Hab3 vs. Acq2 During (grp #8 & 14, comp #293)
 % Rcl1 Before vs. During (grp #16 & 17, comp #556)
 grps = [8, 14, 16:17];  colors = {'g','m','b','r'};
@@ -69,179 +69,151 @@ labels = join([intervals(relts), blknames(blks)']);
 %% full loop
 
 for r = setdiff(find(~ratT.excluded)',skiprats)
+  waitbar((r-1)/size(ratT,1) ,wb, 'comparing channels for each rat')
+  
   ratstats = sortrows(gather(statarray(statarray.rat == ratT.ratnums(r),:)), ...
     {'channel','block','reltime'});
   
-%% plot summary for this rat
-
-fig = figure(r); clf; fig.WindowStyle = 'docked';
-
-kedges = linspace(floor(min(ratstats.kurtosis_rprom)),...
-  ceil(max(ratstats.kurtosis_rprom)),10);
-
-for ch = 1:numel(allchs)
-  subplot(2,2,1:2);
-  plot(ratstats.mean_rprom(ratstats.channel == allchs{ch}),'Color',chclrs(ch,:))
-  hold all
-  subplot(2,2,3); 
-  histogram(ratstats.kurtosis_rprom(ratstats.channel == allchs{ch}),kedges,...
-    'FaceColor',chclrs(ch,:))
-  hold all
-end
-
-subplot(2,2,1:2); xticks(2:3:(numel(blknames)*numel(intervals))); 
-xticklabels(blknames); xtickangle(45); ylabel('Ridge Prominence');
-legend(allchs,'Location','EastOutside')
-
-subplot(2,2,3); 
-xlabel('Kurtosis of Ridge Prominence'); ylabel('Count');
-
-subplot(2,2,4); 
-gscatter(ratstats.mean_fridge, ratstats.mean_rprom, ...
-  {ratstats.channel},chclrs); xlabel('Ridge Freq (Hz)'); ylabel('Ridge Prom');
-legend('Location','EastOutside')
-
-%% find p-values for main & interaction effects and effect sizes for posthoc comparisons
-% effect size (ES) = (mean(high fear) - mean(low fear)) / std(low fear)
-
-% don't bother aggregating across rats, since the selection needs to be made
-% among each rat's channels
-
-rpromT = table(repmat(ratT.ratnums(r),size(allchs)), allchs, ...
-  nan(size(allchs)), nan(size(allchs)), nan(size(allchs)), ...
-  nan(size(allchs)), nan(size(allchs)), nan(size(allchs)), ...
-  nan(size(allchs)), nan(size(allchs)), ...
-  'VariableNames',{'rat','channel',posthoc.rprom.anovaT{1,1}{2:3,1}, ...
-  'Interaction', 'p_During_Hab3_vs_Acq2', 'ES_During_Hab3_vs_Acq2', ...
-  'p_Before_vs_During_Rcl1', 'ES_Before_vs_During_Rcl1', 'MaxKurtosis'});
-
-for ch = 1:numel(allchs)
-  chstats = ratstats(ratstats.channel == allchs{ch},:);   % so row #s == grps
-  ES = [(chstats.mean_rprom(grps(2)) - chstats.mean_rprom(grps(1))) / ...
-    chstats.std_rprom(grps(1)), ...
-    (chstats.mean_rprom(grps(4)) - chstats.mean_rprom(grps(3))) / ...
-    chstats.std_rprom(grps(3))];
-  rpromT(ch,3:end) = {posthoc.rprom.anovaT{ch,r}{2:4,7}, ... % 3 ANOVA p-values
-    posthoc.rprom.pvals(comps(1),ch,r), ES(1), ...
-    posthoc.rprom.pvals(comps(2),ch,r), ES(2), max(chstats.kurtosis_rprom)};
-end
-
-% %% visualize largest differences per channel
-% 
-% for ch = 1:numel(allchs)
-%   fig = figure(size(ratT,1)+ch); clf; fig.WindowStyle = 'docked';
-% 
-%   rchT = gather(tallridge(tallridge.rat == ratT.ratnums(r) & tallridge.channel == allchs{ch} & ...
-%     ismember(tallridge.block,blknames(blks)),:));
-%   for tr = unique(rchT.trial)'
-%     % plot whole trials as black lines
-%     trI = find(rchT.trial == tr);
-%     plot3(rchT.fridge(trI),rchT.rprom(trI),rchT.time(trI),'k:'); 
-%     hold all
-%   end
-%   
-%   view(2); h = cell(size(grps));
-%   
-%   for g = 1:numel(grps)
-%     % plot each grp as color-coded circles
-%     trI = find(rchT.block == blknames{blks(g)} & ...
-%       rchT.reltime == intervals{relts(g)});
-%     h{g} = scatter3(rchT.fridge(trI),rchT.rprom(trI),rchT.time(trI),36,colors{g}, ...
-%       'DisplayName',[intervals{relts(g)} ' ' blknames{blks(g)}]);
-%   end
-%   
-%   zlabel('Time from Tone Onset (s)'); xlabel('Ridge Frequency (Hz)')
-%   ylabel('Ridge Prominence (ridge/total power)')
-%   title(['ANOVA interaction effect p < 10^{-' num2str(floor(-log10(rpromT.Interaction(ch)))) ...
-%     '}, posthoc p''s < 10^{-' num2str(floor(-log10(posthoc.rprom.pvals(comps,ch,r)'))) '}'])
-%   legend([h{:}],posthoc.gnames(grps),'Location','Best');
-%   
-%   print([figurefolder num2str(ratT.ratnums(r)) allchs{ch} spectype ...
-%             num2str(winlen) 's_fridge_vs_rprom'],'-dpng')
-% end
-% 
-%% plot topographically
-
-cfg = [];
-  cfg.layout    = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
-  cfg.colormap  = jet;
+  %% plot summary for this rat
   
-%% select best channels & plot comparisons
-
-for a = 1:numel(regions)
+  fig = figure(r); clf; fig.WindowStyle = 'docked';
   
-end
-
-%% the rest...
-
-ratfolder = [datafolder num2str(ratT.ratnums(r)) filesep];
+  kedges = linspace(floor(min(ratstats.kurtosis_rprom)),...
+    ceil(max(ratstats.kurtosis_rprom)),10);
+  cedges = linspace(floor(min(ratstats.GroupCount(~ismember(ratstats.block,{'BL','Hab1','Acq1'})))),...
+    ceil(max(ratstats.GroupCount(~ismember(ratstats.block,{'BL','Hab1','Acq1'})))),10);
+  
+  % find p-values for main & interaction effects and effect sizes for posthoc comparisons
+  % effect size (ES) = (mean(high fear) - mean(low fear)) / std(low fear)
+  
+  % don't bother aggregating across rats, since the selection needs to be made
+  % among each rat's channels
+  
+  rpromT = table(repmat(ratT.ratnums(r),size(allchs)), allchs, ...
+    nan(size(allchs)), nan(size(allchs)), nan(size(allchs)), ...
+    nan(size(allchs)), nan(size(allchs)), nan(size(allchs)), ...
+    nan(size(allchs)), nan(size(allchs)), nan(size(allchs)), ...
+    'VariableNames',{'rat','channel',posthoc.rprom.anovaT{1,1}{2:3,1}, ...
+    'Interaction', 'p_During_Hab3_vs_Acq2', 'ES_During_Hab3_vs_Acq2', ...
+    'p_Before_vs_During_Rcl1', 'ES_Before_vs_During_Rcl1', 'MaxKurtosis', ...
+    'MeanCount'});
+  
+  for ch = find(ismember(allchs,ratstats.channel))'
+      chstats = ratstats(ratstats.channel == allchs{ch},:);   % so row #s == grps
+      ES = [(chstats.mean_rprom(grps(2)) - chstats.mean_rprom(grps(1))) / ...
+        chstats.std_rprom(grps(1)), ...
+        (chstats.mean_rprom(grps(4)) - chstats.mean_rprom(grps(3))) / ...
+        chstats.std_rprom(grps(3))];
+      rpromT(ch,3:end) = {posthoc.rprom.anovaT{ch,r}{2:4,7}, ... % 3 ANOVA p-values
+        posthoc.rprom.pvals(comps(1),ch,r), ES(1), ...
+        posthoc.rprom.pvals(comps(2),ch,r), ES(2), max(chstats.kurtosis_rprom), ...
+        mean(chstats.GroupCount(~ismember(chstats.block,{'BL','Hab1','Acq1'})))};
+  
+      subplot(2,3,1:3);
+    plot(chstats.mean_rprom, 'Color',chclrs(ch,:))
+    hold all
+    subplot(2,3,4);
+    histogram(chstats.kurtosis_rprom, kedges, 'FaceColor',chclrs(ch,:))
+    hold all
+    subplot(2,3,5);
+    histogram(chstats.GroupCount(~ismember(chstats.block,{'BL','Hab1','Acq1'})), ...
+      cedges, 'FaceColor',chclrs(ch,:))
+    hold all
+  end
+  
+  subplot(2,3,1:3); xticks(2:3:(numel(blknames)*numel(intervals)));
+  xticklabels(blknames); xtickangle(45); ylabel('Ridge Prominence');
+  legend(cellstr(unique(ratstats.channel)),'Location','EastOutside')
+  
+  subplot(2,3,4);
+  xlabel('Kurtosis of Ridge Prominence'); ylabel('Count');
+  
+  subplot(2,3,5);
+  xlabel('Mean # of Non-NaN Time Bins / 30s'); ylabel('Count');
+  
+  subplot(2,3,6);
+  gscatter(ratstats.mean_fridge, ratstats.mean_rprom, ...
+    {ratstats.channel},chclrs); xlabel('Ridge Freq (Hz)'); ylabel('Ridge Prom');
+  legend off
+  
+  % %% visualize largest differences per channel
+  %
+  % for ch = 1:numel(allchs)
+  %   fig = figure(size(ratT,1)+ch); clf; fig.WindowStyle = 'docked';
+  %
+  %   rchT = gather(tallridge(tallridge.rat == ratT.ratnums(r) & tallridge.channel == allchs{ch} & ...
+  %     ismember(tallridge.block,blknames(blks)),:));
+  %   for tr = unique(rchT.trial)'
+  %     % plot whole trials as black lines
+  %     trI = find(rchT.trial == tr);
+  %     plot3(rchT.fridge(trI),rchT.rprom(trI),rchT.time(trI),'k:');
+  %     hold all
+  %   end
+  %
+  %   view(2); h = cell(size(grps));
+  %
+  %   for g = 1:numel(grps)
+  %     % plot each grp as color-coded circles
+  %     trI = find(rchT.block == blknames{blks(g)} & ...
+  %       rchT.reltime == intervals{relts(g)});
+  %     h{g} = scatter3(rchT.fridge(trI),rchT.rprom(trI),rchT.time(trI),36,colors{g}, ...
+  %       'DisplayName',[intervals{relts(g)} ' ' blknames{blks(g)}]);
+  %   end
+  %
+  %   zlabel('Time from Tone Onset (s)'); xlabel('Ridge Frequency (Hz)')
+  %   ylabel('Ridge Prominence (ridge/total power)')
+  %   title(['ANOVA interaction effect p < 10^{-' num2str(floor(-log10(rpromT.Interaction(ch)))) ...
+  %     '}, posthoc p''s < 10^{-' num2str(floor(-log10(posthoc.rprom.pvals(comps,ch,r)'))) '}'])
+  %   legend([h{:}],posthoc.gnames(grps),'Location','Best');
+  %
+  %   print([figurefolder num2str(ratT.ratnums(r)) allchs{ch} spectype ...
+  %             num2str(winlen) 's_fridge_vs_rprom'],'-dpng')
+  % end
+  
+  %% put back in FieldTrip format
+  
+  timelock = [];
+  timelock.dimord           = 'chan_time';
+  timelock.label            = cellstr(unique(ratstats.channel));
+  timelock.time             = 1:(size(ratstats,1)/numel(timelock.label));   % groups + BL
+  timelock.mean_rprom       = reshape(ratstats.mean_rprom,[],numel(timelock.label))';
+  timelock.std_rprom        = reshape(ratstats.std_rprom,[],numel(timelock.label))';
+  timelock.kurtosis_rprom   = reshape(ratstats.kurtosis_rprom,[],numel(timelock.label))';
+  
+  timelock = ft_datatype_timelock(timelock);  % as output from ft_timelockanalysis
+  
+  %% plot topographically
+  
+  fig = figure(size(ratT,1)+r); clf; fig.WindowStyle = 'docked';
   
   cfg = [];
-  cfg.layout    = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
-  cfg.zlim      = 'maxabs';
-  cfg.colormap  = jet;
-          
-  %% pre-select interesting examples
+  cfg.layout          = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
+  cfg.colormap        = jet;
+  cfg.parameter       = 'mean_rprom';
+  cfg.xlim            = grps(2)-0.5:0.5:grps(end)+0.5;  % can't get this to do what I want, so just look at every other subplot
+  cfg.baseline        = [7.5 8.5];  % during habituation tones 8-10
+  cfg.baselinetype    = 'absolute';
+  cfg.gridscale       = numel(allchs)+1;
+  cfg.interpolation   = 'linear';
+  cfg.interpolatenan  = 'no';
   
-  ex(1).p = 1;  ex(1).tn = 10;  % habituation
-  ex(2).p = 1;  ex(2).tn = 17;  % acquisition
-  ex(3).p = 2;  ex(3).tn = 1;   % recall
-  ex(4).p = 3;  ex(4).tn = 15;  % extinction
+  ft_topoplotER(cfg,timelock)
   
-  %% loop through, plotting spectrograms
+  %% sort rpromT by lowest p-values & MaxKurtosis, highest EffectSizes & Count
   
-  for x = 1:numel(ex)
-      %% define trial inputfile
-      
-      p = ex(x).p; tn = ex(x).tn;
-      
-      inputfile = [ratfolder normtype 'Norm_' spectype 'TFA_' ...
-        stimuli{1} num2str(tn) 'of' phases{p} '_' ...
-        num2str(ratT.ratnums(r)) 'allchs.mat'];
-      
-      %% check if it exists
-      
-      if ~exist(inputfile,'file')
-        errlog{r}{tn,p}.warning = ['Skipping ' stimuli{1} ' ' ...
-          num2str(tn) ' of ' phases{p} ' for rat #' ...
-          num2str(ratT.ratnums(r)) ' because inputfile ' ...
-          inputfile(numel(ratfolder)+1:end) ' does not exist.'];
-        warning(errlog{r}{tn,p}.warning)
-        continue  % to next example
-      end
-      
-      %% load data
-      
-      load(inputfile)
-      
-      %% multiplot (full spectrograms)
-      
-      figure(10*r+x); clf;
-%       subplot(1,3,1); 
-      cfg.xlim = [-30 60]; cfg.ylim = [0 120];
-      ft_multiplotTFR(cfg,freq)
-      
-%       % topoplot (delta power during/after tones)
-%       
-%       subplot(1,3,2);   cfg.xlim = [0 60];  cfg.ylim = [0 6];
-%       ft_topoplotTFR(cfg,freq)
-%       
-%       % topoplot (mid-gamma power during/after tones)
-%       
-%       subplot(1,3,3);   cfg.xlim = [0 60];  cfg.ylim = [45 60];
-%       ft_topoplotTFR(cfg,freq)
-      
-%% save figure
-
-print([figurefolder normtype 'Norm_' spectype 'TFA_' ...
-        stimuli{1} num2str(tn) 'of' phases{p} '_' ...
-        num2str(ratT.ratnums(r)) 'topoSpec'],'-dpng');
-      
-  end % example trial
+  disp(sortrows(rpromT, {'Interaction','block','reltime', ...
+    'p_During_Hab3_vs_Acq2','p_Before_vs_During_Rcl1', ...
+    'ES_During_Hab3_vs_Acq2','ES_Before_vs_During_Rcl1','MaxKurtosis','MeanCount'}, ...
+    {'ascend','ascend','ascend','ascend','ascend',...
+    'descend','descend','ascend','descend'}))
+  
+  %% pause to select channels & save in info_origfear
+  
+  keyboard
+  
+  % %% save figure
+  %
+  % print([figurefolder num2str(ratT.ratnums(r)) ...
+  %   'topoplot_mean_rprom_grp14-17vs8_'],'-dpng');
+  
 end % rat
-
-%% save errlog
-
-disp('Analysis complete!  Saving errlog.')
-save([datafolder 'errlog' datestr(now,29) ...
-  '_FT_topoplotTFA_OrigFear_TEM'], 'errlog')
