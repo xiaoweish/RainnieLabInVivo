@@ -216,9 +216,9 @@ goodchs{2} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft2s
 % before mtmfft:  {'AD*'}; % was ,'-AD04','-AD07','-AD08','-AD15'
 % but NONE of these cause more than 152 ms of clipping within core trials
-ratT.mPFC{2} = 'AD05';
-ratT.BLA{2} = 'AD14';
-ratT.finalch(2) = true; % just to get something done but really false;
+ratT.mPFC{2} = 'AD06';  % selected by ridge prominence
+ratT.BLA{2} = 'AD12';   % selected by ridge prominence
+ratT.finalch(2) = true;
 
 goodchs{3} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD07'; ...  % 6 & 8 were disabled during recording
   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};   % otherwise all, from mtmfft2s
