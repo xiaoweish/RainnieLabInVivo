@@ -210,13 +210,13 @@ goodchs{1} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
 % {'AD*','-AD16'};   before mtmfft
 ratT.mPFC{1} = 'AD05';
 ratT.BLA{1} = 'AD10';   % selected by ridge prominence
-ratT.finalch(1) = true; % really
+ratT.finalch(1) = true;
 
 goodchs{2} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft2s
 % before mtmfft:  {'AD*'}; % was ,'-AD04','-AD07','-AD08','-AD15'
 % but NONE of these cause more than 152 ms of clipping within core trials
-ratT.mPFC{2} = 'AD06';  % selected by ridge prominence
+ratT.mPFC{2} = 'AD04';  % selected by ridge prominence
 ratT.BLA{2} = 'AD12';   % selected by ridge prominence
 ratT.finalch(2) = true;
 
@@ -224,30 +224,30 @@ goodchs{3} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD07'; ...  % 6 & 8 were disab
   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};   % otherwise all, from mtmfft2s
 % before mtmfft:  {'AD*','-AD06','-AD08','-AD13','-AD16'}; % maybe ,'-AD07','-AD09'
 % but these clip the same amount as others.
-ratT.mPFC{3} = 'AD03';
-ratT.BLA{3} = 'AD14';
-ratT.finalch(3) = true; % just to get something done but really false;
+ratT.mPFC{3} = 'AD05';  % selected by ridge prominence (1, 4, & 14 seem like they could be shorted together)
+ratT.BLA{3} = 'AD10';   % selected by ridge prominence
+ratT.finalch(3) = true;
 
 goodchs{4} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft2s
 % before mtmfft:  {'AD*','-AD16'};   % others clip similar amounts (medium)
-ratT.mPFC{4} = 'AD07';
-ratT.BLA{4} = 'AD10';
-ratT.finalch(4) = true; % just to get something done but really false;
+ratT.mPFC{4} = 'AD03';  % selected by ridge prominence
+ratT.BLA{4} = 'AD12';   % selected by ridge prominence
+ratT.finalch(4) = true;
 
 goodchs{5} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft2s
 % before mtmfft2s:  {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
 %   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15'};  % all but 16, from mtmfft8s?
-ratT.mPFC{5} = 'AD06';
-ratT.BLA{5} = 'AD13';
-ratT.finalch(5) = true; % just to get something done but really false;
+ratT.mPFC{5} = 'AD05';  % selected by ridge prominence (and least missing time)
+ratT.BLA{5} = 'AD10';   % selected by ridge prominence (and least missing time)
+ratT.finalch(5) = true;
 
 goodchs{6} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
-ratT.mPFC{6} = 'AD03';
-ratT.BLA{6} = 'AD14';
-ratT.finalch(6) = true; % just to get something done but really false;
+ratT.mPFC{6} = 'AD07';  % selected by ridge prominence (incl. interesting increase in Ext session)
+ratT.BLA{6} = 'AD09';   % selected by ridge prominence
+ratT.finalch(6) = true;
 
 % goodchs{7} = {'AD*','-AD01','-AD02','-AD03','-AD04','-AD08',...
 %   '-AD09','-AD13','-AD15','-AD16'};  % doesn't matter - excluded
@@ -259,8 +259,8 @@ goodchs{8} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
 % {'AD*','-AD01','-AD02','-AD13','-AD15','-AD16'};   % before mtmfft
 % these clip >17s, compared to <4s for the rest
-ratT.mPFC{8} = 'AD06';
-ratT.BLA{8} = 'AD11';
+ratT.mPFC{8} = 'AD07';  % selected by ridge prominence (and least kurtosis)
+ratT.BLA{8} = 'AD12';   % selected by ridge prominence (and least kurtosis)
 ratT.finalch(8) = true; % just to get something done but really false;
 
 % above based on clipping (notdeadchs), below not

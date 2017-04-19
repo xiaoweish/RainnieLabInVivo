@@ -1,6 +1,6 @@
 %% Plots spectrograms in a topographic arrangement
 
-CleanSlate  % provides a clean slate to start working with new data/scripts
+% CleanSlate  % provides a clean slate to start working with new data/scripts
 
 wb = waitbar(0,'Initializing...');   % will display progress through loop
 
@@ -9,7 +9,7 @@ info_origfear   % load all background info & final parameters
 spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
 winlen        = 2;          % movwin(1) = length of moving windows
 redo          = true;       % to ignore & overwrite old files
-skiprats      = [];         % already processed or running on another computer
+skiprats      = 1:8;         % already processed or running on another computer
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
@@ -45,11 +45,11 @@ load(outputstats)   % posthoc structure
 % %   tall logical
 % %    0
 
-waitbar(0,wb, 'calculating descriptive statistics - may take up to 5 minutes')
-tic
-statarray = grpstats(tallridge,{'rat','channel','block','reltime'}, ...
-  {'mean','std','kurtosis'}, 'DataVars',{'fridge','rprom'}) %#ok<NOPTS> output variable not created when terminated with ; !?
-toc   % Elapsed time is 253.040767 seconds.
+% waitbar(0,wb, 'calculating descriptive statistics - may take up to 5 minutes')
+% tic
+% statarray = grpstats(tallridge,{'rat','channel','block','reltime'}, ...
+%   {'mean','std','kurtosis'}, 'DataVars',{'fridge','rprom'}) %#ok<NOPTS> output variable not created when terminated with ; !?
+% toc   % Elapsed time is 253.040767 seconds.
 
 %% view distribution of group means to decide which groups to focus on
 
@@ -78,11 +78,11 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   
   fig = figure(r); clf; fig.WindowStyle = 'docked';
   
-  kedges = linspace(floor(min(ratstats.kurtosis_rprom)),...
-    ceil(max(ratstats.kurtosis_rprom)),10);
-  cedges = linspace(floor(min(ratstats.GroupCount(~ismember(ratstats.block,{'BL','Hab1','Acq1'})))),...
-    ceil(max(ratstats.GroupCount(~ismember(ratstats.block,{'BL','Hab1','Acq1'})))),10);
-  
+%   kedges = linspace(floor(min(ratstats.kurtosis_rprom)),...
+%     ceil(max(ratstats.kurtosis_rprom)),10);
+%   cedges = linspace(floor(min(ratstats.GroupCount(~ismember(ratstats.block,{'BL','Hab1','Acq1'})))),...
+%     ceil(max(ratstats.GroupCount(~ismember(ratstats.block,{'BL','Hab1','Acq1'})))),10);
+%   
   % find p-values for main & interaction effects and effect sizes for posthoc comparisons
   % effect size (ES) = (mean(high fear) - mean(low fear)) / std(low fear)
   
@@ -98,8 +98,11 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     'p_Before_vs_During_Rcl1', 'ES_Before_vs_During_Rcl1', 'MaxKurtosis', ...
     'MeanCount'});
   
+  chndx = [];   % will hold numeric indices for channel of each row of ratstats
+  
   for ch = find(ismember(allchs,ratstats.channel))'
       chstats = ratstats(ratstats.channel == allchs{ch},:);   % so row #s == grps
+      chndx = [chndx; repmat(ch,size(chstats,1),1)]; %#ok<AGROW>
       ES = [(chstats.mean_rprom(grps(2)) - chstats.mean_rprom(grps(1))) / ...
         chstats.std_rprom(grps(1)), ...
         (chstats.mean_rprom(grps(4)) - chstats.mean_rprom(grps(3))) / ...
@@ -109,33 +112,42 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         posthoc.rprom.pvals(comps(2),ch,r), ES(2), max(chstats.kurtosis_rprom), ...
         mean(chstats.GroupCount(~ismember(chstats.block,{'BL','Hab1','Acq1'})))};
   
-      subplot(2,3,1:3);
-    plot(chstats.mean_rprom, 'Color',chclrs(ch,:))
-    hold all
-    subplot(2,3,4);
-    histogram(chstats.kurtosis_rprom, kedges, 'FaceColor',chclrs(ch,:))
-    hold all
-    subplot(2,3,5);
-    histogram(chstats.GroupCount(~ismember(chstats.block,{'BL','Hab1','Acq1'})), ...
-      cedges, 'FaceColor',chclrs(ch,:))
+      subplot(2,4,1:4);
+    errorbar(chstats.mean_rprom, chstats.std_rprom./sqrt(chstats.GroupCount), ...
+      'Color',chclrs(ch,:))
     hold all
   end
   
-  subplot(2,3,1:3); xticks(2:3:(numel(blknames)*numel(intervals)));
-  xticklabels(blknames); xtickangle(45); ylabel('Ridge Prominence');
+  xticks(2:3:(numel(blknames)*numel(intervals))); xticklabels(blknames);
+  xtickangle(45); ylabel('Mean +/- SEM'); title('Ridge Prominence')
   legend(cellstr(unique(ratstats.channel)),'Location','EastOutside')
   
-  subplot(2,3,4);
-  xlabel('Kurtosis of Ridge Prominence'); ylabel('Count');
+  subplot(2,4,5);
+  histogram2(ratstats.kurtosis_rprom, chndx, numel(allchs), ...
+    'DisplayStyle','tile')
+  xlabel('Kurtosis of Ridge Prom.'); ylabel('Channel #');
   
-  subplot(2,3,5);
-  xlabel('Mean # of Non-NaN Time Bins / 30s'); ylabel('Count');
+  subplot(2,4,6);
+  histogram2(ratstats.GroupCount(~ismember(ratstats.block,{'BL','Hab1','Acq1'})), ...
+    chndx(~ismember(ratstats.block,{'BL','Hab1','Acq1'})), numel(allchs), ...
+    'DisplayStyle','tile')
+  xlabel('Non-NaN Time Bins / 30s'); ylabel('Channel #');
   
-  subplot(2,3,6);
-  gscatter(ratstats.mean_fridge, ratstats.mean_rprom, ...
-    {ratstats.channel},chclrs); xlabel('Ridge Freq (Hz)'); ylabel('Ridge Prom');
-  legend off
-  
+  subplot(2,4,7);
+  histogram2(ratstats.mean_rprom, chndx, numel(allchs), 'DisplayStyle','tile')
+  xlabel('Ridge Prominence'); ylabel('Channel #');
+   
+  subplot(2,4,8);
+  gscatter(rpromT.ES_During_Hab3_vs_Acq2, rpromT.ES_Before_vs_During_Rcl1, ...
+    {rpromT.channel}, chclrs); 
+  xlabel('ES During Hab3 vs Acq2'); ylabel('ES Before vs During Rcl1');
+  axis tight; legend off; grid on;
+
+%   subplot(2,3,6);
+%   gscatter(ratstats.mean_fridge, ratstats.mean_rprom, ...
+%     {ratstats.channel},chclrs); xlabel('Ridge Freq (Hz)'); ylabel('Ridge Prom');
+%   legend off
+
   % %% visualize largest differences per channel
   %
   % for ch = 1:numel(allchs)
@@ -192,18 +204,18 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   cfg.parameter       = 'mean_rprom';
   cfg.xlim            = grps(2)-0.5:0.5:grps(end)+0.5;  % can't get this to do what I want, so just look at every other subplot
   cfg.baseline        = [7.5 8.5];  % during habituation tones 8-10
-  cfg.baselinetype    = 'absolute';
   cfg.gridscale       = numel(allchs)+1;
-  cfg.interpolation   = 'linear';
   cfg.interpolatenan  = 'no';
   
   ft_topoplotER(cfg,timelock)
   
   %% sort rpromT by lowest p-values & MaxKurtosis, highest EffectSizes & Count
   
-  disp(sortrows(rpromT, {'p_During_Hab3_vs_Acq2','p_Before_vs_During_Rcl1', ...
-    'ES_During_Hab3_vs_Acq2','ES_Before_vs_During_Rcl1','MaxKurtosis','MeanCount'}, ...
-    {'ascend','ascend','descend','descend','ascend','descend'}))
+  disp(sortrows(rpromT, {'ES_During_Hab3_vs_Acq2','ES_Before_vs_During_Rcl1', ...
+    'MaxKurtosis','MeanCount','Interaction','block','reltime', ...
+    'p_During_Hab3_vs_Acq2','p_Before_vs_During_Rcl1'}, ...
+    {'descend','descend','ascend','descend','ascend','ascend','ascend',...
+    'ascend','ascend'}))
   
   %% pause to select channels & save in info_origfear
   
