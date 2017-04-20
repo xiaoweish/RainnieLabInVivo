@@ -22,40 +22,28 @@ cfg.keepindividual 	= 'yes';
 %% check time & freq axes for equality within tolerance & remove rptdim
 
 if isempty(varargin)
-  foi = cell(size(cfg.inputfile));
-  toi = cell(size(cfg.inputfile));
+  varargin = cell(size(cfg.inputfile));
   for k = 1:numel(cfg.inputfile)
-    S = load(cfg.inputfile{k});   % only one will be in memory at a time
-    foi{k} = S.freq.freq;
-    toi{k} = S.freq.time;
-    if ~isempty(strfind(S.freq.dimord, 'rpt'))
-      dimord = split(S.freq.dimord,'_');
-      rptdim = ismember(dimord,'rpt');
-      dimsiz = size(S.freq.(cfg.parameter));
-      assert(dimsiz(rptdim) == 1, ...   % otherwise...
-        'multiple trials are not allowed in any input to ft_freqgrandaverage')
-      assert(find(rptdim) == 1, 'unexpected dimord')
-      S.freq.(cfg.parameter) = squeeze(S.freq.(cfg.parameter));
-      S.freq.dimord = join(dimord(2:end,'_'));
-      varargin{k} = S.freq;   % keep in memory rather than resaving to file
-    end
+    S = load(cfg.inputfile{k});
+    varargin{k} = S.freq;   % more efficient to keep in memory
   end
-else
-  foi = cell(size(varargin));
-  toi = cell(size(varargin));
-  for k = 1:numel(varargin)
-    foi{k} = varargin{k}.freq;
-    toi{k} = varargin{k}.time;
-    if ~isempty(strfind(varargin{k}.dimord, 'rpt'))
-      dimord = split(varargin{k}.dimord,'_');
-      rptdim = ismember(dimord,'rpt');
-      dimsiz = size(varargin{k}.(cfg.parameter));
-      assert(dimsiz(rptdim) == 1, ...   % otherwise...
-        'multiple trials are not allowed in any input to ft_freqgrandaverage')
-      assert(find(rptdim) == 1, 'unexpected dimord')
-      varargin{k}.(cfg.parameter) = squeeze(varargin{k}.(cfg.parameter));
-      varargin{k}.dimord = join(dimord(2:end,'_'));
-    end
+  cfg = rmfield(cfg,'inputfile');
+end
+
+foi = cell(size(varargin));
+toi = cell(size(varargin));
+for k = 1:numel(varargin)
+  foi{k} = varargin{k}.freq;
+  toi{k} = varargin{k}.time;
+  if ~isempty(strfind(varargin{k}.dimord, 'rpt'))
+    dimord = split(varargin{k}.dimord,'_');
+    rptdim = ismember(dimord,'rpt');
+    dimsiz = size(varargin{k}.(cfg.parameter));
+    assert(dimsiz(rptdim) == 1, ...   % otherwise...
+      'multiple trials are not allowed in any input to ft_freqgrandaverage')
+    assert(find(rptdim) == 1, 'unexpected dimord')
+    varargin{k}.(cfg.parameter) = squeeze(varargin{k}.(cfg.parameter));
+    varargin{k}.dimord = join(dimord(2:end,'_'));
   end
 end
 
