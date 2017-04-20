@@ -24,6 +24,7 @@ cfg.keepindividual 	= 'yes';
 if isempty(varargin)
   varargin = cell(size(cfg.inputfile));
   for k = 1:numel(cfg.inputfile)
+    disp(['Loading freq from ' cfg.inputfile{k}])
     S = load(cfg.inputfile{k});
     varargin{k} = S.freq;   % more efficient to keep in memory
   end
