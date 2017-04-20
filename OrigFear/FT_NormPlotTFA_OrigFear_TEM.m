@@ -70,8 +70,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       trlsinblk = blkedges(b)+1:blkedges(b+1);
       
       groupoutput = [datafolder num2str(ratT.ratnums(r)) filesep ...
-          normtype.(fields{sf}) '_Norm_' spectype winlen 'TFA' fields{sf} ...
-          '_' num2str(ratT.ratnums(r)) blknames{b} '.mat'];
+        normtype.(fields{sf}) '_Norm_' spectype winlen 'TFA' fields{sf} ...
+        '_' num2str(ratT.ratnums(r)) blknames{b} '.mat'];
       
       %% stop here to avoid continue
       
@@ -87,13 +87,16 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       %% normalize each tone by baseline
       
-      for tr = trlsinblk
+      outputfiles = cell(size(trlsinblk));
+      
+      for t = 1:numel(trlsinblk)
         %% identify phase & tone, skip if no data exists
         
-        p = find(tr <= cumsum(expected),1,'first');
-        tn = tr - sum(expected(1:p-1));
+        tr = trlsinblk(t);                          % trial # across all phases
+        p = find(tr <= cumsum(expected),1,'first'); % phase
+        tn = tr - sum(expected(1:p-1));             % tone # within phase
         
-        %% stop here to avoid continue 
+        %% stop here to avoid continue
         
         if isempty(nexfile{r,p})
           continue  % no need for a warning message when original files don't exist
@@ -109,6 +112,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
           normtype.(fields{sf}) '_Norm_' spectype winlen 'TFA' fields{sf} '_' ...
           num2str(ratT.ratnums(r)) phases{p} '_' stimuli{1} num2str(tn) '.mat'];
+        
+        outputfiles{t} = cfg.outputfile;  % save filename to average w/ block
         
         %% check for in/output files
         
@@ -233,10 +238,58 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         end % if plt
       end   % for trial
       
+      %% verify that all tones in block were normalized
+      
+      if ~all(cellfun(@existfile_TEM,outputfiles))
+        errlog{r,tr} = ['Not all tone trials were normalized for ' ... % last tr of block
+          blknames{b} '. - ' errlog{r,tr}];  % append so explanation isn't lost
+        warning(errlog{r,tr})
+        continue % to next block
+      end
+      
+      %% average the block of 3 tones, omitting NaNs, & save output
+      
+      cfgblock              = [];
+      cfgblock.inputfile    = outputfiles; % cell containing tone output files, which becomes block inputs
+      cfgblock.outputfile   = groupoutput;
+      
+      freq = meanfreqomitnan_TEM(cfgblock);
+      
+      %             figure(7);
+      %             imagesc(freq.time, 1:numel(freq.freq), squeeze(freq.powspctrm))
+      %             title('3 tone blocks, averaged, normalized freq')
+      %             keyboard % pause to check output
+      
+      % It's appropriately group-averaged, with NaNs only appearing
+      % where all tone-trials are NaNs.  The negative-biased color
+      % scale occurs as a result of cfg.baselinetype = 'dB'; because
+      % mean(baselinedata) is unduly influenced by relatively rare,
+      % extremely high power values.
+      
+      %% check for errors & if none, remember this as a good channel
+      
+      if any(all(isnan(freq.powspctrm(1,:,freq.time > 0 & freq.time < 30)),3))
+        errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning = ...
+          'After averaging, at least one foi is all NaNs during the tone.';
+        warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning)
+        continue % to next block
+      end
+      
+      if any(all(isnan(freq.powspctrm(1,:,freq.time < 0)),3)) || ...
+          any(all(isnan(freq.powspctrm(1,:,freq.time > 30)),3))
+        errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning = ...
+          'After averaging, at least one foi is all NaNs before and/or after the tone.';
+        warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning)
+        continue % to next block
+      end
+      
+      errlog(r).(allchs{ch}).good(p,b) = ...
+        errlog(r).(allchs{ch}).good(p,b) + 1;
+      
       %% average 3-4 tones per block
       
       %%% ADD CODE TO AVERAGE BLOCKS HERE %%%
-          
+      
     end   % for block
   end   % for spectral field
   rattime(r) = toc;
