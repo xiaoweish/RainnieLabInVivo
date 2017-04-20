@@ -227,3 +227,13 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   %   'topoplot_mean_rprom_grp14-17vs8_'],'-dpng');
   
 end % rat
+
+%% confirm with ridge frequency vs. tuning
+
+for r = find(~ratT.excluded)'
+  figure;
+  %%% THIS CAUSES JAVA ERRORS - REDUCE TO DISTRIBUTION SOMEHOW %%%
+%   gscatter(gather(tallridge.fridge(tallridge.rat == ratT.ratnums(r))), ...
+%     gather(tallridge.rtun(tallridge.rat == ratT.ratnums(r))), ...
+%     {gather(tallridge.channel(tallridge.rat == ratT.ratnums(r)))}, chclrs);
+end

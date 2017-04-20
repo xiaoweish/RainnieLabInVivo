@@ -261,31 +261,31 @@ goodchs{8} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
 % these clip >17s, compared to <4s for the rest
 ratT.mPFC{8} = 'AD07';  % selected by ridge prominence (and least kurtosis)
 ratT.BLA{8} = 'AD12';   % selected by ridge prominence (and least kurtosis)
-ratT.finalch(8) = true; % just to get something done but really false;
+ratT.finalch(8) = true;
 
 % above based on clipping (notdeadchs), below not
 
 goodchs{9} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08'};  % only 1 array present, otherwise all, from mtmfft
 % {'AD*','-AD01','-AD02','-AD03','-AD04','-AD05','-AD08',...  % before mtmfft
 ratT.mPFC{9} = 'none';
-ratT.BLA{9} = 'AD07';
-ratT.finalch(9) = true; % just to get something done but really false;
+ratT.BLA{9} = 'AD04';   % mostly due to least kurtosis in ridge prominence
+ratT.finalch(9) = true;
 
 goodchs{10} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
 % {'AD*','-AD01','-AD02','-AD03',...  % before mtmfft
 %   '-AD09','-AD10','-AD11','-AD13','-AD14','-AD15'};
-ratT.mPFC{10} = 'AD07';
-ratT.BLA{10} = 'AD12';
-ratT.finalch(10) = true; % just to get something done but really false;
+ratT.mPFC{10} = 'AD08';   % selected by ridge prominence, but fear effects are not apparent in any channel for this rat
+ratT.BLA{10} = 'AD16';    % mostly due to least kurtosis in ridge prominence
+ratT.finalch(10) = true;
 
 goodchs{11} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
 % {'AD*','-AD07','-AD08',...  % before mtmfft
 %   '-AD11','-AD13','-AD14','-AD16'};
-ratT.mPFC{11} = 'AD06';
-ratT.BLA{11} = 'AD10';
-ratT.finalch(11) = true; % just to get something done but really false;
+ratT.mPFC{11} = 'AD03';  % selected by ridge prominence
+ratT.BLA{11} = 'AD12';   % selected by ridge prominence (and least kurtosis)
+ratT.finalch(11) = true;
 
 goodchs{12} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
@@ -293,15 +293,15 @@ goodchs{12} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
 %   '-AD09','-AD10','-AD11'};
 ratT.mPFC{12} = 'AD05';
 ratT.BLA{12} = 'AD12';
-ratT.finalch(12) = true; % just to get something done but really false;
+ratT.finalch(12) = true;
 
 goodchs{13} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
 % {'AD*','-AD01','-AD08',...  % before mtmfft
 %   '-AD14','-AD15','-AD16'};
-ratT.mPFC{13} = 'AD04';
-ratT.BLA{13} = 'AD11';
-ratT.finalch(13) = true; % just to get something done but really false;
+ratT.mPFC{13} = 'AD07';  % selected by ridge prominence (and least kurtosis)
+ratT.BLA{13} = 'AD10';   % selected by ridge prominence
+ratT.finalch(13) = true;
 
 %% filenames
 
