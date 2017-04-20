@@ -1,9 +1,9 @@
-function freq = meanfreqomitnan(cfg,varargin)
-%MEANFREQOMITNAN uses ft_freqgrandaverage to aggregate trials/subjects, but
+function freq = meanfreqomitnan_TEM(cfg,varargin)
+%MEANFREQOMITNAN_TEM uses ft_freqgrandaverage to aggregate trials/subjects, but
 % does the averaging outside of that function in order to omit NaNs.
 %   Inputs are exactly like ft_freqgrandaverage.
 %
-%   by TEM 11/10/16
+% written 4/20/17 by Teresa E. Madsen, Ph.D.
 
 %% adjust cfg for ft_freqgrandaverage
 

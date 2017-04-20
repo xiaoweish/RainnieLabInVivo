@@ -232,7 +232,11 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           keyboard % pause to check output
         end % if plt
       end   % for trial
+      
+      %% average 3-4 tones per block
+      
       %%% ADD CODE TO AVERAGE BLOCKS HERE %%%
+          
     end   % for block
   end   % for spectral field
   rattime(r) = toc;
