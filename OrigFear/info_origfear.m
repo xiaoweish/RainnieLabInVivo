@@ -48,6 +48,8 @@ blkedges = unique(ceil([linspace(0,10,4) linspace(10,expected(1),3) ...
 blknames = {'Hab1','Hab2','Hab3','Acq1','Acq2','Rcl1', ...
   'Rcl2','Rcl3','Rcl4','Rcl5','Ext1','Ext2','Ext3','Ext4','Ext5','BL'};
 % verify lineup with [blknames'  num2cell(cumsum(diff(blkedges')))]
+mainblocks = [3 5 7 15];  % blocks to plot:  
+% late habituation, late acquisition, early recall, and late extinction
 
 % each row # here corresponds to the numerical code that will represent
 % which region's data is being used for phase or amplitude source data

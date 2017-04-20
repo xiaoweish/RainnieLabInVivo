@@ -43,19 +43,17 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     inputfile = [datafolder num2str(ratT.ratnums(r)) filesep 'Baseline' ...
       num2str(ratT.ratnums(r)) spectype 'TFA' fields{sf} winlen '.mat'];
     
-    %% verify existence
+    %% verify existence of baseline file
     
-    if ~exist(inputfile,'file')
-      warning(['Skipping rat #' num2str(ratT.ratnums(r)) '''s ' fields{sf} ...
-        'spctrm because ' inputfile(numel(datafolder):end) ' was not found.'])
+    if ~existfile_TEM(inputfile)
+      errlog{r,sum(expected)} = ...
+        ['Skipping rat #' num2str(ratT.ratnums(r)) '''s ' fields{sf} ...
+        'spctrm because ' inputfile(numel(datafolder):end) ' was not found.'];
+      warning(errlog{r,sum(expected)})
       continue % to next field
     end
     
     %% load baseline freq
-    
-    if ~wait4server_TEM(inputfile)
-      error('Server connection lost')
-    end
     
     waitbar((r-1)/size(ratT,1), wb, ['Loading baseline freq file: ' ...
       newline inputfile(numel(datafolder):end)])
@@ -64,67 +62,71 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     BLfreq = S.(varname{1});  % there should only be 1
     S = [];
     
-    %% process 1 trial at a time to minimize memory use
+    %% loop through blocks of 3-4 tones, averaging
     
-    s = 1;  % there are only CS+s in this experiment
-    
-    for p = 1:3    % phase number, excluding baseline
-      for tn = 1:expected(p)   % trial number within phase
-        tr = sum([tn expected(1:p-1)]); % trl # over whole expt. for errlog
+    for b = 1:numel(blknames)-1
+      %% define & check for outputfile
+      
+      trlsinblk = blkedges(b)+1:blkedges(b+1);
+      
+      groupoutput = [datafolder num2str(ratT.ratnums(r)) filesep ...
+          normtype.(fields{sf}) '_Norm_' spectype winlen 'TFA' fields{sf} ...
+          '_' num2str(ratT.ratnums(r)) blknames{b} '.mat'];
+      
+      %% stop here to avoid continue
+      
+      if existfile_TEM(groupoutput)
+        errlog{r,trlsinblk(1)} = ...
+          ['Already averaged ' normtype ' normalized data for ' ...
+          blknames{b} ' of rat #' num2str(ratT.ratnums(r))];
+        warning(errlog{r,trlsinblk(1)})
+        if ~redo
+          continue % to next block
+        end
+      end
+      
+      %% normalize each tone by baseline
+      
+      for tr = trlsinblk
+        %% identify phase & tone, skip if no data exists
+        
+        p = find(tr <= cumsum(expected),1,'first');
+        tn = tr - sum(expected(1:p-1));
+        
+        %% stop here to avoid continue 
+        
+        if isempty(nexfile{r,p})
+          continue  % no need for a warning message when original files don't exist
+        end
         
         %% define configuration params, input & output files
         
-        cfg = [];
+        cfg             = get_cfg_TEM(normtype.(fields{sf}), 'OrigFear');
         cfg.parameter   = [fields{sf} 'spctrm'];
-        cfg.baseline    = 'BLfreq';
-        
-        switch normtype.(fields{sf})
-          case 'FTdB'  % based on FieldTrip's cfg.baselinetype = 'dB';
-            % decibel transform of power ratio
-            cfg.baselinecent  = 'mean';
-            cfg.baselinetype  = 'relative';
-            cfg.transtype     = 'dB';
-            cfg.transorder    = 'after';
-            
-          case 'Zraw'  % for cohspctrm
-            cfg.baselinecent  = 'mean';
-            cfg.baselinetype  = 'z-score';
-            cfg.transtype     = 'none';   % already normally distributed
-            cfg.transorder    = 'before';
-            
-          case 'ZdB'  % for powspctrm
-            cfg.baselinecent  = 'mean';
-            cfg.baselinetype  = 'z-score';
-            cfg.transtype     = 'dB';
-            cfg.transorder    = 'before';
-            
-          otherwise
-            error('You need to define this normtype here.')
-            
-        end
-          
-        cfg.inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-          stimuli{s} num2str(tn) 'of' phases{p} '_' ...
+        cfg.inputfile   = [datafolder num2str(ratT.ratnums(r)) filesep ...
+          stimuli{1} num2str(tn) 'of' phases{p} '_' ...
           num2str(ratT.ratnums(r)) spectype 'TFA' fields{sf} winlen '.mat'];
         cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
           normtype.(fields{sf}) '_Norm_' spectype winlen 'TFA' fields{sf} '_' ...
-          num2str(ratT.ratnums(r)) phases{p} '_' stimuli{s} num2str(tn) '.mat'];
+          num2str(ratT.ratnums(r)) phases{p} '_' stimuli{1} num2str(tn) '.mat'];
         
         %% check for in/output files
         
-        if exist(cfg.outputfile,'file') && ~redo
+        if existfile_TEM(cfg.outputfile) && ~redo
           errlog{r,tr} = ...
             ['Already calculated ' normtype.(fields{sf}) ' normalized ' ...
             spectype winlen 'TFA ' fields{sf} 'spctrm for ' ...
-            stimuli{s} ' ' num2str(tn) ' of ' phases{p} ' for rat #' ...
+            stimuli{1} ' ' num2str(tn) ' of ' phases{p} ' for rat #' ...
             num2str(ratT.ratnums(r))];
           warning(errlog{r,tr})
           continue % to next tone
-        elseif ~exist(cfg.inputfile,'file')
+        end
+        
+        if ~existfile_TEM(cfg.inputfile)
           errlog{r,tr} = ['Inputfile not found: ' ...
             cfg.inputfile(numel(datafolder):end)];
           warning(errlog{r,tr})
-          continue  % to next trial
+          continue  % to next tone
         end
         
         waitbar((r-1+(sf-1+(tr-1)/sum(expected))/numel(fields))/size(ratT,1), ...
@@ -157,7 +159,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           end
           chmin = floor(min(min(freq.([fields{sf} 'spctrm']),[],tdim),[],fdim));
           chmax = ceil(max(max(freq.([fields{sf} 'spctrm']),[],tdim),[],fdim));
-            
+          
           for ch = 1:size(freq.(chnames),1)
             fig = figure(ch); clf; fig.WindowStyle = 'docked';
             ax1 = subplot(2,1,1);
@@ -172,7 +174,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
               error('unexpected dimord')
             end
             
-            axis xy; colormap(jet); colorbar; 
+            axis xy; colormap(jet); colorbar;
             caxis([-max(chmax) max(chmax)])
             if flog
               yticks(unique(fndx))
@@ -181,10 +183,10 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
             title([normtype.(fields{sf}) ' normalized ' spectype winlen 'TFA ' ...
               fields{sf} 'spctrm' newline 'for rat ' num2str(ratT.ratnums(r)) ...
               ', ' strjoin({freq.(chnames){ch,:}},' vs. ') ', ' ...
-              stimuli{s} ' ' num2str(tn) ' of ' phases{p}])
+              stimuli{1} ' ' num2str(tn) ' of ' phases{p}])
             xlabel('Time from Tone Onset (s)')
             ylabel('Frequency (Hz)')
-          
+            
             ax2 = subplot(2,1,2);
             edges = linspace(chmin(ch), chmax(ch), 100);
             N = zeros(numel(freq.freq), numel(edges)-1);
@@ -230,7 +232,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           keyboard % pause to check output
         end % if plt
       end   % for trial
-    end   % for phase
+      %%% ADD CODE TO AVERAGE BLOCKS HERE %%%
+    end   % for block
   end   % for spectral field
   rattime(r) = toc;
   
@@ -242,3 +245,4 @@ end   % for rat
 
 waitbar(1, wb, ['Done!  Total time: ' ...
   num2str(sum(rattime,'omitnan')/60) ' minutes']);
+

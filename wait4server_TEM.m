@@ -14,6 +14,15 @@ end
 connected = exist(dir,'file');  % works for files or directories
 
 if ~connected
+  if contains(dir, '.')  % in case this is a specific filename
+    k = strfind(dir, filesep);
+    dir = dir(1:k(end));  % truncate to last filesep
+    connected = exist(dir,'dir');
+    if connected
+      return  % directory exists, but file may not
+    end
+  end
+  
   if nargin < 2 || isempty(maxt)
     maxt = 60;  % default 60 minutes before timeout
   end
@@ -22,12 +31,6 @@ if ~connected
     ['Waiting up to ' num2str(maxt) ' minutes for server connection...'], ...
     'CreateCancelBtn', 'setappdata(gcbf,''canceling'',1)');
   setappdata(h,'canceling',0)
-  
-  if contains(dir, '.')  % in case this is a specific filename
-    k = strfind(cfg.inputfile, filesep);
-    dir = dir(1:k(end));  % truncate to last filesep
-    connected = exist(dir,'dir');
-  end
   
   for a = 1:(maxt*10)   % attempt #, checking 10x/min
     % Check for Cancel button press
