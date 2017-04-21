@@ -14,8 +14,9 @@ spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
 winlen        = '2s';       % movwin length as string, if applicable, '' if not
 normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
 normtype.coh  = 'Zraw';     % pseudo-z-score of coherograms (no transform)
-redo          = false;      % to ignore & overwrite old files
-plt           = true;      % to plot normalized spectrograms & coherograms
+redonorm      = false;      % to ignore & overwrite old tone files
+redoavg       = false;      % to ignore & overwrite old block files
+plt           = false;      % to plot & wait for dbcont before continuing loop
 skiprats      = [];         % already processed or running on another computer
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
@@ -80,7 +81,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           ['Already averaged ' normtype.(fields{sf}) ' normalized data for ' ...
           blknames{b} ' of rat #' num2str(ratT.ratnums(r))];
         warning(errlog{r,trlsinblk(1)})
-        if ~redo
+        if ~redoavg
           continue % to next block
         end
       end
@@ -118,7 +119,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         
         %% check for in/output files
         
-        if existfile_TEM(cfg.outputfile) && ~redo
+        if existfile_TEM(cfg.outputfile) && ~redonorm
           errlog{r,tr} = ...
             ['Already calculated ' normtype.(fields{sf}) ' normalized ' ...
             spectype winlen 'TFA ' fields{sf} 'spctrm for ' ...
