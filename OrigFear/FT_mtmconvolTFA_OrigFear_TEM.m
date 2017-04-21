@@ -6,7 +6,7 @@ h = waitbar(0,'Initializing...');   % will display progress through loop
 
 info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 gen = get_cfg_TEM('gen', 'OrigFear');  % collect general parameters of interest
-mtmf = get_cfg_TEM('mtmfft_movwin', 'OrigFear');  % and parameters for analysis
+mtmc = get_cfg_TEM('mtmconvol', 'OrigFear');  % and parameters for analysis
 
 zthresh   = 15;     % use data cleaned with this artifact threshold
 cthresh   = 3;      % and this clipping threshold
@@ -18,7 +18,7 @@ rattime = NaN(size(ratT,1), 1);   % preallocate for computation time per rat
 
 %% full loop
 
-for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats on multiple computers
+for r = setdiff(find(~ratT.excluded)',skiprats)
   %   try
   tic   % will time computations per rat
   %% define inputfile
@@ -29,7 +29,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   
   %% check for input data
   
-  if ~exist(inputfile,'file')
+  if ~existfile_TEM(inputfile)
     warning(['Skipping rat #' num2str(ratT.ratnums(r)) ...
       ' because ' inputfile ' was not found.'])
     continue  % to next rat
@@ -50,12 +50,14 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     'Baseline' num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'];
   
   %% check if it exists
+  %%% previous output seems valid but doesn't match currently preferred foi in
+  %%% get_cfg_TEM - still need to verify tone trial data
   
-  if exist(outputfile,'file') && ~redo
+  if existfile_TEM(outputfile) && ~redo
     errlog{r,sum(expected)} = ['mtmconvolTFA already calculated for Rat #' ...
       num2str(ratT.ratnums(r)) '''s Baseline. Skipping.'];
     warning(errlog{r,sum(expected)})
-  else
+  else  % not continue, as that would skip all tone trials for this rat
     waitbar((r-0.9)/size(ratT,1), h, ...
       ['Preparing baseline data for rat #' num2str(ratT.ratnums(r)) ...
       ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
@@ -83,12 +85,12 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     
     tmpdat = ft_rejectartifact(cfg,tmpdat);
     
+    %% calculate baseline freqanalysis
+    
     waitbar((r-0.8)/size(ratT,1), h, ...
       ['Calculating baseline freq for rat #' num2str(ratT.ratnums(r)) ...
       ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
   
-    %% calculate baseline freqanalysis
-    
     cfg = mtmc;   % parameters defined in info_origfear
     cfg.toi = 0:min(mtmc.t_ftimwin)/2:min(3600,tmpdat.time{end}(end));
     cfg.keeptrials  = 'no';
@@ -188,7 +190,7 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
     
     %% check for outputfile
     
-    if exist(outputfile,'file') && ~redo
+    if existfile_TEM(outputfile) && ~redo
       errlog{r,tr} = ['mtmconvolTFA already calculated for ' ...
         stimuli{s} ' #' num2str(tn) ' of ' phases{p} ', Rat #' ...
         num2str(ratT.ratnums(r)) '. Skipping.'];
