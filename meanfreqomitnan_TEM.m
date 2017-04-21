@@ -19,17 +19,20 @@ if isfield(cfg,'outputfile') && ~isempty(cfg.outputfile)
 end
 cfg.keepindividual 	= 'yes';
 
-%% check time & freq axes for equality within tolerance & remove rptdim
+%% load data, if necessary (more efficient to keep in memory)
 
 if isempty(varargin)
   varargin = cell(size(cfg.inputfile));
   for k = 1:numel(cfg.inputfile)
     disp(['Loading freq from ' cfg.inputfile{k}])
     S = load(cfg.inputfile{k});
-    varargin{k} = S.freq;   % more efficient to keep in memory
+    varargin{k} = S.freq;
   end
+  S = []; %#ok<NASGU> just clearing the memory
   cfg = rmfield(cfg,'inputfile');
 end
+
+%% check time & freq axes for equality within tolerance & remove rptdim
 
 foi = cell(size(varargin));
 toi = cell(size(varargin));
@@ -37,14 +40,14 @@ for k = 1:numel(varargin)
   foi{k} = varargin{k}.freq;
   toi{k} = varargin{k}.time;
   if ~isempty(strfind(varargin{k}.dimord, 'rpt'))
-    dimord = split(varargin{k}.dimord,'_');
+    dimord = strsplit(varargin{k}.dimord,'_');
     rptdim = ismember(dimord,'rpt');
     dimsiz = size(varargin{k}.(cfg.parameter));
     assert(dimsiz(rptdim) == 1, ...   % otherwise...
       'multiple trials are not allowed in any input to ft_freqgrandaverage')
     assert(find(rptdim) == 1, 'unexpected dimord')
     varargin{k}.(cfg.parameter) = squeeze(varargin{k}.(cfg.parameter));
-    varargin{k}.dimord = join(dimord(2:end,'_'));
+    varargin{k}.dimord = strjoin(dimord(2:end),'_');
   end
 end
 
@@ -68,7 +71,7 @@ end
 if isempty(varargin)
   freq = ft_freqgrandaverage(cfg);
 else
-  freq = ft_freqgrandaverage(cfg,varargin);
+  freq = ft_freqgrandaverage(cfg,varargin{:});
 end
 
 %% average across subjects

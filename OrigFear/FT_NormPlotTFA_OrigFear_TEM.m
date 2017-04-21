@@ -87,7 +87,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       %% normalize each tone by baseline
       
-      outputfiles = cell(size(trlsinblk));
+      outputfiles = cell(size(trlsinblk));  % save filenames in case any are already calculated
+      freq = cell(size(trlsinblk));   % but faster to avoid reloading into memory repeatedly
       
       for t = 1:numel(trlsinblk)
         %% identify phase & tone, skip if no data exists
@@ -142,39 +143,39 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         %% normalize the raw freq file by baseline
         % if plt, plot comparison of raw vs. normalized value distributions
         
-        freq = BLnorm_TEM(cfg,[],BLfreq,plt);
+        freq{t} = BLnorm_TEM(cfg,[],BLfreq,plt);
         
         %% plot EVERY output (don't really keep plt = true for full loop)
         
         if plt
-          tdim = find(ismember(strsplit(freq.dimord,'_'),'time'));
-          fdim = find(ismember(strsplit(freq.dimord,'_'),'freq'));
-          chdim = find(ismember(strsplit(freq.dimord,'_'),'chan'));
-          if numel(unique(diff(freq.freq))) < (numel(freq.freq)-1)/2
+          tdim = find(ismember(strsplit(freq{t}.dimord,'_'),'time')); %#ok<UNRCH> plt is a flag changed in top section
+          fdim = find(ismember(strsplit(freq{t}.dimord,'_'),'freq'));
+          chdim = find(ismember(strsplit(freq{t}.dimord,'_'),'chan'));
+          if numel(unique(diff(freq{t}.freq))) < (numel(freq{t}.freq)-1)/2
             flog = false;   % linear spacing of most frequencies
-            faxis = freq.freq;
+            faxis = freq{t}.freq;
           else
             flog = true;  % log spacing requires custom axis
-            faxis = 1:numel(freq.freq);
+            faxis = 1:numel(freq{t}.freq);
           end
-          frnd = 2.^(ceil(log2(freq.freq(1))):log2(freq.freq(end)));
-          fndx = zeros(size(freq.freq));
-          for f = 1:numel(freq.freq) % find nearest power of 2 for each foi
-            [~,fndx(f)] = min(abs(freq.freq(f)-frnd));
+          frnd = 2.^(ceil(log2(freq{t}.freq(1))):log2(freq{t}.freq(end)));
+          fndx = zeros(size(freq{t}.freq));
+          for f = 1:numel(freq{t}.freq) % find nearest power of 2 for each foi
+            [~,fndx(f)] = min(abs(freq{t}.freq(f)-frnd));
           end
-          chmin = floor(min(min(freq.([fields{sf} 'spctrm']),[],tdim),[],fdim));
-          chmax = ceil(max(max(freq.([fields{sf} 'spctrm']),[],tdim),[],fdim));
+          chmin = floor(min(min(freq{t}.([fields{sf} 'spctrm']),[],tdim),[],fdim));
+          chmax = ceil(max(max(freq{t}.([fields{sf} 'spctrm']),[],tdim),[],fdim));
           
-          for ch = 1:size(freq.(chnames),1)
+          for ch = 1:size(freq{t}.(chnames),1)
             fig = figure(ch); clf; fig.WindowStyle = 'docked';
             ax1 = subplot(2,1,1);
             
             if chdim == 1
-              imagesc(freq.time, faxis, ...
-                squeeze(freq.([fields{sf} 'spctrm'])(ch,:,:)))
+              imagesc(freq{t}.time, faxis, ...
+                squeeze(freq{t}.([fields{sf} 'spctrm'])(ch,:,:)))
             elseif chdim == 2
-              imagesc(freq.time, faxis, ...
-                squeeze(freq.([fields{sf} 'spctrm'])(:,ch,:,:)))
+              imagesc(freq{t}.time, faxis, ...
+                squeeze(freq{t}.([fields{sf} 'spctrm'])(:,ch,:,:)))
             else
               error('unexpected dimord')
             end
@@ -187,21 +188,21 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
             end
             title([normtype.(fields{sf}) ' normalized ' spectype winlen 'TFA ' ...
               fields{sf} 'spctrm' newline 'for rat ' num2str(ratT.ratnums(r)) ...
-              ', ' strjoin({freq.(chnames){ch,:}},' vs. ') ', ' ...
+              ', ' strjoin({freq{t}.(chnames){ch,:}},' vs. ') ', ' ...
               stimuli{1} ' ' num2str(tn) ' of ' phases{p}])
             xlabel('Time from Tone Onset (s)')
             ylabel('Frequency (Hz)')
             
             ax2 = subplot(2,1,2);
             edges = linspace(chmin(ch), chmax(ch), 100);
-            N = zeros(numel(freq.freq), numel(edges)-1);
+            N = zeros(numel(freq{t}.freq), numel(edges)-1);
             
-            for f = 1:numel(freq.freq)
+            for f = 1:numel(freq{t}.freq)
               if chdim == 1 && fdim == 2
-                N(f,:) = histcounts(freq.([fields{sf} 'spctrm'])(ch,f,:), ...
+                N(f,:) = histcounts(freq{t}.([fields{sf} 'spctrm'])(ch,f,:), ...
                   edges, 'Normalization', 'probability');
               elseif chdim == 2 && fdim == 3
-                N(f,:) = histcounts(freq.([fields{sf} 'spctrm'])(:,ch,f,:), ...
+                N(f,:) = histcounts(freq{t}.([fields{sf} 'spctrm'])(:,ch,f,:), ...
                   edges, 'Normalization', 'probability');
               else
                 error('unexpected dimord')
@@ -221,11 +222,11 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
             for f = 1:numel(frnd)
               if chdim == 1 && fdim == 2
                 avespctrm(f) = mean(mean(...
-                  freq.([fields{sf} 'spctrm'])(ch,fndx == f,:), ...
+                  freq{t}.([fields{sf} 'spctrm'])(ch,fndx == f,:), ...
                   'omitnan'), 'omitnan');
               elseif chdim == 2 && fdim == 3
                 avespctrm(f) = mean(mean(squeeze(...
-                  freq.([fields{sf} 'spctrm'])(:,ch,fndx == f,:)), ...
+                  freq{t}.([fields{sf} 'spctrm'])(:,ch,fndx == f,:)), ...
                   'omitnan'), 'omitnan');
               else
                 error('unexpected dimord')
@@ -238,7 +239,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         end % if plt
       end   % for trial
       
-      %% verify that all tones in block were normalized
+      %% verify that all tones in block were normalized (stop here to avoid continue)
       
       if ~all(cellfun(@existfile_TEM,outputfiles))
         errlog{r,tr} = ['Not all tone trials were normalized for ' ... % last tr of block
@@ -249,16 +250,35 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       %% average the block of 3 tones, omitting NaNs, & save output
       
+      waitbar((r-1+(sf-1+b/numel(blknames))/numel(fields))/size(ratT,1), ... % no -1 for b because baseline is "done"
+          wb, ['Averaging normalized ' fields{sf} 'spectra for ' blknames{b} ...
+          ', rat #' num2str(ratT.ratnums(r)) ',' newline 'mean(rattime) = ' ...
+          num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
+      
       cfgblock              = [];
-      cfgblock.inputfile    = outputfiles; % cell containing tone output files, which becomes block inputs
       cfgblock.outputfile   = groupoutput;
       
-      freq = meanfreqomitnan_TEM(cfgblock);
+      if any(cellfun(@isempty,freq))
+        cfgblock.inputfile = outputfiles; % cell containing tone output filenames
+        freqblk = meanfreqomitnan_TEM(cfgblock);
+      else
+        freqblk = meanfreqomitnan_TEM(cfgblock,freq{:});  % use data in memory
+      end
       
-      %             figure(7);
-      %             imagesc(freq.time, 1:numel(freq.freq), squeeze(freq.powspctrm))
-      %             title('3 tone blocks, averaged, normalized freq')
-      %             keyboard % pause to check output
+      %% plot if desired
+      
+      if plt
+        cfg = []; %#ok<UNRCH> plt flag changeable in first section of script
+        cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
+        cfg.comment = [normtype.(fields{sf}) ' ' spectype winlen ' ' fields{sf} ...
+          ' ' num2str(ratT.ratnums(r)) blknames{b}];
+        cfg.zlim        = 'maxabs';
+        cfg.colormap    = jet;
+        cfg.showscale   = 'no';
+        
+        cfg = ft_multiplotTFR(cfg, freqblk);
+        keyboard % pause to check output
+      end
       
       % It's appropriately group-averaged, with NaNs only appearing
       % where all tone-trials are NaNs.  The negative-biased color
@@ -268,25 +288,22 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       %% check for errors & if none, remember this as a good channel
       
-      if any(all(isnan(freq.powspctrm(1,:,freq.time > 0 & freq.time < 30)),3))
-        errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning = ...
-          'After averaging, at least one foi is all NaNs during the tone.';
-        warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning)
+      if any(all(isnan(freqblk.powspctrm(:,:,freqblk.time > 0 & freqblk.time < 30)),3))
+        errlog{r,tr} = ['After averaging' blknames{b} ... % last tr of block
+          ', at least one foi is all NaNs during the tone. - ' errlog{r,tr}];  % append so explanation isn't lost
+        warning(errlog{r,tr})
         continue % to next block
       end
       
-      if any(all(isnan(freq.powspctrm(1,:,freq.time < 0)),3)) || ...
-          any(all(isnan(freq.powspctrm(1,:,freq.time > 30)),3))
-        errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning = ...
-          'After averaging, at least one foi is all NaNs before and/or after the tone.';
-        warning(errlog(r).(allchs{ch}).(phases{p}).(stimstr{so}).block(b).warning)
+      if any(all(isnan(freqblk.powspctrm(:,:,freqblk.time < 0)),3)) || ...
+          any(all(isnan(freqblk.powspctrm(:,:,freqblk.time > 30)),3))
+        errlog{r,tr} = ['After averaging' blknames{b} ... % last tr of block
+          ', at least one foi is all NaNs before and/or after the tone. - ' errlog{r,tr}];  % append so explanation isn't lost
+        warning(errlog{r,tr})
         continue % to next block
       end
       
-      errlog(r).(allchs{ch}).good(p,b) = ...
-        errlog(r).(allchs{ch}).good(p,b) + 1;
-      
-      %% average 3-4 tones per block
+      %% plot block spectrograms?
       
       %%% ADD CODE TO AVERAGE BLOCKS HERE %%%
       

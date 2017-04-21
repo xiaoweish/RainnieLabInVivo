@@ -348,9 +348,15 @@ if compare
     ', ' dimord{2} ' ' num2str(maxJ)])
 end
 
-%% preserve cfg
+%% preserve cfg history
 
-freq.previous.cfg = freq.cfg;
+if isfield(freq.cfg) && ~isfield(freq.cfg.previous) && isfield(freq.previous)
+  freq.cfg.previous = freq.previous;  % I think I did this wrong previously, so this is a fix
+end
+if isfield(BLfreq.cfg) && ~isfield(BLfreq.cfg.previous) && isfield(BLfreq.previous)
+  BLfreq.cfg.previous = BLfreq.previous;
+end
+cfg.previous = {freq.cfg, BLfreq.cfg};
 freq.cfg = cfg;
 
 %% save output, if desired
