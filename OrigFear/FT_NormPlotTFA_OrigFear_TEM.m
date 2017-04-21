@@ -1,6 +1,6 @@
-%% Normalize spectrograms & coherograms to baseline, plot if desired
+%% Normalize spectrograms & coherograms to baseline, average blocks and plot
 % took 30.6 hours for power & coherence normalization of mtmfft2s spectra for
-% 8.5/12 rats
+% 8.5/12 rats (no averaging blocks of tones together)
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
@@ -15,7 +15,7 @@ winlen        = '2s';       % movwin length as string, if applicable, '' if not
 normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
 normtype.coh  = 'Zraw';     % pseudo-z-score of coherograms (no transform)
 redo          = false;      % to ignore & overwrite old files
-plt           = false;      % to plot normalized spectrograms & coherograms
+plt           = true;      % to plot normalized spectrograms & coherograms
 skiprats      = [];         % already processed or running on another computer
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
@@ -55,8 +55,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     
     %% load baseline freq
     
-    waitbar((r-1)/size(ratT,1), wb, ['Loading baseline freq file: ' ...
-      newline inputfile(numel(datafolder):end)])
+    waitbar((r-1+(sf-1)/numel(fields))/size(ratT,1), wb, ...
+      ['Loading baseline freq file: ' newline inputfile(numel(datafolder):end)])
     S = load(inputfile);
     varname = fieldnames(S);  % may be freq (for pow) or stat (for coh)
     BLfreq = S.(varname{1});  % there should only be 1
@@ -135,7 +135,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           continue  % to next tone
         end
         
-        waitbar((r-1+(sf-1+(tr-1)/sum(expected))/numel(fields))/size(ratT,1), ...
+        waitbar((r-1+(sf-1+tr/sum(expected))/numel(fields))/size(ratT,1), ... % no -1 for tr because baseline is "done"
           wb, ['Normalizing ' fields{sf} 'spctrm for trial #' num2str(tr) ...
           ', rat #' num2str(ratT.ratnums(r)) ',' newline 'mean(rattime) = ' ...
           num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
@@ -268,7 +268,9 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       %% plot if desired
       
       if plt
-        cfg = []; %#ok<UNRCH> plt flag changeable in first section of script
+        fig = figure(b); clf; fig.WindowStyle = 'docked'; %#ok<UNRCH> plt flag changeable in first section of script
+        
+        cfg = [];
         cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
         cfg.comment = [normtype.(fields{sf}) ' ' spectype winlen ' ' fields{sf} ...
           ' ' num2str(ratT.ratnums(r)) blknames{b}];
@@ -278,35 +280,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         
         cfg = ft_multiplotTFR(cfg, freqblk);
         keyboard % pause to check output
-      end
-      
-      % It's appropriately group-averaged, with NaNs only appearing
-      % where all tone-trials are NaNs.  The negative-biased color
-      % scale occurs as a result of cfg.baselinetype = 'dB'; because
-      % mean(baselinedata) is unduly influenced by relatively rare,
-      % extremely high power values.
-      
-      %% check for errors & if none, remember this as a good channel
-      
-      if any(all(isnan(freqblk.powspctrm(:,:,freqblk.time > 0 & freqblk.time < 30)),3))
-        errlog{r,tr} = ['After averaging' blknames{b} ... % last tr of block
-          ', at least one foi is all NaNs during the tone. - ' errlog{r,tr}];  % append so explanation isn't lost
-        warning(errlog{r,tr})
-        continue % to next block
-      end
-      
-      if any(all(isnan(freqblk.powspctrm(:,:,freqblk.time < 0)),3)) || ...
-          any(all(isnan(freqblk.powspctrm(:,:,freqblk.time > 30)),3))
-        errlog{r,tr} = ['After averaging' blknames{b} ... % last tr of block
-          ', at least one foi is all NaNs before and/or after the tone. - ' errlog{r,tr}];  % append so explanation isn't lost
-        warning(errlog{r,tr})
-        continue % to next block
-      end
-      
-      %% plot block spectrograms?
-      
-      %%% ADD CODE TO AVERAGE BLOCKS HERE %%%
-      
+      end   % if plt
     end   % for block
   end   % for spectral field
   rattime(r) = toc;
