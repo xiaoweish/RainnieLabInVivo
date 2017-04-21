@@ -32,37 +32,71 @@ if isempty(varargin)
   cfg = rmfield(cfg,'inputfile');
 end
 
-%% check time & freq axes for equality within tolerance & remove rptdim
+%% check time & freq axes for equality within tolerance, remove rptdim, & fix cfg history
 
+dimord = cell(size(varargin));
 foi = cell(size(varargin));
 toi = cell(size(varargin));
 for k = 1:numel(varargin)
+  % preserve cfg history (I think I did this wrong previously, so this is a fix)
+  if isfield(varargin{k},'previous') && isfield(varargin{k},'cfg') && ...
+      ~isfield(varargin{k}.cfg,'previous')
+    if isfield(varargin{k}.previous,'cfg')
+      varargin{k}.cfg.previous = varargin{k}.previous.cfg;
+    else
+      varargin{k}.cfg.previous = varargin{k}.previous;
+    end
+  end
   foi{k} = varargin{k}.freq;
   toi{k} = varargin{k}.time;
-  if ~isempty(strfind(varargin{k}.dimord, 'rpt'))
-    dimord = strsplit(varargin{k}.dimord,'_');
-    rptdim = ismember(dimord,'rpt');
-    dimsiz = size(varargin{k}.(cfg.parameter));
-    assert(dimsiz(rptdim) == 1, ...   % otherwise...
-      'multiple trials are not allowed in any input to ft_freqgrandaverage')
+  dimord{k} = strsplit(varargin{k}.dimord,'_');
+  rptdim = ismember(dimord{k},'rpt');
+  if any(rptdim)
     assert(find(rptdim) == 1, 'unexpected dimord')
-    varargin{k}.(cfg.parameter) = squeeze(varargin{k}.(cfg.parameter));
-    varargin{k}.dimord = strjoin(dimord(2:end),'_');
+    assert(size(varargin{k}.(cfg.parameter),1) == 1, ...   % otherwise...
+      'multiple trials are not allowed in any input to ft_freqgrandaverage')
+    varargin{k}.(cfg.parameter) = shiftdim(varargin{k}.(cfg.parameter),1);
+    dimord{k} = dimord{k}(2:end);
+    varargin{k}.dimord = strjoin(dimord{k},'_');
   end
 end
 
 if ~isequal(foi{:})
   for k = 2:numel(foi)
-    assert(all(ismembertol(foi{1}, foi{k}, cfg.tol)) || ...
-      all(ismembertol(foi{k}, foi{1}, cfg.tol)), ...
-      'frequency axes don''t match')  % if both are false, throw error w/ this message
+    if ~all(ismembertol(foi{1}, foi{k}, cfg.tol, 'DataScale', 1))
+      [LIA,LocB] = ismembertol(foi{k}, foi{1}, cfg.tol, 'DataScale', 1);
+      assert(all(LIA), 'freq axes don''t match')  % if any are false, throw error w/ this message
+      tmpk = varargin{k}.(cfg.parameter);
+      varargin{k}.(cfg.parameter) = NaN(size(varargin{1}.(cfg.parameter)));
+      frqdim = find(ismember(dimord{k},'freq'));
+      if frqdim == 2
+        varargin{k}.(cfg.parameter)(:,LocB,:) = tmpk;
+      else
+        error('unexpected dimord')
+      end
+      varargin{k}.freq = foi{1};
+    elseif ~all(ismembertol(foi{k}, foi{1}, cfg.tol, 'DataScale', 1))
+      error('go back and pad first file to match biggest freq-scale')
+    end
   end
 end
 if ~isequal(toi{:})
   for k = 2:numel(toi)
-    assert(all(ismembertol(toi{1}, toi{k}, cfg.tol)) || ...
-      all(ismembertol(toi{k}, toi{1}, cfg.tol)), ...
-      'time axes don''t match')  % if both are false, throw error w/ this message
+    if ~all(ismembertol(toi{1}, toi{k}, cfg.tol, 'DataScale', 1))
+      [LIA,LocB] = ismembertol(toi{k}, toi{1}, cfg.tol, 'DataScale', 1);
+      assert(all(LIA), 'time axes don''t match')  % if any are false, throw error w/ this message
+      tmpk = varargin{k}.(cfg.parameter);
+      varargin{k}.(cfg.parameter) = NaN(size(varargin{1}.(cfg.parameter)));
+      timdim = find(ismember(dimord{k},'time'));
+      if timdim == 3
+        varargin{k}.(cfg.parameter)(:,:,LocB) = tmpk;
+      else
+        error('unexpected dimord')
+      end
+      varargin{k}.time = toi{1};
+    elseif ~all(ismembertol(toi{k}, toi{1}, cfg.tol, 'DataScale', 1))
+      error('go back and pad first file to match longest timescale')
+    end
   end
 end
 
