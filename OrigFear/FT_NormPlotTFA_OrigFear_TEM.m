@@ -72,7 +72,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       groupoutput = [datafolder num2str(ratT.ratnums(r)) filesep ...
         normtype.(fields{sf}) '_Norm_' spectype winlen 'TFA' fields{sf} ...
-        '_' num2str(ratT.ratnums(r)) blknames{b} '.mat'];
+        '_' num2str(ratT.ratnums(r)) blknames{b} '_2ch.mat'];
       
       %% stop here to avoid continue
       
@@ -238,6 +238,14 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           end % for channels
           keyboard % pause to check output
         end % if plt
+        
+        %% reduce data in memory to 2 best channels
+        
+        cfg = [];
+        cfg.channel = [ratT.mPFC{r} ratT.BLA{r}];
+        
+        freq{t} = ft_selectdata(cfg, freq{t});
+        
       end   % for trial
       
       %% verify that all tones in block were normalized (stop here to avoid continue)
@@ -249,7 +257,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         continue % to next block
       end
       
-      %% average the block of 3 tones, omitting NaNs, & save output
+      %% reduce to 2 best channels, average & save the block of 3 tones
       
       waitbar((r-1+(sf-1+b/numel(blknames))/numel(fields))/size(ratT,1), ... % no -1 for b because baseline is "done"
           wb, ['Averaging normalized ' fields{sf} 'spectra for ' blknames{b} ...
@@ -257,14 +265,27 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
       
       cfgblock              = [];
-      cfgblock.outputfile   = groupoutput;
+      cfgblock.channel      = [ratT.mPFC(r) ratT.BLA(r)]; % keep in their cells!
+%       cfgblock.outputfile   = groupoutput;
       
-      if any(cellfun(@isempty,freq))
+      if any(cellfun(@isempty, freq))
         cfgblock.inputfile = outputfiles; % cell containing tone output filenames
-        freqblk = meanfreqomitnan_TEM(cfgblock);
+        freq = meanfreqomitnan_TEM(cfgblock);
       else
-        freqblk = meanfreqomitnan_TEM(cfgblock,freq{:});  % use data in memory
+        freq = meanfreqomitnan_TEM(cfgblock, freq{:});  % use data in memory
       end
+      
+      %% rename each channel to the region it represents
+      
+      for rrc = 1:numel(regions)
+        freq.(chnames){ismember(freq.(chnames), ratT.(regions{rrc}){r})} = ...
+          regions{rrc};
+      end
+      
+      %% save renamed 2ch freq file
+      
+      disp(['Saving freq to ' groupoutput])
+      save(groupoutput,'freq');
       
       %% plot if desired
       
@@ -272,14 +293,14 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         fig = figure(b); clf; fig.WindowStyle = 'docked'; %#ok<UNRCH> plt flag changeable in first section of script
         
         cfg = [];
-        cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
+%         cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
         cfg.comment = [normtype.(fields{sf}) ' ' spectype winlen ' ' fields{sf} ...
           ' ' num2str(ratT.ratnums(r)) blknames{b}];
         cfg.zlim        = 'maxabs';
         cfg.colormap    = jet;
         cfg.showscale   = 'no';
         
-        cfg = ft_multiplotTFR(cfg, freqblk);
+        cfg = ft_multiplotTFR(cfg, freq);
         keyboard % pause to check output
       end   % if plt
     end   % for block
