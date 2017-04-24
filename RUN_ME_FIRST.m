@@ -13,8 +13,9 @@ opengl hardware             % may not work on remote desktop
 cd([fileparts(userpath) filesep 'MATLAB'])  % so Matlab can find pathdef
 path(pathdef)               % restore path saved at end of maintainGit
 
-global ft_default   % init global variable for use in all FT functions
-ft_default.debug = 'saveonerror';   % saves workspace upon errors in FT
+% global ft_default   % init global variable for use in all FT functions
+% ft_default.debug = 'saveonerror';   % saves workspace upon errors in FT
+% ^ this saves too much and takes too long
 
 %% ask to check git status
 

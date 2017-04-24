@@ -26,8 +26,8 @@ rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
 %% preallocate variable to store max & min of each spectrogram for use as clims
 
 clims = [];
-clims.pow = NaN(numel(regions), numel(blknames)-1, 2);  % min & max for each region & block (except baseline)
-clims.coh = NaN(numel(regions), numel(blknames)-1, 2);  % min & max for each region & block (except baseline)
+clims.pow = NaN(2, numel(blknames)-1, numel(regions));  % min & max for each region & block (except baseline)
+clims.coh = NaN(2, numel(blknames)-1);  % min & max for each block (except baseline) - both regions combined
 
 %% loop through powspctrm & cohspctrm
 
@@ -35,11 +35,13 @@ fields = fieldnames(normtype);
 
 for sf = 1:numel(fields)  % spectral field
   if strcmp(fields{sf},'coh')
-    chnames = 'labelcmb';
-  else
-    chnames = 'label';
-  end
-  
+      chnames = 'labelcmb';
+      chcfg = 'channelcmb';
+    else
+      chnames = 'label';
+      chcfg = 'channel';
+    end
+    
   %% loop through blocks of 3-4 tones, averaging across rats
   
   for b = 1:numel(blknames)-1
@@ -106,58 +108,15 @@ for sf = 1:numel(fields)  % spectral field
           regions{rrc};
       end
       
-      %% save merged rat freq file
+      %% save renamed 2ch freq file
       
-      save(outputfile,'freq');
-      cfggrp.inputfile{r} = outputfile;
-      
-      %% plot individual rat's 4-region spectrograms
-      
-      outputfig = [figurefolder normtype 'NormBlock' ...
-        num2str(b) stimuli{s} 'of' phases{p} '_' ...
-        num2str(ratT.ratnums(r)) '_4chSpectrograms'];
-      
-      if existfile_TEM(outputfig,'file')
-        warning(['figure already printed: ' outputfig]);
-        if ~redoplt
-          continue % to next rat
-        end
-      end
-      
-      %% plot each rat's 4-channel spectrograms (1 subplot per region)
-      
-      fig = gcf; clf; fig.WindowStyle = 'docked';
-      
-      for rrc = 1:numel(regions)
-        subplot(2,2,rrc)
-        imagesc(freq.time, 1:numel(freq.freq), squeeze(freq.(cfgr.parameter)(rrc,:,:)));
-        
-        axis xy; colorbar; colormap(jet);
-        
-        P = unique(nextpow2(freq.freq));
-        fticks = (2.^P(1:end-1))';   % for labeling log scale frequency axes
-        base = mean(freq.freq(2:end) ./ freq.freq(1:end-1));  % ratio between foi
-        fticklocs = (log(fticks) ./ log(base)) + 1; 	% convert to freq.freq indices
-        
-        ax = gca;
-        ax.XTick = -30:10:60;
-        ax.YTick = fticklocs;
-        ax.YTickLabel = {num2str(fticks)};
-        ax.CLim = [-2 2]; % [-max(clims(:),[],'omitnant') max(clims(:),[],'omitnant')];
-        xlabel('Time from Tone Onset (s)')
-        ylabel('Frequency (Hz)')
-        title(regions{rrc})
-      end
-      
-      %% save figure
-      
-      print(fig, outputfig, '-dpng', '-r300');
+      save(cfggrp.inputfile{r},'freq');
       
     end
-    %% use meanfreqomitnan to average all rats into 1 freq file
     
-    goodfiles = logical(cellfun(@existfile_TEM, cfggrp.inputfile, ...
-      repelem({'file'}, size(cfggrp.inputfile,2))));
+    %% use ft_freqgrandaverage to collect all rats into 1 freq file
+    
+    goodfiles = cellfun(@existfile_TEM, cfggrp.inputfile);
     
     if ~any(goodfiles)
       error('There are no good files for this block of tones/stimuli.')
@@ -165,31 +124,36 @@ for sf = 1:numel(fields)  % spectral field
     end
     
     if sum(goodfiles) < sum(~ratT.excluded)
-      error('Some rats are missing data.')
+      warning('Some rats are missing data.')
     end
     
     cfggrp.inputfile = cfggrp.inputfile(goodfiles);
-    % cfggrp.keepindividual = 'yes';  % needed to get variance in next section
-    % freq = ft_freqgrandaverage(cfggrp);
-    freq = meanfreqomitnan(cfggrp);
+    cfggrp.keepindividual = 'yes';  % needed to get variance in next section
+
+    freq = ft_freqgrandaverage(cfggrp);
     
-    %       %% use ft_freqdescriptives to get variance & average across all rats
-    %
-    %       cfggrp = [];
-    %
-    %       cfggrp.variance     = 'yes';
-    %       cfggrp.jackknife    = 'yes';
-    %       cfggrp.keeptrials   = 'no';
-    %
-    %       freq = ft_freqdescriptives(cfggrp, freq);
+          %% use ft_freqdescriptives to get variance & average across all rats
+    
+          cfggrp = [];
+    
+          cfggrp.variance     = 'yes';
+          cfggrp.jackknife    = 'yes';
+          cfggrp.keeptrials   = 'no';
+    
+          freq = ft_freqdescriptives(cfggrp, freq);
     
     %% save max & min for later clims
     
-    clims(p,s,b,1) = min(min(freq.powspctrm(:,:),[],'omitnan'),[],'omitnan');
-    clims(p,s,b,2) = min(max(freq.powspctrm(:,:),[],'omitnan'),[],'omitnan');
-    
+    for ch = 1:size(freq.([fields{sf} 'spctrm']),1)
+      clims.(fields{sf})(1,b,ch) = min(min( ...
+        freq.([fields{sf} 'spctrm'])(ch,:,:), [], 'omitnan'), [], 'omitnan');
+      clims.(fields{sf})(2,b,ch) = max(max( ...
+        freq.([fields{sf} 'spctrm'])(ch,:,:), [], 'omitnan'), [], 'omitnan');
+    end
   end
 end
+
+%%% STOPPED UPDATING HERE %%%
 
 %% plot all group averaged spectrograms, looping through phases
 

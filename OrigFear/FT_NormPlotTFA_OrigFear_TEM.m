@@ -13,11 +13,12 @@ info_origfear   % load all background info & final parameters
 spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
 winlen        = '2s';       % movwin length as string, if applicable, '' if not
 normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
-normtype.coh  = 'Zraw';     % pseudo-z-score of coherograms (no transform)
+% normtype.coh  = 'Zraw';     % FIXME:  none of the aggregating/averaging
+                              % scripts work for coherence!!
 redonorm      = false;      % to ignore & overwrite old tone files
 redoavg       = false;      % to ignore & overwrite old block files
 plt           = false;      % to plot & wait for dbcont before continuing loop
-skiprats      = [];         % already processed or running on another computer
+skiprats      = 1:2;         % already processed or running on another computer
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
@@ -35,8 +36,10 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   for sf = 1:numel(fields)  % spectral field
     if strcmp(fields{sf},'coh')
       chnames = 'labelcmb';
+      chcfg = 'channelcmb';
     else
       chnames = 'label';
+      chcfg = 'channel';
     end
     
     %% define baseline freq inputfile
@@ -136,13 +139,13 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           continue  % to next tone
         end
         
+        %% normalize the raw freq file by baseline (all channels)
+        % if plt, plot comparison of raw vs. normalized value distributions
+        
         waitbar((r-1+(sf-1+tr/sum(expected))/numel(fields))/size(ratT,1), ... % no -1 for tr because baseline is "done"
           wb, ['Normalizing ' fields{sf} 'spctrm for trial #' num2str(tr) ...
           ', rat #' num2str(ratT.ratnums(r)) ',' newline 'mean(rattime) = ' ...
           num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
-        
-        %% normalize the raw freq file by baseline
-        % if plt, plot comparison of raw vs. normalized value distributions
         
         freq{t} = BLnorm_TEM(cfg,[],BLfreq,plt);
         
@@ -242,7 +245,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         %% reduce data in memory to 2 best channels
         
         cfg = [];
-        cfg.channel = [ratT.mPFC{r} ratT.BLA{r}];
+        cfg.(chcfg) = [ratT.mPFC(r) ratT.BLA(r)];   % keep in their cells!
         
         freq{t} = ft_selectdata(cfg, freq{t});
         
@@ -260,12 +263,38 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       %% reduce to 2 best channels, average & save the block of 3 tones
       
       waitbar((r-1+(sf-1+b/numel(blknames))/numel(fields))/size(ratT,1), ... % no -1 for b because baseline is "done"
-          wb, ['Averaging normalized ' fields{sf} 'spectra for ' blknames{b} ...
-          ', rat #' num2str(ratT.ratnums(r)) ',' newline 'mean(rattime) = ' ...
-          num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
+        wb, ['Averaging normalized ' fields{sf} 'spectra for ' blknames{b} ...
+        ', rat #' num2str(ratT.ratnums(r)) ',' newline 'mean(rattime) = ' ...
+        num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
+      
+%       %% new: using ft_freqdescriptives by way of ft_appendfreq
+%       % also don't support coherence!  come back later
+%       
+%       cfg = [];
+%       cfg.parameter   = [fields{sf} 'spctrm'];
+%       cfg.appenddim   = 'rpt';
+%       cfg.tolerance   = tol;
+%       cfg.(chcfg)     = [ratT.mPFC(r) ratT.BLA(r)]; % keep in their cells!
+%       
+%       if any(cellfun(@isempty, freq))
+%         cfg.inputfile = outputfiles; % cell containing tone output filenames
+%         freq = ft_appendfreq(cfg);
+%       else
+%         freq = ft_appendfreq(cfg, freq{:});  % use data in memory
+%       end
+%       
+%       cfg = [];
+%       cfg.variance      = 'yes';
+%       cfg.jackknife     = 'yes';
+%       
+%       freq = ft_freqdescriptives(cfg, freq);
+%       
+      %% old: using ft_freqgrandaverage via meanfreqomitnan
+      % fine for powspctrm, but doesn't support cohspctrm
       
       cfgblock              = [];
-      cfgblock.channel      = [ratT.mPFC(r) ratT.BLA(r)]; % keep in their cells!
+      cfgblock.parameter    = [fields{sf} 'spctrm'];
+      cfgblock.(chcfg)      = [ratT.mPFC(r) ratT.BLA(r)]; % keep in their cells!
 %       cfgblock.outputfile   = groupoutput;
       
       if any(cellfun(@isempty, freq))
@@ -293,9 +322,10 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         fig = figure(b); clf; fig.WindowStyle = 'docked'; %#ok<UNRCH> plt flag changeable in first section of script
         
         cfg = [];
-%         cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
         cfg.comment = [normtype.(fields{sf}) ' ' spectype winlen ' ' fields{sf} ...
           ' ' num2str(ratT.ratnums(r)) blknames{b}];
+%         cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
+        cfg.layout      = 'horizontal';
         cfg.zlim        = 'maxabs';
         cfg.colormap    = jet;
         cfg.showscale   = 'no';

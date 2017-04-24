@@ -32,7 +32,7 @@ if isempty(varargin)
   cfg = rmfield(cfg,'inputfile');
 end
 
-%% check time & freq axes for equality within tolerance, remove rptdim, & fix cfg history
+%% check some details: fix cfg history, restore label field, remove rptdim, etc.
 
 dimord = cell(size(varargin));
 foi = cell(size(varargin));
@@ -47,8 +47,12 @@ for k = 1:numel(varargin)
       varargin{k}.cfg.previous = varargin{k}.previous;
     end
   end
-  foi{k} = varargin{k}.freq;
-  toi{k} = varargin{k}.time;
+  
+  % restore label field if only labelcmb is present (breaks ft_freqgrandaverage)
+  if ~isfield(varargin{k},'label') && isfield(varargin{k},'labelcmb')
+    varargin{k}.label = unique(varargin{k}.labelcmb);
+  end
+  
   dimord{k} = strsplit(varargin{k}.dimord,'_');
   rptdim = ismember(dimord{k},'rpt');
   if any(rptdim)
@@ -59,7 +63,12 @@ for k = 1:numel(varargin)
     dimord{k} = dimord{k}(2:end);
     varargin{k}.dimord = strjoin(dimord{k},'_');
   end
+  
+  foi{k} = varargin{k}.freq;
+  toi{k} = varargin{k}.time;
 end
+
+%% verify equivalence of freq & time scales
 
 if ~isequal(foi{:})
   for k = 2:numel(foi)
