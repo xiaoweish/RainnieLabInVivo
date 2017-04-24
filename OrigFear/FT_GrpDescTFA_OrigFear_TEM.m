@@ -97,14 +97,14 @@ for sf = 1:numel(fields)  % spectral field
         '_' num2str(ratT.ratnums(r)) blknames{b} '.mat'])
       
       cfgr = [];
-      cfgr.channel = [ratT.mPFC{r} ratT.BLA{r}];
+      cfgr.(chcfg) = [ratT.mPFC{r} ratT.BLA{r}];
       
       freq = ft_selectdata(cfgr,freq);
       
       %% rename each channel to the region it represents
       
       for rrc = 1:numel(regions)
-        freq.label{ismember(freq.label, bestchs(r).(regions{rrc}))} = ...
+        freq.(chnames){ismember(freq.(chnames), bestchs(r).(regions{rrc}))} = ...
           regions{rrc};
       end
       
