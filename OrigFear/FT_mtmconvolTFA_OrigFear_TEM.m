@@ -47,7 +47,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   %% define baseline outputfile
   
   outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-    'Baseline' num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'];
+    'Baseline' num2str(ratT.ratnums(r)) 'mtmconvolTFA_new.mat'];
   
   %% check if it exists
   %%% previous output seems valid but doesn't match currently preferred foi in
@@ -186,7 +186,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     
     outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
       stimuli{s} num2str(tn) 'of' phases{p} '_' ...
-      num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'];
+      num2str(ratT.ratnums(r)) 'mtmconvolTFA_new.mat'];
     
     %% check for outputfile
     
