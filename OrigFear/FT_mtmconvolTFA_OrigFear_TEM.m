@@ -44,46 +44,65 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   data = S.data;
   S = [];   % use empty set instead of clearvars inside parfor loop
   
-  %% define baseline outputfile
+  %% define baseline outputfiles
   
-  outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-    'Baseline' num2str(ratT.ratnums(r)) 'mtmconvolTFA_new.mat'];
+  outputpow = [datafolder num2str(ratT.ratnums(r)) filesep 'Baseline' ...
+    num2str(ratT.ratnums(r)) 'mtmconvolTFApow.mat'];
+  outputcoh = [datafolder num2str(ratT.ratnums(r)) filesep 'Baseline' ...
+    num2str(ratT.ratnums(r)) 'mtmconvolTFAcoh.mat'];
   
   %% check if it exists
-  %%% previous output seems valid but doesn't match currently preferred foi in
-  %%% get_cfg_TEM - still need to verify tone trial data
   
-  if existfile_TEM(outputfile) && ~redo
-    errlog{r,sum(expected)} = ['mtmconvolTFA already calculated for Rat #' ...
+  if exist(outputpow,'file') && exist(outputcoh,'file') && ~redo
+    errlog{r,sum(expected)} = ...
+      ['mtmconvolTFA already calculated and converted for Rat #' ...
       num2str(ratT.ratnums(r)) '''s Baseline. Skipping.'];
     warning(errlog{r,sum(expected)})
+    goodchs{r} = allchs;
   else  % not continue, as that would skip all tone trials for this rat
     waitbar((r-0.9)/size(ratT,1), h, ...
       ['Preparing baseline data for rat #' num2str(ratT.ratnums(r)) ...
       ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
   
-    %% separate baseline & break into sub-trials no longer than mtmc.pad
+    %% separate baseline
     
     cfg = [];
-    cfg.trials    = data.trialinfo(:,2) == 0;  % wherever there's no stimulus
-    cfg.length    = mtmc.pad;
-    cfg.overlap   = 0;
+    cfg.trials  = data.trialinfo(:,2) == 0; 	% wherever there's no stimulus
     
     tmpdat = ft_redefinetrial(cfg, data);
     
     %% mark & remove artifacts from baseline data
+    % invalidate times with NaNs on any channel, unless distribution is highly
+    % skewed across channels, in which case channels can be removed
     
-    [artifact,tmpdat,times] = artifact_nan2zero_TEM(tmpdat);
+    [artifact,count] = artifact_nan_TEM(tmpdat);
     
     cfg = [];
-    % naming this artifact "allnan" will leave a permanent record in the
-    % data.cfg.previous structure to remind me that non-uniform NaNs were
-    % replaced w/ 0s
-    cfg.artfctdef.allnan.artifact 	= artifact;
+    cfg.artfctdef.nan.artifact      = artifact;
     cfg.artfctdef.reject            = 'partial';
-    cfg.artfctdef.minaccepttim      = min(mtmc.t_ftimwin);
+    cfg.artfctdef.minaccepttim      = mtmc.pad;   % min(mtmc.t_ftimwin);
     
     tmpdat = ft_rejectartifact(cfg,tmpdat);
+    
+    %% break into sub-trials no longer than mtmc.pad
+    
+    cfg = [];
+    cfg.length    = mtmc.pad;
+    cfg.overlap   = 0;
+    
+    tmpdat = ft_redefinetrial(cfg, tmpdat);
+    
+    if numel(tmpdat.trial) < 15
+      keyboard;   % reconsider
+    else
+      begtim  = cellfun(@min,tmpdat.time);
+      endtim  = cellfun(@max,tmpdat.time);
+      timrng = NaN(numel(tmpdat.trial)-14, 1);
+      for tr = 1:(numel(tmpdat.trial)-14)
+        timrng(tr) = endtim(tr+14)-begtim(tr);
+      end
+      [~,tr1] = min(timrng);  % find shortest time range (least NaNs interrupting trials)
+    end
     
     %% calculate baseline freqanalysis
     
@@ -91,60 +110,37 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       ['Calculating baseline freq for rat #' num2str(ratT.ratnums(r)) ...
       ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
   
-    cfg = mtmc;   % parameters defined in info_origfear
-    cfg.toi = 0:min(mtmc.t_ftimwin)/2:min(90*15,tmpdat.time{end}(end));
-    cfg.keeptrials  = 'no';
+    cfg = mtmc;             % parameters defined in get_cfg_TEM
+    cfg.toi = begtim(tr1):(mtmc.toi(2)-mtmc.toi(1)):endtim(tr+14);  % adjusted for baseline only
+    cfg.trials      = tr1:(tr1+14);
+    cfg.keeptrials  = 'no'; 	% reassembles subtrials into one spec/coherogram
     
     freq = ft_freqanalysis(cfg, tmpdat);
     
     %% check for errors
     
-    assert(numel(cfg.foi) == numel(freq.freq))
-    assert(numel(cfg.toi) == numel(freq.time))
     assert(all(ismembertol(freq.freq, cfg.foi, tol, 'DataScale', 1)))
     assert(all(ismembertol(freq.time, cfg.toi, tol, 'DataScale', 1)))
     
-    %% re-replace artifacts w/ NaNs in power & coherence & save freq
+    %% convert crsspctrm to cohspctrm & save
     
-    for ch = 1:numel(freq.label)
-      badt = [times{ch,:}];
-      if ~isempty(badt)
-        ci = find(any(strcmp(freq.label{ch}, freq.labelcmb)));
-        %       fig = figure(ch); clf; fig.WindowStyle = 'docked';
-        %       imagesc(10*log10(squeeze(freq.powspctrm(ch,:,:)))); axis xy;
-        %       fig = figure(50+ch); clf; fig.WindowStyle = 'docked';
-        %       m = floor(sqrt(numel(ci))); n = ceil(numel(ci)/m);
-        %       for c = 1:numel(ci)
-        %         subplot(m,n,c);
-        %         imagesc(10*log10(abs(squeeze(freq.crsspctrm(ci(c),:,:)))));
-        %         axis xy
-        %       end
-        for t = 1:numel(freq.time)
-          for f = 1:numel(freq.freq)
-            mint = freq.time(t) - freq.cfg.t_ftimwin(f);
-            maxt = freq.time(t) + freq.cfg.t_ftimwin(f);
-            if any(badt > mint & badt < maxt)
-              freq.powspctrm(ch,f,t) = NaN;
-              freq.crsspctrm(ci,f,t) = NaN;
-            end
-          end
-        end
-        %       fig = figure(100+ch); clf; fig.WindowStyle = 'docked';
-        %       imagesc(10*log10(squeeze(freq.powspctrm(ch,:,:)))); axis xy
-        %       fig = figure(150+ch); clf; fig.WindowStyle = 'docked';
-        %       for c = 1:numel(ci)
-        %         subplot(m,n,c);
-        %         imagesc(10*log10(abs(squeeze(freq.crsspctrm(ci(c),:,:)))));
-        %         axis xy
-        %       end
-        %       keyboard; % inspect & close figures
-      end
-    end
-    waitbar((r-0.6)/size(ratT,1), h, ['Saving baseline freq for rat #' ...
-      num2str(ratT.ratnums(r)) ', mean(rattime) = ' ...
-      num2str(mean(rattime,'omitnan')/60) ' minutes']);
-  
-    save(outputfile, 'freq', '-v7.3');
+    cfg = [];
+    cfg.method      = 'coh';
+    cfg.complex     = 'complex';
+    cfg.channel     = goodchs{r};
+    cfg.outputfile  = outputcoh;
+    
+    stat = ft_connectivityanalysis(cfg,freq);
+    
+    %% remove crsspctrm & save powspctrm
+    
+    freq = rmfield(freq,{'crsspctrm','labelcmb'});
+    
+    waitbar((r-0.6)/size(ratT,1), wb, ['Saving baseline freq for rat #' ...
+      num2str(ratT.ratnums(r)) newline 'mean(rattime) = ' ...
+      num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
+    
+    save(outputpow, 'freq', '-v7.3');
   end
   
   waitbar((r-0.5)/size(ratT,1), h, ...
