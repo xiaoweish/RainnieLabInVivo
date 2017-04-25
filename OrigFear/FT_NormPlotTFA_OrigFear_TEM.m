@@ -14,11 +14,11 @@ spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
 winlen        = '2s';       % movwin length as string, if applicable, '' if not
 normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
 % normtype.coh  = 'Zraw';     % FIXME:  none of the aggregating/averaging
-                              % scripts work for coherence!!
+%                             % scripts work for coherence!!
 redonorm      = false;      % to ignore & overwrite old tone files
 redoavg       = false;      % to ignore & overwrite old block files
 plt           = false;      % to plot & wait for dbcont before continuing loop
-skiprats      = 1:2;         % already processed or running on another computer
+skiprats      = 1:9;         % already processed or running on another computer
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
@@ -267,35 +267,35 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         ', rat #' num2str(ratT.ratnums(r)) ',' newline 'mean(rattime) = ' ...
         num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
       
-%       %% new: using ft_freqdescriptives by way of ft_appendfreq
-%       % also don't support coherence!  come back later
-%       
-%       cfg = [];
-%       cfg.parameter   = [fields{sf} 'spctrm'];
-%       cfg.appenddim   = 'rpt';
-%       cfg.tolerance   = tol;
-%       cfg.(chcfg)     = [ratT.mPFC(r) ratT.BLA(r)]; % keep in their cells!
-%       
-%       if any(cellfun(@isempty, freq))
-%         cfg.inputfile = outputfiles; % cell containing tone output filenames
-%         freq = ft_appendfreq(cfg);
-%       else
-%         freq = ft_appendfreq(cfg, freq{:});  % use data in memory
-%       end
-%       
-%       cfg = [];
-%       cfg.variance      = 'yes';
-%       cfg.jackknife     = 'yes';
-%       
-%       freq = ft_freqdescriptives(cfg, freq);
-%       
+      %       %% new: using ft_freqdescriptives by way of ft_appendfreq
+      %       % also don't support coherence!  come back later
+      %
+      %       cfg = [];
+      %       cfg.parameter   = [fields{sf} 'spctrm'];
+      %       cfg.appenddim   = 'rpt';
+      %       cfg.tolerance   = tol;
+      %       cfg.(chcfg)     = [ratT.mPFC(r) ratT.BLA(r)]; % keep in their cells!
+      %
+      %       if any(cellfun(@isempty, freq))
+      %         cfg.inputfile = outputfiles; % cell containing tone output filenames
+      %         freq = ft_appendfreq(cfg);
+      %       else
+      %         freq = ft_appendfreq(cfg, freq{:});  % use data in memory
+      %       end
+      %
+      %       cfg = [];
+      %       cfg.variance      = 'yes';
+      %       cfg.jackknife     = 'yes';
+      %
+      %       freq = ft_freqdescriptives(cfg, freq);
+      %
       %% old: using ft_freqgrandaverage via meanfreqomitnan
       % fine for powspctrm, but doesn't support cohspctrm
       
       cfgblock              = [];
       cfgblock.parameter    = [fields{sf} 'spctrm'];
       cfgblock.(chcfg)      = [ratT.mPFC(r) ratT.BLA(r)]; % keep in their cells!
-%       cfgblock.outputfile   = groupoutput;
+      %       cfgblock.outputfile   = groupoutput;
       
       if any(cellfun(@isempty, freq))
         cfgblock.inputfile = outputfiles; % cell containing tone output filenames
@@ -321,18 +321,29 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       %% plot if desired
       
       if plt
-        fig = figure(b); clf; fig.WindowStyle = 'docked'; %#ok<UNRCH> plt flag changeable in first section of script
+        fig = figure(b); clf; fig.WindowStyle = 'docked';
         
-        cfg = [];
-        cfg.comment = [normtype.(fields{sf}) ' ' spectype winlen ' ' fields{sf} ...
-          ' ' num2str(ratT.ratnums(r)) blknames{b}];
-%         cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
-        cfg.layout      = 'horizontal';
-        cfg.zlim        = 'maxabs';
-        cfg.colormap    = jet;
-        cfg.showscale   = 'no';
-        
-        cfg = ft_multiplotTFR(cfg, freq);
+        for ch = 1:numel(freq.(chnames))
+          subplot(1,2,ch)
+          imagesc(freq.time, freq.freq, ...
+            squeeze(freq.([fields{sf} 'spctrm'])(ch,:,:)));
+          
+          axis xy; colorbar; colormap(jet);
+          
+          %       P = unique(nextpow2(freq.freq));
+          %       fticks = (2.^P(1:end-1))';   % for labeling log scale frequency axes
+          %       base = mean(freq.freq(2:end) ./ freq.freq(1:end-1));  % ratio between foi
+          %       fticklocs = (log(fticks) ./ log(base)) + 1; 	% convert to freq.freq indices
+          %
+          ax = gca;
+          ax.XTick = -30:10:60;
+          %       ax.YTick = fticklocs;
+          %       ax.YTickLabel = {num2str(fticks)};
+          %       ax.CLim = [-max(clims(:),[],'omitnan') max(clims(:),[],'omitnan')];
+          xlabel('Time from Tone Onset (s)')
+          ylabel('Frequency (Hz)')
+          title([freq.(chnames){ch,:}])
+        end
         keyboard % pause to check output
       end   % if plt
     end   % for block
