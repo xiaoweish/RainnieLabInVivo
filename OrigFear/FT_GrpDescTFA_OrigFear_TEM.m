@@ -40,6 +40,9 @@ for sf = 1:numel(fields)  % spectral field
   %% loop through blocks of 3-4 tones, averaging across rats
   
   for b = 1:numel(blknames)-1
+    waitbar((sf-1+(b-1)/(numel(blknames)-1))/numel(fields), wb, ...
+      ['Working on averaging ' fields{sf} 'spectra for ' blknames{b} '...'])
+    
     cfggrp = [];  % clear group config before starting on individual rats
     
     cfggrp.inputfile = cell(1,size(ratT,1));
@@ -75,21 +78,26 @@ for sf = 1:numel(fields)  % spectral field
         normtype.(fields{sf}) '_Norm_' spectype winlen 'TFA' fields{sf} ...
         '_' num2str(ratT.ratnums(r)) blknames{b} '_2ch.mat'];
       
+      inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+        normtype.(fields{sf}) '_Norm_' spectype winlen 'TFA' fields{sf} ...
+        '_' num2str(ratT.ratnums(r)) blknames{b} '.mat'];
+      
       %% stop here to avoid continue
       
       if existfile_TEM(cfggrp.inputfile{r})
         warning(['outputfile already exists: ' cfggrp.inputfile{r}]);
-        if ~redoavg
-          continue  % to next rat
-        end
+        continue  % to next rat
+      end
+      
+      if ~existfile_TEM(inputfile)
+        warning(['inputfile does not exist: ' inputfile]);
+        continue  % to next rat
       end
       
       %% load block, reduce to the 2 region-representative channels
       
       disp(['Loading freq for rat ' num2str(ratT.ratnums(r)) ' ' blknames{b}])
-      load([datafolder num2str(ratT.ratnums(r)) filesep ...
-        normtype.(fields{sf}) '_Norm_' spectype winlen 'TFA' fields{sf} ...
-        '_' num2str(ratT.ratnums(r)) blknames{b} '.mat'])
+      load()
       
       cfgr = [];
       cfgr.(chcfg) = [ratT.mPFC(r) ratT.BLA(r)];  % keep in their cells!

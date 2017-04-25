@@ -6,6 +6,11 @@ function [existTF] = existfile_TEM(filename)
 %
 % Written 4/20/17 by Teresa E. Madsen, Ph.D.
 
+if isempty(filename)  % in case script didn't even include a filename
+  existTF = false;
+  return
+end
+
 k = strfind(filename, filesep);
 dir = filename(1:k(end));  % truncate to last filesep
 connected = wait4server_TEM(dir);
