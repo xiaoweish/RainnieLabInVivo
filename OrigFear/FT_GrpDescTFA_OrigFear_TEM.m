@@ -1,7 +1,8 @@
 %% Accumulates all rats' freq into one structure, calculates descriptive
 % statistics & averages for plotting
 
-CleanSlate  % provides a clean slate to start working with new data/scripts
+CleanSlate  % provides a clean slate to start working with new data/scripts,
+% but does not clear functions, breakpoints, force unresponsive figures, etc.
 
 wb = waitbar(0,'Initializing...');   % will display progress through loop
 h = findall(wb,'Type','text');
@@ -19,7 +20,6 @@ normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
 
 redoavg       = false;      % to ignore & overwrite old group average files
 redoplt       = false;      % to ignore & overwrite old spectrogram plots
-skiprats      = [];         % already processed or running on another computer
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
@@ -97,7 +97,7 @@ for sf = 1:numel(fields)  % spectral field
       %% load block, reduce to the 2 region-representative channels
       
       disp(['Loading freq for rat ' num2str(ratT.ratnums(r)) ' ' blknames{b}])
-      load()
+      load(inputfile)
       
       cfgr = [];
       cfgr.(chcfg) = [ratT.mPFC(r) ratT.BLA(r)];  % keep in their cells!
@@ -107,7 +107,13 @@ for sf = 1:numel(fields)  % spectral field
       %% rename each channel to the region it represents
       
       for rrc = 1:numel(regions)
-        if ~strcmp(ratT.(regions{rrc}){r},'none')
+        if strcmp(ratT.(regions{rrc}){r},'none')
+          % pad with NaNs so this region isn't dropped from group average
+          chdim = find(startsWith(split(freq.dimord,'_'),'chan'));
+          assert(chdim == 1, 'unexpected dimord')
+          freq.([fields{sf} 'spctrm'])(end+1,:,:) = NaN;  
+          freq.(chnames){end+1,:} = regions{rrc};
+        else
           freq.(chnames){ismember(freq.(chnames), ratT.(regions{rrc}){r})} = ...
             regions{rrc};
         end
@@ -135,7 +141,7 @@ for sf = 1:numel(fields)  % spectral field
     cfggrp.inputfile = cfggrp.inputfile(goodfiles);
     cfggrp.keepindividual = 'yes';  % needed to get variance in next section
     
-    freq = ft_freqgrandaverage(cfggrp);
+    grpfreq = ft_freqgrandaverage(cfggrp);
     
     %% use ft_freqdescriptives to get variance & average across all rats
     
@@ -145,41 +151,42 @@ for sf = 1:numel(fields)  % spectral field
     cfggrp.jackknife    = 'yes';
     cfggrp.keeptrials   = 'no';
     
-    freq = ft_freqdescriptives(cfggrp, freq);
+    avgfreq = ft_freqdescriptives(cfggrp, grpfreq);
     
     %% save max & min for later clims
     
-    for ch = 1:size(freq.([fields{sf} 'spctrm']),1)
-      clims.([freq.(chnames){ch,:}])(1,b) = min(min( ...
-        freq.([fields{sf} 'spctrm'])(ch,:,:), [], 'omitnan'), [], 'omitnan');
-      clims.([freq.(chnames){ch,:}])(2,b) = max(max( ...
-        freq.([fields{sf} 'spctrm'])(ch,:,:), [], 'omitnan'), [], 'omitnan');
+    for ch = 1:size(avgfreq.([fields{sf} 'spctrm']),1)
+      clims.([avgfreq.(chnames){ch,:}])(1,b) = min(min( ...
+        avgfreq.([fields{sf} 'spctrm'])(ch,:,:), [], 'omitnan'), [], 'omitnan');
+      clims.([avgfreq.(chnames){ch,:}])(2,b) = max(max( ...
+        avgfreq.([fields{sf} 'spctrm'])(ch,:,:), [], 'omitnan'), [], 'omitnan');
     end
     
     %% plot group average spectrograms (1 subplot / region)
     
     fig = figure; clf; fig.WindowStyle = 'docked';
     
-    for ch = 1:numel(freq.(chnames))
+    for ch = 1:numel(avgfreq.(chnames))
       subplot(1,2,ch)
-      imagesc(freq.time, freq.freq, ...
-        squeeze(freq.([fields{sf} 'spctrm'])(ch,:,:)));
+      imagesc(avgfreq.time, avgfreq.freq, ...
+        squeeze(avgfreq.([fields{sf} 'spctrm'])(ch,:,:)));
       
       axis xy; colorbar; colormap(jet);
       
-%       P = unique(nextpow2(freq.freq));
+%       P = unique(nextpow2(avgfreq.freq));
 %       fticks = (2.^P(1:end-1))';   % for labeling log scale frequency axes
-%       base = mean(freq.freq(2:end) ./ freq.freq(1:end-1));  % ratio between foi
-%       fticklocs = (log(fticks) ./ log(base)) + 1; 	% convert to freq.freq indices
+%       base = mean(avgfreq.freq(2:end) ./ avgfreq.freq(1:end-1));  % ratio between foi
+%       fticklocs = (log(fticks) ./ log(base)) + 1; 	% convert to avgfreq.freq indices
 %       
       ax = gca;
       ax.XTick = -30:10:60;
 %       ax.YTick = fticklocs;
 %       ax.YTickLabel = {num2str(fticks)};
-%       ax.CLim = [-max(clims(:),[],'omitnan') max(clims(:),[],'omitnan')];
+      ax.CLim = [-max(clims.([avgfreq.(chnames){ch,:}])(:),[],'omitnan') ...
+        max(clims.([avgfreq.(chnames){ch,:}])(:),[],'omitnan')];
       xlabel('Time from Tone Onset (s)')
       ylabel('Frequency (Hz)')
-      title([freq.(chnames){ch,:}])
+      title([avgfreq.(chnames){ch,:}])
     end
     
     %% save figure

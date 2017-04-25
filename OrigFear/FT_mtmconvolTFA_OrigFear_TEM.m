@@ -92,7 +92,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
   
     cfg = mtmc;   % parameters defined in info_origfear
-    cfg.toi = 0:min(mtmc.t_ftimwin)/2:min(3600,tmpdat.time{end}(end));
+    cfg.toi = 0:min(mtmc.t_ftimwin)/2:min(90*15,tmpdat.time{end}(end));
     cfg.keeptrials  = 'no';
     
     freq = ft_freqanalysis(cfg, tmpdat);
