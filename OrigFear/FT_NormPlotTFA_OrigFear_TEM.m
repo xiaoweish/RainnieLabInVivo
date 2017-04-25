@@ -307,8 +307,10 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       %% rename each channel to the region it represents
       
       for rrc = 1:numel(regions)
-        freq.(chnames){ismember(freq.(chnames), ratT.(regions{rrc}){r})} = ...
-          regions{rrc};
+        if ~strcmp(ratT.(regions{rrc}){r},'none')
+          freq.(chnames){ismember(freq.(chnames), ratT.(regions{rrc}){r})} = ...
+            regions{rrc};
+        end
       end
       
       %% save renamed 2ch freq file
