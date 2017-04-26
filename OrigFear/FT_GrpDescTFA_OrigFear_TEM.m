@@ -45,7 +45,7 @@ for sf = 1:numel(fields)  % spectral field
     
     cfggrp = [];  % clear group config before starting on individual rats
     
-    cfggrp.inputfile = cell(1,size(ratT,1));
+    rat2chfiles = cell(1,size(ratT,1));
     
     outputfile = [datafolder 'GrpAve_' normtype.(fields{sf}) '_Norm_' ...
       spectype winlen 'TFA' fields{sf} '_' blknames{b} '.mat'];
@@ -74,30 +74,31 @@ for sf = 1:numel(fields)  % spectral field
     for r = find(~ratT.excluded)'
       %% check for file with only 2, renamed channels for input to groupavg
       
-      cfggrp.inputfile{r} = [datafolder num2str(ratT.ratnums(r)) filesep ...
+      rat2chfiles{r} = [datafolder num2str(ratT.ratnums(r)) filesep ...
         normtype.(fields{sf}) '_Norm_' spectype winlen 'TFA' fields{sf} ...
         '_' num2str(ratT.ratnums(r)) blknames{b} '_2ch.mat'];
       
-      inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+      ratallchfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
         normtype.(fields{sf}) '_Norm_' spectype winlen 'TFA' fields{sf} ...
         '_' num2str(ratT.ratnums(r)) blknames{b} '.mat'];
       
       %% stop here to avoid continue
       
-      if existfile_TEM(cfggrp.inputfile{r})
-        warning(['outputfile already exists: ' cfggrp.inputfile{r}]);
+      if existfile_TEM(rat2chfiles{r})
+        warning(['outputfile already exists: ' rat2chfiles{r}]);
         continue  % to next rat
       end
       
-      if ~existfile_TEM(inputfile)
-        warning(['inputfile does not exist: ' inputfile]);
+      if ~existfile_TEM(ratallchfile)
+        warning(['inputfile does not exist: ' ratallchfile]);
         continue  % to next rat
       end
       
       %% load block, reduce to the 2 region-representative channels
       
       disp(['Loading freq for rat ' num2str(ratT.ratnums(r)) ' ' blknames{b}])
-      load(inputfile)
+%       load(ratallchfile)
+      freq = rmvlargefields_TEM(ratallchfile);
       
       cfgr = [];
       cfgr.(chcfg) = [ratT.mPFC(r) ratT.BLA(r)];  % keep in their cells!
@@ -121,15 +122,15 @@ for sf = 1:numel(fields)  % spectral field
       
       %% save renamed 2ch freq file
       
-      disp(['Saving freq to ' cfggrp.inputfile{r}])
-      save(cfggrp.inputfile{r},'freq');
+      disp(['Saving freq to ' rat2chfiles{r}])
+      save(rat2chfiles{r},'freq');
       
     end   % for rat
     
     %% use ft_freqgrandaverage to collect all rats into 1 freq file
     % don't save - it's huge!
     
-    goodfiles = cellfun(@existfile_TEM, cfggrp.inputfile);
+    goodfiles = cellfun(@existfile_TEM, rat2chfiles);
     
     if ~any(goodfiles)
       error('There are no good files for this block of tones/stimuli.')
@@ -139,10 +140,16 @@ for sf = 1:numel(fields)  % spectral field
       warning('Some rats are missing data.')
     end
     
-    cfggrp.inputfile = cfggrp.inputfile(goodfiles);
+    rat2chfiles = rat2chfiles(goodfiles);
+    freq = cell(size(rat2chfiles));
+    
+    for rt = 1:numel(freq)
+      freq{rt} = rmvlargefields_TEM(rat2chfiles{rt});
+    end
+    
     cfggrp.keepindividual = 'yes';  % needed to get variance in next section
     
-    grpfreq = ft_freqgrandaverage(cfggrp);
+    grpfreq = ft_freqgrandaverage(cfggrp, freq{:});
     
     %% use ft_freqdescriptives to get variance & average across all rats
     
