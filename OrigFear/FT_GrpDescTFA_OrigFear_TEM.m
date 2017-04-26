@@ -47,7 +47,7 @@ for sf = 1:numel(fields)  % spectral field
     
     cfggrp.inputfile = cell(1,size(ratT,1));
     
-    cfggrp.outputfile = [datafolder 'GrpAve_' normtype.(fields{sf}) '_Norm_' ...
+    outputfile = [datafolder 'GrpAve_' normtype.(fields{sf}) '_Norm_' ...
       spectype winlen 'TFA' fields{sf} '_' blknames{b} '.mat'];
     
     outputfig = [figurefolder 'GrpAve_' normtype.(fields{sf}) '_Norm_' ...
@@ -62,8 +62,8 @@ for sf = 1:numel(fields)  % spectral field
       end
     end
     
-    if existfile_TEM(cfggrp.outputfile)
-      warning(['grpavg output file already computed: ' cfggrp.outputfile])
+    if existfile_TEM(outputfile)
+      warning(['grpavg output file already computed: ' outputfile])
       if ~redoavg
         continue % to next block
       end
@@ -127,6 +127,7 @@ for sf = 1:numel(fields)  % spectral field
     end   % for rat
     
     %% use ft_freqgrandaverage to collect all rats into 1 freq file
+    % don't save - it's huge!
     
     goodfiles = cellfun(@existfile_TEM, cfggrp.inputfile);
     
