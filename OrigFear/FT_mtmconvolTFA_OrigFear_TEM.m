@@ -2,7 +2,7 @@
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
-h = waitbar(0,'Initializing...');   % will display progress through loop
+wb = waitbar(0,'Initializing...');   % will display progress through loop
 
 info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 gen = get_cfg_TEM('gen', 'OrigFear');  % collect general parameters of interest
@@ -37,7 +37,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   
   %% load input data (all chans, tone trials, artifacts replaced w/ nans)
   
-  waitbar((r-1)/size(ratT,1), h, ...
+  waitbar((r-1)/size(ratT,1), wb, ...
     ['Loading allch data for rat #' num2str(ratT.ratnums(r)) ...
     ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
 %   S = load(inputfile,'data');
@@ -61,7 +61,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     warning(errlog{r,sum(expected)})
     goodchs{r} = allchs;
   else  % not continue, as that would skip all tone trials for this rat
-    waitbar((r-0.9)/size(ratT,1), h, ...
+    waitbar((r-0.9)/size(ratT,1), wb, ...
       ['Preparing baseline data for rat #' num2str(ratT.ratnums(r)) ...
       ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
   
@@ -107,7 +107,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     
     %% calculate baseline freqanalysis
     
-    waitbar((r-0.8)/size(ratT,1), h, ...
+    waitbar((r-0.8)/size(ratT,1), wb, ...
       ['Calculating baseline freq for rat #' num2str(ratT.ratnums(r)) ...
       ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
   
@@ -145,7 +145,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     save(outputpow, 'freq', '-v7.3');
   end
   
-  waitbar((r-0.5)/size(ratT,1), h, ...
+  waitbar((r-0.5)/size(ratT,1), wb, ...
     ['Preparing tone trials for rat #' num2str(ratT.ratnums(r)) ...
     ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
   
@@ -196,7 +196,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       continue  % to next trial
     end
     
-    waitbar((r-0.4+0.4*((tr-1)/size(trlinfo,1)))/size(ratT,1), h, ...
+    waitbar((r-0.4+0.4*((tr-1)/size(trlinfo,1)))/size(ratT,1), wb, ...
       ['Calculating freq for tone trial #' tr ', rat #' ...
       num2str(ratT.ratnums(r)) ', mean(rattime) = ' ...
       num2str(mean(rattime,'omitnan')/60) ' minutes']);
@@ -253,7 +253,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         %         close all
       end
     end
-    waitbar((r-0.4+0.4*((tr-0.5)/size(trlinfo,1)))/size(ratT,1), h, ...
+    waitbar((r-0.4+0.4*((tr-0.5)/size(trlinfo,1)))/size(ratT,1), wb, ...
       ['Saving freq for tone trial #' tr ', rat #' num2str(ratT.ratnums(r)) ...
       ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
   
@@ -266,5 +266,5 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   %   end
 end
 
-waitbar(1, h, ['Done!  Total time: ' ...
+waitbar(1, wb, ['Done!  Total time: ' ...
   num2str(sum(rattime,'omitnan')/60) ' minutes']);
