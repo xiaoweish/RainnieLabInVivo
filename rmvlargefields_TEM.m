@@ -12,6 +12,9 @@ function [dataout] = rmvlargefields_TEM(datain, expected)
 if ischar(datain)
   filename = datain;
   disp(['Loading datain from file ' filename])
+  if ~existfile_TEM(filename)   % waits for server to reconnect first
+    error('inputfile does not exist')
+  end
   tic
   S = load(filename);
   toc   % displays time taken to load

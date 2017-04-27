@@ -40,9 +40,10 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   waitbar((r-1)/size(ratT,1), h, ...
     ['Loading allch data for rat #' num2str(ratT.ratnums(r)) ...
     ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
-  S = load(inputfile,'data');
-  data = S.data;
-  S = [];   % use empty set instead of clearvars inside parfor loop
+%   S = load(inputfile,'data');
+%   data = S.data;
+%   S = [];   % use empty set instead of clearvars inside parfor loop
+  data = rmvlargefields_TEM(inputfile);
   
   %% define baseline outputfiles
   
@@ -117,10 +118,11 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     
     freq = ft_freqanalysis(cfg, tmpdat);
     
-    %% check for errors
+    %% check for errors & trim excessive metadata
     
     assert(all(ismembertol(freq.freq, cfg.foi, tol, 'DataScale', 1)))
     assert(all(ismembertol(freq.time, cfg.toi, tol, 'DataScale', 1)))
+    freq = rmvlargefields_TEM(freq);
     
     %% convert crsspctrm to cohspctrm & save
     
@@ -206,12 +208,11 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     
     freq = ft_freqanalysis(cfg,tmpdat);
     
-    %% check for errors
+    %% check for errors & trim excessive metadata
     
-    assert(numel(cfg.foi) == numel(freq.freq))
-    assert(numel(cfg.toi) == numel(freq.time))
     assert(all(ismembertol(freq.freq, cfg.foi, tol, 'DataScale', 1)))
     assert(all(ismembertol(freq.time, cfg.toi, tol, 'DataScale', 1)))
+    freq = rmvlargefields_TEM(freq);
     
     %% re-replace artifacts w/ NaNs in power & csd and save freq
     
