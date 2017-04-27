@@ -7,30 +7,53 @@ function [dataout] = rmvlargefields_TEM(datain, expected)
 %
 % written 4/26/17 by Teresa E. Madsen, Ph.D.
 
+%% check inputs
+
 if ischar(datain)
   filename = datain;
+  disp(['Loading datain from file ' filename])
+  tic
   S = load(filename);
+  toc   % displays time taken to load
   varname = fieldnames(S);
   datain = S.(varname{1});
 end
+
+S = whos('datain');
+bytesin = S.bytes;
+disp(['datain has ~' num2str(bytesin,'%.1g') ' bytes'])
 
 if nargin < 2 || isempty(expected)
   expected = {'cfg','previous'};  % defaults
 end
 
-dataout = datain;
-stop = false;   % flag to stop when subfields get small enough or after removing a field
-if isstruct(dataout) && isfield(dataout,'cfg')
-  tmp = dataout.cfg;     % skip top level so we don't lose the actual data!
-  fullstr = 'dataout.cfg';
-else
-  tmp = dataout;         % temp copy of the current level of analysis
-  fullstr = 'dataout';   % points to current tmp in full dataout structure
+%% assign starting values for temporary variables
+
+dataout = datain;     % start by assuming no changes
+tmp = dataout;        % temp copy of the current level of analysis
+fullstr = 'dataout';  % points to current tmp in full dataout structure
+stop = false;   % flag when subfields get small enough or after removing a field
+  
+if isstruct(tmp) && isfield(tmp,'cfg')
+  [bytes,fields] = fieldsizes(tmp);
+  if bytes(strcmp(fields,'cfg')) < max(bytes)
+    warning('No changes made because cfg is not the largest field in datain')
+    return  % without evaluating the rest of the function
+  end
+  tmp = tmp.cfg;     % skip top level so we don't lose the actual data!
+  fullstr = [fullstr '.cfg'];
 end
 if isstruct(tmp) && isfield(tmp,'previous')  
-    tmp = tmp.previous;   % skip 1 more level to avoid most important metadata
-    fullstr = [fullstr '.previous'];
+  [bytes,fields] = fieldsizes(tmp);
+  if bytes(strcmp(fields,'previous')) < max(bytes)
+    warning('No changes made because previous is not the largest field of datain(.cfg)')
+    return  % without evaluating the rest of the function
+  end
+  tmp = tmp.previous;   % skip 1 more level to avoid most important metadata
+  fullstr = [fullstr '.previous'];
 end    
+
+%% main loop
 
 while ~stop
   if isstruct(tmp)
@@ -54,16 +77,40 @@ while ~stop
     stop = true;
   end   % if isstruct or iscell or neither
 end   % while ~stop
+
+%% check changes & save, if needed
+
+S = whos('dataout');
   
 if isequaln(datain, dataout)
   warning(['No changes made - stopped at ' fullstr])
-elseif exist('filename','var') && exist('varname','var')  % if loaded from file
-  disp(['Saving ' varname{1} ' to ' filename])        % save back to same file
-  eval([varname{1} ' = dataout;'])                    % with same variable name
-  save(filename, varname{1})
+elseif S.bytes >= bytesin   % data size did *not* decrease
+  error('something weird happened')
+else 	% success!
+  disp(['dataout has ~' num2str(S.bytes,'%.1g') ' bytes:  ' ...
+    num2str(100*(1-S.bytes/bytesin),'%.2g') '% less than datain!'])
+  if exist('filename','var') && exist('varname','var')  % if loaded from file
+    disp(['Saving ' varname{1} ' to ' filename])        % save back to same file
+    eval([varname{1} ' = dataout;'])                    % with same variable name
+    tic
+    save(filename, varname{1})
+    toc   % displays time taken to save
+  end
 end
 
 end   % main function
+
+%% subfunction:  check field sizes
+
+function [bytes,fields] = fieldsizes(tmp)
+  fields = fieldnames(tmp);
+  bytes = zeros(size(fields));
+  for f = 1:numel(fields)
+    tmpfield = tmp.(fields{f});   %#ok<NASGU> passed as string
+    S = whos('tmpfield');
+    bytes(f) = S.bytes;
+  end
+end
 
 %% subfunction:  find largest field of the structure and remove it if unexpected
 % if the fieldname matches one of the expected values, just reduce tmp to that
@@ -72,13 +119,7 @@ end   % main function
 function [dataout, tmp, fullstr, stop] = rmvbiggestfield(dataout, tmp, fullstr, expected)
 stop = false;
 while ~stop && isstruct(tmp)
-  fields = fieldnames(tmp);
-  bytes = zeros(size(fields));
-  for f = 1:numel(fields)
-    tmpfield = tmp.(fields{f});   %#ok<NASGU> passed as string
-    S = whos('tmpfield');
-    bytes(f) = S.bytes;
-  end
+  [bytes,fields] = fieldsizes(tmp);
   [~,I] = max(bytes);
   fullstr = [fullstr '.' fields{I}];  %#ok<AGROW> % append largest field to full dataout pointer
   if ~ismember(fields{I}, expected)   % if unexpected fieldname
