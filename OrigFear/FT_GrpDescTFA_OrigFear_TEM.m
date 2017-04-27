@@ -183,6 +183,7 @@ for sf = 1:numel(fields)  % spectral field
         subplot(1,2,ch)
         imagesc(avgfreq.time, avgfreq.freq, ...
           squeeze(avgfreq.([fields{sf} 'spctrm'])(ch,:,:)));
+        axis xy; colorbar; colormap(jet);
       end
     end   % if loadavg or calcavg
   end   % for blocks - finish computing & plotting all first
@@ -191,12 +192,10 @@ for sf = 1:numel(fields)  % spectral field
   
   for b = 1:numel(blknames)-1  % then change all axes to +/- max for all blocks
     if makefig(b)
-      fig = figure(b); clf; fig.WindowStyle = 'docked';
+      fig = figure(b); 
       
       for ch = 1:numel(avgfreq.(chnames))
         subplot(1,2,ch)
-        axis xy; colorbar; colormap(jet);
-        
         ax = gca;
         ax.XTick = -30:10:60;
         ax.CLim = [-max(clims.([avgfreq.(chnames){ch,:}])(:),[],'omitnan') ...
