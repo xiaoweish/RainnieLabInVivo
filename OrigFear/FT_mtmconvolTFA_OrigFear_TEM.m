@@ -40,9 +40,9 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   waitbar((r-1)/size(ratT,1), wb, ...
     ['Loading allch data for rat #' num2str(ratT.ratnums(r)) ...
     ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
-%   S = load(inputfile,'data');
-%   data = S.data;
-%   S = [];   % use empty set instead of clearvars inside parfor loop
+  %   S = load(inputfile,'data');
+  %   data = S.data;
+  %   S = [];   % use empty set instead of clearvars inside parfor loop
   data = rmvlargefields_TEM(inputfile);
   
   %% define baseline outputfiles
@@ -64,7 +64,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     waitbar((r-0.9)/size(ratT,1), wb, ...
       ['Preparing baseline data for rat #' num2str(ratT.ratnums(r)) ...
       ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
-  
+    
     %% separate baseline
     
     cfg = [];
@@ -85,7 +85,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     
     tmpdat = ft_rejectartifact(cfg,tmpdat);
     
-    %% break into sub-trials no longer than mtmc.pad
+    %% break artifact-free baseline data into sub-trials no longer than mtmc.pad
     
     cfg = [];
     cfg.length    = mtmc.pad;
@@ -110,7 +110,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     waitbar((r-0.8)/size(ratT,1), wb, ...
       ['Calculating baseline freq for rat #' num2str(ratT.ratnums(r)) ...
       ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
-  
+    
     cfg = mtmc;             % parameters defined in get_cfg_TEM
     cfg.toi = begtim(tr1):(mtmc.toi(2)-mtmc.toi(1)):endtim(tr+14);  % adjusted for baseline only
     cfg.trials      = tr1:(tr1+14);
@@ -118,13 +118,13 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     
     freq = ft_freqanalysis(cfg, tmpdat);
     
-    %% check for errors
+    %% check baseline freq for errors
     
     assert(all(ismembertol(freq.freq, cfg.foi, tol, 'DataScale', 1)))
     assert(all(ismembertol(freq.time, cfg.toi, tol, 'DataScale', 1)))
-    assert(~any(isnan([freq.powspctrm(:); freq.crsspctrm(:)])))
+    assert(~all(isnan([freq.powspctrm(:); freq.crsspctrm(:)])))
     
-    %% convert crsspctrm to cohspctrm & save
+    %% convert baseline crsspctrm to cohspctrm & save
     
     cfg = [];
     cfg.method      = 'coh';
@@ -145,11 +145,11 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     save(outputpow, 'freq', '-v7.3');
   end
   
+  %% trim tone-trials to core mtmc.pad time
+  
   waitbar((r-0.5)/size(ratT,1), wb, ...
     ['Preparing tone trials for rat #' num2str(ratT.ratnums(r)) ...
     ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
-  
-  %% trim tone-trials to core mtmc.pad time
   
   cfg = [];
   cfg.trials  = data.trialinfo(:,2) == 1;   % wherever there's a CS+
@@ -159,7 +159,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   tmpdat = ft_redefinetrial(cfg, data);
   
   %% mark & remove artifacts
-    [artifact,tmpdat,times] = artifact_nan2zero_TEM(tmpdat);
+  
+  [artifact,tmpdat,times] = artifact_nan2zero_TEM(tmpdat);
   
   cfg = [];
   % naming this artifact "allnan" will leave a permanent record in the
@@ -189,14 +190,14 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       num2str(ratT.ratnums(r)) 'mtmconvolTFAcoh.mat'];
     
     %% check if they exist
-  
-  if existfile_TEM(outputpow) && existfile_TEM(outputcoh) 
-    errlog{r,tr} = ['mtmconvolTFA already calculated for ' ...
+    
+    if existfile_TEM(outputpow) && existfile_TEM(outputcoh)
+      errlog{r,tr} = ['mtmconvolTFA already calculated for ' ...
         stimuli{s} ' #' num2str(tn) ' of ' phases{p} ', Rat #' ...
         num2str(ratT.ratnums(r)) '. Skipping.'];
       warning(errlog{r,tr})
       if ~redo
-      continue  % to next trial
+        continue  % to next trial
       end
     end
     
@@ -206,7 +207,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       ['Calculating freq for tone trial #' tr ', rat #' ...
       num2str(ratT.ratnums(r)) ', mean(rattime) = ' ...
       num2str(mean(rattime,'omitnan')/60) ' minutes']);
-  
+    
     cfg         = mtmc;
     cfg.trials  = ismember(tmpdat.trialinfo, trlinfo(tr,:), 'rows');
     
@@ -216,7 +217,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     
     assert(all(ismembertol(freq.freq, cfg.foi, tol, 'DataScale', 1)))
     assert(all(ismembertol(freq.time, cfg.toi, tol, 'DataScale', 1)))
-    assert(~any(isnan([freq.powspctrm(:); freq.crsspctrm(:)])))
+    assert(~all(isnan([freq.powspctrm(:); freq.crsspctrm(:)])))
     
     %% convert crsspctrm to cohspctrm
     
@@ -236,8 +237,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     for ch = 1:numel(freq.label)
       badt = [times{tr,ch}];
       if ~isempty(badt) && any(...
-        badt > (min(freq.time) - max(freq.cfg.t_ftimwin)) & ...
-        badt < (max(freq.time) + max(freq.cfg.t_ftimwin)))
+          badt > (min(freq.time) - max(freq.cfg.t_ftimwin)) & ...
+          badt < (max(freq.time) + max(freq.cfg.t_ftimwin)))
         ci = find(any(strcmp(freq.label{ch}, stat.labelcmb)));
         %         fig = figure(ch); clf; fig.WindowStyle = 'docked';
         %         imagesc(10*log10(squeeze(freq.powspctrm(ch,:,:)))); axis xy;
@@ -276,7 +277,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     waitbar((r-0.4+0.4*((tr-0.5)/size(trlinfo,1)))/size(ratT,1), wb, ...
       ['Saving freq & stat for tone trial #' tr ', rat #' num2str(ratT.ratnums(r)) ...
       ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
-  
+    
     save(outputpow, 'freq', '-v7.3');
     save(outputcoh, 'stat', '-v7.3');
   end
