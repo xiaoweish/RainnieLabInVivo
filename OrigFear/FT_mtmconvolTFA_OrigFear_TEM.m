@@ -59,7 +59,6 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       ['mtmconvolTFA already calculated and converted for Rat #' ...
       num2str(ratT.ratnums(r)) '''s Baseline. Skipping.'];
     warning(errlog{r,sum(expected)})
-    goodchs{r} = allchs;
   else  % not continue, as that would skip all tone trials for this rat
     waitbar((r-0.9)/size(ratT,1), wb, ...
       ['Preparing baseline data for rat #' num2str(ratT.ratnums(r)) ...
@@ -123,18 +122,23 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     assert(all(ismembertol(freq.freq, cfg.foi, tol, 'DataScale', 1)))
     assert(all(ismembertol(freq.time, cfg.toi, tol, 'DataScale', 1)))
     assert(~all(isnan([freq.powspctrm(:); freq.crsspctrm(:)])))
+%     if any(isnan(freq.powspctrm(:)))
+%       [uI, prop, nanI] = findnans_TEM(freq.powspctrm);
+%     end
+%     if any(isnan(freq.crsspctrm(:)))
+%       [uI, prop, nanI] = findnans_TEM(freq.crsspctrm);
+%     end
     
     %% convert baseline crsspctrm to cohspctrm & save
     
     cfg = [];
     cfg.method      = 'coh';
     cfg.complex     = 'complex';
-    cfg.channel     = goodchs{r};
     cfg.outputfile  = outputcoh;
     
     stat = ft_connectivityanalysis(cfg,freq);
     
-    %% remove crsspctrm & save powspctrm
+    %% remove baseline crsspctrm & save powspctrm
     
     freq = rmfield(freq,{'crsspctrm','labelcmb'});
     
@@ -217,14 +221,19 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     
     assert(all(ismembertol(freq.freq, cfg.foi, tol, 'DataScale', 1)))
     assert(all(ismembertol(freq.time, cfg.toi, tol, 'DataScale', 1)))
-    assert(~all(isnan([freq.powspctrm(:); freq.crsspctrm(:)])))
-    
+    assert(~all(isnan(freq.powspctrm(:))) && ~all(isnan(freq.crsspctrm(:))))
+%     if any(isnan(freq.powspctrm(:)))
+%       [uI, prop, nanI] = findnans_TEM(freq.powspctrm);
+%     end
+%     if any(isnan(freq.crsspctrm(:)))
+%       [uI, prop, nanI] = findnans_TEM(freq.crsspctrm);
+%     end
+
     %% convert crsspctrm to cohspctrm
     
     cfg = [];
     cfg.method      = 'coh';
     cfg.complex     = 'complex';
-    cfg.channel     = goodchs{r};
     
     stat = ft_connectivityanalysis(cfg,freq);
     
