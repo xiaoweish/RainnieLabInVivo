@@ -62,7 +62,7 @@ for sf = 1:numel(fields)  % spectral field
       loadavg = makefig(b) && ~redoavg; 	% only load if needed to make fig
     else
       loadavg = false;        % there's nothing to load
-      calcavg = makefig(b);   % only calculate if needed to make fig
+      calcavg = true;         % so it needs to be calculated
     end
     
     %% load or calculate group average for this block
@@ -105,10 +105,10 @@ for sf = 1:numel(fields)  % spectral field
         %       load(ratallchfile)
         freq = rmvlargefields_TEM(ratallchfile);
         
-        cfgr = [];
-        cfgr.(chcfg) = [ratT.mPFC(r) ratT.BLA(r)];  % keep in their cells!
+        cfg = [];
+        cfg.(chcfg) = [ratT.mPFC(r) ratT.BLA(r)];  % keep in their cells!
         
-        freq = ft_selectdata(cfgr,freq);
+        freq = ft_selectdata(cfg,freq);
         
         %% rename each channel to the region it represents
         
@@ -152,19 +152,20 @@ for sf = 1:numel(fields)  % spectral field
         freq{rt} = rmvlargefields_TEM(rat2chfiles{rt});
       end
       
-      cfggrp.keepindividual = 'yes';  % needed to get variance in next section
+      cfg.keepindividual = 'yes';  % needed to get variance in next section
       
-      grpfreq = ft_freqgrandaverage(cfggrp, freq{:});
+      grpfreq = ft_freqgrandaverage(cfg, freq{:});
       
       %% use ft_freqdescriptives to get variance & average across all rats
       
-      cfggrp = [];
+      cfg = [];
       
-      cfggrp.variance     = 'yes';
-      cfggrp.jackknife    = 'no';   % at least temporarily, as it returns all NaNs
-      cfggrp.keeptrials   = 'no';
+      cfg.variance     = 'yes';
+      cfg.jackknife    = 'no';   % at least temporarily, as it returns all NaNs
+      cfg.keeptrials   = 'no';
+      cfg.outputfile    = outputfile;
       
-      avgfreq = ft_freqdescriptives(cfggrp, grpfreq);
+      avgfreq = ft_freqdescriptives(cfg, grpfreq);
       
       %% save max & min for later clims
       
@@ -192,7 +193,7 @@ for sf = 1:numel(fields)  % spectral field
   
   for b = 1:numel(blknames)-1  % then change all axes to +/- max for all blocks
     if makefig(b)
-      fig = figure(b); 
+      fig = figure(b);
       
       for ch = 1:numel(avgfreq.(chnames))
         subplot(1,2,ch)
