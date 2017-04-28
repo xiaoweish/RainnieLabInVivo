@@ -10,7 +10,7 @@ mtmc = get_cfg_TEM('mtmconvol', 'OrigFear');  % and parameters for analysis
 
 zthresh   = 15;     % use data cleaned with this artifact threshold
 cthresh   = 3;      % and this clipping threshold
-redo      = false;  % to ignore & overwrite old files
+redo      = true;   % to ignore & overwrite old files
 skiprats  = [];     % already processed or running on another computer
 
 errlog = cell(size(ratT,1), sum(expected));   % preallocate for error messages
@@ -118,11 +118,11 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     
     freq = ft_freqanalysis(cfg, tmpdat);
     
-    %% check for errors & trim excessive metadata
+    %% check for errors
     
     assert(all(ismembertol(freq.freq, cfg.foi, tol, 'DataScale', 1)))
     assert(all(ismembertol(freq.time, cfg.toi, tol, 'DataScale', 1)))
-    freq = rmvlargefields_TEM(freq);
+    assert(~any(isnan([freq.powspctrm(:); freq.crsspctrm(:)])))
     
     %% convert crsspctrm to cohspctrm & save
     
@@ -159,8 +159,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   tmpdat = ft_redefinetrial(cfg, data);
   
   %% mark & remove artifacts
-  
-  [artifact,tmpdat,times] = artifact_nan2zero(tmpdat);
+    [artifact,tmpdat,times] = artifact_nan2zero_TEM(tmpdat);
   
   cfg = [];
   % naming this artifact "allnan" will leave a permanent record in the
@@ -182,46 +181,64 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     s = trlinfo(tr,2);    % stimulus type (1 for CS+ or 0 for none)
     p = trlinfo(tr,3);    % phase number
     
-    outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+    outputpow = [datafolder num2str(ratT.ratnums(r)) filesep ...
       stimuli{s} num2str(tn) 'of' phases{p} '_' ...
-      num2str(ratT.ratnums(r)) 'mtmconvolTFA_new.mat'];
+      num2str(ratT.ratnums(r)) 'mtmconvolTFApow.mat'];
+    outputcoh = [datafolder num2str(ratT.ratnums(r)) filesep ...
+      stimuli{s} num2str(tn) 'of' phases{p} '_' ...
+      num2str(ratT.ratnums(r)) 'mtmconvolTFAcoh.mat'];
     
-    %% check for outputfile
-    
-    if existfile_TEM(outputfile) && ~redo
-      errlog{r,tr} = ['mtmconvolTFA already calculated for ' ...
+    %% check if they exist
+  
+  if existfile_TEM(outputpow) && existfile_TEM(outputcoh) 
+    errlog{r,tr} = ['mtmconvolTFA already calculated for ' ...
         stimuli{s} ' #' num2str(tn) ' of ' phases{p} ', Rat #' ...
         num2str(ratT.ratnums(r)) '. Skipping.'];
       warning(errlog{r,tr})
+      if ~redo
       continue  % to next trial
+      end
     end
+    
+    %% calculate trial spectrogram
     
     waitbar((r-0.4+0.4*((tr-1)/size(trlinfo,1)))/size(ratT,1), wb, ...
       ['Calculating freq for tone trial #' tr ', rat #' ...
       num2str(ratT.ratnums(r)) ', mean(rattime) = ' ...
       num2str(mean(rattime,'omitnan')/60) ' minutes']);
   
-    %% calculate trial spectrogram
-    
-    cfg         = mtmc;  % see info_origfear
+    cfg         = mtmc;
     cfg.trials  = ismember(tmpdat.trialinfo, trlinfo(tr,:), 'rows');
     
     freq = ft_freqanalysis(cfg,tmpdat);
     
-    %% check for errors & trim excessive metadata
+    %% check for errors
     
     assert(all(ismembertol(freq.freq, cfg.foi, tol, 'DataScale', 1)))
     assert(all(ismembertol(freq.time, cfg.toi, tol, 'DataScale', 1)))
-    freq = rmvlargefields_TEM(freq);
+    assert(~any(isnan([freq.powspctrm(:); freq.crsspctrm(:)])))
     
-    %% re-replace artifacts w/ NaNs in power & csd and save freq
+    %% convert crsspctrm to cohspctrm
+    
+    cfg = [];
+    cfg.method      = 'coh';
+    cfg.complex     = 'complex';
+    cfg.channel     = goodchs{r};
+    
+    stat = ft_connectivityanalysis(cfg,freq);
+    
+    %% remove crsspctrm from freq
+    
+    freq = rmfield(freq,{'crsspctrm','labelcmb'});
+    
+    %% re-replace artifacts w/ NaNs in freq.pow & stat.coh
     
     for ch = 1:numel(freq.label)
       badt = [times{tr,ch}];
       if ~isempty(badt) && any(...
-          badt > (min(freq.time) - max(freq.cfg.t_ftimwin)) & ...
-          badt < (max(freq.time) + max(freq.cfg.t_ftimwin)))
-        ci = find(any(strcmp(freq.label{ch}, freq.labelcmb)));
+        badt > (min(freq.time) - max(freq.cfg.t_ftimwin)) & ...
+        badt < (max(freq.time) + max(freq.cfg.t_ftimwin)))
+        ci = find(any(strcmp(freq.label{ch}, stat.labelcmb)));
         %         fig = figure(ch); clf; fig.WindowStyle = 'docked';
         %         imagesc(10*log10(squeeze(freq.powspctrm(ch,:,:)))); axis xy;
         %         fig = figure(50+ch); clf; fig.WindowStyle = 'docked';
@@ -237,7 +254,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
             maxt = freq.time(t) + freq.cfg.t_ftimwin(f);
             if any(badt > mint & badt < maxt)
               freq.powspctrm(ch,f,t) = NaN;
-              freq.crsspctrm(ci,f,t) = NaN;
+              stat.cohspctrm(ci,f,t) = NaN;
             end
           end
         end
@@ -253,11 +270,15 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         %         close all
       end
     end
+    
+    %% save freq & stat
+    
     waitbar((r-0.4+0.4*((tr-0.5)/size(trlinfo,1)))/size(ratT,1), wb, ...
-      ['Saving freq for tone trial #' tr ', rat #' num2str(ratT.ratnums(r)) ...
+      ['Saving freq & stat for tone trial #' tr ', rat #' num2str(ratT.ratnums(r)) ...
       ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
   
-    save(outputfile, 'freq', '-v7.3');
+    save(outputpow, 'freq', '-v7.3');
+    save(outputcoh, 'stat', '-v7.3');
   end
   rattime(r) = toc;
   %   catch ME
