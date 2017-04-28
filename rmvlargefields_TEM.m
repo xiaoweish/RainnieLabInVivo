@@ -38,6 +38,11 @@ fullstr = 'dataout';  % points to current tmp in full dataout structure
 stop = false;   % flag when subfields get small enough or after removing a field
   
 if isstruct(tmp) && isfield(tmp,'cfg')
+  [bytes,fields] = fieldsizes(tmp);
+  if bytes(strcmp(fields,'cfg')) < max(bytes)
+    warning('No changes made because cfg is not the largest field of datain')
+    return  % without evaluating the rest of the function
+  end
   tmp = tmp.cfg;     % skip top level so we don't lose the actual data!
   fullstr = [fullstr '.cfg'];
 end
