@@ -121,13 +121,21 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     
     assert(all(ismembertol(freq.freq, cfg.foi, tol, 'DataScale', 1)))
     assert(all(ismembertol(freq.time, cfg.toi, tol, 'DataScale', 1)))
-    assert(~all(isnan([freq.powspctrm(:); freq.crsspctrm(:)])))
-%     if any(isnan(freq.powspctrm(:)))
-%       [uI, prop, nanI] = findnans_TEM(freq.powspctrm);
-%     end
-%     if any(isnan(freq.crsspctrm(:)))
-%       [uI, prop, nanI] = findnans_TEM(freq.crsspctrm);
-%     end
+    assert(~all(isnan(freq.powspctrm(:))) && ~all(isnan(freq.crsspctrm(:))))
+    if any(isnan(freq.powspctrm(:)))
+      [uI, prop, nanI] = findnans_TEM(freq.powspctrm);
+      warning(['freq.powspctrm is ' num2str(prop(end)*100) '% NaNs'])
+      if prop(end) > 0.25
+        keyboard
+      end
+    end
+    if any(isnan(freq.crsspctrm(:)))
+      [uI, prop, nanI] = findnans_TEM(freq.crsspctrm);
+      warning(['freq.crsspctrm is ' num2str(prop(end)*100) '% NaNs'])
+      if prop(end) > 0.25
+        keyboard
+      end
+    end
     
     %% convert baseline crsspctrm to cohspctrm & save
     
@@ -222,13 +230,21 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     assert(all(ismembertol(freq.freq, cfg.foi, tol, 'DataScale', 1)))
     assert(all(ismembertol(freq.time, cfg.toi, tol, 'DataScale', 1)))
     assert(~all(isnan(freq.powspctrm(:))) && ~all(isnan(freq.crsspctrm(:))))
-%     if any(isnan(freq.powspctrm(:)))
-%       [uI, prop, nanI] = findnans_TEM(freq.powspctrm);
-%     end
-%     if any(isnan(freq.crsspctrm(:)))
-%       [uI, prop, nanI] = findnans_TEM(freq.crsspctrm);
-%     end
-
+    if any(isnan(freq.powspctrm(:)))
+      [uI, prop, nanI] = findnans_TEM(freq.powspctrm);
+      warning(['freq.powspctrm is ' num2str(prop(end)*100) '% NaNs'])
+      if prop(end) > 0.25
+        keyboard
+      end
+    end
+    if any(isnan(freq.crsspctrm(:)))
+      [uI, prop, nanI] = findnans_TEM(freq.crsspctrm);
+      warning(['freq.crsspctrm is ' num2str(prop(end)*100) '% NaNs'])
+      if prop(end) > 0.25
+        keyboard
+      end
+    end
+    
     %% convert crsspctrm to cohspctrm
     
     cfg = [];
