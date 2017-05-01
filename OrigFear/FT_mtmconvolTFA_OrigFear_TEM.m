@@ -146,6 +146,14 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     
     stat = ft_connectivityanalysis(cfg,freq);
     
+    if any(isnan(stat.cohspctrm(:)))
+      [uI, prop, nanI] = findnans_TEM(stat.cohspctrm);
+      warning(['stat.cohspctrm is ' num2str(prop(end)*100) '% NaNs'])
+      if prop(end) > 0.25
+        keyboard
+      end
+    end
+    
     %% remove baseline crsspctrm & save powspctrm
     
     freq = rmfield(freq,{'crsspctrm','labelcmb'});
@@ -253,6 +261,14 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     
     stat = ft_connectivityanalysis(cfg,freq);
     
+    if any(isnan(stat.cohspctrm(:)))
+      [uI, prop, nanI] = findnans_TEM(stat.cohspctrm);
+      warning(['stat.cohspctrm is ' num2str(prop(end)*100) '% NaNs'])
+      if prop(end) > 0.25
+        keyboard
+      end
+    end
+    
     %% remove crsspctrm from freq
     
     freq = rmfield(freq,{'crsspctrm','labelcmb'});
@@ -294,6 +310,21 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         %         end
         %         keyboard % inspect figures
         %         close all
+      end
+    end
+    
+    if any(isnan(freq.powspctrm(:)))
+      [uI, prop, nanI] = findnans_TEM(freq.powspctrm);
+      warning(['freq.powspctrm is ' num2str(prop(end)*100) '% NaNs'])
+      if prop(end) > 0.25
+        keyboard
+      end
+    end
+    if any(isnan(stat.cohspctrm(:)))
+      [uI, prop, nanI] = findnans_TEM(stat.cohspctrm);
+      warning(['stat.cohspctrm is ' num2str(prop(end)*100) '% NaNs'])
+      if prop(end) > 0.25
+        keyboard
       end
     end
     
