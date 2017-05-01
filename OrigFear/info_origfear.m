@@ -214,8 +214,8 @@ ratT.mPFC{1} = 'AD05';
 ratT.BLA{1} = 'AD10';   % selected by ridge prominence
 ratT.finalch(1) = true;
 
-goodchs{2} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft2s
+goodchs{2} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD16'};  % all but 'AD07';'AD15'; from mtmconvol
 % before mtmfft:  {'AD*'}; % was ,'-AD04','-AD07','-AD08','-AD15'
 % but NONE of these cause more than 152 ms of clipping within core trials
 ratT.mPFC{2} = 'AD04';  % selected by ridge prominence

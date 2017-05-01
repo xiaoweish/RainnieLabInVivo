@@ -11,7 +11,7 @@ mtmc = get_cfg_TEM('mtmconvol', 'OrigFear');  % and parameters for analysis
 zthresh   = 15;     % use data cleaned with this artifact threshold
 cthresh   = 3;      % and this clipping threshold
 redo      = true;   % to ignore & overwrite old files
-skiprats  = [];     % already processed or running on another computer
+skiprats  = 1;     % already processed or running on another computer
 
 errlog = cell(size(ratT,1), sum(expected));   % preallocate for error messages
 rattime = NaN(size(ratT,1), 1);   % preallocate for computation time per rat
@@ -68,8 +68,9 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     
     cfg = [];
     cfg.trials  = data.trialinfo(:,2) == 0; 	% wherever there's no stimulus
+    cfg.channel = goodchs{r};
     
-    tmpdat = ft_redefinetrial(cfg, data);
+    tmpdat = ft_selectdata(cfg, data);
     
     %% mark & remove artifacts from baseline data
     % invalidate times with NaNs on any channel, unless distribution is highly
@@ -173,10 +174,15 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   
   cfg = [];
   cfg.trials  = data.trialinfo(:,2) == 1;   % wherever there's a CS+
+  cfg.channel = goodchs{r};
+    
+  tmpdat = ft_selectdata(cfg, data);
+    
+  cfg = [];
   cfg.toilim  = [median(mtmc.toi)-mtmc.pad/2+1/fsample ...
     median(mtmc.toi)+mtmc.pad/2-1/fsample];   % cut 2 samples to avoid rounding errors
   
-  tmpdat = ft_redefinetrial(cfg, data);
+  tmpdat = ft_redefinetrial(cfg, tmpdat);
   
   %% mark & remove artifacts
   

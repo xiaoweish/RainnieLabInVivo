@@ -1,10 +1,12 @@
-function [uI, prop, nanI] = findnans_TEM(mat)
+function [uI, prop, nanI] = findnans_TEM(mat, plt)
 % FINDNANS_TEM finds the unique indices of all NaNs in a multidimensional matrix
+%   and can plot the distribution over the longest dimension if desired.
 %
-%   Use as [uI, prop, nanI] = findnans_TEM(mat);
+%     Use as [uI, prop, nanI] = findnans_TEM(mat, plt);
 %
 %   INPUT:  
 %     mat   = a numeric matrix with any number of dimensions
+%     plt   = a boolean flag for whether you want a plot or not
 %
 %   OUTPUTS:
 %     uI    = a cell array of the unique indices containing any NaNs along each
@@ -17,11 +19,28 @@ function [uI, prop, nanI] = findnans_TEM(mat)
 % written 4/28/2017 by Teresa E. Madsen, Ph.D.
 
 siz = size(mat);
-nanI = cell(size(siz));  % one index per dim
+nanI = cell(size(siz));   % one index per dim
 uI = cell(size(nanI));
 prop = zeros(numel(nanI)+1, 1);   % proportion of each dim & of whole array
+nanmat = isnan(mat);   % whole logical array
 
-[nanI{:}] = ind2sub(siz, find(isnan(mat(:))));  % deal indices into cells
+if plt
+  [llen,ldim] = max(siz);
+  [slen,sdim] = min(siz);
+  factor = ceil(llen/100);
+  movingavg = movmean(nanmat,factor,ldim);
+  expected = sum(movingavg,sdim)/slen; 
+  switch ldim
+    case 1
+      plot(downsample(movingavg-expected,factor))
+    case 2
+      plot(downsample((movingavg-expected)',factor))
+    otherwise
+      error('not fully implemented yet')
+  end
+end
+
+[nanI{:}] = ind2sub(siz, find(nanmat(:)));  % deal indices into cells
 nanI = [nanI{:}];   % concatenate cells into matrix
 
 for d = 1:numel(uI)
@@ -30,3 +49,6 @@ for d = 1:numel(uI)
 end
 
 prop(end) = size(nanI,1)/numel(mat);
+
+
+end
