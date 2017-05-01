@@ -10,15 +10,16 @@ h(1).Interpreter = 'none';
 
 info_origfear   % load all background info & final parameters
 
-spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
-winlen        = '2s';       % movwin length as string, if applicable, '' if not
-normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
+spectype  = 'mtmconvol';  % w/ overlapping trials as moving windows
+winlen    = '';           % movwin length as string, if applicable, '' if not
+normtype.pow  = 'ZdB';        % pseudo-z-score of dB transformed spectrograms
 % normtype.coh  = 'Zraw';     % FIXME:  none of the aggregating/averaging
 %                             % scripts work for coherence!!
-redonorm      = false;      % to ignore & overwrite old tone files
-redoavg       = false;      % to ignore & overwrite old block files
-plt           = false;      % to plot & wait for dbcont before continuing loop
-skiprats      = 1:9;         % already processed or running on another computer
+redonorm  = false;        % to ignore & overwrite old tone files
+redoavg   = false;        % to ignore & overwrite old block files
+compare   = true;         % to plot distributions before vs. after normalization
+plt       = false;        % to plot spectrograms
+skiprats  = [];           % already processed or running on another computer
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
@@ -147,7 +148,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           ', rat #' num2str(ratT.ratnums(r)) ',' newline 'mean(rattime) = ' ...
           num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
         
-        freq{t} = BLnorm_TEM(cfg,[],BLfreq,plt);
+        freq{t} = BLnorm_TEM(cfg,[],BLfreq,compare);
         
         %% plot EVERY output (don't really keep plt = true for full loop)
         
