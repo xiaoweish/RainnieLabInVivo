@@ -2,6 +2,10 @@
 % took 30.6 hours for power & coherence normalization of mtmfft2s spectra for
 % 8.5/12 rats (no averaging blocks of tones together)
 
+% Results still seem to have a bit of the 1/f dropoff, even though they should
+% all be centered on zero with similar variance now, so this needs some
+% troubleshooting.  Will do as I normalize mtmconvol data.
+
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
 wb = waitbar(0,'Initializing...');   % will display progress through loop
@@ -17,8 +21,9 @@ normtype.pow  = 'ZdB';        % pseudo-z-score of dB transformed spectrograms
 %                             % scripts work for coherence!!
 redonorm  = false;        % to ignore & overwrite old tone files
 redoavg   = false;        % to ignore & overwrite old block files
-compare   = true;         % to plot distributions before vs. after normalization
-plt       = false;        % to plot spectrograms
+compare   = false;        % to plot distributions before vs. after normalization
+plttone   = false;        % to plot spectrograms for each tone
+pltblk    = false;        % to plot spectrograms for each block of 3-4 tones
 skiprats  = [];           % already processed or running on another computer
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
@@ -141,7 +146,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         end
         
         %% normalize the raw freq file by baseline (all channels)
-        % if plt, plot comparison of raw vs. normalized value distributions
+        % if compare, plot comparison of raw vs. normalized value distributions
         
         waitbar((r-1+(sf-1+tr/sum(expected))/numel(fields))/size(ratT,1), ... % no -1 for tr because baseline is "done"
           wb, ['Normalizing ' fields{sf} 'spctrm for trial #' num2str(tr) ...
@@ -150,10 +155,10 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         
         freq{t} = BLnorm_TEM(cfg,[],BLfreq,compare);
         
-        %% plot EVERY output (don't really keep plt = true for full loop)
+        %% plot EVERY output (don't really keep plttone = true for full loop)
         
-        if plt
-          tdim = find(ismember(strsplit(freq{t}.dimord,'_'),'time')); %#ok<UNRCH> plt is a flag changed in top section
+        if plttone
+          tdim = find(ismember(strsplit(freq{t}.dimord,'_'),'time')); %#ok<UNRCH> plttone is a flag changed in top section
           fdim = find(ismember(strsplit(freq{t}.dimord,'_'),'freq'));
           chdim = find(ismember(strsplit(freq{t}.dimord,'_'),'chan'));
           if numel(unique(diff(freq{t}.freq))) < (numel(freq{t}.freq)-1)/2
@@ -241,7 +246,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
             hold all; plot(frnd, avespctrm, '-ow', 'LineWidth', 2)
           end % for channels
           keyboard % pause to check output
-        end % if plt
+        end % if plttone
         
         %% reduce data in memory to 2 best channels
         
@@ -251,6 +256,12 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         freq{t} = ft_selectdata(cfg, freq{t});
         
       end   % for trial
+      
+      %% pause to close figures
+      
+      if compare
+        keyboard
+      end
       
       %% verify that all tones in block were normalized (stop here to avoid continue)
       
@@ -321,26 +332,28 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       %% plot if desired
       
-      if plt
+      if pltblk
         fig = figure(b); clf; fig.WindowStyle = 'docked';
         
         for ch = 1:numel(freq.(chnames))
           subplot(1,2,ch)
-          imagesc(freq.time, freq.freq, ...
+          imagesc(freq.time, 1:numel(freq.freq), ...
             squeeze(freq.([fields{sf} 'spctrm'])(ch,:,:)));
           
           axis xy; colorbar; colormap(jet);
           
-          %       P = unique(nextpow2(freq.freq));
-          %       fticks = (2.^P(1:end-1))';   % for labeling log scale frequency axes
-          %       base = mean(freq.freq(2:end) ./ freq.freq(1:end-1));  % ratio between foi
-          %       fticklocs = (log(fticks) ./ log(base)) + 1; 	% convert to freq.freq indices
-          %
+          P = unique(nextpow2(freq.freq));
+          fticks = (2.^P(1:end-1))';   % for labeling log scale frequency axes
+          fticklocs = zeros(size(fticks));
+          for f = 1:numel(fticks)
+          [~,fticklocs(f)] = min(abs(freq.freq-fticks(f))); 	% convert to freq.freq indices
+          end
+          
           ax = gca;
           ax.XTick = -30:10:60;
-          %       ax.YTick = fticklocs;
-          %       ax.YTickLabel = {num2str(fticks)};
-          %       ax.CLim = [-max(clims(:),[],'omitnan') max(clims(:),[],'omitnan')];
+          ax.YTick = fticklocs;
+          ax.YTickLabel = {num2str(fticks)};
+%           ax.CLim = [-max(clims(:),[],'omitnan') max(clims(:),[],'omitnan')];
           xlabel('Time from Tone Onset (s)')
           ylabel('Frequency (Hz)')
           title([freq.(chnames){ch,:}])

@@ -113,6 +113,11 @@ end
 %% plot raw distributions, if desired
 
 cfg.skewin = skewness(freq.(cfg.parameter),1,timedim);
+% cfg.meanin = mean(freq.(cfg.parameter),timedim,'omitnan');
+% cfg.stdin = std(freq.(cfg.parameter),0,timedim,'omitnan');
+% cfg.BLskewin = skewness(BLfreq.(cfg.parameter),1,timedim);
+% cfg.BLmeanin = mean(BLfreq.(cfg.parameter),timedim,'omitnan');
+% cfg.BLstdin = std(BLfreq.(cfg.parameter),0,timedim,'omitnan');
 
 if compare
   [minskew,minsi] = min(cfg.skewin(:));
@@ -331,6 +336,11 @@ end
 %% compare normalized distribution to raw, if desired
 
 cfg.skewout = skewness(freq.(cfg.parameter),1,timedim);
+% cfg.meanout = mean(freq.(cfg.parameter),timedim,'omitnan');
+% cfg.stdout = std(freq.(cfg.parameter),0,timedim,'omitnan');
+% cfg.BLskewout = skewness(BLfreq.(cfg.parameter),1,timedim);
+% cfg.BLmeanout = mean(BLfreq.(cfg.parameter),timedim,'omitnan');
+% cfg.BLstdout = std(BLfreq.(cfg.parameter),0,timedim,'omitnan');
 
 if compare
   [minskew,minsi] = min(cfg.skewout(:));
