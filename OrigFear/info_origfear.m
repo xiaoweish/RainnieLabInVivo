@@ -223,7 +223,7 @@ ratT.BLA{2} = 'AD12';   % selected by ridge prominence
 ratT.finalch(2) = true;
 
 goodchs{3} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD07'; ...  % 6 & 8 were disabled during recording
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};   % otherwise all, from mtmfft2s
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15'};   % all except ;'AD16', from mtmconvol
 % before mtmfft:  {'AD*','-AD06','-AD08','-AD13','-AD16'}; % maybe ,'-AD07','-AD09'
 % but these clip the same amount as others.
 ratT.mPFC{3} = 'AD05';  % selected by ridge prominence (1, 4, & 14 seem like they could be shorted together)

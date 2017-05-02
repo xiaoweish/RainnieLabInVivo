@@ -10,8 +10,8 @@ mtmc = get_cfg_TEM('mtmconvol', 'OrigFear');  % and parameters for analysis
 
 zthresh   = 15;     % use data cleaned with this artifact threshold
 cthresh   = 3;      % and this clipping threshold
-redo      = true;   % to ignore & overwrite old files
-skiprats  = 1;     % already processed or running on another computer
+redo      = false;  % to ignore & overwrite old files
+skiprats  = 3;      % already processed or running on another computer
 
 errlog = cell(size(ratT,1), sum(expected));   % preallocate for error messages
 rattime = NaN(size(ratT,1), 1);   % preallocate for computation time per rat
@@ -94,7 +94,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     tmpdat = ft_redefinetrial(cfg, tmpdat);
     
     if numel(tmpdat.trial) < 15
-      keyboard;   % reconsider
+      keyboard;   % reconsider w/ [uI, prop, nanI] = findnans_TEM(mat, plt)
     else
       begtim  = cellfun(@min,tmpdat.time);
       endtim  = cellfun(@max,tmpdat.time);
@@ -124,18 +124,24 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     assert(all(ismembertol(freq.time, cfg.toi, tol, 'DataScale', 1)))
     assert(~all(isnan(freq.powspctrm(:))) && ~all(isnan(freq.crsspctrm(:))))
     if any(isnan(freq.powspctrm(:)))
-      [uI, prop, nanI] = findnans_TEM(freq.powspctrm);
-      warning(['freq.powspctrm is ' num2str(prop(end)*100) '% NaNs'])
-      if prop(end) > 0.25
-        keyboard
+      [uI, prop1, nanI] = findnans_TEM(freq.powspctrm);
+      warning(['freq.powspctrm is ' num2str(prop1(end)*100) '% NaNs'])
+      if prop1(end) > 0.25  % more than 25% NaNs
+        keyboard; % findnans_TEM(freq.powspctrm,true);
       end
+    else
+      prop1 = 0;
     end
     if any(isnan(freq.crsspctrm(:)))
-      [uI, prop, nanI] = findnans_TEM(freq.crsspctrm);
-      warning(['freq.crsspctrm is ' num2str(prop(end)*100) '% NaNs'])
-      if prop(end) > 0.25
-        keyboard
+      [uI, prop2, nanI] = findnans_TEM(freq.crsspctrm);
+      if prop2(end) > prop1(end)
+        warning(['freq.crsspctrm is ' num2str(prop2(end)*100) '% NaNs'])
+        if prop2(end)/prop1(end) > 1.25  % more than 25% increase from powspctrm
+          keyboard; % findnans_TEM(freq.crsspctrm,true);
+        end
       end
+    else
+      prop2 = 0;
     end
     
     %% convert baseline crsspctrm to cohspctrm & save
@@ -148,11 +154,15 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     stat = ft_connectivityanalysis(cfg,freq);
     
     if any(isnan(stat.cohspctrm(:)))
-      [uI, prop, nanI] = findnans_TEM(stat.cohspctrm);
-      warning(['stat.cohspctrm is ' num2str(prop(end)*100) '% NaNs'])
-      if prop(end) > 0.25
-        keyboard
+      [uI, prop3, nanI] = findnans_TEM(stat.cohspctrm);
+      if prop3(end) > prop2(end)
+        warning(['stat.cohspctrm is ' num2str(prop3(end)*100) '% NaNs'])
+        if prop3(end)/prop2(end) > 1.25  % more than 25% increase from crsspctrm
+          keyboard; % findnans_TEM(stat.cohspctrm,true);
+        end
       end
+    else
+      prop3 = 0;
     end
     
     %% remove baseline crsspctrm & save powspctrm
@@ -230,7 +240,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     %% calculate trial spectrogram
     
     waitbar((r-0.4+0.4*((tr-1)/size(trlinfo,1)))/size(ratT,1), wb, ...
-      ['Calculating freq for tone trial #' tr ', rat #' ...
+      ['Calculating freq for tone trial #' num2str(tr) ', rat #' ...
       num2str(ratT.ratnums(r)) ', mean(rattime) = ' ...
       num2str(mean(rattime,'omitnan')/60) ' minutes']);
     
@@ -245,18 +255,24 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     assert(all(ismembertol(freq.time, cfg.toi, tol, 'DataScale', 1)))
     assert(~all(isnan(freq.powspctrm(:))) && ~all(isnan(freq.crsspctrm(:))))
     if any(isnan(freq.powspctrm(:)))
-      [uI, prop, nanI] = findnans_TEM(freq.powspctrm);
-      warning(['freq.powspctrm is ' num2str(prop(end)*100) '% NaNs'])
-      if prop(end) > 0.25
-        keyboard
+      [uI, prop1, nanI] = findnans_TEM(freq.powspctrm);
+      warning(['freq.powspctrm is ' num2str(prop1(end)*100) '% NaNs'])
+      if prop1(end) > 0.25  % more than 25% NaNs
+        keyboard; % findnans_TEM(freq.powspctrm,true);
       end
+    else
+      prop1 = 0;
     end
     if any(isnan(freq.crsspctrm(:)))
-      [uI, prop, nanI] = findnans_TEM(freq.crsspctrm);
-      warning(['freq.crsspctrm is ' num2str(prop(end)*100) '% NaNs'])
-      if prop(end) > 0.25
-        keyboard
+      [uI, prop2, nanI] = findnans_TEM(freq.crsspctrm);
+      if prop2(end) > prop1(end)
+        warning(['freq.crsspctrm is ' num2str(prop2(end)*100) '% NaNs'])
+        if prop2(end)/prop1(end) > 1.25  % more than 25% increase from powspctrm
+          keyboard; % findnans_TEM(freq.crsspctrm,true);
+        end
       end
+    else
+      prop2 = 0;
     end
     
     %% convert crsspctrm to cohspctrm
@@ -268,11 +284,15 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     stat = ft_connectivityanalysis(cfg,freq);
     
     if any(isnan(stat.cohspctrm(:)))
-      [uI, prop, nanI] = findnans_TEM(stat.cohspctrm);
-      warning(['stat.cohspctrm is ' num2str(prop(end)*100) '% NaNs'])
-      if prop(end) > 0.25
-        keyboard
+      [uI, prop3, nanI] = findnans_TEM(stat.cohspctrm);
+      if prop3(end) > prop2(end)
+        warning(['stat.cohspctrm is ' num2str(prop3(end)*100) '% NaNs'])
+        if prop3(end)/prop2(end) > 1.25  % more than 25% increase from crsspctrm
+          keyboard; % findnans_TEM(stat.cohspctrm,true);
+        end
       end
+    else
+      prop3 = 0;
     end
     
     %% remove crsspctrm from freq
@@ -320,24 +340,31 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     end
     
     if any(isnan(freq.powspctrm(:)))
-      [uI, prop, nanI] = findnans_TEM(freq.powspctrm);
-      warning(['freq.powspctrm is ' num2str(prop(end)*100) '% NaNs'])
-      if prop(end) > 0.25
-        keyboard
+      [uI, prop4, nanI] = findnans_TEM(freq.powspctrm);
+      warning(['freq.powspctrm is ' num2str(prop4(end)*100) '% NaNs'])
+      if prop4(end)-prop1(end) > 0.25  % 25% more than orig powspctrm
+        keyboard; % findnans_TEM(freq.powspctrm,true);
       end
+    else
+      prop4 = 0;
     end
+    
     if any(isnan(stat.cohspctrm(:)))
-      [uI, prop, nanI] = findnans_TEM(stat.cohspctrm);
-      warning(['stat.cohspctrm is ' num2str(prop(end)*100) '% NaNs'])
-      if prop(end) > 0.25
-        keyboard
+      [uI, prop5, nanI] = findnans_TEM(stat.cohspctrm);
+      if prop5(end) > prop3(end)
+        warning(['stat.cohspctrm is ' num2str(prop5(end)*100) '% NaNs'])
+        if prop5(end)-prop3(end) > 0.25  % 25% more than orig cohspctrm
+          keyboard; % findnans_TEM(stat.cohspctrm,true);
+        end
       end
+    else
+      prop5 = 0;
     end
     
     %% save freq & stat
     
     waitbar((r-0.4+0.4*((tr-0.5)/size(trlinfo,1)))/size(ratT,1), wb, ...
-      ['Saving freq & stat for tone trial #' tr ', rat #' num2str(ratT.ratnums(r)) ...
+      ['Saving freq & stat for tone trial #' num2str(tr) ', rat #' num2str(ratT.ratnums(r)) ...
       ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
     
     save(outputpow, 'freq', '-v7.3');
