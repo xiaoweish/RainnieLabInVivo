@@ -4,7 +4,7 @@ function [uI, prop, nanI] = findnans_TEM(mat, plt)
 %
 %     Use as [uI, prop, nanI] = findnans_TEM(mat, plt);
 %
-%   INPUT:  
+%   INPUT:
 %     mat   = a numeric matrix with any number of dimensions
 %     plt   = a boolean flag for whether you want a plot or not
 %
@@ -18,12 +18,31 @@ function [uI, prop, nanI] = findnans_TEM(mat, plt)
 %
 % written 4/28/2017 by Teresa E. Madsen, Ph.D.
 
-siz = size(mat);
-nanI = cell(size(siz));           % one index per dim per NaN
-uI = cell(size(siz));
-prop = zeros(numel(siz)+1, 1);   % proportion of each dim & of whole array
+if iscell(mat)
+  if numel(mat) == 1
+    mat = mat{1};
+  else
+    siz = cellfun(@size,mat, 'UniformOutput',false);
+    if ~isequal(siz{:})
+      error('cells can''t be concatenated if their sizes don''t match')
+    end
+    siz = siz{1};
+    catdim = find(siz == 1,1,'first');
+    if isempty(catdim)
+      catdim = numel(siz) + 1;
+    end
+    mat = cat(catdim,mat{:});
+  end
+end
 
-nanmat = isnan(mat);              % whole logical array
+siz = size(mat);
+nanI = cell(size(siz));         % one index per dim per NaN
+uI = cell(size(siz));
+prop = zeros(numel(siz)+1, 1); 	% proportion of each dim & of whole array
+
+nanmat = isnan(mat);                        % whole logical array
+[nanI{:}] = ind2sub(siz, find(nanmat(:)));  % deal indices into cells
+nanI = [nanI{:}];                           % concatenate cells into matrix
 
 if nargin < 2
   plt = false;
@@ -32,29 +51,8 @@ else
 end
 
 if plt
-  figure;
-  [llen,ldim] = max(siz);
-  [~,sdim] = min(siz);
-  factor = ceil(llen/100);
-  smthoverld = movmean(nanmat,factor,ldim);  % smooth over longest dim (time?)
-  smthoversd = mean(smthoverld,sdim);  % avg # of NaNs per shortest dim (ch?)
-  switch ldim
-    case 1
-      plot(downsample(smthoverld-smthoversd,floor(factor/2)))
-    case 2
-      plot(downsample((smthoverld-smthoversd)',floor(factor/2)))
-    case 3
-      meanoverld = mean(nanmat,ldim);
-      meanoversd = mean(meanoverld,sdim);
-      subplot(2,1,1); imagesc(meanoverld-meanoversd); colormap(jet); colorbar
-      subplot(2,1,2); plot(downsample(squeeze(smthoversd)',floor(factor/2)))
-    otherwise
-      error('not fully implemented yet')
-  end
+  figure; plotmatrix(nanI);
 end
-
-[nanI{:}] = ind2sub(siz, find(nanmat(:)));  % deal indices into cells
-nanI = [nanI{:}];   % concatenate cells into matrix
 
 for d = 1:numel(uI)
   uI{d} = unique(nanI(:,d));
