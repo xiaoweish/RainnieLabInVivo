@@ -222,31 +222,31 @@ ratT.mPFC{2} = 'AD04';  % selected by ridge prominence
 ratT.BLA{2} = 'AD12';   % selected by ridge prominence
 ratT.finalch(2) = true;
 
-goodchs{3} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD07'; ...  % 6 & 8 were disabled during recording
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15'};   % all except ;'AD16', from mtmconvol
+goodchs{3} = {'AD01';'AD02';'AD03';'AD04';'AD05'; ...  % 6 & 8 were disabled during recording
+  'AD10';'AD11';'AD12';'AD13';'AD14';'AD15'};   % all but 'AD07';'AD09'; ;'AD16', from mtmconvol
 % before mtmfft:  {'AD*','-AD06','-AD08','-AD13','-AD16'}; % maybe ,'-AD07','-AD09'
 % but these clip the same amount as others.
 ratT.mPFC{3} = 'AD05';  % selected by ridge prominence (1, 4, & 14 seem like they could be shorted together)
 ratT.BLA{3} = 'AD10';   % selected by ridge prominence
 ratT.finalch(3) = true;
 
-goodchs{4} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft2s
+goodchs{4} = {'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all but 'AD01'; from mtmconvol
 % before mtmfft:  {'AD*','-AD16'};   % others clip similar amounts (medium)
 ratT.mPFC{4} = 'AD03';  % selected by ridge prominence
 ratT.BLA{4} = 'AD12';   % selected by ridge prominence
 ratT.finalch(4) = true;
 
 goodchs{5} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft2s
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15'};  % all but ;'AD16', from mtmconvol
 % before mtmfft2s:  {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
 %   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15'};  % all but 16, from mtmfft8s?
 ratT.mPFC{5} = 'AD05';  % selected by ridge prominence (and least missing time)
 ratT.BLA{5} = 'AD10';   % selected by ridge prominence (and least missing time)
 ratT.finalch(5) = true;
 
-goodchs{6} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
+goodchs{6} = {'AD01';'AD02';'AD03';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15'};  % all but 'AD04';'AD05';'AD06';'AD07';'AD08';;'AD16', from mtmconvol
 ratT.mPFC{6} = 'AD07';  % selected by ridge prominence (incl. interesting increase in Ext session)
 ratT.BLA{6} = 'AD09';   % selected by ridge prominence
 ratT.finalch(6) = true;
@@ -257,8 +257,8 @@ ratT.finalch(6) = true;
 % ratT.BLA{7} = 'AD14';
 % ratT.finalch(7) = true; % just to get something done but really false;
 
-goodchs{8} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
+goodchs{8} = {'AD03';'AD04';'AD05';'AD06';'AD07';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14'};  % all but 'AD01';'AD02';'AD08';;'AD15';'AD16', from mtmconvol
 % {'AD*','-AD01','-AD02','-AD13','-AD15','-AD16'};   % before mtmfft
 % these clip >17s, compared to <4s for the rest
 ratT.mPFC{8} = 'AD07';  % selected by ridge prominence (and least kurtosis)
@@ -267,14 +267,14 @@ ratT.finalch(8) = true;
 
 % above based on clipping (notdeadchs), below not
 
-goodchs{9} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08'};  % only 1 array present, otherwise all, from mtmfft
+goodchs{9} = {'AD03';'AD04';'AD05';'AD06';'AD07';'AD08'};  % only 1 array present, otherwise all but 'AD01';'AD02'; from mtmconvol
 % {'AD*','-AD01','-AD02','-AD03','-AD04','-AD05','-AD08',...  % before mtmfft
 ratT.mPFC{9} = 'none';
 ratT.BLA{9} = 'AD04';   % mostly due to least kurtosis in ridge prominence
 ratT.finalch(9) = true;
 
 goodchs{10} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
+  'AD09';'AD10';'AD12';'AD14';'AD15';'AD16'};  % all but 'AD11';'AD13'; from mtmconvol
 % {'AD*','-AD01','-AD02','-AD03',...  % before mtmfft
 %   '-AD09','-AD10','-AD11','-AD13','-AD14','-AD15'};
 ratT.mPFC{10} = 'AD08';   % selected by ridge prominence, but fear effects are not apparent in any channel for this rat

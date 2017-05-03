@@ -19,11 +19,11 @@ winlen    = '';           % movwin length as string, if applicable, '' if not
 normtype.pow  = 'ZdB';        % pseudo-z-score of dB transformed spectrograms
 % normtype.coh  = 'Zraw';     % FIXME:  none of the aggregating/averaging
 %                             % scripts work for coherence!!
-redonorm  = false;        % to ignore & overwrite old tone files
-redoavg   = false;        % to ignore & overwrite old block files
-compare   = false;        % to plot distributions before vs. after normalization
-plttone   = false;        % to plot spectrograms for each tone
-pltblk    = false;        % to plot spectrograms for each block of 3-4 tones
+redonorm  = true;         % to ignore & overwrite old tone files
+redoavg   = true;         % to ignore & overwrite old block files
+compare   = true;         % to plot distributions before vs. after normalization
+plttone   = true;         % to plot spectrograms for each tone
+pltblk    = true;         % to plot spectrograms for each block of 3-4 tones
 skiprats  = [];           % already processed or running on another computer
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
@@ -158,6 +158,15 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         %% plot EVERY output (don't really keep plttone = true for full loop)
         
         if plttone
+          figure;
+          cfg = [];
+          cfg.layout      = 'ordered';
+          cfg.showscale   = 'no';
+          cfg.box         = 'yes';
+          cfg.showlabels  = 'yes';
+          
+          plotFTmatrix_TEM(cfg,freq{t})
+          
           tdim = find(ismember(strsplit(freq{t}.dimord,'_'),'time')); %#ok<UNRCH> plttone is a flag changed in top section
           fdim = find(ismember(strsplit(freq{t}.dimord,'_'),'freq'));
           chdim = find(ismember(strsplit(freq{t}.dimord,'_'),'chan'));
@@ -353,7 +362,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           ax.XTick = -30:10:60;
           ax.YTick = fticklocs;
           ax.YTickLabel = {num2str(fticks)};
-%           ax.CLim = [-max(clims(:),[],'omitnan') max(clims(:),[],'omitnan')];
+          clim = max(max(freq.([fields{sf} 'spctrm'])(ch,:,:),[],'omitnan'),[],'omitnan');
+          ax.CLim = [-clim clim];
           xlabel('Time from Tone Onset (s)')
           ylabel('Frequency (Hz)')
           title([freq.(chnames){ch,:}])
