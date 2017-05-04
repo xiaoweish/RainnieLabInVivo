@@ -122,7 +122,7 @@ cfg.skewin = skewness(freq.(cfg.parameter),1,timedim);
 if compare
   [minskew,minsi] = min(cfg.skewin(:));
   [minI,minJ] = ind2sub(size(cfg.skewin),minsi);  % assumes timedim & ndims = 3
-  figure; subplot(2,2,1);
+  subplot(2,2,1);
   histfit(squeeze(freq.(cfg.parameter)(minI,minJ,:)),100);
   title(['min raw skew = ' num2str(minskew) ' @ ' dimord{1} ' ' num2str(minI) ...
     ', ' dimord{2} ' ' num2str(minJ)])

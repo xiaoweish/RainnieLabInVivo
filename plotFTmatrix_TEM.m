@@ -3,6 +3,14 @@ function [cfg] = plotFTmatrix_TEM(cfg, freq)
 %   ft_multiplotTFR, so inputs should be similar, but the graphs will have
 %   properly labeled axes.
 %
+% Additional optional cfg fields include:
+%   fticks  = frequency values where tick marks should be placed
+%   tticks  = time values where tick marks should be placed
+%   cticks  = color axis values where tick marks should be placed
+%   nticks  = 1x2 vector of integers representing the min & max # of tick marks
+%             to be generated automatically if any of the above are omitted
+%             (default [5 9])
+%
 % written 5/3/17 by Teresa E. Madsen, Ph.D.
 
 %% check inputs / assign defaults
@@ -21,32 +29,50 @@ if ~isfield(cfg,'parameter') || isempty(cfg.parameter)
   end
 end
 
-if ~isfield(cfg,'chnames') || isempty(cfg.chnames)
-  switch cfg.parameter
-    case 'powspctrm'
-      cfg.chnames = 'label';
-    case 'cohspctrm'
-      cfg.chnames = 'labelcmb';
-    otherwise
-      error('unable to determine channel name field')
+if ismember(cfg.parameter,{'cohspctrm','crsspctrm'})
+  chnames = 'labelcmb';
+else
+  chnames = 'label';
+end
+
+assert(isfield(freq, chnames), 'channel name field is not present in freq')
+
+if ischar(cfg.channel) && strcmp(cfg.channel,'all')
+  cfg.channel = 1:size(freq.(chnames),1);
+elseif ~isnumeric(cfg.channel)  % otherwise, assume they're indices
+  [~,cfg.channel] = ismember(cfg.channel,freq.(chnames),'rows');
+end
+
+numplot = numel(cfg.channel);
+nrows = floor(sqrt(numplot));
+ncols = ceil(numplot/nrows);
+
+if ~isfield(cfg,'nticks') || isempty(cfg.nticks)
+  if nrows < 2
+    cfg.nticks = [9 17];
+  elseif nrows < 3
+    cfg.nticks = [7 13];
+  elseif nrows < 5
+    cfg.nticks = [5 9];
+  else
+    cfg.nticks = [3 7];
   end
 end
 
-assert(isfield(freq,cfg.chnames),'channel name field is not present in freq')
-
-if strcmp(cfg.channel,'all')
-  cfg.channel = 1:size(freq.(cfg.chnames),1);
-else
-  [~,cfg.channel] = ismember(cfg.channel,freq.(cfg.chnames),'rows');
-end
-
-if ~isfield(cfg,'tol') || isempty(cfg.tol)
-  cfg.tol = 0.01;
+dimord = strsplit(freq.dimord,'_');
+chdim = find(startsWith(dimord,'chan'));
+fdim = find(strcmp(dimord,'freq'));
+tdim = find(strcmp(dimord,'time'));
+if numel([chdim fdim tdim]) ~= 3 || any([chdim fdim tdim] ~= 1:3)
+  error('not fully implemented yet')
 end
 
 if ~isfield(cfg,'fticks') || isempty(cfg.fticks)
   linspc = diff(freq.freq);
   logspc = freq.freq(2:end)./freq.freq(1:end-1);
+  if ~isfield(cfg,'tol') || isempty(cfg.tol)
+    cfg.tol = 0.01;
+  end
   if ~any(abs(linspc-mean(linspc)) > cfg.tol) % linear spacing
     faxis = freq.freq;
     cfg.fticks = [];
@@ -54,18 +80,54 @@ if ~isfield(cfg,'fticks') || isempty(cfg.fticks)
     faxis = 1:numel(freq.freq);
     if ~any(abs(logspc-mean(logspc)) > cfg.tol) % log spacing
       P = unique(nextpow2(freq.freq));
-      while numel(P) < 8  % results in 8 to 15 tick values
+      while numel(P) < cfg.nticks(1)
         P = unique([P-diff(P(1:2))/2; P]);
       end
+      while numel(P) > cfg.nticks(2)
+        P = P(1:2:end);
+      end
       cfg.fticks = unique(round(2.^P));
-    else  % linearly space 12 indices throughout freq.freq
-      ftickI = round(linspace(nearest(freq.freq,1),numel(freq.freq),12));
+    else  % linearly space nticks indices throughout freq.freq
+      ftickI = round(linspace(nearest(freq.freq,1),numel(freq.freq), ...
+        round(mean(cfg.nticks))));
       cfg.fticks = unique(round(freq.freq(ftickI)));
     end
   end
 end
 
-%% plan figure
+if ~isfield(cfg,'tticks') || isempty(cfg.tticks)
+  if freq.time(1) < 0 && freq.time(end) > 0   % 0 should be a tick
+    t = gcd(round(freq.time(end)),round(-freq.time(1)));  % might be stimulus duration
+    if range(freq.time)/t < cfg.nticks(2)   % should also be a tick
+      t = round(t/ceil(range(freq.time)/t));
+      cfg.tticks = (ceil(freq.time(1)/t):floor(freq.time(end)/t))*t;
+    else
+      cfg.tticks = unique(round(linspace(0,round(freq.time(end)), ...
+        round(mean(cfg.nticks)*freq.time(end)/range(freq.time)))));
+      cfg.tticks = unique(round([0:-mean(diff(cfg.tticks)):round(freq.time(1)) ...
+        cfg.tticks]));
+    end
+  else
+    cfg.tticks = unique(round(linspace(round(freq.time(1)),round(freq.time(end)), ...
+      round(mean(cfg.nticks)))));
+  end
+end
+
+if ~isfield(cfg,'cticks') || isempty(cfg.cticks)
+  if ~isfield(cfg,'nticks') || isempty(cfg.nticks)
+    cfg.nticks = [5 9];  % target range for # of ticks per axis
+  end
+  crange = [min(min(freq.(cfg.parameter),[],3),[],2) ...
+    max(max(freq.(cfg.parameter),[],3),[],2)];
+  if min(crange(:,1)) < 0 && max(crange(:,2)) > 0   % 0 should be a tick
+    clim = min(abs(crange),[],2);
+    scale = max(nextpow2(clim));
+    cfg.cticks = -2^scale:2^(scale-2):2^scale;
+  else
+    scale = max(nextpow2(diff(crange,1,2)));
+    cfg.cticks = 2^floor(log2(min(crange(:,1)))):2^(scale-4):2^ceil(log2(max(crange(:,2))));
+  end
+end
 
 ftickI = zeros(size(cfg.fticks));
 for f = 1:numel(cfg.fticks)
@@ -74,31 +136,26 @@ end
 cfg.fticks = unique(round(freq.freq(ftickI)));
 ftickI = unique(ftickI);
 
-numplot = numel(cfg.channel);
-sprows = floor(sqrt(numplot));
-spcols = ceil(numplot/sprows);
-
-dimord = strsplit(freq.dimord,'_');
-chdim = find(startsWith(dimord,'chan'));
-if chdim > 1
-  error('not fully implemented yet')
-end
-
 %% plot
 
+clf;
+
 for ch = 1:numplot
-  subplot(sprows,spcols,ch);
+  subplot(nrows,ncols,ch);
   imagesc(freq.time, faxis, squeeze(freq.(cfg.parameter)(ch,:,:)));
   axis xy; colormap(jet); colorbar;
-  caxis([-max(freq.(cfg.parameter)(:)) max(freq.(cfg.parameter)(:))])
+  caxis([-max(max(freq.(cfg.parameter)(ch,:,:))) ...
+    max(max(freq.(cfg.parameter)(ch,:,:)))])
   if ~isempty(ftickI)
     yticks(ftickI)
-    yticklabels(cellstr(num2str(cfg.fticks)));
+    yticklabels(cellstr(num2str(cfg.fticks')));
   end
-  title([freq.(cfg.parameter) ' for ' strjoin({freq.(chnames){ch,:}},' vs. ')])
+  xticks(cfg.tticks); set(gca,'TickDir','out')
+  title(strjoin({freq.(chnames){ch,:}},' vs. '))
   xlabel('Time from Tone Onset (s)')
   ylabel('Frequency (Hz)')
+  if nrows > 3
+    set(gca,'FontSize',8)
+  end
 end
-
-keyboard
 end

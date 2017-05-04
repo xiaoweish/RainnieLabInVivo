@@ -153,109 +153,18 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           ', rat #' num2str(ratT.ratnums(r)) ',' newline 'mean(rattime) = ' ...
           num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
         
+        if compare
+          fig = figure(t); clf; fig.WindowStyle = 'docked';
+        end
+        
         freq{t} = BLnorm_TEM(cfg,[],BLfreq,compare);
         
-        %% plot EVERY output (don't really keep plttone = true for full loop)
-        
+        %% plot spectrograms
+
         if plttone
-          figure;
-          cfg = [];
-          cfg.layout      = 'ordered';
-          cfg.showscale   = 'no';
-          cfg.box         = 'yes';
-          cfg.showlabels  = 'yes';
-          
-          plotFTmatrix_TEM(cfg,freq{t})
-          
-          tdim = find(ismember(strsplit(freq{t}.dimord,'_'),'time')); %#ok<UNRCH> plttone is a flag changed in top section
-          fdim = find(ismember(strsplit(freq{t}.dimord,'_'),'freq'));
-          chdim = find(ismember(strsplit(freq{t}.dimord,'_'),'chan'));
-          if numel(unique(diff(freq{t}.freq))) < (numel(freq{t}.freq)-1)/2
-            flog = false;   % linear spacing of most frequencies
-            faxis = freq{t}.freq;
-          else
-            flog = true;  % log spacing requires custom axis
-            faxis = 1:numel(freq{t}.freq);
-          end
-          frnd = 2.^(ceil(log2(freq{t}.freq(1))):log2(freq{t}.freq(end)));
-          fndx = zeros(size(freq{t}.freq));
-          for f = 1:numel(freq{t}.freq) % find nearest power of 2 for each foi
-            [~,fndx(f)] = min(abs(freq{t}.freq(f)-frnd));
-          end
-          chmin = floor(min(min(freq{t}.([fields{sf} 'spctrm']),[],tdim),[],fdim));
-          chmax = ceil(max(max(freq{t}.([fields{sf} 'spctrm']),[],tdim),[],fdim));
-          
-          for ch = 1:size(freq{t}.(chnames),1)
-            fig = figure(ch); clf; fig.WindowStyle = 'docked';
-            ax1 = subplot(2,1,1);
-            
-            if chdim == 1
-              imagesc(freq{t}.time, faxis, ...
-                squeeze(freq{t}.([fields{sf} 'spctrm'])(ch,:,:)))
-            elseif chdim == 2
-              imagesc(freq{t}.time, faxis, ...
-                squeeze(freq{t}.([fields{sf} 'spctrm'])(:,ch,:,:)))
-            else
-              error('unexpected dimord')
-            end
-            
-            axis xy; colormap(jet); colorbar;
-            caxis([-max(chmax) max(chmax)])
-            if flog
-              yticks(unique(fndx))
-              yticklabels(cellstr(num2str(frnd)));
-            end
-            title([normtype.(fields{sf}) ' normalized ' spectype winlen 'TFA ' ...
-              fields{sf} 'spctrm' newline 'for rat ' num2str(ratT.ratnums(r)) ...
-              ', ' strjoin({freq{t}.(chnames){ch,:}},' vs. ') ', ' ...
-              stimuli{1} ' ' num2str(tn) ' of ' phases{p}])
-            xlabel('Time from Tone Onset (s)')
-            ylabel('Frequency (Hz)')
-            
-            ax2 = subplot(2,1,2);
-            edges = linspace(chmin(ch), chmax(ch), 100);
-            N = zeros(numel(freq{t}.freq), numel(edges)-1);
-            
-            for f = 1:numel(freq{t}.freq)
-              if chdim == 1 && fdim == 2
-                N(f,:) = histcounts(freq{t}.([fields{sf} 'spctrm'])(ch,f,:), ...
-                  edges, 'Normalization', 'probability');
-              elseif chdim == 2 && fdim == 3
-                N(f,:) = histcounts(freq{t}.([fields{sf} 'spctrm'])(:,ch,f,:), ...
-                  edges, 'Normalization', 'probability');
-              else
-                error('unexpected dimord')
-              end
-            end
-            
-            imagesc(faxis, edges(2:end), N');
-            axis xy; colormap(jet); colorbar;
-            if flog
-              xticks(unique(fndx))
-              xticklabels(cellstr(num2str(frnd)));
-            end
-            xlabel('Frequency (Hz)')
-            ylabel(normtype.(fields{sf}))
-            avespctrm = nan(size(frnd));
-            
-            for f = 1:numel(frnd)
-              if chdim == 1 && fdim == 2
-                avespctrm(f) = mean(mean(...
-                  freq{t}.([fields{sf} 'spctrm'])(ch,fndx == f,:), ...
-                  'omitnan'), 'omitnan');
-              elseif chdim == 2 && fdim == 3
-                avespctrm(f) = mean(mean(squeeze(...
-                  freq{t}.([fields{sf} 'spctrm'])(:,ch,fndx == f,:)), ...
-                  'omitnan'), 'omitnan');
-              else
-                error('unexpected dimord')
-              end
-            end
-            
-            hold all; plot(frnd, avespctrm, '-ow', 'LineWidth', 2)
-          end % for channels
-          keyboard % pause to check output
-        end % if plttone
+          fig = figure(numel(trlsinblk)+t); clf; fig.WindowStyle = 'docked';
+          [~] = plotFTmatrix_TEM([],freq{t});
+        end
         
         %% reduce data in memory to 2 best channels
         
@@ -268,7 +177,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       %% pause to close figures
       
-      if compare
+      if compare || plttone
         keyboard
       end
       
@@ -342,6 +251,9 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       %% plot if desired
       
       if pltblk
+        fig = figure(2*max(diff(blkedges))+b); clf; fig.WindowStyle = 'docked';
+        [~] = plotFTmatrix_TEM([],freq);
+          
         fig = figure(b); clf; fig.WindowStyle = 'docked';
         
         for ch = 1:numel(freq.(chnames))
