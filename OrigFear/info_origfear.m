@@ -274,7 +274,7 @@ ratT.BLA{9} = 'AD04';   % mostly due to least kurtosis in ridge prominence
 ratT.finalch(9) = true;
 
 goodchs{10} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD12';'AD14';'AD15';'AD16'};  % all but 'AD11';'AD13'; from mtmconvol
+  'AD09';'AD10';'AD12'};  % all but 'AD11';'AD13';'AD14';'AD15';;'AD16' from mtmconvol
 % {'AD*','-AD01','-AD02','-AD03',...  % before mtmfft
 %   '-AD09','-AD10','-AD11','-AD13','-AD14','-AD15'};
 ratT.mPFC{10} = 'AD08';   % selected by ridge prominence, but fear effects are not apparent in any channel for this rat
@@ -289,8 +289,8 @@ ratT.mPFC{11} = 'AD03';  % selected by ridge prominence
 ratT.BLA{11} = 'AD12';   % selected by ridge prominence (and least kurtosis)
 ratT.finalch(11) = true;
 
-goodchs{12} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
+goodchs{12} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all but 'AD07'; from mtmconvol
 % {'AD*','-AD01','-AD02','-AD04','-AD06','-AD07',...  % before mtmfft
 %   '-AD09','-AD10','-AD11'};
 ratT.mPFC{12} = 'AD05';
