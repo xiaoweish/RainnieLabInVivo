@@ -301,7 +301,27 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       [uI, prop1, nanI] = findnans_TEM(freq.powspctrm);
       warning(['freq.powspctrm is ' num2str(prop1(end)*100) '% NaNs'])
       if prop1(end) > 0.25  % more than 25% NaNs
-        plotmatrix(nanI); title(strjoin(strsplit(freq.dimord,'_'),' vs. '))
+        dimord = strsplit(freq.dimord,'_');
+        nanI(:,strcmp(dimord,'freq')) = log(freq.freq(nanI(:,strcmp(dimord,'freq'))));
+        nanI(:,strcmp(dimord,'time')) = freq.time(nanI(:,strcmp(dimord,'time')));
+        [S,AX,BigAx,H,HAx] = plotmatrix(nanI); 
+        drawnow; set(get(handle(gcf),'JavaFrame'),'Maximized',1); 
+        dlim = nan(numel(HAx),2);
+        for d = 1:numel(HAx)
+          axis(HAx(d),'tight'); drawnow; dlim(d,:) = HAx(d).XLim;
+          xlabel(AX(end,d),dimord{d})
+          ylabel(AX(d,1),dimord{d})
+        end
+        for x = 1:numel(HAx)
+          for y = setdiff(1:numel(HAx),x)
+            AX(y,x).XLim = dlim(x,:);
+            AX(y,x).YLim = dlim(y,:);
+          end
+        end
+        AX(end,strcmp(dimord,'freq')).XTickLabel = cellstr(num2str(...
+          round(exp(AX(end,strcmp(dimord,'freq')).XTick(:)))));
+        AX(strcmp(dimord,'freq'),1).YTickLabel = cellstr(num2str(...
+          round(exp(AX(strcmp(dimord,'freq'),1).YTick(:)))));
         keyboard; % findnans_TEM(freq.powspctrm,true);
       end
     else
