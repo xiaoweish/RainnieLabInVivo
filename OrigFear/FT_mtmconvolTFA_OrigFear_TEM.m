@@ -11,7 +11,7 @@ mtmc = get_cfg_TEM('mtmconvol', 'OrigFear');  % and parameters for analysis
 zthresh   = 15;     % use data cleaned with this artifact threshold
 cthresh   = 3;      % and this clipping threshold
 redo      = true;   % to ignore & overwrite old files
-skiprats  = [];     % already processed or running on another computer
+skiprats  = 1;     % already processed or running on another computer
 
 errlog = cell(size(ratT,1), sum(expected));   % preallocate for error messages
 rattime = NaN(size(ratT,1), 1);   % preallocate for computation time per rat
@@ -313,7 +313,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           ylabel(AX(d,1),dimord{d})
         end
         for x = 1:numel(HAx)
-          for y = setdiff(1:numel(HAx),x)
+          for y = 1:numel(HAx)
             AX(y,x).XLim = dlim(x,:);
             AX(y,x).YLim = dlim(y,:);
           end
