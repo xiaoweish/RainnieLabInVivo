@@ -113,12 +113,10 @@ if ~isfield(cfg,'tticks') || isempty(cfg.tticks)
   end
 end
 
-if ~isfield(cfg,'cticks') || isempty(cfg.cticks)
-  if ~isfield(cfg,'nticks') || isempty(cfg.nticks)
-    cfg.nticks = [5 9];  % target range for # of ticks per axis
-  end
-  crange = [min(min(freq.(cfg.parameter),[],3),[],2) ...
+crange = [min(min(freq.(cfg.parameter),[],3),[],2) ...
     max(max(freq.(cfg.parameter),[],3),[],2)];
+  
+if ~isfield(cfg,'cticks') || isempty(cfg.cticks)
   if min(crange(:,1)) < 0 && max(crange(:,2)) > 0   % 0 should be a tick
     clim = min(abs(crange),[],2);
     scale = max(nextpow2(clim));
@@ -142,10 +140,10 @@ clf;
 
 for ch = 1:numplot
   subplot(nrows,ncols,ch);
-  imagesc(freq.time, faxis, squeeze(freq.(cfg.parameter)(ch,:,:)));
+  imagesc(freq.time, faxis, squeeze(real(freq.(cfg.parameter)(ch,:,:))));
   axis xy; colormap(jet); colorbar;
-  caxis([-max(max(freq.(cfg.parameter)(ch,:,:))) ...
-    max(max(freq.(cfg.parameter)(ch,:,:)))])
+  caxis([-max(max(real(freq.(cfg.parameter)(ch,:,:)))) ...
+    max(max(real(freq.(cfg.parameter)(ch,:,:))))])
   if ~isempty(ftickI)
     yticks(ftickI)
     yticklabels(cellstr(num2str(cfg.fticks')));
