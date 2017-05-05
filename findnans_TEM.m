@@ -79,6 +79,14 @@ if iscell(mat)
   end
 end
 
+if all(isnan(mat(:)))
+  warning('all values in the matrix are NaNs')
+  return
+elseif ~any(isnan(mat(:)))
+  warning('no NaNs were found in the matrix')
+  return
+end
+
 siz = size(mat);
 nanI = cell(size(siz));         % one index per dim per NaN
 uI = cell(size(siz));

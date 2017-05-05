@@ -39,7 +39,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   
   waitbar((r-1)/size(ratT,1), wb, ...
     ['Loading allch data for rat #' num2str(ratT.ratnums(r)) ...
-    ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
+    newline 'mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
   %   S = load(inputfile,'data');
   %   data = S.data;
   %   S = [];   % use empty set instead of clearvars inside parfor loop
@@ -62,7 +62,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
 %   else  % not continue, as that would skip all tone trials for this rat
 %     waitbar((r-0.9)/size(ratT,1), wb, ...
 %       ['Preparing baseline data for rat #' num2str(ratT.ratnums(r)) ...
-%       ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
+%       newline 'mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
 %     
 %     %% separate baseline
 %     
@@ -145,7 +145,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
 %     
 %     waitbar((r-0.8)/size(ratT,1), wb, ...
 %       ['Calculating baseline freq for rat #' num2str(ratT.ratnums(r)) ...
-%       ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
+%       newline 'mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
 %     
 %     cfg = mtmc;             % parameters defined in get_cfg_TEM
 %     cfg.toi = begtim(tr1):(mtmc.toi(2)-mtmc.toi(1)):endtim(tr1+6);  % adjusted for baseline only
@@ -163,7 +163,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
 %       [uI, prop1, nanI] = findnans_TEM(freq.powspctrm);
 %       warning(['freq.powspctrm is ' num2str(prop1(end)*100) '% NaNs'])
 %       if prop1(end) > 0.25  % more than 25% NaNs
-%         cfg = []; cfg.parameter = 'powspctrm'; cfg.plt = true; 
+%         figure; cfg = []; cfg.parameter = 'powspctrm'; cfg.plt = true; 
 %         findnans_TEM(freq, cfg);
 %         keyboard;
 %       end
@@ -175,7 +175,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
 %       if prop2(end) > prop1(end)
 %         warning(['freq.crsspctrm is ' num2str(prop2(end)*100) '% NaNs'])
 %         if prop2(end)/prop1(end) > 1.25  % more than 25% increase from powspctrm
-%           cfg = []; cfg.plt = true; findnans_TEM(freq, cfg);
+%           figure; cfg = []; cfg.plt = true; findnans_TEM(freq, cfg);
 %           keyboard; % findnans_TEM(freq.crsspctrm,true);
 %         end
 %       end
@@ -201,7 +201,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
 %       if prop3(end) > prop2(end)
 %         warning(['stat.cohspctrm is ' num2str(prop3(end)*100) '% NaNs'])
 %         if prop3(end)/prop2(end) > 1.25  % more than 25% increase from crsspctrm
-%           cfg = []; cfg.plt = true; findnans_TEM(stat, cfg);
+%           figure; cfg = []; cfg.plt = true; findnans_TEM(stat, cfg);
 %           keyboard;
 %         end
 %       end
@@ -224,7 +224,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   
   waitbar((r-0.5)/size(ratT,1), wb, ...
     ['Preparing tone trials for rat #' num2str(ratT.ratnums(r)) ...
-    ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
+    newline 'mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
   
   cfg = [];
   cfg.trials  = data.trialinfo(:,2) == 1;   % wherever there's a CS+
@@ -285,13 +285,16 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     
     waitbar((r-0.4+0.4*((tr-1)/size(trlinfo,1)))/size(ratT,1), wb, ...
       ['Calculating freq for tone trial #' num2str(tr) ', rat #' ...
-      num2str(ratT.ratnums(r)) ', mean(rattime) = ' ...
+      num2str(ratT.ratnums(r)) newline 'mean(rattime) = ' ...
       num2str(mean(rattime,'omitnan')/60) ' minutes']);
     
     cfg         = mtmc;
     cfg.trials  = ismember(tmpdat.trialinfo, trlinfo(tr,:), 'rows');
     
     freq = ft_freqanalysis(cfg,tmpdat);
+    %%% Negative coherence values may be caused by frequencies with no valid
+    %%% timebins, or timebins with no valid frequencies, or trials
+    %%% missing...something???
     
     %% check for errors
     
@@ -302,7 +305,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       [uI, prop1, nanI] = findnans_TEM(freq.powspctrm);
       warning(['freq.powspctrm is ' num2str(prop1(end)*100) '% NaNs'])
       if prop1(end) > 0.25  % more than 25% NaNs
-        cfg = []; cfg.parameter = 'powspctrm'; cfg.plt = true; 
+        figure; cfg = []; cfg.parameter = 'powspctrm'; cfg.plt = true; 
         findnans_TEM(freq, cfg);
         keyboard;
       end
@@ -314,12 +317,16 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       if prop2(end) > prop1(end)
         warning(['freq.crsspctrm is ' num2str(prop2(end)*100) '% NaNs'])
         if prop2(end)/prop1(end) > 1.25  % more than 25% increase from powspctrm
-          cfg = []; cfg.plt = true; findnans_TEM(freq, cfg);
+          figure; cfg = []; cfg.plt = true; findnans_TEM(freq, cfg);
           keyboard; 
         end
       end
     else
       prop2 = 0;
+    end
+    if any(real(freq.crsspctrm(:)) < 0)
+      cfg = []; cfg.channel = find(any(any(real(freq.crsspctrm) < 0,3),2));
+      plotFTmatrix_TEM(cfg, freq)
     end
     
     %% convert crsspctrm to cohspctrm
@@ -335,12 +342,16 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       if prop3(end) > prop2(end)
         warning(['stat.cohspctrm is ' num2str(prop3(end)*100) '% NaNs'])
         if prop3(end)/prop2(end) > 1.25  % more than 25% increase from crsspctrm
-          cfg = []; cfg.plt = true; findnans_TEM(stat, cfg);
+          figure; cfg = []; cfg.plt = true; findnans_TEM(stat, cfg);
           keyboard;
         end
       end
     else
       prop3 = 0;
+    end
+    if any(real(stat.cohspctrm(:)) < 0)
+      cfg = []; cfg.channel = find(any(any(real(stat.cohspctrm) < 0,3),2));
+      plotFTmatrix_TEM(cfg, stat)
     end
     
     %% remove crsspctrm from freq
@@ -391,7 +402,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       [uI, prop4, nanI] = findnans_TEM(freq.powspctrm);
       warning(['freq.powspctrm is ' num2str(prop4(end)*100) '% NaNs'])
       if prop4(end)-prop1(end) > 0.25  % 25% more than orig powspctrm
-        cfg = []; cfg.plt = true; findnans_TEM(freq, cfg);
+        figure; cfg = []; cfg.plt = true; findnans_TEM(freq, cfg);
         keyboard; % findnans_TEM(freq.powspctrm,true);
       end
     else
@@ -403,7 +414,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       if prop5(end) > prop3(end)
         warning(['stat.cohspctrm is ' num2str(prop5(end)*100) '% NaNs'])
         if prop5(end)-prop3(end) > 0.25  % 25% more than orig cohspctrm
-          cfg = []; cfg.plt = true; findnans_TEM(stat, cfg);
+          figure; cfg = []; cfg.plt = true; findnans_TEM(stat, cfg);
           keyboard;
         end
       end
@@ -415,7 +426,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     
     waitbar((r-0.4+0.4*((tr-0.5)/size(trlinfo,1)))/size(ratT,1), wb, ...
       ['Saving freq & stat for tone trial #' num2str(tr) ', rat #' num2str(ratT.ratnums(r)) ...
-      ', mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
+      newline 'mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
     
     save(outputpow, 'freq', '-v7.3');
     save(outputcoh, 'stat', '-v7.3');

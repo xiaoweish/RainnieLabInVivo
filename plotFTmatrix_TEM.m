@@ -20,14 +20,20 @@ if isempty(cfg) || ~isfield(cfg,'channel') || isempty(cfg.channel)
 end
 
 if ~isfield(cfg,'parameter') || isempty(cfg.parameter)
-  if isfield(freq,'powspctrm')
-    cfg.parameter = 'powspctrm';
-  elseif isfield(freq,'cohspctrm')
-    cfg.parameter = 'cohspctrm';
-  else
-    error('unable to determine cfg.parameter')
-  end
+    cfg.parameter = fieldnames(freq);
+    fbytes = zeros(size(cfg.parameter));
+    for f = 1:numel(cfg.parameter)
+      if isnumeric(freq.(cfg.parameter{f}))
+        tmpfield = freq.(cfg.parameter{f});   %#ok<NASGU> passed as string
+        S = whos('tmpfield');
+        fbytes(f) = S.bytes;
+      end
+    end
+    [~,bigI] = sort(fbytes,'descend');
+    cfg.parameter = cfg.parameter{bigI(1)};
 end
+
+freq.(cfg.parameter) = real(freq.(cfg.parameter));
 
 if ismember(cfg.parameter,{'cohspctrm','crsspctrm'})
   chnames = 'labelcmb';
@@ -43,9 +49,21 @@ elseif ~isnumeric(cfg.channel)  % otherwise, assume they're indices
   [~,cfg.channel] = ismember(cfg.channel,freq.(chnames),'rows');
 end
 
+%% set plot parameters
+
 numplot = numel(cfg.channel);
 nrows = floor(sqrt(numplot));
 ncols = ceil(numplot/nrows);
+
+dimord = strsplit(freq.dimord,'_');
+chdim = find(startsWith(dimord,'chan'));
+fdim = find(strcmp(dimord,'freq'));
+tdim = find(strcmp(dimord,'time'));
+if numel([chdim fdim tdim]) ~= 3 || any([chdim fdim tdim] ~= 1:3)
+  error('not fully implemented yet')
+end
+
+%% decide on ideal # of ticks per axis
 
 if ~isfield(cfg,'nticks') || isempty(cfg.nticks)
   if nrows < 2
@@ -59,13 +77,7 @@ if ~isfield(cfg,'nticks') || isempty(cfg.nticks)
   end
 end
 
-dimord = strsplit(freq.dimord,'_');
-chdim = find(startsWith(dimord,'chan'));
-fdim = find(strcmp(dimord,'freq'));
-tdim = find(strcmp(dimord,'time'));
-if numel([chdim fdim tdim]) ~= 3 || any([chdim fdim tdim] ~= 1:3)
-  error('not fully implemented yet')
-end
+%% choose ticks for freqency axis
 
 if ~isfield(cfg,'fticks') || isempty(cfg.fticks)
   linspc = diff(freq.freq);
@@ -93,13 +105,26 @@ if ~isfield(cfg,'fticks') || isempty(cfg.fticks)
       cfg.fticks = unique(round(freq.freq(ftickI)));
     end
   end
+else
+  faxis = freq.freq;
 end
+
+ftickI = zeros(size(cfg.fticks));
+for f = 1:numel(cfg.fticks)
+  ftickI(f) = nearest(freq.freq,cfg.fticks(f));
+end
+cfg.fticks = unique(round(freq.freq(ftickI)));
+ftickI = unique(ftickI);
+
+%% choose ticks for time axis
 
 if ~isfield(cfg,'tticks') || isempty(cfg.tticks)
   if freq.time(1) < 0 && freq.time(end) > 0   % 0 should be a tick
     t = gcd(round(freq.time(end)),round(-freq.time(1)));  % might be stimulus duration
-    if range(freq.time)/t < cfg.nticks(2)   % should also be a tick
-      t = round(t/ceil(range(freq.time)/t));
+    if range(freq.time)/t < (cfg.nticks(2) - 1)  % should also be a tick
+      if range(freq.time)/t < (cfg.nticks(1) - 1)
+        t = t/floor(t/(range(freq.time)/(cfg.nticks(2) - 1)));
+      end
       cfg.tticks = (ceil(freq.time(1)/t):floor(freq.time(end)/t))*t;
     else
       cfg.tticks = unique(round(linspace(0,round(freq.time(end)), ...
@@ -112,6 +137,8 @@ if ~isfield(cfg,'tticks') || isempty(cfg.tticks)
       round(mean(cfg.nticks)))));
   end
 end
+
+%% choose ticks for color axis (power, coherence, etc.)
 
 crange = [min(min(freq.(cfg.parameter),[],3),[],2) ...
     max(max(freq.(cfg.parameter),[],3),[],2)];
@@ -127,23 +154,15 @@ if ~isfield(cfg,'cticks') || isempty(cfg.cticks)
   end
 end
 
-ftickI = zeros(size(cfg.fticks));
-for f = 1:numel(cfg.fticks)
-  ftickI(f) = nearest(freq.freq,cfg.fticks(f));
-end
-cfg.fticks = unique(round(freq.freq(ftickI)));
-ftickI = unique(ftickI);
-
 %% plot
 
 clf;
 
 for ch = 1:numplot
   subplot(nrows,ncols,ch);
-  imagesc(freq.time, faxis, squeeze(real(freq.(cfg.parameter)(ch,:,:))));
+  imagesc(freq.time, faxis, squeeze(freq.(cfg.parameter)(ch,:,:)));
   axis xy; colormap(jet); colorbar;
-  caxis([-max(max(real(freq.(cfg.parameter)(ch,:,:)))) ...
-    max(max(real(freq.(cfg.parameter)(ch,:,:))))])
+  caxis([cfg.cticks(1) cfg.cticks(end)])
   if ~isempty(ftickI)
     yticks(ftickI)
     yticklabels(cellstr(num2str(cfg.fticks')));
@@ -152,8 +171,12 @@ for ch = 1:numplot
   title(strjoin({freq.(chnames){ch,:}},' vs. '))
   xlabel('Time from Tone Onset (s)')
   ylabel('Frequency (Hz)')
-  if nrows > 3
-    set(gca,'FontSize',8)
+  if nrows > 7
+      set(gca,'FontSize',4)
+  elseif nrows > 5
+      set(gca,'FontSize',6)
+  elseif nrows > 3
+      set(gca,'FontSize',8)
   end
 end
 end
