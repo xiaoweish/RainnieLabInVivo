@@ -163,7 +163,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
 %       [uI, prop1, nanI] = findnans_TEM(freq.powspctrm);
 %       warning(['freq.powspctrm is ' num2str(prop1(end)*100) '% NaNs'])
 %       if prop1(end) > 0.25  % more than 25% NaNs
-%         plotmatrix(nanI); title(strjoin(strsplit(freq.dimord,'_'),' vs. '))
+%         cfg = []; cfg.parameter = 'powspctrm'; cfg.plt = true; 
+%         findnans_TEM(freq, cfg);
 %         keyboard;
 %       end
 %     else
@@ -174,7 +175,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
 %       if prop2(end) > prop1(end)
 %         warning(['freq.crsspctrm is ' num2str(prop2(end)*100) '% NaNs'])
 %         if prop2(end)/prop1(end) > 1.25  % more than 25% increase from powspctrm
-%           plotmatrix(nanI); title(strjoin(strsplit(freq.dimord,'_'),' vs. '))
+%           cfg = []; cfg.plt = true; findnans_TEM(freq, cfg);
 %           keyboard; % findnans_TEM(freq.crsspctrm,true);
 %         end
 %       end
@@ -200,8 +201,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
 %       if prop3(end) > prop2(end)
 %         warning(['stat.cohspctrm is ' num2str(prop3(end)*100) '% NaNs'])
 %         if prop3(end)/prop2(end) > 1.25  % more than 25% increase from crsspctrm
-%           plotmatrix(nanI); title(strjoin(strsplit(stat.dimord,'_'),' vs. '))
-%           keyboard; % findnans_TEM(stat.cohspctrm,true);
+%           cfg = []; cfg.plt = true; findnans_TEM(stat, cfg);
+%           keyboard;
 %         end
 %       end
 %     else
@@ -254,7 +255,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   %% loop through all tone trials
   
   trlinfo = unique(tmpdat.trialinfo,'rows','stable');
-  for tr = 1:size(trlinfo,1)  % trial # across all phases
+  for tr = 31:size(trlinfo,1)  % trial # across all phases
     %% define trial outputfile
     
     tn = trlinfo(tr,1);   % trial number within phase
@@ -301,28 +302,9 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       [uI, prop1, nanI] = findnans_TEM(freq.powspctrm);
       warning(['freq.powspctrm is ' num2str(prop1(end)*100) '% NaNs'])
       if prop1(end) > 0.25  % more than 25% NaNs
-        dimord = strsplit(freq.dimord,'_');
-        nanI(:,strcmp(dimord,'freq')) = log(freq.freq(nanI(:,strcmp(dimord,'freq'))));
-        nanI(:,strcmp(dimord,'time')) = freq.time(nanI(:,strcmp(dimord,'time')));
-        [S,AX,BigAx,H,HAx] = plotmatrix(nanI); 
-        drawnow; set(get(handle(gcf),'JavaFrame'),'Maximized',1); 
-        dlim = nan(numel(HAx),2);
-        for d = 1:numel(HAx)
-          axis(HAx(d),'tight'); drawnow; dlim(d,:) = HAx(d).XLim;
-          xlabel(AX(end,d),dimord{d})
-          ylabel(AX(d,1),dimord{d})
-        end
-        for x = 1:numel(HAx)
-          for y = 1:numel(HAx)
-            AX(y,x).XLim = dlim(x,:);
-            AX(y,x).YLim = dlim(y,:);
-          end
-        end
-        AX(end,strcmp(dimord,'freq')).XTickLabel = cellstr(num2str(...
-          round(exp(AX(end,strcmp(dimord,'freq')).XTick(:)))));
-        AX(strcmp(dimord,'freq'),1).YTickLabel = cellstr(num2str(...
-          round(exp(AX(strcmp(dimord,'freq'),1).YTick(:)))));
-        keyboard; % findnans_TEM(freq.powspctrm,true);
+        cfg = []; cfg.parameter = 'powspctrm'; cfg.plt = true; 
+        findnans_TEM(freq, cfg);
+        keyboard;
       end
     else
       prop1 = 0;
@@ -332,8 +314,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       if prop2(end) > prop1(end)
         warning(['freq.crsspctrm is ' num2str(prop2(end)*100) '% NaNs'])
         if prop2(end)/prop1(end) > 1.25  % more than 25% increase from powspctrm
-          plotmatrix(nanI); title(strjoin(strsplit(freq.dimord,'_'),' vs. '))
-          keyboard; % findnans_TEM(freq.crsspctrm,true);
+          cfg = []; cfg.plt = true; findnans_TEM(freq, cfg);
+          keyboard; 
         end
       end
     else
@@ -353,8 +335,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       if prop3(end) > prop2(end)
         warning(['stat.cohspctrm is ' num2str(prop3(end)*100) '% NaNs'])
         if prop3(end)/prop2(end) > 1.25  % more than 25% increase from crsspctrm
-          plotmatrix(nanI); title(strjoin(strsplit(stat.dimord,'_'),' vs. '))
-          keyboard; % findnans_TEM(stat.cohspctrm,true);
+          cfg = []; cfg.plt = true; findnans_TEM(stat, cfg);
+          keyboard;
         end
       end
     else
@@ -409,7 +391,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       [uI, prop4, nanI] = findnans_TEM(freq.powspctrm);
       warning(['freq.powspctrm is ' num2str(prop4(end)*100) '% NaNs'])
       if prop4(end)-prop1(end) > 0.25  % 25% more than orig powspctrm
-        plotmatrix(nanI); title(strjoin(strsplit(freq.dimord,'_'),' vs. '))
+        cfg = []; cfg.plt = true; findnans_TEM(freq, cfg);
         keyboard; % findnans_TEM(freq.powspctrm,true);
       end
     else
@@ -421,8 +403,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       if prop5(end) > prop3(end)
         warning(['stat.cohspctrm is ' num2str(prop5(end)*100) '% NaNs'])
         if prop5(end)-prop3(end) > 0.25  % 25% more than orig cohspctrm
-          plotmatrix(nanI); title(strjoin(strsplit(stat.dimord,'_'),' vs. '))
-          keyboard; % findnans_TEM(stat.cohspctrm,true);
+          cfg = []; cfg.plt = true; findnans_TEM(stat, cfg);
+          keyboard;
         end
       end
     else
