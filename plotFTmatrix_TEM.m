@@ -9,7 +9,7 @@ function [cfg] = plotFTmatrix_TEM(cfg, freq)
 %   cticks  = color axis values where tick marks should be placed
 %   nticks  = 1x2 vector of integers representing the min & max # of tick marks
 %             to be generated automatically if any of the above are omitted
-%             (default [5 9])
+%             (default depends on # of subplots)
 %
 % written 5/3/17 by Teresa E. Madsen, Ph.D.
 
@@ -66,14 +66,13 @@ end
 %% decide on ideal # of ticks per axis
 
 if ~isfield(cfg,'nticks') || isempty(cfg.nticks)
-  if nrows < 2
-    cfg.nticks = [9 17];
-  elseif nrows < 3
-    cfg.nticks = [7 13];
-  elseif nrows < 5
-    cfg.nticks = [5 9];
-  else
-    cfg.nticks = [3 7];
+  switch nrows
+    case 1;     cfg.nticks = [8 15];
+    case 2;     cfg.nticks = [7 13];
+    case 3;     cfg.nticks = [6 11];
+    case 4;     cfg.nticks = [5 9];
+    case 5;     cfg.nticks = [4 7];
+    otherwise;  cfg.nticks = [3 5]; 
   end
 end
 
@@ -123,7 +122,11 @@ if ~isfield(cfg,'tticks') || isempty(cfg.tticks)
     t = gcd(round(freq.time(end)),round(-freq.time(1)));  % might be stimulus duration
     if range(freq.time)/t < (cfg.nticks(2) - 1)  % should also be a tick
       if range(freq.time)/t < (cfg.nticks(1) - 1)
-        t = t/floor(t/(range(freq.time)/(cfg.nticks(2) - 1)));
+        td = floor(t/(range(freq.time)/(cfg.nticks(2) - 1)));
+        while rem(t,td) ~= 0 && td > 1
+          td = td - 1;
+        end
+        t = t/td;
       end
       cfg.tticks = (ceil(freq.time(1)/t):floor(freq.time(end)/t))*t;
     else
@@ -147,8 +150,9 @@ if ~isfield(cfg,'cticks') || isempty(cfg.cticks)
   if min(crange(:,1)) < 0 && max(crange(:,2)) > 0   % 0 should be a tick
     clim = min(abs(crange),[],2);
     scale = max(nextpow2(clim));
-    cfg.cticks = -2^scale:2^(scale-2):2^scale;
-  else
+    shift = scale - ceil(nextpow2(cfg.nticks(1))/2);
+    cfg.cticks = -2^scale:2^shift:2^scale;
+  else  %%% I'm not sure if this is the best way, or necessary...and still need to reduce to only the values used
     scale = max(nextpow2(diff(crange,1,2)));
     cfg.cticks = 2^floor(log2(min(crange(:,1)))):2^(scale-4):2^ceil(log2(max(crange(:,2))));
   end

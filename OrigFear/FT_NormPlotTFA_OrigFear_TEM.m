@@ -17,8 +17,8 @@ info_origfear   % load all background info & final parameters
 spectype  = 'mtmconvol';  % w/ overlapping trials as moving windows
 winlen    = '';           % movwin length as string, if applicable, '' if not
 normtype.pow  = 'ZdB';        % pseudo-z-score of dB transformed spectrograms
-% normtype.coh  = 'Zraw';     % FIXME:  none of the aggregating/averaging
-%                             % scripts work for coherence!!
+normtype.coh  = 'Zraw';     % FIXME:  none of the aggregating/averaging
+                            % scripts work for coherence!!
 redonorm  = true;         % to ignore & overwrite old tone files
 redoavg   = true;         % to ignore & overwrite old block files
 compare   = true;         % to plot distributions before vs. after normalization
@@ -252,34 +252,9 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       if pltblk
         fig = figure(2*max(diff(blkedges))+b); clf; fig.WindowStyle = 'docked';
-        [~] = plotFTmatrix_TEM([],freq);
-          
-        fig = figure(b); clf; fig.WindowStyle = 'docked';
         
-        for ch = 1:numel(freq.(chnames))
-          subplot(1,2,ch)
-          imagesc(freq.time, 1:numel(freq.freq), ...
-            squeeze(freq.([fields{sf} 'spctrm'])(ch,:,:)));
-          
-          axis xy; colorbar; colormap(jet);
-          
-          P = unique(nextpow2(freq.freq));
-          fticks = (2.^P(1:end-1))';   % for labeling log scale frequency axes
-          fticklocs = zeros(size(fticks));
-          for f = 1:numel(fticks)
-          [~,fticklocs(f)] = min(abs(freq.freq-fticks(f))); 	% convert to freq.freq indices
-          end
-          
-          ax = gca;
-          ax.XTick = -30:10:60;
-          ax.YTick = fticklocs;
-          ax.YTickLabel = {num2str(fticks)};
-          clim = max(max(freq.([fields{sf} 'spctrm'])(ch,:,:),[],'omitnan'),[],'omitnan');
-          ax.CLim = [-clim clim];
-          xlabel('Time from Tone Onset (s)')
-          ylabel('Frequency (Hz)')
-          title([freq.(chnames){ch,:}])
-        end
+        plotFTmatrix_TEM([],freq);
+                  
         keyboard % pause to check output
       end   % if plt
     end   % for block
