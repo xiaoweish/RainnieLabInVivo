@@ -63,8 +63,9 @@ function freq = BLnorm_TEM(cfg,freq,BLfreq,compare)
 %   The output variable "freq" can be saved to a file, using:
 %     cfg.outputfile    = full path string
 %
-%   If freq.(cfg.parameter) is complex, only the real portion will be
-%       retained.
+%   If freq.(cfg.parameter) is complex, only the absolute value (e.g., magnitude
+%       of coherence) will be retained.  (Should consider using mean resultant
+%       vector or some similar circular statistic.)
 %   The optional 4th input "compare" is a boolean flag to compare the
 %       distributions of raw & normalized data.
 %
