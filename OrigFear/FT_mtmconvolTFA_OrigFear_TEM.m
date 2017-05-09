@@ -11,7 +11,7 @@ mtmc = get_cfg_TEM('mtmconvol', 'OrigFear');  % and parameters for analysis
 zthresh   = 15;     % use data cleaned with this artifact threshold
 cthresh   = 3;      % and this clipping threshold
 redo      = false;  % to ignore & overwrite old files
-skiprats  = [];     % already processed or running on another computer
+skiprats  = 1;     % already processed or running on another computer
 
 errlog = cell(size(ratT,1), sum(expected));   % preallocate for error messages
 rattime = NaN(size(ratT,1), 1);   % preallocate for computation time per rat
@@ -255,7 +255,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   %% loop through all tone trials
   
   trlinfo = unique(tmpdat.trialinfo,'rows','stable');
-  for tr = 1:size(trlinfo,1)  % trial # across all phases
+  for tr = 3:size(trlinfo,1)  % trial # across all phases
     %% define trial outputfile
     
     tn = trlinfo(tr,1);   % trial number within phase
@@ -277,8 +277,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         num2str(ratT.ratnums(r)) '. Skipping.'];
       warning(errlog{r,tr})
       disp('loading to check for coherence values > 1')
-      load(outputpow)
-      load(outputcoh)
+      freq = rmvlargefields_TEM(outputpow);
+      stat = rmvlargefields_TEM(outputcoh);
     else
       %         continue  % to next trial
       %       end
@@ -358,8 +358,15 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       end
     end
     
-    if any(abs(stat.cohspctrm(:)) > 1)
-      [chgt1,fgt1,tgt1] = ind2sub(size(stat.cohspctrm),find(abs(stat.cohspctrm) > 1));
+    assert(size(stat.labelcmb,1) == numel(goodchs{r})*(numel(goodchs{r})-1)/2)
+    assert(all(ismembertol(stat.freq, mtmc.foi, tol, 'DataScale', 1)))
+    assert(all(ismembertol(stat.time, mtmc.toi, tol, 'DataScale', 1)))
+    assert(~any(any(all(isnan(stat.cohspctrm),3))))   
+    % no channel-pair or freq is NaNs across all time
+      
+    maxabove0 = max(abs(stat.cohspctrm(:)),[],'omitnan')-1;
+    if maxabove0 > 10^-15
+      [chgt1,fgt1,tgt1] = ind2sub(size(stat.cohspctrm), find(maxabove0 > 10^-15));
       error('coherence values should not be >1')
     elseif existfile_TEM(outputpow) && existfile_TEM(outputcoh) && ~redo
       continue  % to next trial
