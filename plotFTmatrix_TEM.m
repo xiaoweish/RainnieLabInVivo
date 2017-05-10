@@ -20,20 +20,22 @@ if isempty(cfg) || ~isfield(cfg,'channel') || isempty(cfg.channel)
 end
 
 if ~isfield(cfg,'parameter') || isempty(cfg.parameter)
-    cfg.parameter = fieldnames(freq);
-    fbytes = zeros(size(cfg.parameter));
-    for f = 1:numel(cfg.parameter)
-      if isnumeric(freq.(cfg.parameter{f}))
-        tmpfield = freq.(cfg.parameter{f});   %#ok<NASGU> passed as string
-        S = whos('tmpfield');
-        fbytes(f) = S.bytes;
-      end
+  cfg.parameter = fieldnames(freq);
+  fbytes = zeros(size(cfg.parameter));
+  for f = 1:numel(cfg.parameter)
+    if isnumeric(freq.(cfg.parameter{f}))
+      tmpfield = freq.(cfg.parameter{f});   %#ok<NASGU> passed as string
+      S = whos('tmpfield');
+      fbytes(f) = S.bytes;
     end
-    [~,bigI] = sort(fbytes,'descend');
-    cfg.parameter = cfg.parameter{bigI(1)};
+  end
+  [~,bigI] = sort(fbytes,'descend');
+  cfg.parameter = cfg.parameter{bigI(1)};
 end
 
-freq.(cfg.parameter) = real(freq.(cfg.parameter));
+if ~isreal(freq.(cfg.parameter))
+  freq.(cfg.parameter) = abs(freq.(cfg.parameter));
+end
 
 if ismember(cfg.parameter,{'cohspctrm','crsspctrm'})
   chnames = 'labelcmb';
@@ -44,14 +46,20 @@ end
 assert(isfield(freq, chnames), 'channel name field is not present in freq')
 
 if ischar(cfg.channel) && strcmp(cfg.channel,'all')
-  cfg.channel = 1:size(freq.(chnames),1);
-elseif ~isnumeric(cfg.channel)  % otherwise, assume they're indices
-  [~,cfg.channel] = ismember(cfg.channel,freq.(chnames),'rows');
+  chsel = 1:size(freq.(chnames),1);
+elseif ~isnumeric(cfg.channel)
+  [~,chsel] = ismember(join(cfg.channel), join(freq.(chnames)));
+else  % assume they're indices
+  chsel = cfg.channel;
 end
+
+freq.(cfg.parameter) = freq.(cfg.parameter)(chsel,:,:);
+freq.(chnames) = freq.(chnames)(chsel,:);
+chsel = 1:numel(chsel);
 
 %% set plot parameters
 
-numplot = numel(cfg.channel);
+numplot = numel(chsel);
 nrows = floor(sqrt(numplot));
 ncols = ceil(numplot/nrows);
 
@@ -65,6 +73,15 @@ end
 
 %% decide on ideal # of ticks per axis
 
+if nrows > 6
+  warning('This many subplots will be illegible - breaking into multiple figures instead.')
+  nfigs = ceil(numplot/36);     % # of figures
+  nppf = ceil(numplot/nfigs);   % # of subplots per figure
+  nrows = floor(sqrt(nppf));  % base tick choices on number of subplots per fig
+else
+  nfigs = 1;
+end
+
 if ~isfield(cfg,'nticks') || isempty(cfg.nticks)
   switch nrows
     case 1;     cfg.nticks = [8 15];
@@ -73,6 +90,7 @@ if ~isfield(cfg,'nticks') || isempty(cfg.nticks)
     case 4;     cfg.nticks = [5 9];
     case 5;     cfg.nticks = [4 7];
     otherwise;  cfg.nticks = [3 5]; 
+      warning('This many subplots may be too small to read.')
   end
 end
 
@@ -104,8 +122,8 @@ if ~isfield(cfg,'fticks') || isempty(cfg.fticks)
       cfg.fticks = unique(round(freq.freq(ftickI)));
     end
   end
-else
-  faxis = freq.freq;
+else  % if ticks have been predefined
+  faxis = 1:numel(freq.freq);
 end
 
 ftickI = zeros(size(cfg.fticks));
@@ -143,19 +161,39 @@ end
 
 %% choose ticks for color axis (power, coherence, etc.)
 
-crange = [min(min(freq.(cfg.parameter),[],3),[],2) ...
+if ~isfield(cfg,'cticks') || isempty(cfg.cticks)
+  crange = [min(min(freq.(cfg.parameter),[],3),[],2) ...
     max(max(freq.(cfg.parameter),[],3),[],2)];
   
-if ~isfield(cfg,'cticks') || isempty(cfg.cticks)
-  if all(crange(:,2) < abs(crange(:,1)))
-    crange(:,1) = -crange(:,2);   % coloraxis should be symmetrical around 0 
-    cfg.cticks = unique(round(linspace(0, ...   % and include 0
-      round(max(crange(:,2))), round(mean(cfg.nticks)/2) + 1)));
-    cfg.cticks = unique(round([0:-mean(diff(cfg.cticks)):round(min(crange(:,1))) ...
-      cfg.cticks]));
-  else
-    cfg.cticks = unique(round(linspace(round(min(crange(:,1))), ...
-      round(max(crange(:,2))), round(mean(cfg.nticks)))));
+  if any(crange(:,2) < abs(crange(:,1)))
+    crange(:,1) = -crange(:,2);   % coloraxis should be symmetrical around 0
+  end
+  
+  scale = 2^nextpow2(max(diff(crange,1,2))/round(mean(cfg.nticks)));
+  srcr = [floor(crange(:,1)/scale) ceil(crange(:,2)/scale)];   % scaled and rounded color range
+  cfg.cticks = (min(srcr(:,1)):max(srcr(:,2)))*scale;
+end
+
+%% if too many subplots, split them after selecting ticks so they'll be uniform
+
+if nfigs > 1
+  part = cell(nfigs,1);   % cfg for each partial figure
+  for f = 1:nfigs
+    part{f} = cfg;
+    if numel(chsel) > nppf
+      part{f}.channel = freq.(chnames)(chsel(1:nppf),:);
+      chsel = chsel(nppf+1:end);
+      figure('Name', [strjoin({part{f}.channel{1,:}},' vs. ') ...
+        ' through ' strjoin({part{f}.channel{end,:}},' vs. ')])
+      part{f} = plotFTmatrix_TEM(part{f}, freq);
+    else
+      part{f}.channel = chsel;
+      figure('Name', [strjoin(freq.(chnames)(chsel(1),:),' vs. ') ...
+        ' through ' strjoin(freq.(chnames)(chsel(end),:),' vs. ')])
+      part{f} = plotFTmatrix_TEM(part{f}, freq);
+      cfg.sepfigs = part;   % output of this main function will include outputs of all recursive calls
+      return
+    end
   end
 end
 
@@ -166,7 +204,7 @@ clf;
 for ch = 1:numplot
   subplot(nrows,ncols,ch);
   imagesc(freq.time, faxis, squeeze(freq.(cfg.parameter)(ch,:,:)));
-  axis xy; colormap(jet); colorbar;
+  axis xy; colormap(jet); colorbar('Ticks',cfg.cticks);
   caxis([cfg.cticks(1) cfg.cticks(end)])
   if ~isempty(ftickI)
     yticks(ftickI)
@@ -176,12 +214,13 @@ for ch = 1:numplot
   title(strjoin({freq.(chnames){ch,:}},' vs. '))
   xlabel('Time from Tone Onset (s)')
   ylabel('Frequency (Hz)')
-  if nrows > 7
-      set(gca,'FontSize',4)
-  elseif nrows > 5
-      set(gca,'FontSize',6)
-  elseif nrows > 3
-      set(gca,'FontSize',8)
+  switch nrows
+    case 1;     set(gca,'FontSize',10)
+    case 2;     set(gca,'FontSize',9)
+    case 3;     set(gca,'FontSize',8)
+    case 4;     set(gca,'FontSize',7)
+    case 5;     set(gca,'FontSize',6)
+    otherwise;  set(gca,'FontSize',5);  
   end
 end
 end
