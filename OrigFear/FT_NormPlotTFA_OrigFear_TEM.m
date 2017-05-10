@@ -5,6 +5,9 @@
 % Results still seem to have a bit of the 1/f dropoff, even though they should
 % all be centered on zero with similar variance now, so this needs some
 % troubleshooting.  Will do as I normalize mtmconvol data.
+% ^that's less obvious in mtmconvol data, so I think it's probably due to a
+% highly skewed distribution of baseline power in the highest frequencies
+% because of motion artifacts.
 
 CleanSlate  % provides a clean slate to start working with new data/scripts
 
@@ -67,12 +70,9 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     
     waitbar((r-1+(sf-1)/numel(fields))/size(ratT,1), wb, ...
       ['Loading baseline freq file: ' newline inputfile(numel(datafolder):end)])
-    S = load(inputfile);
-    varname = fieldnames(S);  % may be freq (for pow) or stat (for coh)
-    BLfreq = S.(varname{1});  % there should only be 1
-    S = [];
+    BLfreq = rmvlargefields_TEM(inputfile);
     
-    %% loop through blocks of 3-4 tones, averaging
+    %% loop through blocks of 3-4 tones, normalizing each tone, then averaging
     
     for b = 1:numel(blknames)-1
       %% define & check for outputfile

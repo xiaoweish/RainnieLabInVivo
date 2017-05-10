@@ -93,8 +93,8 @@ else 	% success!
   disp(['dataout has ~' num2str(S.bytes,'%.1g') ' bytes:  ' ...
     num2str(100*(1-S.bytes/bytesin),'%.2g') '% less than datain!'])
   if exist('filename','var') && exist('varname','var')  % if loaded from file
-    disp(['Saving ' varname{1} ' to ' filename])        % save back to same file
-    eval([varname{1} ' = dataout;'])                    % with same variable name
+    disp(['Saving ' varname{1} ' to ' filename])      % save back to same file
+    eval([varname{1} ' = dataout;'])                  % with same variable name
     tic
     save(filename, varname{1})
     toc   % displays time taken to save

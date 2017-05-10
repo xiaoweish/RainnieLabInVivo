@@ -147,14 +147,15 @@ crange = [min(min(freq.(cfg.parameter),[],3),[],2) ...
     max(max(freq.(cfg.parameter),[],3),[],2)];
   
 if ~isfield(cfg,'cticks') || isempty(cfg.cticks)
-  if min(crange(:,1)) < 0 && max(crange(:,2)) > 0   % 0 should be a tick
-    clim = min(abs(crange),[],2);
-    scale = max(nextpow2(clim));
-    shift = scale - ceil(nextpow2(cfg.nticks(1))/2);
-    cfg.cticks = -2^scale:2^shift:2^scale;
-  else  %%% I'm not sure if this is the best way, or necessary...and still need to reduce to only the values used
-    scale = max(nextpow2(diff(crange,1,2)));
-    cfg.cticks = 2^floor(log2(min(crange(:,1)))):2^(scale-4):2^ceil(log2(max(crange(:,2))));
+  if all(crange(:,2) < abs(crange(:,1)))
+    crange(:,1) = -crange(:,2);   % coloraxis should be symmetrical around 0 
+    cfg.cticks = unique(round(linspace(0, ...   % and include 0
+      round(max(crange(:,2))), round(mean(cfg.nticks)/2) + 1)));
+    cfg.cticks = unique(round([0:-mean(diff(cfg.cticks)):round(min(crange(:,1))) ...
+      cfg.cticks]));
+  else
+    cfg.cticks = unique(round(linspace(round(min(crange(:,1))), ...
+      round(max(crange(:,2))), round(mean(cfg.nticks)))));
   end
 end
 
