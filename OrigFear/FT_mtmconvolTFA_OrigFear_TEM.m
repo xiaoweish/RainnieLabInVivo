@@ -11,7 +11,7 @@ mtmc = get_cfg_TEM('mtmconvol', 'OrigFear');  % and parameters for analysis
 zthresh   = 15;     % use data cleaned with this artifact threshold
 cthresh   = 3;      % and this clipping threshold
 redo      = false;  % to ignore & overwrite old files
-skiprats  = 1;     % already processed or running on another computer
+skiprats  = 1:2;     % already processed or running on another computer
 
 errlog = cell(size(ratT,1), sum(expected));   % preallocate for error messages
 rattime = NaN(size(ratT,1), 1);   % preallocate for computation time per rat
@@ -255,7 +255,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   %% loop through all tone trials
   
   trlinfo = unique(tmpdat.trialinfo,'rows','stable');
-  for tr = 3:size(trlinfo,1)  % trial # across all phases
+  for tr = 1:size(trlinfo,1)  % trial # across all phases
     %% define trial outputfile
     
     tn = trlinfo(tr,1);   % trial number within phase
@@ -344,6 +344,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       %%% abs(stat.cohspctrm) > 1 is DEFINITELY NOT NORMAL and only occurs on
       %%% stat.freq(1), caused by weird oscillation in power spectra at freq(1)
       
+      % skip this error check if not freshly calculated, as we won't have prop2
+      % to compare to
       if any(isnan(stat.cohspctrm(:)))
         [uI, prop3, nanI] = findnans_TEM(stat.cohspctrm);
         if prop3(end) > prop2(end)
@@ -357,6 +359,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         prop3 = 0;
       end
     end
+    
+    %% check for errors
     
     assert(size(stat.labelcmb,1) == numel(goodchs{r})*(numel(goodchs{r})-1)/2)
     assert(all(ismembertol(stat.freq, mtmc.foi, tol, 'DataScale', 1)))

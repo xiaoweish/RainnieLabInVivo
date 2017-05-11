@@ -69,7 +69,8 @@ while ~stop
         % remove largest subfield, even if expected - these multi-file merge
         % points are what cause the cfg history to expand exponentially, and
         % earlier steps will be preserved in those files anyway
-        [dataout] = rmvbiggestfield(dataout, tmpfield, cellstr, {});
+        [dataout] = rmvbiggestfield(dataout, tmpfield, cellstr, {}, expected);
+        % expected is now preapproved for replacement
       else
         dataout = rmvfield(dataout, tmpfield, cellstr);
       end
@@ -119,14 +120,17 @@ end
 % if the fieldname matches one of the expected values, just reduce tmp to that
 % lower substructure and append its name to the fullstr pointer
 
-function [dataout, tmp, fullstr, stop] = rmvbiggestfield(dataout, tmp, fullstr, expected)
+function [dataout, tmp, fullstr, stop] = rmvbiggestfield(dataout, tmp, fullstr, expected, preapproved)
+% preapproved should be a cellstr, like expected, here
+if nargin < 5 || isempty(preapproved);  preapproved = {};  end
 stop = false;
 while ~stop && isstruct(tmp)
   [bytes,fields] = fieldsizes(tmp);
   [~,I] = max(bytes);
   fullstr = [fullstr '.' fields{I}];  %#ok<AGROW> % append largest field to full dataout pointer
   if ~ismember(fields{I}, expected)   % if unexpected fieldname
-    [dataout] = rmvfield(dataout, tmp.(fields{I}), fullstr);
+    preapproved = ismember(fields{I}, preapproved);   % convert to boolean
+    [dataout] = rmvfield(dataout, tmp.(fields{I}), fullstr, preapproved);
     stop = true;
   end
   tmp = eval(fullstr);  % reduce current substructure to largest field (or replacement string)
@@ -135,12 +139,18 @@ end
 
 %% subfunction:  replace field with short text description
 
-function [dataout] = rmvfield(dataout, tmpfield, fullstr) %#ok<INUSL> called in string
+function [dataout] = rmvfield(dataout, tmpfield, fullstr, preapproved) %#ok<INUSL> called in string
+% preapproved should be boolean here
+if nargin < 4 || isempty(preapproved);  preapproved = false;  end
 S = whos('tmpfield');
 desc = ['removed: ~' num2str(S.bytes,'%.1g') ' byte ' ...
   strjoin(strsplit(num2str(S.size)),'x') ' ' S.class];
-if S.bytes > 64 && ...  % larger than the string to replace it!
-    input(['okay to replace ' fullstr ' with ''' desc '''?  (1/0)  '])  % yes/no
-  eval([fullstr ' = ''' desc ''';']);  % replace field with small string
+if S.bytes > 64   % larger than the string to replace it!
+  if preapproved 
+    disp(['automatically replacing ' fullstr ' with ''' desc])
+    eval([fullstr ' = ''' desc ''';']);  % replace field with small string
+  elseif input(['okay to replace ' fullstr ' with ''' desc '''?  (1/0)  '])  % yes/no
+    eval([fullstr ' = ''' desc ''';']);  % replace field with small string
+  end
 end
 end

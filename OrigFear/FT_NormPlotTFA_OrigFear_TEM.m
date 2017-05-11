@@ -205,7 +205,6 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       cfg.parameter = [fields{sf} 'spctrm'];
       cfg.appenddim = 'rpt';
       cfg.tolerance = tol;
-      cfg.(chcfg)   = [ratT.mPFC(r) ratT.BLA(r)];   % keep in their cells!
       
       if any(cellfun(@isempty, freq))
         cfg.inputfile = outputfiles; % cell containing tone output filenames

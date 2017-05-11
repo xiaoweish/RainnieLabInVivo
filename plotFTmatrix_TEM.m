@@ -78,6 +78,8 @@ if nrows > 6
   nfigs = ceil(numplot/36);     % # of figures
   nppf = ceil(numplot/nfigs);   % # of subplots per figure
   nrows = floor(sqrt(nppf));  % base tick choices on number of subplots per fig
+  fig = gcf;
+  fign = fig.Number*100;
 else
   nfigs = 1;
 end
@@ -183,13 +185,15 @@ if nfigs > 1
     if numel(chsel) > nppf
       part{f}.channel = freq.(chnames)(chsel(1:nppf),:);
       chsel = chsel(nppf+1:end);
-      figure('Name', [strjoin({part{f}.channel{1,:}},' vs. ') ...
-        ' through ' strjoin({part{f}.channel{end,:}},' vs. ')])
+      fig = figure(fign+f);
+      fig.Name = [strjoin({part{f}.channel{1,:}},' vs. ') ...
+        ' through ' strjoin({part{f}.channel{end,:}},' vs. ')];
       part{f} = plotFTmatrix_TEM(part{f}, freq);
     else
       part{f}.channel = chsel;
-      figure('Name', [strjoin(freq.(chnames)(chsel(1),:),' vs. ') ...
-        ' through ' strjoin(freq.(chnames)(chsel(end),:),' vs. ')])
+      fig = figure(fign+f);
+      fig.Name = [strjoin(freq.(chnames)(chsel(1),:),' vs. ') ...
+        ' through ' strjoin(freq.(chnames)(chsel(end),:),' vs. ')];
       part{f} = plotFTmatrix_TEM(part{f}, freq);
       cfg.sepfigs = part;   % output of this main function will include outputs of all recursive calls
       return
