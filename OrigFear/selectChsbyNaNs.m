@@ -14,6 +14,10 @@ cthresh   = 3;      % and this clipping threshold
 redo      = false;  % to ignore & overwrite old files
 skiprats  = [];     % already processed or running on another computer
 
+artT = table([],[],[],[],[],[], ...
+  'VariableNames',{'Rat','Channel','ArtifactFree','SubtleArts', ...
+  'NoticeableArts','VisibleNaNs'});
+
 %% full loop
 
 for r = setdiff(find(~ratT.excluded)',skiprats)
@@ -31,19 +35,26 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     continue  % to next rat
   end
   
-  %% load input data (all chans, tone trials, artifacts replaced w/ nans)
+  %% load input data (all chans, tone trials, artifacts replaced w/ nan)
   
   waitbar((r-1)/size(ratT,1), wb, ...
     ['Loading allch data for rat #' num2str(ratT.ratnums(r))]);
 
   data = rmvlargefields_TEM(inputfile);
   
+  %% preallocate table
+  
+  RartT = table(repmat(ratT.ratnums(r),numel(data.label),1), ...
+    data.label, nan(numel(data.label),1), nan(numel(data.label),1), ...
+    nan(numel(data.label),1), nan(numel(data.label),1), ...
+    'VariableNames',artT.Properties.VariableNames);
+  
   %% select core period of tone trials
   
   cfg = [];
   cfg.trials = data.trialinfo(:,2) == 1;  % where CS+
-  cfg.toilim = [median(cellfun(@min,data.time)), ...
-    median(cellfun(@min,data.time)) + mtmc.pad];
+  cfg.toilim = [-45 75];  % [median(cellfun(@min,data.time)), ...
+%     median(cellfun(@min,data.time)) + mtmc.pad];
   
   data1 = ft_redefinetrial(cfg,data);
   
@@ -74,8 +85,13 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   trlmat = cat(3,data1.trial{:});
   nancnt = movmean(movmax(isnan(trlmat),ceil(mtmc.t_ftimwin(1)*fsample),2),3,3);
   for ch = 1:numel(data.label)
-    fig = figure(ch); clf; fig.WindowStyle = 'docked';
-    imagesc(data1.time{1},1:numel(data1.trial),squeeze(nancnt(ch,:,:))');
-    colormap(jet); colorbar;
+%     fig = figure(ch); clf; fig.WindowStyle = 'docked';
+%     imagesc(data1.time{1},1:numel(data1.trial),squeeze(nancnt(ch,:,:))');
+%     colormap(jet); colorbar;
+    RartT.ArtifactFree(ch) = sum(nancnt(:) == 0)/numel(nancnt);
+    RartT.SubtleArts(ch) = sum(nancnt(:) > 0 & nancnt(:) < 0.5)/numel(nancnt);
+    RartT.NoticeableArts(ch) = sum(nancnt(:) > 0.5 & nancnt(:) < 1)/numel(nancnt);
+    RartT.VisibleNaNs(ch) = sum(nancnt(:) == 1)/numel(nancnt);
   end
+  artT = [artT; RartT];
 end

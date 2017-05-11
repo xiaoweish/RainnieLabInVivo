@@ -210,7 +210,7 @@ end
 goodchs{1} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft2s
 % {'AD*','-AD16'};   before mtmfft
-ratT.mPFC{1} = 'AD05';
+ratT.mPFC{1} = 'AD05';  % neither have any artifacts in core trials
 ratT.BLA{1} = 'AD10';   % selected by ridge prominence
 ratT.finalch(1) = true;
 
@@ -218,8 +218,8 @@ goodchs{2} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD08';...
   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD16'};  % all but 'AD07';'AD15'; from mtmconvol
 % before mtmfft:  {'AD*'}; % was ,'-AD04','-AD07','-AD08','-AD15'
 % but NONE of these cause more than 152 ms of clipping within core trials
-ratT.mPFC{2} = 'AD04';  % selected by ridge prominence
-ratT.BLA{2} = 'AD12';   % selected by ridge prominence, 13 seems to have focal seizure activity after shocks
+ratT.mPFC{2} = 'AD04';  % selected by ridge prominence, 1, 6, or 8 would have no visible artifacts
+ratT.BLA{2} = 'AD12';   % selected by ridge prominence, 9 would have no noticeable artifacts, 10 & 14 would have fewer, 13 seems to have focal seizure activity after shocks & during tones
 ratT.finalch(2) = true;
 
 goodchs{3} = {'AD01';'AD02';'AD03';'AD04';'AD05'; ...  % 6 & 8 were disabled during recording
