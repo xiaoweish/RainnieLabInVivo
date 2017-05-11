@@ -25,9 +25,9 @@ normtype.pow  = 'ZdB';        % pseudo-z-score of dB transformed spectrograms
 redonorm  = false;         % to ignore & overwrite old tone files
 redoavg   = false;         % to ignore & overwrite old block files
 compare   = false;         % to plot distributions before vs. after normalization
-plttone   = true;         % to plot spectrograms for each tone
+plttone   = false;         % to plot spectrograms for each tone
 pltblk    = true;         % to plot spectrograms for each block of 3-4 tones
-skiprats  = 1;           % already processed or running on another computer
+skiprats  = 1:3;           % already processed or running on another computer
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
@@ -164,7 +164,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         if plttone
           fig = figure(numel(trlsinblk)+t); clf; fig.WindowStyle = 'docked';
           fig.Name = [abbr{p} ' ' stimuli{1} num2str(tn)];
-          [~] = plotFTmatrix_TEM([],freq{t});
+          plotFTmatrix_TEM([],freq{t});
         end
         
         %% reduce data in memory to 2 best channels
@@ -254,7 +254,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         fig = figure(2*max(diff(blkedges))+b); clf; fig.WindowStyle = 'docked';
         fig.Name = blknames{b};
           
-        plotFTmatrix_TEM([],freq)
+        plotFTmatrix_TEM([],freq);
       end   % if plt
 
       %% save renamed 2ch freq file

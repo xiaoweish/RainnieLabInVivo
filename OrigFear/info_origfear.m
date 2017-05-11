@@ -219,7 +219,7 @@ goodchs{2} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD08';...
 % before mtmfft:  {'AD*'}; % was ,'-AD04','-AD07','-AD08','-AD15'
 % but NONE of these cause more than 152 ms of clipping within core trials
 ratT.mPFC{2} = 'AD04';  % selected by ridge prominence
-ratT.BLA{2} = 'AD12';   % selected by ridge prominence
+ratT.BLA{2} = 'AD12';   % selected by ridge prominence, 13 seems to have focal seizure activity after shocks
 ratT.finalch(2) = true;
 
 goodchs{3} = {'AD01';'AD02';'AD03';'AD04';'AD05'; ...  % 6 & 8 were disabled during recording
