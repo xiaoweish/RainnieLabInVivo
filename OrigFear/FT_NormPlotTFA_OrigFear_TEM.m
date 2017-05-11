@@ -24,7 +24,7 @@ normtype.pow  = 'ZdB';        % pseudo-z-score of dB transformed spectrograms
                             % scripts work for coherence!!
 redonorm  = false;         % to ignore & overwrite old tone files
 redoavg   = false;         % to ignore & overwrite old block files
-compare   = true;         % to plot distributions before vs. after normalization
+compare   = false;         % to plot distributions before vs. after normalization
 plttone   = true;         % to plot spectrograms for each tone
 pltblk    = true;         % to plot spectrograms for each block of 3-4 tones
 skiprats  = 1;           % already processed or running on another computer
@@ -163,6 +163,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
 
         if plttone
           fig = figure(numel(trlsinblk)+t); clf; fig.WindowStyle = 'docked';
+          fig.Name = [abbr{p} ' ' stimuli{1} num2str(tn)];
           [~] = plotFTmatrix_TEM([],freq{t});
         end
         
@@ -176,7 +177,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         
       end   % for trial
       
-      %% pause to close figures
+      %% pause to examine figures
       
       if compare || plttone
         keyboard
@@ -251,17 +252,24 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       if pltblk
         fig = figure(2*max(diff(blkedges))+b); clf; fig.WindowStyle = 'docked';
-        
+        fig.Name = blknames{b};
+          
         plotFTmatrix_TEM([],freq)
-                  
-        keyboard % pause to check output
       end   % if plt
+
       %% save renamed 2ch freq file
       
       disp(['Saving freq to ' groupoutput])
       save(groupoutput,'freq');
       
     end   % for block
+    
+    %% pause to examine figures
+      
+      if pltblk
+        keyboard
+      end
+      
   end   % for spectral field
   rattime(r) = toc;
   
