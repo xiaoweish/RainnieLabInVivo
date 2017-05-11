@@ -4,12 +4,12 @@ function [cfg] = plotFTmatrix_TEM(cfg, freq)
 %   properly labeled axes.
 %
 % Additional optional cfg fields include:
-%   fticks  = frequency values where tick marks should be placed
-%   tticks  = time values where tick marks should be placed
-%   cticks  = color axis values where tick marks should be placed
-%   nticks  = 1x2 vector of integers representing the min & max # of tick marks
-%             to be generated automatically if any of the above are omitted
-%             (default depends on # of subplots)
+%   fticks  = frequency values where tick marks should be placed (>= 3 elements)
+%   tticks  = time values where tick marks should be placed (>= 3 elements)
+%   cticks  = color axis values where tick marks should be placed (>= 3 elements)
+%     or any of the above can be replaced by a 1x2 vector of integers
+%     representing the min & max # of tick marks to be generated automatically
+%     (default depends on # of subplots)
 %
 % written 5/3/17 by Teresa E. Madsen, Ph.D.
 
@@ -84,21 +84,43 @@ else
   nfigs = 1;
 end
 
-if ~isfield(cfg,'nticks') || isempty(cfg.nticks)
+if ~isfield(cfg,'fticks') || isempty(cfg.fticks)
   switch nrows
-    case 1;     cfg.nticks = [8 15];
-    case 2;     cfg.nticks = [7 13];
-    case 3;     cfg.nticks = [6 11];
-    case 4;     cfg.nticks = [5 9];
-    case 5;     cfg.nticks = [4 7];
-    otherwise;  cfg.nticks = [3 5]; 
+    case 1;     cfg.fticks = [8 15];
+    case 2;     cfg.fticks = [7 13];
+    case 3;     cfg.fticks = [6 11];
+    case 4;     cfg.fticks = [5 9];
+    case 5;     cfg.fticks = [4 7];
+    otherwise;  cfg.fticks = [3 5]; 
       warning('This many subplots may be too small to read.')
+  end
+end
+
+if ~isfield(cfg,'tticks') || isempty(cfg.tticks)
+  switch ncols
+    case 1;     cfg.tticks = [8 15];
+    case 2;     cfg.tticks = [7 13];
+    case 3;     cfg.tticks = [6 11];
+    case 4;     cfg.tticks = [5 9];
+    case 5;     cfg.tticks = [4 7];
+    otherwise;  cfg.tticks = [3 5]; 
+      warning('This many subplots may be too small to read.')
+  end
+end
+
+if ~isfield(cfg,'cticks') || isempty(cfg.cticks)
+  switch nrows
+    case 1;     cfg.cticks = [6 11];
+    case 2;     cfg.cticks = [5 9];
+    case 3;     cfg.cticks = [4 7];
+    otherwise;  cfg.cticks = [3 5]; 
   end
 end
 
 %% choose ticks for freqency axis
 
-if ~isfield(cfg,'fticks') || isempty(cfg.fticks)
+if numel(cfg.fticks) < 3
+  nticks = cfg.fticks;
   linspc = diff(freq.freq);
   logspc = freq.freq(2:end)./freq.freq(1:end-1);
   if ~isfield(cfg,'tol') || isempty(cfg.tol)
@@ -106,21 +128,21 @@ if ~isfield(cfg,'fticks') || isempty(cfg.fticks)
   end
   if ~any(abs(linspc-mean(linspc)) > cfg.tol) % linear spacing
     faxis = freq.freq;
-    cfg.fticks = [];
+    cfg.fticks = [];  % let Matlab decide
   else
     faxis = 1:numel(freq.freq);
     if ~any(abs(logspc-mean(logspc)) > cfg.tol) % log spacing
       P = unique(nextpow2(freq.freq));
-      while numel(P) < cfg.nticks(1)
+      while numel(P) < nticks(1)
         P = unique([P-diff(P(1:2))/2; P]);
       end
-      while numel(P) > cfg.nticks(2)
+      while numel(P) > nticks(2)
         P = P(1:2:end);
       end
       cfg.fticks = unique(round(2.^P));
     else  % linearly space nticks indices throughout freq.freq
       ftickI = round(linspace(nearest(freq.freq,1),numel(freq.freq), ...
-        round(mean(cfg.nticks))));
+        round(mean(nticks))));
       cfg.fticks = unique(round(freq.freq(ftickI)));
     end
   end
@@ -137,12 +159,13 @@ ftickI = unique(ftickI);
 
 %% choose ticks for time axis
 
-if ~isfield(cfg,'tticks') || isempty(cfg.tticks)
+if numel(cfg.tticks) < 3
+  nticks = cfg.tticks;
   if freq.time(1) < 0 && freq.time(end) > 0   % 0 should be a tick
     t = gcd(round(freq.time(end)),round(-freq.time(1)));  % might be stimulus duration
-    if range(freq.time)/t < (cfg.nticks(2) - 1)  % should also be a tick
-      if range(freq.time)/t < (cfg.nticks(1) - 1)
-        td = floor(t/(range(freq.time)/(cfg.nticks(2) - 1)));
+    if range(freq.time)/t < (nticks(2) - 1)  % should also be a tick
+      if range(freq.time)/t < (nticks(1) - 1)
+        td = floor(t/(range(freq.time)/(nticks(2) - 1)));
         while rem(t,td) ~= 0 && td > 1
           td = td - 1;
         end
@@ -151,19 +174,20 @@ if ~isfield(cfg,'tticks') || isempty(cfg.tticks)
       cfg.tticks = (ceil(freq.time(1)/t):floor(freq.time(end)/t))*t;
     else
       cfg.tticks = unique(round(linspace(0,round(freq.time(end)), ...
-        round(mean(cfg.nticks)*freq.time(end)/range(freq.time)))));
+        round(mean(nticks)*freq.time(end)/range(freq.time)))));
       cfg.tticks = unique(round([0:-mean(diff(cfg.tticks)):round(freq.time(1)) ...
         cfg.tticks]));
     end
   else
     cfg.tticks = unique(round(linspace(round(freq.time(1)),round(freq.time(end)), ...
-      round(mean(cfg.nticks)))));
+      round(mean(nticks)))));
   end
 end
 
 %% choose ticks for color axis (power, coherence, etc.)
 
-if ~isfield(cfg,'cticks') || isempty(cfg.cticks)
+if numel(cfg.cticks) < 3
+  nticks = cfg.cticks;
   crange = [min(min(freq.(cfg.parameter),[],3),[],2) ...
     max(max(freq.(cfg.parameter),[],3),[],2)];
   
@@ -171,7 +195,7 @@ if ~isfield(cfg,'cticks') || isempty(cfg.cticks)
     crange(:,1) = -crange(:,2);   % coloraxis should be symmetrical around 0
   end
   
-  scale = 2^nextpow2(max(diff(crange,1,2))/round(mean(cfg.nticks)));
+  scale = 2^nextpow2(max(diff(crange,1,2))/round(mean(nticks)));
   srcr = [floor(crange(:,1)/scale) ceil(crange(:,2)/scale)];   % scaled and rounded color range
   cfg.cticks = (min(srcr(:,1)):max(srcr(:,2)))*scale;
 end

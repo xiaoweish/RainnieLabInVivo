@@ -19,15 +19,15 @@ info_origfear   % load all background info & final parameters
 
 spectype  = 'mtmconvol';  % w/ overlapping trials as moving windows
 winlen    = '';           % movwin length as string, if applicable, '' if not
-% normtype.pow  = 'ZdB';        % pseudo-z-score of dB transformed spectrograms
-normtype.coh  = 'Zraw';     % FIXME:  none of the aggregating/averaging
+normtype.pow  = 'ZdB';        % pseudo-z-score of dB transformed spectrograms
+% normtype.coh  = 'Zraw';     % FIXME:  none of the aggregating/averaging
                             % scripts work for coherence!!
-redonorm  = true;         % to ignore & overwrite old tone files
-redoavg   = true;         % to ignore & overwrite old block files
+redonorm  = false;         % to ignore & overwrite old tone files
+redoavg   = false;         % to ignore & overwrite old block files
 compare   = true;         % to plot distributions before vs. after normalization
 plttone   = true;         % to plot spectrograms for each tone
 pltblk    = true;         % to plot spectrograms for each block of 3-4 tones
-skiprats  = [];           % already processed or running on another computer
+skiprats  = 1;           % already processed or running on another computer
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
@@ -208,14 +208,18 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       if any(cellfun(@isempty, freq))
         cfg.inputfile = outputfiles; % cell containing tone output filenames
+        cfg.(chcfg) = [ratT.mPFC(r) ratT.BLA(r); ... 	% keep in their cells!
+          ratT.BLA(r) ratT.mPFC(r)];  % either order should be kept
+        
         freq = ft_appendfreq(cfg);
       else
         freq = ft_appendfreq(cfg, freq{:});  % use data in memory
       end
       
       cfg = [];
-      cfg.variance      = 'yes';
-      cfg.jackknife     = 'yes';
+%       cfg.variance      = 'yes';  % does not omit nans with either of these, but I
+%       cfg.jackknife     = 'yes';  % could fix that by adding 'omitnan' to sums (e.g., line 141)
+%                                   % and changing nrpt to sum(~isnan()) (e.g., line 140)
       
       freq = ft_freqdescriptives(cfg, freq);
       
