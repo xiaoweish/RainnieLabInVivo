@@ -128,7 +128,9 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   yyaxis right; plot(RartT.BL_ArtifactFree,'DisplayName','BL_ArtifactFree'); 
   hold all; plot(RartT.Tone_ArtifactFree,'DisplayName','Tone_ArtifactFree'); 
 
-  artT = [artT; RartT];
+  artT = [artT; RartT]; %#ok<AGROW>
 end
 
 clearvars dat* -except datafolder
+
+writetable(artT,[datafolder 'allrats_selectChsbyNaNs.csv'])
