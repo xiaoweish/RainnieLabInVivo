@@ -211,30 +211,30 @@ goodchs{1} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft/mtmconvol, verified by selectChsbyNaNs
 % {'AD*','-AD16'};   before mtmfft
 ratT.mPFC{1} = 'AD05';  % neither have any artifacts in core trials
-ratT.BLA{1} = 'AD10';   % selected by ridge prominence
+ratT.BLA{1} = 'AD09';   % was 'AD10';   % selected by ridge prominence, but it has strangely reduced background power during recall
 ratT.finalch(1) = true;
 
 goodchs{2} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD08';...
   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD16'};  % all but 'AD07';'AD15'; from mtmconvol, verified worst by selectChsbyNaNs
 % before mtmfft:  {'AD*'}; % was ,'-AD04','-AD07','-AD08','-AD15'
 % but NONE of these cause more than 152 ms of clipping within core trials
-ratT.mPFC{2} = 'AD04';  % selected by ridge prominence, 1 or 6 would have only subtle artifacts
-ratT.BLA{2} = 'AD12';   % selected by ridge prominence, 9, 10, or 14 would have only subtle artifacts, 13 seems to have focal seizure activity after shocks & during tones
+ratT.mPFC{2} = 'AD01'; % was 'AD04';  % selected by ridge prominence, 1 or 6 would have only subtle artifacts
+ratT.BLA{2} = 'AD09'; % was 'AD12';   % selected by ridge prominence, 9, 10, or 14 would have only subtle artifacts, 13 seems to have focal seizure activity after shocks & during tones
 ratT.finalch(2) = true;
 
 goodchs{3} = {'AD01';'AD02';'AD03';'AD04';'AD05'; ...  % 6 & 8 were disabled during recording
   'AD10';'AD11';'AD12';'AD13';'AD14';'AD15'};   % all but 'AD07';'AD09'; ;'AD16', from mtmconvol, verified worst by selectChsbyNaNs
 % before mtmfft:  {'AD*','-AD06','-AD08','-AD13','-AD16'}; % maybe ,'-AD07','-AD09'
 % but these clip the same amount as others.
-ratT.mPFC{3} = 'AD05';  % selected by ridge prominence, 3 has fewer noticeable artifacts
+ratT.mPFC{3} = 'AD03'; % was 'AD05';  % selected by ridge prominence, 3 has fewer noticeable artifacts
 ratT.BLA{3} = 'AD10';   % selected by ridge prominence, least artifacts in region, 1, 4, & 14 seem like they could be shorted together
 ratT.finalch(3) = true;
 
 goodchs{4} = {'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all but 'AD01'; from mtmconvol, verified worst by selectChsbyNaNs
 % before mtmfft:  {'AD*','-AD16'};   % others clip similar amounts (medium)
-ratT.mPFC{4} = 'AD03';  % selected by ridge prominence, 6 or 7 would have only subtle artifacts
-ratT.BLA{4} = 'AD12';   % selected by ridge prominence, 9 or 15 would have only subtle artifacts
+ratT.mPFC{4} = 'AD07'; % was 'AD03';  % selected by ridge prominence, 6 or 7 would have only subtle artifacts
+ratT.BLA{4} = 'AD09'; % was 'AD12';   % selected by ridge prominence, 9 or 15 would have only subtle artifacts
 ratT.finalch(4) = true;
 
 goodchs{5} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...

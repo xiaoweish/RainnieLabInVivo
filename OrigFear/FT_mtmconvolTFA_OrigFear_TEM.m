@@ -295,15 +295,6 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       cfg.trials  = ismember(tmpdat.trialinfo, trlinfo(tr,:), 'rows');
       
       freq = ft_freqanalysis(cfg,tmpdat);
-      %%% Fully negative cross-spectra occur at timebins where the channels have
-      %%% opposite phases - maybe this is normal???
-      %%% Yes.  See http://webpages.ursinus.edu/lriley/ref/complex/node1.html
-      %%% I just need to take abs() instead of real() to get the magnitude.
-      
-      %%% Now troubleshooting powspctra at freq(1), since that seems to be the
-      %%% source of the abs(cohspctrm) > 1 problem discovered below.  2nd taper of
-      %%% 1st frequency is very small (1.5e-11, vs 0.2 for same taper of freq(2)).
-      %%% Nevermind.  That^ was because I was using real() instead of abs().
       
       %% check for errors
       
@@ -342,22 +333,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       stat = ft_connectivityanalysis(cfg,freq);
       %%% abs(stat.cohspctrm) > 1 is DEFINITELY NOT NORMAL and only occurs on
-      %%% stat.freq(1), caused by weird oscillation in power spectra at freq(1)
-      
-      % skip this error check if not freshly calculated, as we won't have prop2
-      % to compare to
-      if any(isnan(stat.cohspctrm(:)))
-        [uI, prop3, nanI] = findnans_TEM(stat.cohspctrm);
-        if prop3(end) > prop2(end)
-          warning(['stat.cohspctrm is ' num2str(prop3(end)*100) '% NaNs'])
-          if prop3(end)/prop2(end) > 1.25  % more than 25% increase from crsspctrm
-            figure; cfg = []; cfg.plt = true; findnans_TEM(stat, cfg);
-            keyboard;
-          end
-        end
-      else
-        prop3 = 0;
-      end
+      %%% stat.freq(1) ... maybe? not able to replicate it now...rechecking all
+      %%% files to be sure.
     end
     
     %% check for errors
@@ -365,12 +342,27 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     assert(size(stat.labelcmb,1) == numel(goodchs{r})*(numel(goodchs{r})-1)/2)
     assert(all(ismembertol(stat.freq, mtmc.foi, tol, 'DataScale', 1)))
     assert(all(ismembertol(stat.time, mtmc.toi, tol, 'DataScale', 1)))
-    assert(~any(any(all(isnan(stat.cohspctrm),3))))   
+    assert(~any(any(all(isnan(stat.cohspctrm),3))))
     % no channel-pair or freq is NaNs across all time
-      
+    
+    if any(isnan(stat.cohspctrm(:)))
+      [uI, prop3, nanI] = findnans_TEM(stat.cohspctrm);
+      if ~(existfile_TEM(outputpow) && existfile_TEM(outputcoh) && ~redo) % prop2 wasn't calculated
+        if prop3(end) > prop2(end)
+          warning(['stat.cohspctrm is ' num2str(prop3(end)*100) '% NaNs'])
+          if prop3(end)/prop2(end) > 1.25  % more than 25% increase from crsspctrm
+            figure; cfg = []; cfg.plt = true; findnans_TEM(stat, cfg);
+            keyboard;
+          end
+        end
+      end
+    else
+      prop3 = 0;
+    end
+    
     maxabove0 = max(abs(stat.cohspctrm(:)),[],'omitnan')-1;
     if maxabove0 > 10^-15
-      [chgt1,fgt1,tgt1] = ind2sub(size(stat.cohspctrm), find(maxabove0 > 10^-15));
+      [chgt1,fgt1,tgt1] = ind2sub(size(stat.cohspctrm), find(maxabove0 > 10^-15)); %#ok<ASGLU> used for debugging
       error('coherence values should not be >1')
     elseif existfile_TEM(outputpow) && existfile_TEM(outputcoh) && ~redo
       continue  % to next trial
@@ -423,9 +415,11 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     if any(isnan(freq.powspctrm(:)))
       [uI, prop4, nanI] = findnans_TEM(freq.powspctrm);
       warning(['freq.powspctrm is ' num2str(prop4(end)*100) '% NaNs'])
-      if prop4(end)-prop1(end) > 0.25  % 25% more than orig powspctrm
-        figure; cfg = []; cfg.plt = true; findnans_TEM(freq, cfg);
-        keyboard; % findnans_TEM(freq.powspctrm,true);
+      if ~(existfile_TEM(outputpow) && existfile_TEM(outputcoh) && ~redo) % prop1 wasn't calculated
+        if prop4(end)-prop1(end) > 0.25  % 25% more than orig powspctrm
+          figure; cfg = []; cfg.plt = true; findnans_TEM(freq, cfg);
+          keyboard; % findnans_TEM(freq.powspctrm,true);
+        end
       end
     else
       prop4 = 0;

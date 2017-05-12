@@ -65,12 +65,14 @@ while ~stop
     for c = 1:numel(tmp)
       cellstr = [fullstr '{' num2str(c) '}'];
       tmpfield = tmp{c};
-      if isstruct(tmpfield)   % don't need the other outputs because we won't be digging any deeper
-        % remove largest subfield, even if expected - these multi-file merge
-        % points are what cause the cfg history to expand exponentially, and
-        % earlier steps will be preserved in those files anyway
+      if isstruct(tmpfield) && isfield(tmpfield,'outputfile') ...
+          && ~isempty(tmpfield.outputfile)   
+        % Remove largest subfield, even if expected (strings in 'expected' are
+        % now preapproved for replacement).  These multi-file merge points are
+        % what cause the cfg history to expand exponentially, and earlier steps
+        % will be preserved in those files anyway.
         [dataout] = rmvbiggestfield(dataout, tmpfield, cellstr, {}, expected);
-        % expected is now preapproved for replacement
+        % Don't need the other outputs because we won't be digging any deeper.
       else
         dataout = rmvfield(dataout, tmpfield, cellstr);
       end
@@ -129,7 +131,12 @@ while ~stop && isstruct(tmp)
   [~,I] = max(bytes);
   fullstr = [fullstr '.' fields{I}];  %#ok<AGROW> % append largest field to full dataout pointer
   if ~ismember(fields{I}, expected)   % if unexpected fieldname
-    preapproved = ismember(fields{I}, preapproved);   % convert to boolean
+    if any(strcmp(fields,'outputfile'))
+      preapproved = ismember(fields{I}, preapproved);   % convert to boolean
+    else
+      warning('no outputfile field at this level')
+      preapproved = false;  % require approval in this case
+    end
     [dataout] = rmvfield(dataout, tmp.(fields{I}), fullstr, preapproved);
     stop = true;
   end

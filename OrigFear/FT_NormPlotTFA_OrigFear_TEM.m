@@ -21,13 +21,13 @@ spectype  = 'mtmconvol';  % w/ overlapping trials as moving windows
 winlen    = '';           % movwin length as string, if applicable, '' if not
 normtype.pow  = 'ZdB';        % pseudo-z-score of dB transformed spectrograms
 % normtype.coh  = 'Zraw';     % FIXME:  none of the aggregating/averaging
-                            % scripts work for coherence!!
-redonorm  = false;         % to ignore & overwrite old tone files
-redoavg   = false;         % to ignore & overwrite old block files
-compare   = false;         % to plot distributions before vs. after normalization
-plttone   = false;         % to plot spectrograms for each tone
+% scripts work for coherence!!
+redonorm  = false;        % to ignore & overwrite old tone files
+redoavg   = true;         % to ignore & overwrite old block files
+compare   = false;        % to plot distributions before vs. after normalization
+plttone   = true;         % to plot spectrograms for each tone
 pltblk    = true;         % to plot spectrograms for each block of 3-4 tones
-skiprats  = 1:3;           % already processed or running on another computer
+skiprats  = [1:3 7:13];         % already processed or input data not ready
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
@@ -73,6 +73,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     BLfreq = rmvlargefields_TEM(inputfile);
     
     %% loop through blocks of 3-4 tones, normalizing each tone, then averaging
+    % and reduce to 2 region-representative channels
     
     for b = 1:numel(blknames)-1
       %% define & check for outputfile
@@ -160,7 +161,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         freq{t} = BLnorm_TEM(cfg,[],BLfreq,compare);
         
         %% plot spectrograms
-
+        
         if plttone
           fig = figure(numel(trlsinblk)+t); clf; fig.WindowStyle = 'docked';
           fig.Name = [abbr{p} ' ' stimuli{1} num2str(tn)];
@@ -179,7 +180,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       %% pause to examine figures
       
-      if compare || plttone
+      if (compare || plttone) && any(~cellfun(@isempty, freq))
         keyboard
       end
       
@@ -208,38 +209,43 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       cfg.tolerance = tol;
       
       if any(cellfun(@isempty, freq))
-        cfg.inputfile = outputfiles; % cell containing tone output filenames
+        %         cfg.inputfile = outputfiles; % cell containing tone output filenames
         cfg.(chcfg) = [ratT.mPFC(r) ratT.BLA(r); ... 	% keep in their cells!
           ratT.BLA(r) ratT.mPFC(r)];  % either order should be kept
-        
-        freq = ft_appendfreq(cfg);
-      else
-        freq = ft_appendfreq(cfg, freq{:});  % use data in memory
+        for t = find(cellfun(@isempty, freq))
+          freq{t} = rmvlargefields_TEM(outputfiles{t});  % clear historical metadata
+        end
       end
+      %         freq = ft_appendfreq(cfg);
+      %       else
+      freq = ft_appendfreq(cfg, freq{:});  % use data in memory
+      %       end
       
       cfg = [];
-%       cfg.variance      = 'yes';  % does not omit nans with either of these, but I
-%       cfg.jackknife     = 'yes';  % could fix that by adding 'omitnan' to sums (e.g., line 141)
-%                                   % and changing nrpt to sum(~isnan()) (e.g., line 140)
+      %       cfg.variance      = 'yes';  % does not omit nans with either of these, but I
+      %       cfg.jackknife     = 'yes';  % could fix that by adding 'omitnan' to sums (e.g., line 141)
+      %                                   % and changing nrpt to sum(~isnan()) (e.g., line 140)
       
       freq = ft_freqdescriptives(cfg, freq);
+      freq = rmvlargefields_TEM(freq);  % clear historical metadata
       
-%       %% old: using ft_freqgrandaverage via meanfreqomitnan
-%       % fine for powspctrm, but doesn't support cohspctrm
-%       
-%       cfgblock              = [];
-%       cfgblock.parameter    = [fields{sf} 'spctrm'];
-%       cfgblock.(chcfg)      = [ratT.mPFC(r) ratT.BLA(r)]; % keep in their cells!
-%       %       cfgblock.outputfile   = groupoutput;
-%       
-%       if any(cellfun(@isempty, freq))
-%         cfgblock.inputfile = outputfiles; % cell containing tone output filenames
-%         freq = meanfreqomitnan_TEM(cfgblock);
-%       else
-%         freq = meanfreqomitnan_TEM(cfgblock, freq{:});  % use data in memory
-%       end
-%       
+      %       %% old: using ft_freqgrandaverage via meanfreqomitnan
+      %       % fine for powspctrm, but doesn't support cohspctrm
+      %
+      %       cfgblock              = [];
+      %       cfgblock.parameter    = [fields{sf} 'spctrm'];
+      %       cfgblock.(chcfg)      = [ratT.mPFC(r) ratT.BLA(r)]; % keep in their cells!
+      %       %       cfgblock.outputfile   = groupoutput;
+      %
+      %       if any(cellfun(@isempty, freq))
+      %         cfgblock.inputfile = outputfiles; % cell containing tone output filenames
+      %         freq = meanfreqomitnan_TEM(cfgblock);
+      %       else
+      %         freq = meanfreqomitnan_TEM(cfgblock, freq{:});  % use data in memory
+      %       end
+      %
       %% rename each channel to the region it represents
+      % original labels are preserved in freq.cfg.channel
       
       for rrc = 1:numel(regions)
         if ~strcmp(ratT.(regions{rrc}){r},'none')
@@ -253,10 +259,10 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       if pltblk
         fig = figure(2*max(diff(blkedges))+b); clf; fig.WindowStyle = 'docked';
         fig.Name = blknames{b};
-          
+        
         plotFTmatrix_TEM([],freq);
       end   % if plt
-
+      
       %% save renamed 2ch freq file
       
       disp(['Saving freq to ' groupoutput])
@@ -265,11 +271,11 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     end   % for block
     
     %% pause to examine figures
-      
-      if pltblk
-        keyboard
-      end
-      
+    
+    if pltblk
+      keyboard
+    end
+    
   end   % for spectral field
   rattime(r) = toc;
   
@@ -281,4 +287,3 @@ end   % for rat
 
 waitbar(1, wb, ['Done!  Total time: ' ...
   num2str(sum(rattime,'omitnan')/60) ' minutes']);
-

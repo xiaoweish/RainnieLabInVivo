@@ -88,6 +88,8 @@ if nargin < 2 || isempty(freq)
   end
 end
 
+freq = rmvlargefields_TEM(freq);  % clear historical metadata
+
 if ~isfield(cfg,'parameter') || isempty(cfg.parameter)
   cfg.parameter = 'powspctrm'; % default
 end
