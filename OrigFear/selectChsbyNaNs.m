@@ -14,9 +14,9 @@ cthresh   = 3;      % and this clipping threshold
 redo      = false;  % to ignore & overwrite old files
 skiprats  = [];     % already processed or running on another computer
 
-artT = table([],[],[],[],[],[], ...
-  'VariableNames',{'Rat','Channel','ArtifactFree','SubtleArts', ...
-  'NoticeableArts','VisibleNaNs'});
+artT = table([],[],[],[],[],[],[], ...
+  'VariableNames',{'Rat','Channel','BL_ArtifactFree','Tone_ArtifactFree', ...
+  'SubtleArts','NoticeableArts','VisibleNaNs'});
 
 %% full loop
 
@@ -44,10 +44,25 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   
   %% preallocate table
   
-  RartT = table(repmat(ratT.ratnums(r),numel(data.label),1), ...
-    data.label, nan(numel(data.label),1), nan(numel(data.label),1), ...
+  RartT = table(repmat(ratT.ratnums(r),numel(data.label),1), data.label, ...
     nan(numel(data.label),1), nan(numel(data.label),1), ...
-    'VariableNames',artT.Properties.VariableNames);
+    nan(numel(data.label),1), nan(numel(data.label),1), ...
+    nan(numel(data.label),1), 'VariableNames',artT.Properties.VariableNames);
+  
+  %% separate baseline
+  
+  cfg = [];
+  cfg.trials = data.trialinfo(:,2) == 0;  % where no CS
+  
+  data1 = ft_selectdata(cfg,data);
+  
+  %% detect artifact free times
+  
+  nancnt = movmax(isnan([data1.trial{:}]),floor(mtmc.pad*fsample),2);
+  
+  for ch = 1:numel(data.label)
+    RartT.BL_ArtifactFree(ch) = sum(~nancnt(ch,:))/numel(nancnt(ch,:));
+  end
   
   %% select core period of tone trials
   
@@ -83,15 +98,37 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       tpts = cellfun(@numel,data1.time);
   end
   trlmat = cat(3,data1.trial{:});
+  
+  %% mask times with NaNs on all chs
+  
+  shockt = repmat(movmax(all(isnan(trlmat),1), ...
+    ceil(mtmc.t_ftimwin(1)*fsample),2),[numel(data.label), 1, 1]);
+  trlmat(shockt) = zeros;
+  
+  %% count remaining NaNs
+  
   nancnt = movmean(movmax(isnan(trlmat),ceil(mtmc.t_ftimwin(1)*fsample),2),3,3);
   for ch = 1:numel(data.label)
 %     fig = figure(ch); clf; fig.WindowStyle = 'docked';
 %     imagesc(data1.time{1},1:numel(data1.trial),squeeze(nancnt(ch,:,:))');
 %     colormap(jet); colorbar;
-    RartT.ArtifactFree(ch) = sum(nancnt(:) == 0)/numel(nancnt);
-    RartT.SubtleArts(ch) = sum(nancnt(:) > 0 & nancnt(:) < 0.5)/numel(nancnt);
-    RartT.NoticeableArts(ch) = sum(nancnt(:) > 0.5 & nancnt(:) < 1)/numel(nancnt);
-    RartT.VisibleNaNs(ch) = sum(nancnt(:) == 1)/numel(nancnt);
+    RartT.Tone_ArtifactFree(ch) = sum(sum(nancnt(ch,:,:) == 0,3),2) ...
+      /numel(nancnt(ch,:,:));
+    RartT.SubtleArts(ch) = sum(sum(nancnt(ch,:,:) > 0 & nancnt(ch,:,:) < 0.5,3),2) ...
+      /numel(nancnt(ch,:,:));
+    RartT.NoticeableArts(ch) = sum(sum(nancnt(ch,:,:) > 0.5 & nancnt(ch,:,:) < 1,3),2) ...
+      /numel(nancnt(ch,:,:));
+    RartT.VisibleNaNs(ch) = sum(sum(nancnt(ch,:,:) == 1,3),2) ...
+      /numel(nancnt(ch,:,:));
   end
+  fig = figure(r); clf; fig.WindowStyle = 'docked';
+  plot(RartT.SubtleArts,'DisplayName','SubtleArts'); hold all;
+  plot(RartT.NoticeableArts,'DisplayName','NoticeableArts');
+  plot(RartT.VisibleNaNs,'DisplayName','VisibleNaNs');
+  yyaxis right; plot(RartT.BL_ArtifactFree,'DisplayName','BL_ArtifactFree'); 
+  hold all; plot(RartT.Tone_ArtifactFree,'DisplayName','Tone_ArtifactFree'); 
+
   artT = [artT; RartT];
 end
+
+clearvars dat* -except datafolder
