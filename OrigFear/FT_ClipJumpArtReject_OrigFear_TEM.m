@@ -1,8 +1,8 @@
-%% Removes jump & clipping artifacts ONLY
+%% Removes sharp & clipping artifacts ONLY
 
 info_origfear  % load all background info (filenames, etc)
 
-jthresh = 36;   % z-value threshold for jump artifacts
+sthresh = 36;   % z-value threshold for sharp artifacts (large 2nd derivative)
 cthresh = 3;  % clipping threshold in uV of the 2nd derivative of the data
 redo = true;  % to ignore & overwrite old files
 interactrat = true;   % to select visual artifacts per rat & review all channels after automated detection
@@ -26,7 +26,7 @@ for r = find(~ratT.excluded)'
   % Clean LFP data with individual channel artifacts replaced with NaNs,
   % remerged to include all channels
   outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-    'AllClean_jump' num2str(jthresh) '_clip' num2str(cthresh) ...
+    'AllClean_sharp' num2str(sthresh) '_clip' num2str(cthresh) ...
     '_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
   
   %% check for output file
@@ -46,7 +46,6 @@ for r = find(~ratT.excluded)'
   
   %% load input data
   
-  disp(['Loading ' inputfile])
   data = rmvlargefields_TEM(inputfile);
   
   chfile = cell(size(allchs));
@@ -85,7 +84,7 @@ for r = find(~ratT.excluded)'
     %% check for output file
     
     subfile{ch} = [datafolder num2str(ratT.ratnums(r)) filesep ...
-      'Clean_jump' num2str(jthresh) '_clip' num2str(cthresh) '_' ...
+      'Clean_sharp' num2str(sthresh) '_clip' num2str(cthresh) '_' ...
       allchs{ch} 'SubTrialData_' num2str(ratT.ratnums(r)) '.mat'];
     
     if exist(subfile{ch},'file') && ~redo
@@ -102,32 +101,6 @@ for r = find(~ratT.excluded)'
     
     data1ch = ft_selectdata(cfg,data);
     
-    %% identify sudden "jumps" in the data
-    
-    % set threshold at twice the height of the largest fear-related delta
-    % oscillation, or highest that catches all shocks
-    cfg                                 = [];
-    
-    % channel selection, cutoff and padding
-    cfg.artfctdef.zvalue.channel        = 'AD*';
-    cfg.artfctdef.zvalue.cutoff         = jthresh;
-    cfg.artfctdef.zvalue.trlpadding     = 0;
-    cfg.artfctdef.zvalue.artpadding     = 0.1;
-    cfg.artfctdef.zvalue.fltpadding     = 0;
-    
-    % algorithmic parameters
-    cfg.artfctdef.zvalue.medianfilter   = 'yes';
-    cfg.artfctdef.zvalue.medianfiltord  = 15;  % wide enough not to catch too many short blips
-    cfg.artfctdef.zvalue.absdiff        = 'yes';
-    
-    % make the process interactive
-    cfg.artfctdef.zvalue.interactive    = 'yes';
-    
-    [cfg, artifact.jump] = ft_artifact_zvalue(cfg,data1ch);
-    if cfg.artfctdef.zvalue.cutoff ~= jthresh
-      warning(['jthresh was changed to ' num2str(cfg.artfctdef.zvalue.cutoff)])
-    end
-    
     %% take 1st derivative of signal
     
     cfg = [];
@@ -135,6 +108,26 @@ for r = find(~ratT.excluded)'
     
     d1dat = ft_preprocessing(cfg,data1ch);
     % figure; histfit(movmax(abs(diff([d1dat.trial{:}])),50),2000,'gamma')
+    
+    %% identify sharp changes in the data (abnormally high 1st derivative)
+    
+    % set threshold at highest that catches all shocks
+    cfg                                 = [];
+    
+    % channel selection, cutoff and padding
+    cfg.artfctdef.zvalue.channel        = 'AD*';
+    cfg.artfctdef.zvalue.cutoff         = sthresh;
+    cfg.artfctdef.zvalue.trlpadding     = 0;
+    cfg.artfctdef.zvalue.artpadding     = 0.1;
+    cfg.artfctdef.zvalue.fltpadding     = 0;
+    
+    % make the process interactive
+    cfg.artfctdef.zvalue.interactive    = 'yes';
+    
+    [cfg, artifact.sharp] = ft_artifact_zvalue(cfg,d1dat);
+    if cfg.artfctdef.zvalue.cutoff ~= sthresh
+      warning(['sthresh was changed to ' num2str(cfg.artfctdef.zvalue.cutoff)])
+    end
     
     %% define clipping artifacts
     
@@ -162,12 +155,12 @@ for r = find(~ratT.excluded)'
     %% review artifacts if needed
     
     cfg                               = [];
-    cfg.artfctdef.jump.artifact       = artifact.jump;
+    cfg.artfctdef.sharp.artifact       = artifact.sharp;
     cfg.artfctdef.clip.artifact       = artifact.clip;
     cfg.artfctdef.visual.artifact     = visual;
     
     if interactch
-      % this conserves memory & makes it easier to jump to next artifact
+      % this conserves memory & makes it easier to sharp to next artifact
       cfg.continuous = 'yes'; %#ok<UNRCH> due to setting in 1st section that may be altered   
       cfg.blocksize = 30;
       try
@@ -187,7 +180,7 @@ for r = find(~ratT.excluded)'
       end
       
       % bug in convert_event, lines 180 & 181 should be swapped - prevents
-      % plotting of all but the first large & jump artifacts - but it's easier
+      % plotting of all but the first large & sharp artifacts - but it's easier
       % to just prevent any artifacts from including samples after the end!
       cfg = ft_databrowser(cfg,data1ch);
       
@@ -205,7 +198,7 @@ for r = find(~ratT.excluded)'
     cfg.artfctdef.minaccepttim    = 0.25;
     
     chfile{ch} = [datafolder num2str(ratT.ratnums(r)) filesep ...
-      'Clean_jump' num2str(jthresh) '_clip' num2str(cthresh) '_' ...
+      'Clean_sharp' num2str(sthresh) '_clip' num2str(cthresh) '_' ...
       allchs{ch} 'TrialData_' num2str(ratT.ratnums(r)) '.mat'];
     
     cfg.outputfile                = chfile{ch};
