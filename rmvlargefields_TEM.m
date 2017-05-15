@@ -25,6 +25,11 @@ end
 S = whos('datain');
 bytesin = S.bytes;
 disp(['datain has ~' num2str(bytesin,'%.1g') ' bytes'])
+if bytesin < 2e7
+  dataout = datain;
+  warning('No changes made because datain is smaller than 20 MB')
+  return
+end
 
 if nargin < 2 || isempty(expected)
   expected = {'cfg','previous'};  % defaults

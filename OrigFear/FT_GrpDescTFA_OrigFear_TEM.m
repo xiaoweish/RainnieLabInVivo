@@ -68,7 +68,7 @@ for sf = 1:numel(fields)  % spectral field
     %% load or calculate group average for this block
     
     if loadavg
-      load(outputfile)
+      avgfreq = rmvlargefields_TEM(outputfile);
     elseif calcavg
       makefig(b) = true;  % always remake fig if recalculating avg
       
@@ -166,6 +166,7 @@ for sf = 1:numel(fields)  % spectral field
       cfg.outputfile    = outputfile;
       
       avgfreq = ft_freqdescriptives(cfg, grpfreq);
+    end   % if loadavg or calcavg
       
       %% save max & min for later clims
       
@@ -186,7 +187,6 @@ for sf = 1:numel(fields)  % spectral field
           squeeze(avgfreq.([fields{sf} 'spctrm'])(ch,:,:)));
         axis xy; colorbar; colormap(jet);
       end
-    end   % if loadavg or calcavg
   end   % for blocks - finish computing & plotting all first
   
   %% refine figures
