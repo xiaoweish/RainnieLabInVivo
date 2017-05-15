@@ -2,7 +2,10 @@
 
 info_origfear  % load all background info (filenames, etc)
 
-sthresh = 36;   % z-value threshold for sharp artifacts (large 2nd derivative)
+%%% this isn't working - this value (which catches all shocks on all channels
+%%% for the first rat so far) is already so low it's picking up other spikey
+%%% signals too
+sthresh = 21;   % z-value threshold for sharp artifacts (large 2nd derivative)
 cthresh = 3;  % clipping threshold in uV of the 2nd derivative of the data
 redo = true;  % to ignore & overwrite old files
 interactrat = true;   % to select visual artifacts per rat & review all channels after automated detection
@@ -127,8 +130,10 @@ for r = find(~ratT.excluded)'
     [cfg, artifact.sharp] = ft_artifact_zvalue(cfg,d1dat);
     if cfg.artfctdef.zvalue.cutoff ~= sthresh
       warning(['sthresh was changed to ' num2str(cfg.artfctdef.zvalue.cutoff)])
+      sthresh = cfg.artfctdef.zvalue.cutoff;
     end
-    
+  end
+end
     %% define clipping artifacts
     
     cfg                                 = [];
