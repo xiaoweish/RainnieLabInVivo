@@ -65,16 +65,17 @@ while ~stop
     for c = 1:numel(tmp)
       cellstr = [fullstr '{' num2str(c) '}'];
       tmpfield = tmp{c};
-      if isstruct(tmpfield) && isfield(tmpfield,'outputfile') ...
-          && ~isempty(tmpfield.outputfile)   
-        % Remove largest subfield, even if expected (strings in 'expected' are
-        % now preapproved for replacement).  These multi-file merge points are
-        % what cause the cfg history to expand exponentially, and earlier steps
-        % will be preserved in those files anyway.
+      if isstruct(tmpfield)
+        % Remove largest subfield on same level as an outputfile, even if
+        % expected (strings in 'expected' are now preapproved for replacement).
+        % These multi-file merge points are what cause the cfg history to expand
+        % exponentially, and earlier steps will be preserved in those files
+        % anyway.
         [dataout] = rmvbiggestfield(dataout, tmpfield, cellstr, {}, expected);
-        % Don't need the other outputs because we won't be digging any deeper.
+        % don't need other outputs because we can't dig through multiple layers
+        % of cells.
       else
-        dataout = rmvfield(dataout, tmpfield, cellstr);
+        [dataout] = rmvfield(dataout, tmpfield, cellstr);
       end
     end
     stop = true;
@@ -125,20 +126,24 @@ end
 function [dataout, tmp, fullstr, stop] = rmvbiggestfield(dataout, tmp, fullstr, expected, preapproved)
 % preapproved should be a cellstr, like expected, here
 if nargin < 5 || isempty(preapproved);  preapproved = {};  end
-stop = false;
+stop = false;   % will indicate when a field has been removed
 while ~stop && isstruct(tmp)
   [bytes,fields] = fieldsizes(tmp);
   [~,I] = max(bytes);
   fullstr = [fullstr '.' fields{I}];  %#ok<AGROW> % append largest field to full dataout pointer
   if ~ismember(fields{I}, expected)   % if unexpected fieldname
-    if any(strcmp(fields,'outputfile'))
-      preapproved = ismember(fields{I}, preapproved);   % convert to boolean
-    else
+    if ~any(strcmp(fields,'outputfile'))
       warning('no outputfile field at this level')
-      preapproved = false;  % require approval in this case
+      if ~isstruct(tmp.(fields{I}))   % won't be able to continue looping lower
+        warning('...but this is the end of the nested structures, so last chance!')
+        [dataout,stop] = rmvfield(dataout, tmp.(fields{I}), fullstr, false);  % require approval
+      else
+        % don't even ask to remove the field, just keep digging
+      end
+    else
+      [dataout,stop] = rmvfield(dataout, tmp.(fields{I}), fullstr, ...
+        ismember(fields{I}, preapproved));   % convert to boolean (but keep the cellstr in case removal is not approved)
     end
-    [dataout] = rmvfield(dataout, tmp.(fields{I}), fullstr, preapproved);
-    stop = true;
   end
   tmp = eval(fullstr);  % reduce current substructure to largest field (or replacement string)
 end
@@ -146,9 +151,10 @@ end
 
 %% subfunction:  replace field with short text description
 
-function [dataout] = rmvfield(dataout, tmpfield, fullstr, preapproved) %#ok<INUSL> called in string
+function [dataout,stop] = rmvfield(dataout, tmpfield, fullstr, preapproved) %#ok<INUSL> called in string
 % preapproved should be boolean here
 if nargin < 4 || isempty(preapproved);  preapproved = false;  end
+stop = false;   % will indicate when a field has been removed
 S = whos('tmpfield');
 desc = ['removed: ~' num2str(S.bytes,'%.1g') ' byte ' ...
   strjoin(strsplit(num2str(S.size)),'x') ' ' S.class];
@@ -156,8 +162,10 @@ if S.bytes > 64   % larger than the string to replace it!
   if preapproved 
     disp(['automatically replacing ' fullstr ' with ''' desc])
     eval([fullstr ' = ''' desc ''';']);  % replace field with small string
+    stop = true;
   elseif input(['okay to replace ' fullstr ' with ''' desc '''?  (1/0)  '])  % yes/no
     eval([fullstr ' = ''' desc ''';']);  % replace field with small string
+    stop = true;
   end
 end
 end

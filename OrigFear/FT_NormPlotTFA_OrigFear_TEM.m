@@ -27,7 +27,7 @@ redoavg   = true;         % to ignore & overwrite old block files
 compare   = false;        % to plot distributions before vs. after normalization
 plttone   = true;         % to plot spectrograms for each tone
 pltblk    = true;         % to plot spectrograms for each block of 3-4 tones
-skiprats  = [1:3 7:13];         % already processed or input data not ready
+skiprats  = [1:5 10:13];         % already processed or input data not ready
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
