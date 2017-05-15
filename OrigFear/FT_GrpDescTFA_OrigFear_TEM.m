@@ -199,8 +199,8 @@ for sf = 1:numel(fields)  % spectral field
         subplot(1,2,ch)
         ax = gca;
         ax.XTick = -30:10:60;
-        ax.CLim = [-max(clims.([avgfreq.(chnames){ch,:}])(:),[],'omitnan') ...
-          max(clims.([avgfreq.(chnames){ch,:}])(:),[],'omitnan')];
+        ax.CLim = [-1.5 1.5]; % [-max(clims.([avgfreq.(chnames){ch,:}])(:),[],'omitnan') ...
+%           max(clims.([avgfreq.(chnames){ch,:}])(:),[],'omitnan')];
         xlabel('Time from Tone Onset (s)')
         ylabel('Frequency (Hz)')
         title([avgfreq.(chnames){ch,:}])
