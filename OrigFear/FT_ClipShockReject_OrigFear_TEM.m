@@ -1,12 +1,12 @@
 %% Removes clipping artifacts & shock times ONLY
 
 CleanSlate
-info_origfear  % load all background info (filenames, etc)
+info_origfear           % load all background info (filenames, etc)
 
 cthresh       = 3;      % clipping threshold in uV of the 2nd derivative of the data
-redo          = false;  % to ignore & overwrite old files
+redo          = true;   % to ignore & overwrite old files
 interactrat   = true;   % to select visual artifacts per rat & review all channels after automated detection
-interactch    = false;   % to select visual artifacts per channel
+interactch    = false;  % to select visual artifacts per channel
 
 %% preallocate variables that aggregate info across all rats
 
@@ -87,8 +87,8 @@ for r = find(~ratT.excluded)'
     assert(isequal(data.trialinfo(shk+10,:),[shk+10,1,1]),'mismatched trialinfo')
     samp = data.sampleinfo(shk+10,1):data.sampleinfo(shk+10,2);
     assert(isequal(size(samp),size(data.time{shk+10})),'samples don''t match timepoints')
-    shkart(shk,1) = samp(find(data.time{shk+10} < 29.5,1,'last'));
-    if any(data.time{shk+10} > 30)
+    shkart(shk,1) = samp(find(data.time{shk+10} < 29.25,1,'last'));
+    if any(data.time{shk+10} > 30.25)
       shkart(shk,2) = samp(find(data.time{shk+10} > 30,1,'first'));
     else
       shkart(shk,2) = samp(end);
@@ -146,8 +146,8 @@ for r = find(~ratT.excluded)'
     cfg                                 = [];
     
     cfg.artfctdef.clip.channel          = 'AD*';
-    cfg.artfctdef.clip.pretim           = 0.1;
-    cfg.artfctdef.clip.psttim           = 0.1;
+    cfg.artfctdef.clip.pretim           = 0.25;
+    cfg.artfctdef.clip.psttim           = 0.25;
     cfg.artfctdef.clip.timethreshold    = 0.05;     % s
     cfg.artfctdef.clip.amplthreshold    = cthresh;  % uV
     
@@ -204,15 +204,44 @@ for r = find(~ratT.excluded)'
     
     clearvars d1dat
     
-    %% replace artifactual data with NaNs (for cross channel analyses)
+    %% parse trials to remove NaNs (for individual channel analyses)
+    % must do this first for minaccepttim to work, but don't replace the data in
+    % memory
     
     cfg = [];   % keeps down size of historical metadata stored in data files
     cfg.artfctdef.visual.artifact = artifact.visual;
     cfg.artfctdef.clip.artifact   = artifact.clip;
     cfg.artfctdef.shock.artifact  = shkart;
-    cfg.artfctdef.reject          = 'nan';
+    cfg.artfctdef.reject          = 'partial';
     cfg.artfctdef.minaccepttim    = 0.25;
-    cfg.outputfile                = chfile{ch};
+    cfg.outputfile                = subfile{ch};
+    
+    datasubtrls = ft_rejectartifact(cfg,data1ch);
+    
+    %% retrieve artifact definitions from the metadata
+    
+    if datasubtrls.sampleinfo(1,1) > 1
+      artifact.all = [1 datasubtrls.sampleinfo(1,1)-1];
+    else
+      artifact.all = zeros(0,2);
+    end
+    for tr = 2:numel(datasubtrls.trial)
+      if datasubtrls.sampleinfo(tr,1) > datasubtrls.sampleinfo(tr-1,2)+1
+        artifact.all(end+1,:) = [datasubtrls.sampleinfo(tr-1,2)+1 ...
+          datasubtrls.sampleinfo(tr,1)];
+      end
+    end
+    if data.sampleinfo(end,2) > datasubtrls.sampleinfo(end,2)
+      artifact.all(end+1,:) = [datasubtrls.sampleinfo(end,2)+1 ...
+        data1ch.sampleinfo(end,2)];
+    end
+    
+    %% replace artifactual data with NaNs (for cross channel analyses)
+    
+    cfg = [];
+    cfg.artfctdef.all.artifact  = artifact.all;
+    cfg.artfctdef.reject        = 'nan';
+    cfg.outputfile              = chfile{ch};
     
     data1ch = ft_rejectartifact(cfg,data1ch);
     
@@ -223,13 +252,6 @@ for r = find(~ratT.excluded)'
     for tr = 1:numel(data.trial)
       nancnt{r}(ch,tr) = sum(isnan(data1ch.trial{tr}));
     end
-    
-    %% parse trials to remove NaNs (for individual channel analyses)
-    
-    cfg.artfctdef.reject          = 'partial';
-    cfg.outputfile                = subfile{ch};
-    
-    data1ch = ft_rejectartifact(cfg,data1ch);
     
     %     keyboard  % dbcont when satisfied
     %     clearvars data1ch
