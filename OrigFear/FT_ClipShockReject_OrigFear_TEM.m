@@ -7,6 +7,7 @@ cthresh       = 3;      % clipping threshold in uV of the 2nd derivative of the 
 redo          = true;   % to ignore & overwrite old files
 interactrat   = true;   % to select visual artifacts per rat & review all channels after automated detection
 interactch    = false;  % to select visual artifacts per channel
+skiprats      = [];     % already processed or running on another computer
 
 %% preallocate variables that aggregate info across all rats
 
@@ -17,7 +18,7 @@ excludech = false(size(ratT,1), numel(allchs)); % initialize false, will be
 
 %% full loop
 
-for r = find(~ratT.excluded)'
+for r = setdiff(find(~ratT.excluded)',skiprats)
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
   inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
@@ -88,8 +89,8 @@ for r = find(~ratT.excluded)'
     samp = data.sampleinfo(shk+10,1):data.sampleinfo(shk+10,2);
     assert(isequal(size(samp),size(data.time{shk+10})),'samples don''t match timepoints')
     shkart(shk,1) = samp(find(data.time{shk+10} < 29.25,1,'last'));
-    if any(data.time{shk+10} > 30.25)
-      shkart(shk,2) = samp(find(data.time{shk+10} > 30,1,'first'));
+    if any(data.time{shk+10} > 30.5)
+      shkart(shk,2) = samp(find(data.time{shk+10} > 30.5,1,'first'));
     else
       shkart(shk,2) = samp(end);
     end

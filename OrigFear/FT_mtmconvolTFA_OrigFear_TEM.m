@@ -8,10 +8,9 @@ info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 gen = get_cfg_TEM('gen', 'OrigFear');  % collect general parameters of interest
 mtmc = get_cfg_TEM('mtmconvol', 'OrigFear');  % and parameters for analysis
 
-zthresh   = 15;     % use data cleaned with this artifact threshold
-cthresh   = 3;      % and this clipping threshold
-redo      = false;  % to ignore & overwrite old files
-skiprats  = 1:4;     % already processed or running on another computer
+artstr    = 'clip3_shockt';   % string describing artifact rejection method used
+redo      = false;            % to ignore & overwrite old files
+skiprats  = [];               % already processed or running on another computer
 
 errlog = cell(size(ratT,1), sum(expected));   % preallocate for error messages
 rattime = NaN(size(ratT,1), 1);   % preallocate for computation time per rat
@@ -24,8 +23,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   %% define inputfile
   
   inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-    'AllClean_z' num2str(zthresh) '_clip' num2str(cthresh) ...
-    '_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
+    'AllClean_' artstr '_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
   
   %% check for input data
   
@@ -40,185 +38,182 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   waitbar((r-1)/size(ratT,1), wb, ...
     ['Loading allch data for rat #' num2str(ratT.ratnums(r)) ...
     newline 'mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
-  %   S = load(inputfile,'data');
-  %   data = S.data;
-  %   S = [];   % use empty set instead of clearvars inside parfor loop
   data = rmvlargefields_TEM(inputfile);
   
-  %   %% define baseline outputfiles
-  %
-  %   outputpow = [datafolder num2str(ratT.ratnums(r)) filesep 'Baseline' ...
-  %     num2str(ratT.ratnums(r)) 'mtmconvolTFApow.mat'];
-  %   outputcoh = [datafolder num2str(ratT.ratnums(r)) filesep 'Baseline' ...
-  %     num2str(ratT.ratnums(r)) 'mtmconvolTFAcoh.mat'];
-  %
-  %   %% check if it exists
-  %
-  %   if exist(outputpow,'file') && exist(outputcoh,'file') && ~redo
-  %     errlog{r,sum(expected)} = ...
-  %       ['mtmconvolTFA already calculated and converted for Rat #' ...
-  %       num2str(ratT.ratnums(r)) '''s Baseline. Skipping.'];
-  %     warning(errlog{r,sum(expected)})
-  %   else  % not continue, as that would skip all tone trials for this rat
-  %     waitbar((r-0.9)/size(ratT,1), wb, ...
-  %       ['Preparing baseline data for rat #' num2str(ratT.ratnums(r)) ...
-  %       newline 'mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
-  %
-  %     %% separate baseline
-  %
-  %     cfg = [];
-  %     cfg.trials  = data.trialinfo(:,2) == 0; 	% wherever there's no stimulus
-  %     cfg.channel = goodchs{r};
-  %
-  %     tmpdat = ft_selectdata(cfg, data);
-  %
-  %     %% mark & remove artifacts from baseline data
-  %     % invalidate times with NaNs on any channel, unless distribution is highly
-  %     % skewed across channels, in which case channels can be removed
-  %
-  %     [artifact,count] = artifact_nan_TEM(tmpdat);
-  %
-  %     cfg = [];
-  %     cfg.artfctdef.nan.artifact      = artifact;
-  %     cfg.artfctdef.reject            = 'partial';
-  %     cfg.artfctdef.minaccepttim      = mtmc.pad;   % min(mtmc.t_ftimwin);
-  %
-  %     try
-  %       tmpdat = ft_rejectartifact(cfg,tmpdat);
-  %     catch ME
-  %       if contains(ME.message,'No trials left')
-  %       warning('No pad-length trials are available with no NaNs on the current channels')
-  %       cfg = []; cfg.trials = data.trialinfo(:,2) == 0; cfg.channel = goodchs{r};
-  %       tmpdat = ft_selectdata(cfg, data);  % go back to raw data for baseline trial
-  %       [uI, prop, nanI] = findnans_TEM(tmpdat.trial,true);
-  %       [artifact,tmpdat,times] = artifact_nan2zero_TEM(tmpdat);  % locate non-uniform NaNs
-  %       cfg = []; cfg.artfctdef.allnan.artifact = artifact;
-  %       cfg.artfctdef.reject = 'partial'; cfg.artfctdef.minaccepttim = min(mtmc.t_ftimwin);
-  %       tmpdat = ft_rejectartifact(cfg,tmpdat);   % remove only uniform NaNs
-  %       cfg = []; cfg.length = mtmc.pad; cfg.overlap   = 0;
-  %       tmpdat = ft_redefinetrial(cfg, tmpdat);   % see how many pad-length trials we can get this way
-  %       figure; bar(categorical(tmpdat.label),cellfun(@numel,times));
-  %       title([num2str(numel(tmpdat.trial)) ' pad-length trials when only uniform NaNs are removed'])
-  %       ylabel('# of non-uniform NaNs per ch')
-  %       keyboard;   % reconsider channel selection, approach, etc.
-  %       else
-  %         rethrow(ME)
-  %       end
-  %     end
-  %
-  %     assert(~any(any(isnan([tmpdat.trial{:}]))))
-  %
-  %     %% break artifact-free baseline data into sub-trials no longer than mtmc.pad
-  %
-  %     cfg = [];
-  %     cfg.length    = mtmc.pad;
-  %     cfg.overlap   = 0;
-  %
-  %     tmpdat = ft_redefinetrial(cfg, tmpdat);
-  %
-  %     if numel(tmpdat.trial) < 7   % if fewer than min # of tones per phase, try another approach
-  %       warning(['only ' num2str(numel(tmpdat.trial)) ' pad-length trials are available with no NaNs on the current channels'])
-  %       cfg = []; cfg.trials = data.trialinfo(:,2) == 0; cfg.channel = goodchs{r};
-  %       tmpdat = ft_selectdata(cfg, data);  % go back to raw data for baseline trial
-  %       [uI, prop, nanI] = findnans_TEM(tmpdat.trial,true);
-  %       [artifact,tmpdat,times] = artifact_nan2zero_TEM(tmpdat);  % locate non-uniform NaNs
-  %       cfg = []; cfg.artfctdef.allnan.artifact = artifact;
-  %       cfg.artfctdef.reject = 'partial'; cfg.artfctdef.minaccepttim = min(mtmc.t_ftimwin);
-  %       tmpdat = ft_rejectartifact(cfg,tmpdat);   % remove only uniform NaNs
-  %       cfg = []; cfg.length = mtmc.pad; cfg.overlap   = 0;
-  %       tmpdat = ft_redefinetrial(cfg, tmpdat);   % see how many pad-length trials we can get this way
-  %       figure; bar(categorical(tmpdat.label),cellfun(@numel,times));
-  %       title([num2str(numel(tmpdat.trial)) ' pad-length trials when only uniform NaNs are removed'])
-  %       ylabel('# of non-uniform NaNs per ch')
-  %       keyboard;   % reconsider channel selection, approach, etc.
-  %     else
-  %       begtim  = cellfun(@min,tmpdat.time);
-  %       endtim  = cellfun(@max,tmpdat.time);
-  %       timrng = NaN(numel(tmpdat.trial)-6, 1);
-  %       for tr = 1:(numel(tmpdat.trial)-6)
-  %         timrng(tr) = endtim(tr+6)-begtim(tr);
-  %       end
-  %       [~,tr1] = min(timrng);  % find shortest time range (least NaNs interrupting trials)
-  %     end
-  %
-  %     %% calculate baseline freqanalysis
-  %
-  %     waitbar((r-0.8)/size(ratT,1), wb, ...
-  %       ['Calculating baseline freq for rat #' num2str(ratT.ratnums(r)) ...
-  %       newline 'mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
-  %
-  %     cfg = mtmc;             % parameters defined in get_cfg_TEM
-  %     cfg.toi = begtim(tr1):(mtmc.toi(2)-mtmc.toi(1)):endtim(tr1+6);  % adjusted for baseline only
-  %     cfg.trials      = tr1:(tr1+6);
-  %     cfg.keeptrials  = 'no'; 	% reassembles subtrials into one spec/coherogram
-  %
-  %     freq = ft_freqanalysis(cfg, tmpdat);
-  %
-  %     %% check baseline freq for errors
-  %
-  %     assert(all(ismembertol(freq.freq, cfg.foi, tol, 'DataScale', 1)))
-  %     assert(all(ismembertol(freq.time, cfg.toi, tol, 'DataScale', 1)))
-  %     assert(~all(isnan(freq.powspctrm(:))) && ~all(isnan(freq.crsspctrm(:))))
-  %     if any(isnan(freq.powspctrm(:)))
-  %       [uI, prop1, nanI] = findnans_TEM(freq.powspctrm);
-  %       warning(['freq.powspctrm is ' num2str(prop1(end)*100) '% NaNs'])
-  %       if prop1(end) > 0.25  % more than 25% NaNs
-  %         figure; cfg = []; cfg.parameter = 'powspctrm'; cfg.plt = true;
-  %         findnans_TEM(freq, cfg);
-  %         keyboard;
-  %       end
-  %     else
-  %       prop1 = 0;
-  %     end
-  %     if any(isnan(freq.crsspctrm(:)))
-  %       [uI, prop2, nanI] = findnans_TEM(freq.crsspctrm);
-  %       if prop2(end) > prop1(end)
-  %         warning(['freq.crsspctrm is ' num2str(prop2(end)*100) '% NaNs'])
-  %         if prop2(end)/prop1(end) > 1.25  % more than 25% increase from powspctrm
-  %           figure; cfg = []; cfg.plt = true; findnans_TEM(freq, cfg);
-  %           keyboard; % findnans_TEM(freq.crsspctrm,true);
-  %         end
-  %       end
-  %     else
-  %       prop2 = 0;
-  %     end
-  %
-  %     %% convert baseline crsspctrm to cohspctrm & save
-  %
-  %     waitbar((r-0.8)/size(ratT,1), wb, ...
-  %       ['Converting & saving baseline coherence for rat #' num2str(ratT.ratnums(r)) ...
-  %       ',' newline 'mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
-  %
-  %     cfg = [];
-  %     cfg.method      = 'coh';
-  %     cfg.complex     = 'complex';
-  %     cfg.outputfile  = outputcoh;
-  %
-  %     stat = ft_connectivityanalysis(cfg,freq);
-  %
-  %     if any(isnan(stat.cohspctrm(:)))
-  %       [uI, prop3, nanI] = findnans_TEM(stat.cohspctrm);
-  %       if prop3(end) > prop2(end)
-  %         warning(['stat.cohspctrm is ' num2str(prop3(end)*100) '% NaNs'])
-  %         if prop3(end)/prop2(end) > 1.25  % more than 25% increase from crsspctrm
-  %           figure; cfg = []; cfg.plt = true; findnans_TEM(stat, cfg);
-  %           keyboard;
-  %         end
-  %       end
-  %     else
-  %       prop3 = 0;
-  %     end
-  %
-  %     %% remove baseline crsspctrm & save powspctrm
-  %
-  %     freq = rmfield(freq,{'crsspctrm','labelcmb'});
-  %
-  %     waitbar((r-0.6)/size(ratT,1), wb, ['Saving baseline freq for rat #' ...
-  %       num2str(ratT.ratnums(r)) newline 'mean(rattime) = ' ...
-  %       num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
-  %
-  %     save(outputpow, 'freq', '-v7.3');
-  %   end   % if baseline output files exist && ~redo
+    %% define baseline outputfiles
+  
+    outputpow = [datafolder num2str(ratT.ratnums(r)) filesep 'Baseline' ...
+      num2str(ratT.ratnums(r)) 'mtmconvolTFApow.mat'];
+    outputcoh = [datafolder num2str(ratT.ratnums(r)) filesep 'Baseline' ...
+      num2str(ratT.ratnums(r)) 'mtmconvolTFAcoh.mat'];
+  
+    %% check if it exists
+  
+    if exist(outputpow,'file') && exist(outputcoh,'file') && ~redo
+      errlog{r,sum(expected)} = ...
+        ['mtmconvolTFA already calculated and converted for Rat #' ...
+        num2str(ratT.ratnums(r)) '''s Baseline. Skipping.'];
+      warning(errlog{r,sum(expected)})
+    else  % not continue, as that would skip all tone trials for this rat
+      waitbar((r-0.9)/size(ratT,1), wb, ...
+        ['Preparing baseline data for rat #' num2str(ratT.ratnums(r)) ...
+        newline 'mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
+  
+      %% separate baseline
+  
+      cfg = [];
+      cfg.trials  = data.trialinfo(:,2) == 0; 	% wherever there's no stimulus
+      cfg.channel = goodchs{r};
+  
+      tmpdat = ft_selectdata(cfg, data);
+  
+      %% mark & remove artifacts from baseline data
+      % invalidate times with NaNs on any channel, unless distribution is highly
+      % skewed across channels, in which case channels can be removed
+  
+      [artifact,count] = artifact_nan_TEM(tmpdat);
+  
+      cfg = [];
+      cfg.artfctdef.nan.artifact      = artifact;
+      cfg.artfctdef.reject            = 'partial';
+      cfg.artfctdef.minaccepttim      = mtmc.pad;   % min(mtmc.t_ftimwin);
+  
+      try
+        tmpdat = ft_rejectartifact(cfg,tmpdat);
+      catch ME
+        if contains(ME.message,'No trials left')
+        warning('No pad-length trials are available with no NaNs on the current channels')
+        cfg = []; cfg.trials = data.trialinfo(:,2) == 0; cfg.channel = goodchs{r};
+        tmpdat = ft_selectdata(cfg, data);  % go back to raw data for baseline trial
+        [uI, prop, nanI] = findnans_TEM(tmpdat.trial,true);
+        [artifact,tmpdat,times] = artifact_nan2zero_TEM(tmpdat);  % locate non-uniform NaNs
+        cfg = []; cfg.artfctdef.allnan.artifact = artifact;
+        cfg.artfctdef.reject = 'partial'; cfg.artfctdef.minaccepttim = min(mtmc.t_ftimwin);
+        tmpdat = ft_rejectartifact(cfg,tmpdat);   % remove only uniform NaNs
+        cfg = []; cfg.length = mtmc.pad; cfg.overlap   = 0;
+        tmpdat = ft_redefinetrial(cfg, tmpdat);   % see how many pad-length trials we can get this way
+        figure; bar(categorical(tmpdat.label),cellfun(@numel,times));
+        title([num2str(numel(tmpdat.trial)) ' pad-length trials when only uniform NaNs are removed'])
+        ylabel('# of non-uniform NaNs per ch')
+        keyboard;   % reconsider channel selection, approach, etc.
+        else
+          rethrow(ME)
+        end
+      end
+  
+      assert(~any(any(isnan([tmpdat.trial{:}]))))
+  
+      %% break artifact-free baseline data into sub-trials no longer than mtmc.pad
+  
+      cfg = [];
+      cfg.length    = mtmc.pad;
+      cfg.overlap   = 0;
+  
+      tmpdat = ft_redefinetrial(cfg, tmpdat);
+  
+      if numel(tmpdat.trial) < 7   % if fewer than min # of tones per phase, try another approach
+        warning(['only ' num2str(numel(tmpdat.trial)) ' pad-length trials are available with no NaNs on the current channels'])
+        cfg = []; cfg.trials = data.trialinfo(:,2) == 0; cfg.channel = goodchs{r};
+        tmpdat = ft_selectdata(cfg, data);  % go back to raw data for baseline trial
+        [uI, prop, nanI] = findnans_TEM(tmpdat.trial,true);
+        [artifact,tmpdat,times] = artifact_nan2zero_TEM(tmpdat);  % locate non-uniform NaNs
+        cfg = []; cfg.artfctdef.allnan.artifact = artifact;
+        cfg.artfctdef.reject = 'partial'; cfg.artfctdef.minaccepttim = min(mtmc.t_ftimwin);
+        tmpdat = ft_rejectartifact(cfg,tmpdat);   % remove only uniform NaNs
+        cfg = []; cfg.length = mtmc.pad; cfg.overlap   = 0;
+        tmpdat = ft_redefinetrial(cfg, tmpdat);   % see how many pad-length trials we can get this way
+        figure; bar(categorical(tmpdat.label),cellfun(@numel,times));
+        title([num2str(numel(tmpdat.trial)) ' pad-length trials when only uniform NaNs are removed'])
+        ylabel('# of non-uniform NaNs per ch')
+        keyboard;   % reconsider channel selection, approach, etc.
+      else
+        begtim  = cellfun(@min,tmpdat.time);
+        endtim  = cellfun(@max,tmpdat.time);
+        timrng = NaN(numel(tmpdat.trial)-6, 1);
+        for tr = 1:(numel(tmpdat.trial)-6)
+          timrng(tr) = endtim(tr+6)-begtim(tr);
+        end
+        [~,tr1] = min(timrng);  % find shortest time range (least NaNs interrupting trials)
+      end
+  
+      %% calculate baseline freqanalysis
+  
+      waitbar((r-0.8)/size(ratT,1), wb, ...
+        ['Calculating baseline freq for rat #' num2str(ratT.ratnums(r)) ...
+        newline 'mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
+  
+      cfg = mtmc;             % parameters defined in get_cfg_TEM
+      cfg.toi = begtim(tr1):(mtmc.toi(2)-mtmc.toi(1)):endtim(tr1+6);  % adjusted for baseline only
+      cfg.trials      = tr1:(tr1+6);
+      cfg.keeptrials  = 'no'; 	% reassembles subtrials into one spec/coherogram
+  
+      freq = ft_freqanalysis(cfg, tmpdat);
+  
+      %% check baseline freq for errors
+  
+      assert(all(ismembertol(freq.freq, cfg.foi, tol, 'DataScale', 1)))
+      assert(all(ismembertol(freq.time, cfg.toi, tol, 'DataScale', 1)))
+      assert(~all(isnan(freq.powspctrm(:))) && ~all(isnan(freq.crsspctrm(:))))
+      if any(isnan(freq.powspctrm(:)))
+        [uI, prop1, nanI] = findnans_TEM(freq.powspctrm);
+        warning(['freq.powspctrm is ' num2str(prop1(end)*100) '% NaNs'])
+        if prop1(end) > 0.25  % more than 25% NaNs
+          figure; cfg = []; cfg.parameter = 'powspctrm'; cfg.plt = true;
+          findnans_TEM(freq, cfg);
+          keyboard;
+        end
+      else
+        prop1 = 0;
+      end
+      if any(isnan(freq.crsspctrm(:)))
+        [uI, prop2, nanI] = findnans_TEM(freq.crsspctrm);
+        if prop2(end) > prop1(end)
+          warning(['freq.crsspctrm is ' num2str(prop2(end)*100) '% NaNs'])
+          if prop2(end)/prop1(end) > 1.25  % more than 25% increase from powspctrm
+            figure; cfg = []; cfg.plt = true; findnans_TEM(freq, cfg);
+            keyboard; % findnans_TEM(freq.crsspctrm,true);
+          end
+        end
+      else
+        prop2 = 0;
+      end
+  
+      %% convert baseline crsspctrm to cohspctrm & save
+  
+      waitbar((r-0.8)/size(ratT,1), wb, ...
+        ['Converting & saving baseline coherence for rat #' num2str(ratT.ratnums(r)) ...
+        ',' newline 'mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
+  
+      cfg = [];
+      cfg.method      = 'coh';
+      cfg.complex     = 'complex';
+      cfg.outputfile  = outputcoh;
+  
+      stat = ft_connectivityanalysis(cfg,freq);
+  
+      if any(isnan(stat.cohspctrm(:)))
+        [uI, prop3, nanI] = findnans_TEM(stat.cohspctrm);
+        if prop3(end) > prop2(end)
+          warning(['stat.cohspctrm is ' num2str(prop3(end)*100) '% NaNs'])
+          if prop3(end)/prop2(end) > 1.25  % more than 25% increase from crsspctrm
+            figure; cfg = []; cfg.plt = true; findnans_TEM(stat, cfg);
+            keyboard;
+          end
+        end
+      else
+        prop3 = 0;
+      end
+  
+      %% remove baseline crsspctrm & save powspctrm
+  
+      freq = rmfield(freq,{'crsspctrm','labelcmb'});
+  
+      waitbar((r-0.6)/size(ratT,1), wb, ['Saving baseline freq for rat #' ...
+        num2str(ratT.ratnums(r)) newline 'mean(rattime) = ' ...
+        num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
+  
+      save(outputpow, 'freq', '-v7.3');
+    end   % if baseline output files exist && ~redo
   
   %% trim tone-trials to core mtmc.pad time
   
@@ -332,9 +327,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       cfg.complex     = 'complex';
       
       stat = ft_connectivityanalysis(cfg,freq);
-      %%% abs(stat.cohspctrm) > 1 is DEFINITELY NOT NORMAL and only occurs on
-      %%% stat.freq(1) ... maybe? not able to replicate it now...rechecking all
-      %%% files to be sure.
+
     end
     
     %% check for errors

@@ -427,11 +427,10 @@ nexfile{13,4} = [tserver 'PlexonData Backup' filesep '343' filesep ...
 %     trialfun_TEM.m and supporting a cell array of strings for multiple
 %     filenames within one phase (to avoid merged NEX files, which are hard
 %     to read correctly).
-% 2) X FT_AutoArtReject_OrigFear_TEM - consider adding interpolation to
-%     "repair" data lost to artifacts
-% 3)  FT_ica_Fear_TEM - may save this more complicated stuff for diff4fear
-% 4) X FT_mtmfftTFA_OrigFear_TEM.m - calculate spectrograms & coherograms
-%     for each trial separately, using mtmfft in moving windows
+% 2) X FT_AutoArtReject_OrigFear_TEM -> now trying
+%     FT_ClipShockReject_OrigFear_TEM to avoid mistaking real data for artifacts
+% 3) X FT_mtmconvolTFA_OrigFear_TEM.m - calculate spectrograms & coherograms 
+%     using mtmconvol
 % 5)  FT_NormPlotTFA_OrigFear_TEM.m - normalize spectrograms & coherograms
 %     to baseline & plot if desired
 % 6)  FT_GrpDescTFA_OrigFear_TEM.m - calculate group statistics on
