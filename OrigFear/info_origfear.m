@@ -48,6 +48,8 @@ blkedges = unique(ceil([linspace(0,10,4) linspace(10,expected(1),3) ...
 blknames = {'Hab1','Hab2','Hab3','Acq1','Acq2','Rcl1', ...
   'Rcl2','Rcl3','Rcl4','Rcl5','Ext1','Ext2','Ext3','Ext4','Ext5','BL'};
 % verify lineup with [blknames'  num2cell(cumsum(diff(blkedges')))]
+mainblocks = [3 5 7 15];  % blocks to plot:  
+% late habituation, late acquisition, early recall, and late extinction
 
 % each row # here corresponds to the numerical code that will represent
 % which region's data is being used for phase or amplitude source data
@@ -91,7 +93,7 @@ tol = 0.01;   % tolerance for appending comparable bins of freq (Hz) & time (s),
 
 %% temp storage locations
 
-if ~isdir(tserver)
+if ~wait4server_TEM(tserver)  % provides opportunity to connect before following this backup plan
   disp('You do not appear to be connected to the S drive.')
   warning('Inputs may not be accessible, and outputs will be stored locally.')
   
@@ -143,7 +145,7 @@ rtchs  = {'AD09','AD13'; ...  % farthest left array configuration, where
 
 allchs = sort([lftchs(:); rtchs(:)]);
 
-if ~isdir(tserver)
+if ~wait4server_TEM(tserver)
   warning('MWA config files are not currently accessible.  They can be recreated locally if necessary.')
 else
   MWA = 'OldBatchOldFear';      % name for this microwire array configuration
@@ -206,48 +208,48 @@ end
 %% channels to use (or exclude if prefaced by '-') for each rat
 % defaults to 'AD*' if empty
 goodchs{1} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft2s
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft/mtmconvol, verified by selectChsbyNaNs
 % {'AD*','-AD16'};   before mtmfft
-ratT.mPFC{1} = 'AD05';
-ratT.BLA{1} = 'AD11';
-ratT.finalch(1) = true; % really
+ratT.mPFC{1} = 'AD05';  % neither have any artifacts in core trials
+ratT.BLA{1} = 'AD09';   % was 'AD10';   % selected by ridge prominence, but it has strangely reduced background power during recall
+ratT.finalch(1) = true;
 
-goodchs{2} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft2s
+goodchs{2} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD16'};  % all but 'AD07';'AD15'; from mtmconvol, verified worst by selectChsbyNaNs
 % before mtmfft:  {'AD*'}; % was ,'-AD04','-AD07','-AD08','-AD15'
 % but NONE of these cause more than 152 ms of clipping within core trials
-ratT.mPFC{2} = 'AD05';
-ratT.BLA{2} = 'AD14';
-ratT.finalch(2) = true; % just to get something done but really false;
+ratT.mPFC{2} = 'AD01'; % was 'AD04';  % selected by ridge prominence, 1 or 6 would have only subtle artifacts
+ratT.BLA{2} = 'AD09'; % was 'AD12';   % selected by ridge prominence, 9, 10, or 14 would have only subtle artifacts, 13 seems to have focal seizure activity after shocks & during tones
+ratT.finalch(2) = true;
 
-goodchs{3} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD07'; ...  % 6 & 8 were disabled during recording
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};   % otherwise all, from mtmfft2s
+goodchs{3} = {'AD01';'AD02';'AD03';'AD04';'AD05'; ...  % 6 & 8 were disabled during recording
+  'AD10';'AD11';'AD12';'AD13';'AD14';'AD15'};   % all but 'AD07';'AD09'; ;'AD16', from mtmconvol, verified worst by selectChsbyNaNs
 % before mtmfft:  {'AD*','-AD06','-AD08','-AD13','-AD16'}; % maybe ,'-AD07','-AD09'
 % but these clip the same amount as others.
-ratT.mPFC{3} = 'AD03';
-ratT.BLA{3} = 'AD14';
-ratT.finalch(3) = true; % just to get something done but really false;
+ratT.mPFC{3} = 'AD03'; % was 'AD05';  % selected by ridge prominence, 3 has fewer noticeable artifacts
+ratT.BLA{3} = 'AD10';   % selected by ridge prominence, least artifacts in region, 1, 4, & 14 seem like they could be shorted together
+ratT.finalch(3) = true;
 
-goodchs{4} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft2s
+goodchs{4} = {'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all but 'AD01'; from mtmconvol, verified worst by selectChsbyNaNs
 % before mtmfft:  {'AD*','-AD16'};   % others clip similar amounts (medium)
-ratT.mPFC{4} = 'AD07';
-ratT.BLA{4} = 'AD10';
-ratT.finalch(4) = true; % just to get something done but really false;
+ratT.mPFC{4} = 'AD07'; % was 'AD03';  % selected by ridge prominence, 6 or 7 would have only subtle artifacts
+ratT.BLA{4} = 'AD09'; % was 'AD12';   % selected by ridge prominence, 9 or 15 would have only subtle artifacts
+ratT.finalch(4) = true;
 
 goodchs{5} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft2s
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15'};  % all but ;'AD16', from mtmconvol, verified worst by selectChsbyNaNs
 % before mtmfft2s:  {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
 %   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15'};  % all but 16, from mtmfft8s?
-ratT.mPFC{5} = 'AD06';
-ratT.BLA{5} = 'AD13';
-ratT.finalch(5) = true; % just to get something done but really false;
+ratT.mPFC{5} = 'AD05';  % selected by ridge prominence (and least missing time)
+ratT.BLA{5} = 'AD10';   % selected by ridge prominence (and least missing time)
+ratT.finalch(5) = true;
 
-goodchs{6} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
-ratT.mPFC{6} = 'AD03';
-ratT.BLA{6} = 'AD14';
-ratT.finalch(6) = true; % just to get something done but really false;
+goodchs{6} = {'AD01';'AD02';'AD03';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15'};  % all but 'AD04';'AD05';'AD06';'AD07';'AD08';;'AD16', from mtmconvol, verified worst by selectChsbyNaNs
+ratT.mPFC{6} = 'AD02';  % selected by fewest artifacts, was 'AD07';  % selected by ridge prominence (incl. interesting increase in Ext session)
+ratT.BLA{6} = 'AD09';   % selected by ridge prominence, 10 or 15 would have slightly fewer artifacts, but all subtle anyway
+ratT.finalch(6) = true;
 
 % goodchs{7} = {'AD*','-AD01','-AD02','-AD03','-AD04','-AD08',...
 %   '-AD09','-AD13','-AD15','-AD16'};  % doesn't matter - excluded
@@ -255,53 +257,53 @@ ratT.finalch(6) = true; % just to get something done but really false;
 % ratT.BLA{7} = 'AD14';
 % ratT.finalch(7) = true; % just to get something done but really false;
 
-goodchs{8} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
+goodchs{8} = {'AD03';'AD04';'AD05';'AD06';'AD07';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14'};  % all but 'AD01';'AD02';'AD08';;'AD15';'AD16', from mtmconvol, verified worst during baseline by selectChsbyNaNs
 % {'AD*','-AD01','-AD02','-AD13','-AD15','-AD16'};   % before mtmfft
 % these clip >17s, compared to <4s for the rest
-ratT.mPFC{8} = 'AD06';
-ratT.BLA{8} = 'AD11';
-ratT.finalch(8) = true; % just to get something done but really false;
+ratT.mPFC{8} = 'AD07';  % selected by ridge prominence (and least kurtosis), 4-6 would have only subtle artifacts
+ratT.BLA{8} = 'AD12';   % selected by ridge prominence (and least kurtosis), 14 would have fewer artifacts, but all subtle anyway
+ratT.finalch(8) = true;
 
-% above based on clipping (notdeadchs), below not
+% above (before mtmfft commented selection) based on clipping (notdeadchs), below not
 
-goodchs{9} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08'};  % only 1 array present, otherwise all, from mtmfft
+goodchs{9} = {'AD03';'AD04';'AD05';'AD06';'AD07';'AD08'};  % only 1 array present, otherwise all but 'AD01';'AD02'; from mtmconvol, verified worst by selectChsbyNaNs
 % {'AD*','-AD01','-AD02','-AD03','-AD04','-AD05','-AD08',...  % before mtmfft
 ratT.mPFC{9} = 'none';
-ratT.BLA{9} = 'AD07';
-ratT.finalch(9) = true; % just to get something done but really false;
+ratT.BLA{9} = 'AD04';   % mostly due to least kurtosis in ridge prominence, 7 or 8 would have fewer artifacts, but all subtle anyway
+ratT.finalch(9) = true;
 
 goodchs{10} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
+  'AD09';'AD10';'AD12'};  % all but 'AD11';'AD13';'AD14';'AD15';;'AD16' from mtmconvol, verified worst by selectChsbyNaNs
 % {'AD*','-AD01','-AD02','-AD03',...  % before mtmfft
 %   '-AD09','-AD10','-AD11','-AD13','-AD14','-AD15'};
-ratT.mPFC{10} = 'AD07';
-ratT.BLA{10} = 'AD12';
-ratT.finalch(10) = true; % just to get something done but really false;
+ratT.mPFC{10} = 'AD08';   % selected by ridge prominence (also fewest artifacts), but fear effects are not apparent in any channel for this rat
+ratT.BLA{10} = 'AD12';  % selected by fewest artifacts, was 'AD16'; % mostly due to least kurtosis in ridge prominence
+ratT.finalch(10) = true;
 
 goodchs{11} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft/mtmconvol, verified by selectChsbyNaNs
 % {'AD*','-AD07','-AD08',...  % before mtmfft
 %   '-AD11','-AD13','-AD14','-AD16'};
-ratT.mPFC{11} = 'AD06';
-ratT.BLA{11} = 'AD10';
-ratT.finalch(11) = true; % just to get something done but really false;
+ratT.mPFC{11} = 'AD03';  % selected by ridge prominence, 5 or 6 would have fewer artifacts, but all subtle anyway
+ratT.BLA{11} = 'AD12';   % selected by ridge prominence (and least kurtosis), 10 would have only subtle artifacts
+ratT.finalch(11) = true;
 
-goodchs{12} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
+goodchs{12} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all but 'AD07'; from mtmconvol, verified worst during baseline by selectChsbyNaNs
 % {'AD*','-AD01','-AD02','-AD04','-AD06','-AD07',...  % before mtmfft
 %   '-AD09','-AD10','-AD11'};
-ratT.mPFC{12} = 'AD05';
-ratT.BLA{12} = 'AD12';
-ratT.finalch(12) = true; % just to get something done but really false;
+ratT.mPFC{12} = 'AD05';   % no artifacts in core tone trials
+ratT.BLA{12} = 'AD12';  % 9, 10, or 13 would have no artifacts
+ratT.finalch(12) = true;
 
 goodchs{13} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
-  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft, verified by selectChsbyNaNs
 % {'AD*','-AD01','-AD08',...  % before mtmfft
 %   '-AD14','-AD15','-AD16'};
-ratT.mPFC{13} = 'AD04';
-ratT.BLA{13} = 'AD11';
-ratT.finalch(13) = true; % just to get something done but really false;
+ratT.mPFC{13} = 'AD07';  % selected by ridge prominence (and least kurtosis), only a few subtle artifacts
+ratT.BLA{13} = 'AD10';   % selected by ridge prominence, no artifacts in core trials
+ratT.finalch(13) = true;
 
 %% filenames
 

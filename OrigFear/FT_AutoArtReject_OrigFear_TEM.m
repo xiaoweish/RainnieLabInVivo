@@ -8,7 +8,7 @@ zthresh = 15; % z-score threshold for large artifacts
 cthresh = 3;  % clipping threshold in uV of the 2nd derivative of the data
 redo = true;  % to ignore & overwrite old files
 interactrat = true;   % to select visual artifacts per rat & review all channels after automated detection
-interactch = false;   % to preview z-thresholds & select visual artifacts per channel
+interactch = true;   % to preview z-thresholds & select visual artifacts per channel
 
 %% preallocate variables that aggregate info across all rats
 
@@ -27,16 +27,16 @@ for r = find(~ratT.excluded)'
   
   % Clean LFP data with individual channel artifacts replaced with NaNs,
   % remerged to include all channels
-  outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-    'AllClean_z' num2str(zthresh) '_clip' num2str(cthresh) ...
-    '_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
-  
+%   outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+%     'AllClean_z' num2str(zthresh) '_clip' num2str(cthresh) ...
+%     '_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
+%   
   %% check for output file
-  if exist(outputfile,'file') && ~redo
-    warning(['Skipping rat #' num2str(ratT.ratnums(r)) ' because ' ...
-      outputfile ' already exists.'])
-    continue
-  end
+%   if exist(outputfile,'file') && ~redo
+%     warning(['Skipping rat #' num2str(ratT.ratnums(r)) ' because ' ...
+%       outputfile ' already exists.'])
+%     continue
+%   end
   
   %% check for input data
   
@@ -194,7 +194,8 @@ for r = find(~ratT.excluded)'
       end
       
       % bug in convert_event, lines 180 & 181 should be swapped - prevents
-      % plotting of all but the first large & jump artifacts
+      % plotting of all but the first large & jump artifacts - but it's easier
+      % to just prevent any artifacts from including samples after the end!
       cfg = ft_databrowser(cfg,data1ch);
       
       artifact.visual   = cfg.artfctdef.visual.artifact;
@@ -214,7 +215,7 @@ for r = find(~ratT.excluded)'
       'Clean_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
       allchs{ch} 'TrialData_' num2str(ratT.ratnums(r)) '.mat'];
     
-    cfg.outputfile                = chfile{ch};
+%     cfg.outputfile                = chfile{ch};
     
     data1ch = ft_rejectartifact(cfg,data1ch);
     
@@ -229,7 +230,7 @@ for r = find(~ratT.excluded)'
     %% parse trials to remove NaNs (for individual channel analyses)
     
     cfg.artfctdef.reject          = 'partial';
-    cfg.outputfile                = subfile{ch};
+%     cfg.outputfile                = subfile{ch};
     
     data1ch = ft_rejectartifact(cfg,data1ch);
     
@@ -241,7 +242,7 @@ for r = find(~ratT.excluded)'
   
   cfg = [];
   cfg.inputfile   = chfile(~excludech(r, :));
-  cfg.outputfile  = outputfile;
+%   cfg.outputfile  = outputfile;
   
   data = ft_appenddata(cfg);
   

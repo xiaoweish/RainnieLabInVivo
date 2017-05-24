@@ -18,6 +18,8 @@ function [data] = AutoArtReject_TEM(cfg,data)
 %   artfctdef.zvalue        = struct as defined in ft_artifact_zvalue
 %   artfctdef.minaccepttim  = scalar as defined in ft_rejectartifact
 %
+% Data should be ft_datatype_raw
+%
 % To facilitate data-handling and distributed computing you can use
 %   cfg.inputfile   =  ...
 %   cfg.outputfile  =  ...
@@ -33,6 +35,10 @@ function [data] = AutoArtReject_TEM(cfg,data)
 if nargin < 2 && isfield(cfg,'inputfile')
   load(cfg.inputfile);
 end
+
+%% verify that the input data is in the correct structure
+
+data = ft_datatype_raw(data,'hassampleinfo','yes');
 
 %% preview data & mark unusual cross-channel artifacts
 
@@ -67,7 +73,7 @@ for ch = 1:numel(data.label)
   cfgtmp                    = [];
   cfgtmp.artfctdef.zvalue   = cfg.artfctdef.zvalue;
   if ~isfield(cfgtmp.artfctdef.zvalue,'interactive')
-    if interactch
+    if cfg.interactch
       cfgtmp.artfctdef.zvalue.interactive = 'yes';
     else
       cfgtmp.artfctdef.zvalue.interactive = 'no';
@@ -90,6 +96,16 @@ for ch = 1:numel(data.label)
   cfgtmp.artfctdef.clip   = cfg.artfctdef.clip;
   
   [~, artifact.clip] = ft_artifact_clip(cfgtmp,datd1);
+  
+  % bugs in ft_artifact_clip add time before & after end of file, breaks
+  % ft_rejectartifact or triggers bug in convert_event that breaks
+  % ft_databrowser.  non-integer #s just give annoying warnings.
+  artifact.clip(artifact.clip < 1) = 1;
+  endsamp = data.sampleinfo(end,2);
+  if artifact.clip(end,2) > endsamp
+    artifact.clip(end,2) = endsamp;
+  end
+  artifact.clip = round(artifact.clip);
   
   %% review artifacts if needed
   
@@ -129,11 +145,11 @@ if isfield(cfg,'outputfile')
   cfgtmp.outputfile   = cfg.outputfile;
 end
 
-data = ft_appenddata(cfgtmp,datch(~excludech));
+data = ft_appenddata(cfgtmp,datch{~excludech});
 
 %% visualize result
 
-if interactsubj
+if cfg.interactsubj
   cfgtmp  = [];
   
   cfgtmp = ft_databrowser(cfgtmp,data); %#ok<NASGU> just for debugging

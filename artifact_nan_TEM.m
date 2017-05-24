@@ -1,10 +1,10 @@
-function [ artifact,count ] = artifact_nan( data )
+function [ artifact,count ] = artifact_nan_TEM( data )
 % ARTIFACT_NAN marks NaNs on any channel as an artifact, taking FT format
 %   data structure & returning the same format as ft_artifact_xxx, for
 %   input to ft_rejectartifact.  Can also output count of non-uniform NaNs
 %   (those not present on all channels) by trial & channel.
 %
-% by TEM 2/28/17
+% written 2/28/17 by Teresa E. Madsen, Ph.D.
 
 artifact = [];
 count = zeros(numel(data.trial), numel(data.label));
@@ -43,4 +43,3 @@ for tr = 1:numel(data.trial)
 end   % for tr = 1:numel(data.trial)
 
 end
-

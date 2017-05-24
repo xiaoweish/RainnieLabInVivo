@@ -10,21 +10,23 @@ errlog = cell(size(ratT,1), 1);   % MEs saved w/in nested cells:
 
 %% which spectrograms to plot
 
-spectype  = 'wav';  % wavelet TFA
-normtype  = 'z_dB'; % z-score based on mu & sigma of dB-transformed baseline spectrograms
+spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
+winlen        = '2s';       % movwin length as string, if applicable, '' if not
+normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
+normtype.coh  = 'Zraw';     % pseudo-z-score of coherograms (no transform)
 redo      = false;  % to ignore & overwrite pre-existing output files
+skiprats      = [];         % already processed or running on another computer
+
+errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
+rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
 
 %% full loop
 
-for r = 10:13 % find(~ratT.excluded)'
-  %% preallocate errlog
-  
-  errlog{r} = cell(max(expected), numel(phases));
-  
+for r = setdiff(find(~ratT.excluded)',skiprats)
   ratfolder = [datafolder num2str(ratT.ratnums(r)) filesep];
   
   cfg = [];
-  cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
+  cfg.layout    = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
   cfg.zlim      = 'maxabs';
   cfg.colormap  = jet;
           

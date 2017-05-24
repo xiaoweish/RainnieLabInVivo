@@ -26,6 +26,10 @@ function [ stat ] = powridges_TEM( cfg,freq )
 %% load input variable, if necessary
 
 if nargin < 2 || isempty(freq)
+  if ~wait4server_TEM(cfg.inputfile)
+    error('Server connection lost')
+  end
+      
   load(cfg.inputfile)
 end
 
@@ -120,4 +124,3 @@ if isfield(cfg,'outputfile')
 end
 
 end
-

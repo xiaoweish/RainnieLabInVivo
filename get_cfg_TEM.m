@@ -9,11 +9,10 @@ function [ cfg ] = get_cfg_TEM( analysis, expt )
 switch expt
   case 'OrigFear'
     toilim    = [-30 60];   % time range of interest, in seconds
-    foilim    = [0.7 300];  % frequency range of interest, in seconds
+    foilim    = [0.7 180 300];  % frequency range of preamp, surrounding max foi for variably smoothed methods
+    wlim      = [0.3 5];   % Hz, range of bandwidths (f +/- w, 2 / time window)
     flogres   = 20;         % log freq resolution in # of bins per power of 2
     fsample   = 1000;       % sampling frequency for LFPs
-    minw      = 0.5;        % Hz, narrowest meaningful bandwidth (f +/-w)
-    max60w    = 2.5;        % Hz, widest bandwidth allowed at 60 Hz
   otherwise
     error('experiment not yet defined')
 end
@@ -32,7 +31,7 @@ switch analysis
     cfg.method = 'wavelet';   % need to compare speed & result with 'tfr'
     cfg.output = 'pow';   % only because I don't understand how wavelet coherence works...but then, I don't really understand wavelets at all
     cfg.keeptrials = 'no';  % refers to artifact-free sub-trials, tone trials should be passed separately
-    cfg.foi = 2.^(ceil(log2(foilim(1))*flogres)/flogres:(1/flogres):log2(foilim(2)));
+    cfg.foi = 2.^(ceil(log2(foilim(1))*flogres)/flogres:(1/flogres):log2(foilim(end)));
     cfg.width = floor(1/((cfg.foi(2)/cfg.foi(1))-1));   % separates foi by about 1 sf
     % standard deviations:  sf = cfg.foi ./ cfg.width;   st = 1 ./ (2*pi .* sf);
     cfg.gwidth = pi;  % makes the wavelet length = width # of periods for each foi
@@ -46,26 +45,29 @@ switch analysis
     cfg.output = 'powandcsd';   % if multiple channels are passed together
     cfg.keeptrials = 'yes';     % refers to any unique rows of data.trialinfo
     cfg.pad = (2^nextpow2(cfg.movwin(1)*fsample))/fsample;
-    cfg.foilim = foilim;  % full frequency range of preamp filters
-    cfg.tapsmofrq = max(minw, 2/cfg.movwin(1));
-    % don't care about bands narrower than +/-minw, but remember that
+    cfg.foilim = [foilim(1) foilim(end)];   % full freq range of preamp filters
+    cfg.tapsmofrq = max(wlim(1), 2/cfg.movwin(1));
+    % don't care about bands narrower than +/-wlim(1), but remember that
     % in each artifact-free subtrial, ndatsample must be >= 2/cfg.tapsmofrq
     
   case 'mtmconvol'  % input to ft_freqanalysis for their version of multi-taper time-frequency analysis
     cfg.method = 'mtmconvol';
     cfg.output = 'powandcsd';
     cfg.taper = 'dpss';
-    cfg.foi = foilim(1);  % lowest frequency of interest
-    cfg.tapsmofrq = minw;   % narrowest bandwidth of interest
-    while cfg.foi(end) < foilim(2)  % highest frequency of interest
+    cfg.foi = foilim(1);      % lowest frequency of interest
+    cfg.tapsmofrq = wlim(1);  % narrowest bandwidth of interest
+    % to use a linear relationship between frequency & smoothing, w = m*f + b;
+    % b = wlim - m.*foilim = wlim(1) - m*foilim(1) = wlim(2) - m*foilim(2);
+    m = (wlim(2)-wlim(1))/(foilim(2)-foilim(1));  % = 0.0262 Hz change in smoothing / Hz change in central freq
+    b = wlim(2) - m*foilim(2);                    % = 0.2817 Hz smoothing at DC
+    while cfg.foi(end) < foilim(end) ...  % extrapolate to highest freq of interest
+      && cfg.tapsmofrq(end) < wlim(end)   % as long as frequency smoothing is not getting excessive
       cfg.foi(end+1) = cfg.foi(end) + cfg.tapsmofrq(end);
-      cfg.tapsmofrq(end+1)  = (max60w-minw)/60*cfg.foi(end) + minw ...
-        - (max60w-minw)/60*cfg.foi(1);  % keeps smoothing between minw for foilim(1) & max60w for 60 Hz
+      cfg.tapsmofrq(end+1) = m*cfg.foi(end) + b;  % linear increase in smoothing between wlim(1) for foilim(1) & wlim(2) for foilim(2)
     end
-    cfg.foi = cfg.foi(1:end-1); cfg.tapsmofrq = cfg.tapsmofrq(1:end-1);
-    cfg.t_ftimwin = 2./cfg.tapsmofrq;  % for 3 tapers (K=3), T=2/W
-    cfg.toi = toilim(1):min(cfg.t_ftimwin)/2:toilim(2);   % time windows overlap by >= 50%
-    cfg.pad = (2^nextpow2((range(cfg.toi)+max(cfg.t_ftimwin))*fsample))/fsample;
+    cfg.t_ftimwin = 2./cfg.tapsmofrq;           % for 3 tapers (K=3), T=2/W
+    cfg.toi = toilim(1):1/wlim(end):toilim(2); 	% time windows overlap by >= 50%
+    cfg.pad = (2^nextpow2((range(toilim)+cfg.t_ftimwin(1))*fsample))/fsample;
     
     %% BLnorm
   case 'FTdB'  % based on FieldTrip's cfg.baselinetype = 'dB';

@@ -63,8 +63,9 @@ function freq = BLnorm_TEM(cfg,freq,BLfreq,compare)
 %   The output variable "freq" can be saved to a file, using:
 %     cfg.outputfile    = full path string
 %
-%   If freq.(cfg.parameter) is complex, only the real portion will be
-%       retained.
+%   If freq.(cfg.parameter) is complex, only the absolute value (e.g., magnitude
+%       of coherence) will be retained.  (Should consider using mean resultant
+%       vector or some similar circular statistic.)
 %   The optional 4th input "compare" is a boolean flag to compare the
 %       distributions of raw & normalized data.
 %
@@ -74,6 +75,10 @@ function freq = BLnorm_TEM(cfg,freq,BLfreq,compare)
 
 if nargin < 2 || isempty(freq)
   if isfield(cfg,'inputfile') && ~isempty(cfg.inputfile)
+    if ~wait4server_TEM(cfg.inputfile)
+      error('Server connection lost')
+    end
+    
     S = load(cfg.inputfile);
     varname = fieldnames(S);  % may be freq (for pow) or stat (for coh)
     freq = S.(varname{1});  % there should only be 1
@@ -82,6 +87,8 @@ if nargin < 2 || isempty(freq)
     error('2nd input variable freq or cfg.inputfile is required')
   end
 end
+
+freq = rmvlargefields_TEM(freq);  % clear historical metadata
 
 if ~isfield(cfg,'parameter') || isempty(cfg.parameter)
   cfg.parameter = 'powspctrm'; % default
@@ -109,18 +116,23 @@ end
 %% plot raw distributions, if desired
 
 cfg.skewin = skewness(freq.(cfg.parameter),1,timedim);
-  
+% cfg.meanin = mean(freq.(cfg.parameter),timedim,'omitnan');
+% cfg.stdin = std(freq.(cfg.parameter),0,timedim,'omitnan');
+% cfg.BLskewin = skewness(BLfreq.(cfg.parameter),1,timedim);
+% cfg.BLmeanin = mean(BLfreq.(cfg.parameter),timedim,'omitnan');
+% cfg.BLstdin = std(BLfreq.(cfg.parameter),0,timedim,'omitnan');
+
 if compare
   [minskew,minsi] = min(cfg.skewin(:));
   [minI,minJ] = ind2sub(size(cfg.skewin),minsi);  % assumes timedim & ndims = 3
-  figure; subplot(2,2,1); 
+  subplot(2,2,1);
   histfit(squeeze(freq.(cfg.parameter)(minI,minJ,:)),100);
   title(['min raw skew = ' num2str(minskew) ' @ ' dimord{1} ' ' num2str(minI) ...
     ', ' dimord{2} ' ' num2str(minJ)])
   
   [maxskew,maxsi] = max(cfg.skewin(:));
   [maxI,maxJ] = ind2sub(size(cfg.skewin),maxsi);
-  subplot(2,2,2); 
+  subplot(2,2,2);
   histfit(squeeze(freq.(cfg.parameter)(maxI,maxJ,:)),100); % assumes timedim & ndims = 3
   title(['max raw skew = ' num2str(maxskew) ' @ ' dimord{1} ' ' num2str(maxI) ...
     ', ' dimord{2} ' ' num2str(maxJ)])
@@ -151,6 +163,10 @@ else
       
       if nargin < 3 || isempty(BLfreq)
         if isfield(cfg,'baselinefile') && ~isempty(cfg.baselinefile)
+          if ~wait4server_TEM(cfg.baselinefile)
+            error('Server connection lost')
+          end
+          
           S = load(cfg.baselinefile);
           varname = fieldnames(S);  % may be freq (for pow) or stat (for coh)
           BLfreq = S.(varname{1});  % there should only be 1
@@ -165,7 +181,7 @@ else
         warning('input BLfreq.(cfg.parameter) is complex - only abs(BLfreq.(cfg.parameter)) will be used')
         BLfreq.(cfg.parameter) = abs(BLfreq.(cfg.parameter));
       end
-
+      
       if strcmp(cfg.parameter,'cohspctrm')
         assert(isequal(freq.labelcmb,BLfreq.labelcmb));
       else
@@ -323,26 +339,45 @@ end
 %% compare normalized distribution to raw, if desired
 
 cfg.skewout = skewness(freq.(cfg.parameter),1,timedim);
-  
+% cfg.meanout = mean(freq.(cfg.parameter),timedim,'omitnan');
+% cfg.stdout = std(freq.(cfg.parameter),0,timedim,'omitnan');
+% cfg.BLskewout = skewness(BLfreq.(cfg.parameter),1,timedim);
+% cfg.BLmeanout = mean(BLfreq.(cfg.parameter),timedim,'omitnan');
+% cfg.BLstdout = std(BLfreq.(cfg.parameter),0,timedim,'omitnan');
+
 if compare
   [minskew,minsi] = min(cfg.skewout(:));
   [minI,minJ] = ind2sub(size(cfg.skewout),minsi);  % assumes timedim & ndims = 3
-  subplot(2,2,3); 
+  subplot(2,2,3);
   histfit(squeeze(freq.(cfg.parameter)(minI,minJ,:)),100);
   title(['min normalized skew = ' num2str(minskew) ' @ ' dimord{1} ' ' num2str(minI) ...
     ', ' dimord{2} ' ' num2str(minJ)])
   
   [maxskew,maxsi] = max(cfg.skewout(:));
   [maxI,maxJ] = ind2sub(size(cfg.skewout),maxsi);
-  subplot(2,2,4); 
+  subplot(2,2,4);
   histfit(squeeze(freq.(cfg.parameter)(maxI,maxJ,:)),100); % assumes timedim & ndims = 3
   title(['max normalized skew = ' num2str(maxskew) ' @ ' dimord{1} ' ' num2str(maxI) ...
     ', ' dimord{2} ' ' num2str(maxJ)])
 end
 
-%% preserve cfg
+%% preserve cfg history
 
-freq.previous.cfg = freq.cfg;
+if isfield(freq,'cfg') && ~isfield(freq.cfg,'previous') && isfield(freq,'previous')
+  if isfield(freq.previous,'cfg')
+    freq.cfg.previous = freq.previous.cfg;
+  else
+    freq.cfg.previous = freq.previous;  % I think I did this wrong previously, so this is a fix
+  end
+end
+if isfield(BLfreq,'cfg') && ~isfield(BLfreq.cfg,'previous') && isfield(BLfreq,'previous')
+  if isfield(BLfreq.previous,'cfg')
+    BLfreq.cfg.previous = BLfreq.previous.cfg;
+  else
+    BLfreq.cfg.previous = BLfreq.previous;
+  end
+end
+cfg.previous = {freq.cfg, BLfreq.cfg};
 freq.cfg = cfg;
 
 %% save output, if desired

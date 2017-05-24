@@ -1,6 +1,8 @@
 %% Execute this file every time Matlab starts up!
 % renamed from startup.m to avoid running on parallel pool workers
 
+disp('Setting defaults, please wait...')  % before the questdlg shows up
+
 dbstop if error             % preferred debugging options:
 warning('on')               % all warnings on by default
 warning('off','verbose')    % don't offer instructions to disable warning
@@ -11,8 +13,9 @@ opengl hardware             % may not work on remote desktop
 cd([fileparts(userpath) filesep 'MATLAB'])  % so Matlab can find pathdef
 path(pathdef)               % restore path saved at end of maintainGit
 
-global ft_default   % init global variable for use in all FT functions
-ft_default.debug = 'saveonerror';   % saves workspace upon errors in FT
+% global ft_default   % init global variable for use in all FT functions
+% ft_default.debug = 'saveonerror';   % saves workspace upon errors in FT
+% ^ this saves too much and takes too long
 
 %% ask to check git status
 
@@ -24,7 +27,9 @@ switch button
     maintainGit
   case 'No'
     warning('git status unknown')
-    ft_defaults   % included in maintainGit
+    % included in maintainGit:
+    cd([fileparts(userpath) filesep 'GitHub' filesep 'RainnieLabInVivo'])
+    ft_defaults   
 end
 
 %% ask to load workspace variables
