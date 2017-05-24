@@ -8,13 +8,16 @@ info_origfear  % load all background info (filenames, etc)
 
 zthresh       = 'Shock';  % z-score threshold for large artifacts based on min(max(z-score during shock trials))
 cthresh       = 3;        % clipping threshold in uV of the 2nd derivative of the data
-redo          = false;    % to ignore & overwrite old files
+redo          = true;    % to ignore & overwrite old files
 skiprats      = [];       % already processed or running on another computer
-interactrat   = true;     % to select visual artifacts per rat & review all channels after automated detection
-interactch    = true;     % to preview z-thresholds & select visual artifacts per channel
+interactrat   = false;     % to select visual artifacts per rat & review all channels after automated detection
+interactch    = false;     % to preview z-thresholds & select visual artifacts per channel
 mtmc          = get_cfg_TEM('mtmconvol','OrigFear');  % defaults set in that function
 
 %% preallocate variables that aggregate info across all rats
+
+meanch = nan(numel(allchs),size(ratT,1));
+stdch = nan(numel(allchs),size(ratT,1));  
 
 nanprop = cell(size(ratT,1), 1);  % rat cells will contain chndx x trl matrices
 
@@ -60,20 +63,36 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   %% collect appropriate z-score thresholds for each channel
   
   tmpdat = [data.trial{:}];
-  meanch = nan(size(data.label));
-  stdch = nan(size(data.label));
   
-  for ch = 1:numel(data.label)
-    meanch(ch) = mean(abs(tmpdat(ch,:)));
-    stdch(ch) = std(abs(tmpdat(ch,:)));
+  for ch = 1:numel(allchs)
+    % find the channel name in this data, exclude if missing
+    chndx = ismember(data.label, allchs{ch});
+    if ~any(chndx)
+      excludech(r, ch) = true;
+      warning([allchs{ch} ' missing from file'])
+      continue  % skip to next channel
+    end
+    meanch(ch,r) = mean(abs(tmpdat(chndx,:)));
+    stdch(ch,r) = std(abs(tmpdat(chndx,:)));
   end
   
   zscores = nan(numel(data.label),numel(data.trial));
   
   for tr = 1:numel(data.trial)
-    zscores(:,tr) = max((abs(data.trial{tr})-meanch)./stdch,[],2);
+    zscores(:,tr) = max((abs(data.trial{tr})-meanch(~isnan(meanch(:,r)),r)) ...
+      ./stdch(~isnan(stdch(:,r)),r),[],2);
   end   % max z-score for each channel in each trial
   
+  fig = figure(r); clf; fig.WindowStyle = 'docked';
+  imagesc(zscores); colormap(jet); colorbar;
+  xticks(blkedges(2:end)); xticklabels(blknames); xtickangle(15);
+  yticks(1:numel(data.label)); yticklabels(data.label)
+end
+
+fig = figure; clf; fig.WindowStyle = 'docked';
+errorbar(meanch,stdch)
+
+%% temp stop
   zthreshn = floor(median(min(zscores(:, ...   % min across shock trials, then median across channels
     ismember(data.trialinfo, [(11:17)' ones(7,2)], 'rows')),[],2)));
   % this works okay (catching some shocks on each channel)

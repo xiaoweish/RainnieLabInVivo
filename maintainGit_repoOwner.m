@@ -23,8 +23,15 @@ disp('     running "git branch -a -v"')
 
 % parse cmdout into table of branches (local & remote names), marked with
 % current (*), needs pull (behind), needs push (ahead)
-cmdoutchar = char(splitlines(string(cmdout)));
-cmdoutstr = split(cmdoutchar,
+cmdoutchar = char(splitlines(cmdout));
+colI = [0 find(all(isspace(cmdoutchar),1),3,'first') size(cmdoutchar,2)];
+cmdoutstr = strip(string(mat2cell(cmdoutchar, ...   % splits character matrix into cells
+  ones(1,size(cmdoutchar,1)), diff(colI))));  % then converts to string array, removing leading & trailing spaces
+current = startsWith(cmdoutstr(:,1),'*');
+branchname = cmdoutstr(:,2);
+%%% need to parse out remotes & whether they match the local branches,
+%%% identify "ahead" & "behind", etc.
+
 branchT = table(branchname,remotename,current,needspull,needspush);
 
 % update local master branch with changes made on another computer
