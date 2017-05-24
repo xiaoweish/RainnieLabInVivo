@@ -10,7 +10,7 @@ mtmc = get_cfg_TEM('mtmconvol', 'OrigFear');  % and parameters for analysis
 
 artstr    = 'clip3_shockt';   % string describing artifact rejection method used
 redo      = false;            % to ignore & overwrite old files
-skiprats  = [];               % already processed or running on another computer
+skiprats  = 1:10;             % already processed or running on another computer
 
 errlog = cell(size(ratT,1), sum(expected));   % preallocate for error messages
 rattime = NaN(size(ratT,1), 1);   % preallocate for computation time per rat
@@ -40,12 +40,16 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     newline 'mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
   data = rmvlargefields_TEM(inputfile);
   
+  if ~isfield(data,'fsample') || isempty(data.fsample)
+    data.fsample = fsample;
+  end
+  
     %% define baseline outputfiles
   
-    outputpow = [datafolder num2str(ratT.ratnums(r)) filesep 'Baseline' ...
-      num2str(ratT.ratnums(r)) 'mtmconvolTFApow.mat'];
-    outputcoh = [datafolder num2str(ratT.ratnums(r)) filesep 'Baseline' ...
-      num2str(ratT.ratnums(r)) 'mtmconvolTFAcoh.mat'];
+    outputpow = [datafolder num2str(ratT.ratnums(r)) filesep 'Baseline_' ...
+      artstr '_' num2str(ratT.ratnums(r)) 'mtmconvolTFApow.mat'];
+    outputcoh = [datafolder num2str(ratT.ratnums(r)) filesep 'Baseline_' ...
+      artstr '_' num2str(ratT.ratnums(r)) 'mtmconvolTFAcoh.mat'];
   
     %% check if it exists
   
@@ -83,15 +87,19 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       catch ME
         if contains(ME.message,'No trials left')
         warning('No pad-length trials are available with no NaNs on the current channels')
+        % go back to raw data for baseline trial
         cfg = []; cfg.trials = data.trialinfo(:,2) == 0; cfg.channel = goodchs{r};
-        tmpdat = ft_selectdata(cfg, data);  % go back to raw data for baseline trial
+        tmpdat = ft_selectdata(cfg, data);  
+        % locate non-uniform NaNs
         [uI, prop, nanI] = findnans_TEM(tmpdat.trial,true);
-        [artifact,tmpdat,times] = artifact_nan2zero_TEM(tmpdat);  % locate non-uniform NaNs
+        [artifact,tmpdat,times] = artifact_nan2zero_TEM(tmpdat);  
+        % remove only uniform NaNs
         cfg = []; cfg.artfctdef.allnan.artifact = artifact;
         cfg.artfctdef.reject = 'partial'; cfg.artfctdef.minaccepttim = min(mtmc.t_ftimwin);
-        tmpdat = ft_rejectartifact(cfg,tmpdat);   % remove only uniform NaNs
+        tmpdat = ft_rejectartifact(cfg,tmpdat);   
+        % see how many pad-length trials we can get this way
         cfg = []; cfg.length = mtmc.pad; cfg.overlap   = 0;
-        tmpdat = ft_redefinetrial(cfg, tmpdat);   % see how many pad-length trials we can get this way
+        tmpdat = ft_redefinetrial(cfg, tmpdat);   
         figure; bar(categorical(tmpdat.label),cellfun(@numel,times));
         title([num2str(numel(tmpdat.trial)) ' pad-length trials when only uniform NaNs are removed'])
         ylabel('# of non-uniform NaNs per ch')
@@ -113,15 +121,19 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   
       if numel(tmpdat.trial) < 7   % if fewer than min # of tones per phase, try another approach
         warning(['only ' num2str(numel(tmpdat.trial)) ' pad-length trials are available with no NaNs on the current channels'])
+        % go back to raw data for baseline trial
         cfg = []; cfg.trials = data.trialinfo(:,2) == 0; cfg.channel = goodchs{r};
-        tmpdat = ft_selectdata(cfg, data);  % go back to raw data for baseline trial
+        tmpdat = ft_selectdata(cfg, data);  
+        % locate non-uniform NaNs
         [uI, prop, nanI] = findnans_TEM(tmpdat.trial,true);
-        [artifact,tmpdat,times] = artifact_nan2zero_TEM(tmpdat);  % locate non-uniform NaNs
+        % remove only uniform NaNs
+        [artifact,tmpdat,times] = artifact_nan2zero_TEM(tmpdat);  
         cfg = []; cfg.artfctdef.allnan.artifact = artifact;
         cfg.artfctdef.reject = 'partial'; cfg.artfctdef.minaccepttim = min(mtmc.t_ftimwin);
-        tmpdat = ft_rejectartifact(cfg,tmpdat);   % remove only uniform NaNs
+        tmpdat = ft_rejectartifact(cfg,tmpdat);   
+        % see how many pad-length trials we can get this way
         cfg = []; cfg.length = mtmc.pad; cfg.overlap   = 0;
-        tmpdat = ft_redefinetrial(cfg, tmpdat);   % see how many pad-length trials we can get this way
+        tmpdat = ft_redefinetrial(cfg, tmpdat);   
         figure; bar(categorical(tmpdat.label),cellfun(@numel,times));
         title([num2str(numel(tmpdat.trial)) ' pad-length trials when only uniform NaNs are removed'])
         ylabel('# of non-uniform NaNs per ch')
@@ -259,10 +271,10 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     
     outputpow = [datafolder num2str(ratT.ratnums(r)) filesep ...
       stimuli{s} num2str(tn) 'of' phases{p} '_' ...
-      num2str(ratT.ratnums(r)) 'mtmconvolTFApow.mat'];
+      artstr '_' num2str(ratT.ratnums(r)) 'mtmconvolTFApow.mat'];
     outputcoh = [datafolder num2str(ratT.ratnums(r)) filesep ...
       stimuli{s} num2str(tn) 'of' phases{p} '_' ...
-      num2str(ratT.ratnums(r)) 'mtmconvolTFAcoh.mat'];
+      artstr '_' num2str(ratT.ratnums(r)) 'mtmconvolTFAcoh.mat'];
     
     %% check if they exist
     

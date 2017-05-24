@@ -10,7 +10,7 @@ switch expt
   case 'OrigFear'
     toilim    = [-30 60];   % time range of interest, in seconds
     foilim = [0.7 180 300]; % freq range of preamp, surrounding max foi for variably smoothed methods
-    wlim   = [0.3 6];       % Hz, range of bandwidths (f +/- w, 2 / time window)
+    wlim   = [0.25 6];      % Hz, range of bandwidths (f +/- w, 2 / time window)
     flogres   = 20;         % log freq resolution in # of bins per power of 2
     fsample   = 1000;       % sampling frequency for LFPs
   otherwise
@@ -56,10 +56,10 @@ switch analysis
     cfg.taper = 'dpss';
     % to use a linear relationship between frequency & smoothing, w = m*f + b;
     % b = wlim - m.*foilim = wlim(1) - m*foilim(1) = wlim(2) - m*foilim(2);
-    b = wlim(1);                    % = 0.25 Hz smoothing at DC
-    m = (wlim(2)-b)/foilim(2);      
-    cfg.foi = 2.^(ceil(log2(foilim(1))*flogres)/flogres:(1/flogres):log2(foilim(2)));
-    cfg.tapsmofrq = m.*cfg.foi + b;  % linear increase in smoothing between wlim(1) for foilim(1) & wlim(2) for foilim(2)
+    b = wlim(1);                % 0.25 Hz smoothing at DC
+    m = (wlim(2)-b)/foilim(2);  % 0.0317 Hz change in smoothing per Hz change in foi
+    cfg.foi = 2.^(round(log2(foilim(1))*flogres)/flogres:(1/flogres):round(log2(foilim(2))*flogres)/flogres);
+    cfg.tapsmofrq = m.*cfg.foi + b;  % linear increase in smoothing between wlim(1) at DC & wlim(2) for foilim(2)
     cfg.t_ftimwin = 2./cfg.tapsmofrq;           % for 3 tapers (K=3), T=2/W
     cfg.toi = toilim(1):1/wlim(end):toilim(2); 	% time windows overlap by >= 50%
     cfg.pad = (2^nextpow2((range(toilim)+cfg.t_ftimwin(1))*fsample))/fsample;

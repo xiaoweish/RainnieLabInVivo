@@ -3,15 +3,16 @@
 CleanSlate
 info_origfear           % load all background info (filenames, etc)
 
-cthresh       = 3;      % clipping threshold in uV of the 2nd derivative of the data
-redo          = true;   % to ignore & overwrite old files
-interactrat   = true;   % to select visual artifacts per rat & review all channels after automated detection
-interactch    = false;  % to select visual artifacts per channel
-skiprats      = [];     % already processed or running on another computer
+shockt      = [29.25 30.5];   % time range to remove from shock trials
+cthresh     = 3;      % clipping threshold in uV of the 2nd derivative of the data
+redo        = true;   % to ignore & overwrite old files
+interactrat = false;  % to select visual artifacts per rat & review all channels after automated detection
+interactch  = false;  % to select visual artifacts per channel
+skiprats    = [];     % already processed or running on another computer
 
 %% preallocate variables that aggregate info across all rats
 
-nancnt = cell(size(ratT,1), 1);  % rat cells will contain chndx x trl matrices
+nanprop = cell(size(ratT,1), 1);  % rat cells will contain chndx x trl matrices
 
 excludech = false(size(ratT,1), numel(allchs)); % initialize false, will be
 % set to true if channel is missing from data or excluded based on artifacts
@@ -82,15 +83,15 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   
   data = ft_datatype_raw(data,'hassampleinfo','yes');
   
-  shkart = nan(7,2);
+  shkart = NaN(7,2);
   
   for shk = 1:7
     assert(isequal(data.trialinfo(shk+10,:),[shk+10,1,1]),'mismatched trialinfo')
     samp = data.sampleinfo(shk+10,1):data.sampleinfo(shk+10,2);
     assert(isequal(size(samp),size(data.time{shk+10})),'samples don''t match timepoints')
-    shkart(shk,1) = samp(find(data.time{shk+10} < 29.25,1,'last'));
-    if any(data.time{shk+10} > 30.5)
-      shkart(shk,2) = samp(find(data.time{shk+10} > 30.5,1,'first'));
+    shkart(shk,1) = samp(find(data.time{shk+10} < shockt(1),1,'last'));
+    if any(data.time{shk+10} > shockt(2))
+      shkart(shk,2) = samp(find(data.time{shk+10} > shockt(2),1,'first'));
     else
       shkart(shk,2) = samp(end);
     end
@@ -251,12 +252,12 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     end
     
     for tr = 1:numel(data.trial)
-      nancnt{r}(ch,tr) = sum(isnan(data1ch.trial{tr}));
+      nanprop{r}(ch,tr) = sum(isnan(data1ch.trial{tr}))/numel(data1ch.time{tr});
     end
     
     %     keyboard  % dbcont when satisfied
     %     clearvars data1ch
-  end   % for ch = 1:numel(data.label)
+  end   % for ch = 1:numel(allchs)
   
   %% remerge each channel file into one cleaned data file
   
@@ -275,12 +276,14 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   end
 end   % for r = find(~ratT.excluded)'
 
-%% plot & save count of NaNs by rats & channels
+%% plot & save proportion of NaNs by rats & channels
 
 for r = find(~ratT.excluded)'
   fig = figure(r); clf; fig.WindowStyle = 'docked';
-  imagesc(nancnt{r})
+  imagesc(nanprop{r}); colormap(jet); colorbar;
+  xticks(blkedges(2:end)); xticklabels(blknames); xtickangle(15);
+  yticks(1:numel(allchs));
 end
 
-save([datafolder 'Cleaned_clip' ...
-  num2str(cthresh) '_nancnt' datestr(now,30) '.mat'],'nancnt');
+save([datafolder 'Cleaned_clip' num2str(cthresh) '_shockt_nanprop' ...
+  datestr(now,30) '.mat'],'nanprop');
