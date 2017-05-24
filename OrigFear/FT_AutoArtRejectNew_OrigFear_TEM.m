@@ -6,23 +6,24 @@ CleanSlate
 
 info_origfear  % load all background info (filenames, etc)
 
-zthresh = 'Shock'; % z-score threshold for large artifacts based on min(max(z-score during shock trials))
-cthresh = 3;  % clipping threshold in uV of the 2nd derivative of the data
-redo = false;  % to ignore & overwrite old files
-interactrat = true;   % to select visual artifacts per rat & review all channels after automated detection
-interactch = true;   % to preview z-thresholds & select visual artifacts per channel
-mtmc = get_cfg_TEM('mtmconvol','OrigFear');
+zthresh       = 'Shock';  % z-score threshold for large artifacts based on min(max(z-score during shock trials))
+cthresh       = 3;        % clipping threshold in uV of the 2nd derivative of the data
+redo          = false;    % to ignore & overwrite old files
+skiprats      = [];       % already processed or running on another computer
+interactrat   = true;     % to select visual artifacts per rat & review all channels after automated detection
+interactch    = true;     % to preview z-thresholds & select visual artifacts per channel
+mtmc          = get_cfg_TEM('mtmconvol','OrigFear');  % defaults set in that function
 
 %% preallocate variables that aggregate info across all rats
 
-nancnt = cell(size(ratT,1), 1);  % rat cells will contain chndx x trl matrices
+nanprop = cell(size(ratT,1), 1);  % rat cells will contain chndx x trl matrices
 
 excludech = false(size(ratT,1), numel(allchs)); % initialize false, will be
 % set to true if channel is missing from data or excluded based on artifacts
 
 %% full loop
 
-for r = find(~ratT.excluded)'
+for r = setdiff(find(~ratT.excluded)',skiprats)
   cfg = [];
   
   % Raw LFP data divided into long, non-overlapping tone-triggered
@@ -71,12 +72,11 @@ for r = find(~ratT.excluded)'
   
   for tr = 1:numel(data.trial)
     zscores(:,tr) = max((abs(data.trial{tr})-meanch)./stdch,[],2);
-  end
+  end   % max z-score for each channel in each trial
   
-  zthreshn = floor(max(min(zscores(:, ...
-    ismember(data.trialinfo, [(11:17)' ones(7,2)], 'rows')))));
-  %%% this works okay (catching some shocks on all channels) but has no obvious
-  %%% rationale, so I'm just going to do clipping and shock TIMES instead
+  zthreshn = floor(median(min(zscores(:, ...   % min across shock trials, then median across channels
+    ismember(data.trialinfo, [(11:17)' ones(7,2)], 'rows')),[],2)));
+  % this works okay (catching some shocks on each channel)
   
   %% define parameters of artifact rejection
   
@@ -102,4 +102,31 @@ for r = find(~ratT.excluded)'
   
   [cleandata] = AutoArtReject_TEM(cfg, data);
   
+  %% count NaNs per channel & trial
+
+  for ch = 1:numel(allchs)
+    % find the channel name in this data, exclude if missing
+    chndx = ismember(cleandata.label, allchs{ch});
+    if ~any(chndx)
+      excludech(r, ch) = true;
+      warning([allchs{ch} ' missing from file'])
+      continue  % skip to next channel
+    end
+    for tr = 1:numel(cleandata.trial)
+      nanprop{r}(ch,tr) = sum(isnan(cleandata.trial{tr}(chndx,:))) ...
+        / size(cleandata.time{tr},2);
+    end  
+  end
 end
+
+%% plot & save proportion of NaNs by rats & channels
+
+for r = find(~ratT.excluded)'
+  fig = figure(r); clf; fig.WindowStyle = 'docked';
+  imagesc(nanprop{r}); colormap(jet); colorbar;
+  xticks(blkedges(2:end)); xticklabels(blknames); xtickangle(15);
+  yticks(1:numel(allchs));
+end
+
+save([datafolder 'Cleaned_z' zthresh '_clip' num2str(cthresh) '_nanprop' ...
+  datestr(now,30) '.mat'],'nanprop');
