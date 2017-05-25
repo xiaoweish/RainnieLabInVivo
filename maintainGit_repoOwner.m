@@ -2,7 +2,10 @@
 % will merge main development branch into master and merge master into all other
 % branches
 
-%% update private repo
+%#ok<*NOPTS,*ASGLU> 
+% ignore warnings about unused variables & unsuppressed outputs in this file
+
+%% do the basic updates (fetch all, merge remote changes into current & master)
 % On a Windows machine, "error: cannot stat 'filename': Permission denied"
 % may indicate that you have made local changes to the folder structure
 % that can't be updated because the folder is open in Windows Explorer or
@@ -13,13 +16,37 @@
 fprintf('\n          UPDATING RAINNIELABINVIVO\n')
 cd([fileparts(userpath) filesep 'GitHub' filesep 'RainnieLabInVivo'])
 
-% fetch all remote changes
-disp('     running "git fetch --all -v"')
-git fetch --all -v
+% fetch all remote changes, merging only into the current branch (assumed to be
+% the primary development branch)
+disp('   running "git pull --all -v"')
+[cmdout, statout] = git('pull --all -v') 
+if statout ~= 0
+  keyboard
+end
 
-% list all local & remote branches
-disp('     running "git branch -a -v"')
-[cmdout, statout] = git('branch -a -v');
+% update local master branch with changes made on another computer
+disp('   running "git pull origin master:master -v"')
+[cmdout, statout] = git('pull origin master:master -v')
+if statout ~= 0
+  keyboard
+end
+
+% update current WIP branch with any changes made to the master branch
+disp('   running "git merge master -v"')
+[cmdout, statout] = git('merge master -v')
+if statout ~= 0
+  keyboard
+end
+
+%% figure out which branches need updating
+
+% list all local branches with their remote counterparts, and all remote
+% branches, even if not matched locally
+disp('   running "git branch -avv"')
+[cmdout, statout] = git('branch -avv')
+if statout ~= 0
+  keyboard
+end
 
 % parse cmdout into table of branches (local & remote names), marked with
 % current (*), needs pull (behind), needs push (ahead)
@@ -27,53 +54,133 @@ cmdoutchar = char(splitlines(cmdout));
 colI = [0 find(all(isspace(cmdoutchar),1),3,'first') size(cmdoutchar,2)];
 cmdoutstr = strip(string(mat2cell(cmdoutchar, ...   % splits character matrix into cells
   ones(1,size(cmdoutchar,1)), diff(colI))));  % then converts to string array, removing leading & trailing spaces
-devbranch = cmdoutstr(startsWith(cmdoutstr(:,1),'*'),2);  % name of current branch, assumed to be repo owner's primary development branch
-branchname = cmdoutstr(~startsWith(cmdoutstr(:,2),'remote'),2);
-remotename = cmdoutstr(startsWith(cmdoutstr(:,2),'remote'),2);
-match = false(numel(branchname),numel(remotename));
+devbranch = char(cmdoutstr(startsWith(cmdoutstr(:,1),'*'),2));  % name of current branch, assumed to be repo owner's primary development branch
+branchname = cmdoutstr(:,2);
+remotename = string(zeros(size(branchname)));
+needspull = false(size(branchname));
+needspush = false(size(branchname));
+omit = false(size(branchname));   % omit matched remotes from table
 for lbn = 1:numel(branchname)
-  match(lbn,:) = endsWith(remotename,branchname(lbn));
+  if ~contains(branchname(lbn),'remotes/')
+    [message,delim] = split(cmdoutstr(lbn,4),{'[',': ',']'});
+    if isempty(delim)
+      remotename(lbn) = "";
+      needspush(lbn) = true;
+    else
+      assert(strcmp(delim(1),'['))
+      remotename(lbn) = branchname(endsWith(branchname,message(2)));
+      if strcmp(delim(2),': ')
+        if contains(message(3),'behind')
+          needspull(lbn) = true;
+        end
+        if contains(message(3),'ahead')
+          needspush(lbn) = true;
+        end
+      end
+    end
+  else
+    if ~any(strcmp(remotename,branchname(lbn)))
+      remotename(lbn) = branchname(lbn);
+      branchname(lbn) = "";
+      needspull(lbn) = true;
+    else
+      omit(lbn) = true;
+    end
+  end
 end
-if any(sum(match,2) ~= 1)
-  warning('remote match unknown for the following local branches:')
-  for lbn = find(sum(match,2) > 1)'
-    disp(join(['possible matches for' branchname(lbn) 'include' ...
-      join(remotename(match(lbn,:)), ', ')]))
-  end
-  for lbn = find(sum(match,2) < 1)'
-    disp(join(['no exact name matches for' branchname(lbn)]))
+branchT = table(branchname(~omit),remotename(~omit),needspull(~omit),needspush(~omit), ...
+  'VariableNames',{'LocalBranch','RemoteBranch','NeedsPull','NeedsPush'});
+
+%% if current and/or master branches require push, do so
+% both should have already been pulled
+
+devI = strcmp(branchT.LocalBranch,devbranch);
+masterI = strcmp(branchT.LocalBranch,'master');
+
+if branchT.NeedsPush(devI)
+  disp(['   running "git push origin ' devbranch ' -v"'])
+  [cmdout, statout] = git(['push origin ' devbranch ' -v'])
+  if statout ~= 0
+    keyboard
   end
 end
-if any(sum(match,1) ~= 1)
-  warning('local match unknown for the following remote branches:')
-  for rbn = find(sum(match,1) > 1)
-    disp(join(['possible matches for' remotename(rbn) 'include' ...
-      join(remotename(match(:,rbn)), ', ')]))
-  end
-  for rbn = find(sum(match,1) < 1)
-    disp(join(['no exact name matches for' remotename(rbn)]))
+if branchT.NeedsPush(masterI)
+  disp('   running "git push origin master -v"')
+  [cmdout, statout] = git('push origin master -v')
+  if statout ~= 0
+    keyboard
   end
 end
-[lbn,rbn] = find(match);
 
-branchT = table(branchname(lbn),remotename(rbn));
-%%% need to identify "ahead" & "behind", etc.
+%% optionally merge primary development branch into master
 
-% update local master branch with changes made on another computer
-disp('     running "git pull origin master:master -v"')
-git pull origin master:master -v
+if ~strcmp(devbranch,'master')
+  button = questdlg(['Would you like to merge the changes from ' devbranch ...
+    ' into master before merging master into all other branches?'], ...
+    'Is the current branch ready to share?','Yes','No','No');
+  if strcmp(button,'Yes')
+    disp('   running "git checkout master"')
+    [cmdout, statout] = git('checkout master')
+    if statout ~= 0
+      keyboard
+    end
+    disp(['   running "git merge ' devbranch ' -v"'])
+    [cmdout, statout] = git(['merge ' devbranch ' -v'])
+    if statout ~= 0
+      keyboard
+    end
+  end
+end
 
-% update current WIP branch with any changes made to the master branch
-disp('     running "git merge master -v"')
-git merge master -v
+%% loop through remaining branches, pulling if needed & merging master into each
+
+for lbn = find(~devI & ~masterI)'
+  if isempty(branchT.LocalBranch(lbn))
+    warning(['Skipping unmatched branch: ' char(branchT.RemoteBranch(lbn))])
+  elseif isempty(branchT.RemoteBranch(lbn))
+    warning(['Skipping unmatched branch: ' char(branchT.LocalBranch(lbn))])
+  else
+    disp(['   running "git checkout ' char(branchT.LocalBranch(lbn)) '"'])
+    [cmdout, statout] = git(['checkout ' char(branchT.LocalBranch(lbn))])
+    if statout ~= 0
+      keyboard
+    end
+  if branchT.NeedsPull(lbn)
+    disp('   running "git pull -v"')
+    [cmdout, statout] = git('pull -v')
+    if statout ~= 0
+      keyboard
+    end
+  end
+  disp('   running "git merge master -v"')
+    [cmdout, statout] = git('merge master -v')
+    if statout ~= 0
+      keyboard
+    end
+  end
+end
+
+%% go back to devbranch & push all changes
+
+disp(['   running "git checkout ' devbranch ' -v"'])
+    [cmdout, statout] = git(['checkout ' devbranch ' -v'])
+    if statout ~= 0
+      keyboard
+    end
 
 % send changes on all branches to GitLab
-disp('     running "git push origin --all -v"')
-git push origin --all -v
+disp('   running "git push origin --all -v"')
+[cmdout, statout] = git('push origin --all -v')
+if statout ~= 0
+  keyboard
+end
 
 % check status of current branch
-disp('     running "git status"')
-git status
+disp('   running "git status"')
+[cmdout, statout] = git('status')
+if statout ~= 0
+  keyboard
+end
 
 %% if the GitLab repo ever starts giving 403 "Forbidden" errors...
 % % like this -
