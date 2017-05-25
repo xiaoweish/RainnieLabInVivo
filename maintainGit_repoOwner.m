@@ -27,12 +27,37 @@ cmdoutchar = char(splitlines(cmdout));
 colI = [0 find(all(isspace(cmdoutchar),1),3,'first') size(cmdoutchar,2)];
 cmdoutstr = strip(string(mat2cell(cmdoutchar, ...   % splits character matrix into cells
   ones(1,size(cmdoutchar,1)), diff(colI))));  % then converts to string array, removing leading & trailing spaces
-current = startsWith(cmdoutstr(:,1),'*');
-branchname = cmdoutstr(:,2);
-%%% need to parse out remotes & whether they match the local branches,
-%%% identify "ahead" & "behind", etc.
+devbranch = cmdoutstr(startsWith(cmdoutstr(:,1),'*'),2);  % name of current branch, assumed to be repo owner's primary development branch
+branchname = cmdoutstr(~startsWith(cmdoutstr(:,2),'remote'),2);
+remotename = cmdoutstr(startsWith(cmdoutstr(:,2),'remote'),2);
+match = false(numel(branchname),numel(remotename));
+for lbn = 1:numel(branchname)
+  match(lbn,:) = endsWith(remotename,branchname(lbn));
+end
+if any(sum(match,2) ~= 1)
+  warning('remote match unknown for the following local branches:')
+  for lbn = find(sum(match,2) > 1)'
+    disp(join(['possible matches for' branchname(lbn) 'include' ...
+      join(remotename(match(lbn,:)), ', ')]))
+  end
+  for lbn = find(sum(match,2) < 1)'
+    disp(join(['no exact name matches for' branchname(lbn)]))
+  end
+end
+if any(sum(match,1) ~= 1)
+  warning('local match unknown for the following remote branches:')
+  for rbn = find(sum(match,1) > 1)
+    disp(join(['possible matches for' remotename(rbn) 'include' ...
+      join(remotename(match(:,rbn)), ', ')]))
+  end
+  for rbn = find(sum(match,1) < 1)
+    disp(join(['no exact name matches for' remotename(rbn)]))
+  end
+end
+[lbn,rbn] = find(match);
 
-branchT = table(branchname,remotename,current,needspull,needspush);
+branchT = table(branchname(lbn),remotename(rbn));
+%%% need to identify "ahead" & "behind", etc.
 
 % update local master branch with changes made on another computer
 disp('     running "git pull origin master:master -v"')
@@ -75,27 +100,6 @@ git status
 % %             Control Panel\User Accounts\Credential Manager
 % % Then wait another hour+ and try again.  It should prompt you for your
 % % password once and then remember it.
-
-%% update the Matlab search path in case new subfolders have been added
-
-restoredefaultpath
-
-% add RainnieLabInVivo with all subfolders (including .git), others without
-addpath(genpath([fileparts(userpath) filesep 'GitHub' filesep ...
-  'RainnieLabInVivo']), [fileparts(userpath) filesep 'GitHub' filesep ...
-  'fieldtrip'], [fileparts(userpath) filesep 'GitHub' filesep ...
-  'MATLAB-git'])
-
-% then remove .git and its subfolders
-rmpath(genpath([fileparts(userpath) filesep 'GitHub' filesep ...
-  'RainnieLabInVivo' filesep '.git']))
-
-% and let FieldTrip set up its custom path
-ft_defaults
-
-savepath([fileparts(userpath) filesep 'MATLAB' filesep 'pathdef.m'])
-
-disp('Matlab search path updated')
 
 %% Make sure latest versions of maintainGit & setupGit are on the server
 
