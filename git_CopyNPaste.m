@@ -105,8 +105,11 @@ git mv [file-original] [file-renamed]
 
 %% in case of merge conflicts
 
+git merge --abort
+
 % to keep the remote changes every time they conflict with yours
-git pull -s recursive -X theirs
+% (or "ours" to prefer the changes made to the local branch)
+git pull -v -s recursive -X theirs
 
 % to change back to the remote version altogether, keeping none of your changes
 % (like if you accidentally make changes to the master branch when you don't

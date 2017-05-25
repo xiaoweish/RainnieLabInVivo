@@ -152,8 +152,8 @@ for lbn = find(~devI & ~masterI)'
       keyboard
     end
   end
-  disp('   running "git merge master -v"')
-    [cmdout, statout] = git('merge master -v')
+  disp('   running "git merge master -v -s recursive -X theirs"')
+    [cmdout, statout] = git('merge master -v -s recursive -X theirs')
     if statout ~= 0
       keyboard
     end
