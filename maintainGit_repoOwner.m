@@ -1,6 +1,6 @@
 %% maintain private git repo - only for the repo owner to run!
-% will merge main development branch into master and merge master into all other
-% branches
+% offers to merge main development branch into master, then merges master into
+% all other branches
 
 %#ok<*NOPTS,*ASGLU> 
 % ignore warnings about unused variables & unsuppressed outputs in this file
@@ -17,23 +17,23 @@ fprintf('\n          UPDATING RAINNIELABINVIVO\n')
 cd([fileparts(userpath) filesep 'GitHub' filesep 'RainnieLabInVivo'])
 
 % fetch all remote changes, merging only into the current branch (assumed to be
-% the primary development branch)
-disp('   running "git pull --all -v"')
-[cmdout, statout] = git('pull --all -v') 
+% the primary development branch, so take time to look closely at conflicts)
+disp('   running "git pull --all -v -s recursive -Xpatience"')
+[cmdout, statout] = git('pull --all -v -s recursive -Xpatience') 
 if statout ~= 0
   keyboard
 end
 
 % update local master branch with changes made on another computer
-disp('   running "git pull origin master:master -v"')
+disp('   running "git pull origin master:master -v -s recursive -Xpatience"')
 [cmdout, statout] = git('pull origin master:master -v')
 if statout ~= 0
   keyboard
 end
 
 % update current WIP branch with any changes made to the master branch
-disp('   running "git merge master -v"')
-[cmdout, statout] = git('merge master -v')
+disp('   running "git merge master -v -s recursive -Xpatience"')
+[cmdout, statout] = git('merge master -v -s recursive -Xpatience')
 if statout ~= 0
   keyboard
 end
@@ -124,8 +124,9 @@ if ~strcmp(devbranch,'master')
     if statout ~= 0
       keyboard
     end
-    disp(['   running "git merge ' devbranch ' -v"'])
-    [cmdout, statout] = git(['merge ' devbranch ' -v'])
+    % take time to look closely at conflicts
+    disp(['   running "git merge ' devbranch ' -v -s recursive -Xpatience"'])
+    [cmdout, statout] = git(['merge ' devbranch ' -v -s recursive -Xpatience'])
     if statout ~= 0
       keyboard
     end
@@ -152,8 +153,9 @@ for lbn = find(~devI & ~masterI)'
       keyboard
     end
   end
-  disp('   running "git merge master -v -s recursive -X theirs"')
-    [cmdout, statout] = git('merge master -v -s recursive -X theirs')
+  % prefer changes made in master when they conflict with this branch
+  disp('   running "git merge master -v -s recursive -Xtheirs"')
+    [cmdout, statout] = git('merge master -v -s recursive -Xtheirs')
     if statout ~= 0
       keyboard
     end
