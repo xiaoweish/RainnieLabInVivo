@@ -2,7 +2,7 @@
 % offers to merge main development branch into master, then merges master into
 % all other branches
 
-%#ok<*NOPTS,*ASGLU> 
+%#ok<*NOPTS,*ASGLU>
 % ignore warnings about unused variables & unsuppressed outputs in this file
 
 %% do the basic updates (fetch all, merge remote changes into current & master)
@@ -19,7 +19,7 @@ cd([fileparts(userpath) filesep 'GitHub' filesep 'RainnieLabInVivo'])
 % fetch all remote changes, merging only into the current branch (assumed to be
 % the primary development branch, so take time to look closely at conflicts)
 disp('   running "git pull --all -v -s recursive -Xpatience"')
-[cmdout, statout] = git('pull --all -v -s recursive -Xpatience') 
+[cmdout, statout] = git('pull --all -v -s recursive -Xpatience')
 if statout ~= 0
   keyboard
 end
@@ -146,15 +146,15 @@ for lbn = find(~devI & ~masterI)'
     if statout ~= 0
       keyboard
     end
-  if branchT.NeedsPull(lbn)
-    disp('   running "git pull -v"')
-    [cmdout, statout] = git('pull -v')
-    if statout ~= 0
-      keyboard
+    if branchT.NeedsPull(lbn)
+      disp('   running "git pull -v"')
+      [cmdout, statout] = git('pull -v')
+      if statout ~= 0
+        keyboard
+      end
     end
-  end
-  % prefer changes made in master when they conflict with this branch
-  disp('   running "git merge master -v -s recursive -Xtheirs"')
+    % prefer changes made in master when they conflict with this branch
+    disp('   running "git merge master -v -s recursive -Xtheirs"')
     [cmdout, statout] = git('merge master -v -s recursive -Xtheirs')
     if statout ~= 0
       keyboard
@@ -164,11 +164,11 @@ end
 
 %% go back to devbranch & push all changes
 
-disp(['   running "git checkout ' devbranch ' -v"'])
-    [cmdout, statout] = git(['checkout ' devbranch ' -v'])
-    if statout ~= 0
-      keyboard
-    end
+disp(['   running "git checkout ' devbranch '"'])
+[cmdout, statout] = git(['checkout ' devbranch])
+if statout ~= 0
+  keyboard
+end
 
 % send changes on all branches to GitLab
 disp('   running "git push origin --all -v"')
