@@ -5,7 +5,7 @@
 %#ok<*NOPTS,*ASGLU>
 % ignore warnings about unused variables & unsuppressed outputs in this file
 
-%% do the basic updates (fetch all, merge remote changes into current & master)
+%% fetch all & merge remote changes into current branch
 % On a Windows machine, "error: cannot stat 'filename': Permission denied"
 % may indicate that you have made local changes to the folder structure
 % that can't be updated because the folder is open in Windows Explorer or
@@ -16,24 +16,17 @@
 fprintf('\n          UPDATING RAINNIELABINVIVO\n')
 cd([fileparts(userpath) filesep 'GitHub' filesep 'RainnieLabInVivo'])
 
+% check status of current branch
+disp('   running "git status"')
+[cmdout, statout] = git('status')
+if statout ~= 0
+  keyboard
+end
+
 % fetch all remote changes, merging only into the current branch (assumed to be
 % the primary development branch, so take time to look closely at conflicts)
 disp('   running "git pull --all -v -s recursive -Xpatience"')
 [cmdout, statout] = git('pull --all -v -s recursive -Xpatience')
-if statout ~= 0
-  keyboard
-end
-
-% update local master branch with changes made on another computer
-disp('   running "git pull origin master:master -v -s recursive -Xpatience"')
-[cmdout, statout] = git('pull origin master:master -v')
-if statout ~= 0
-  keyboard
-end
-
-% update current WIP branch with any changes made to the master branch
-disp('   running "git merge master -v -s recursive -Xpatience"')
-[cmdout, statout] = git('merge master -v -s recursive -Xpatience')
 if statout ~= 0
   keyboard
 end
@@ -91,25 +84,66 @@ end
 branchT = table(branchname(~omit),remotename(~omit),needspull(~omit),needspush(~omit), ...
   'VariableNames',{'LocalBranch','RemoteBranch','NeedsPull','NeedsPush'});
 
-%% if current and/or master branches require push, do so
-% both should have already been pulled
+%% if master branch needs pull, do so, then update devbranch 
 
 devI = strcmp(branchT.LocalBranch,devbranch);
 masterI = strcmp(branchT.LocalBranch,'master');
 
-if branchT.NeedsPush(devI)
-  disp(['   running "git push origin ' devbranch ' -v"'])
-  [cmdout, statout] = git(['push origin ' devbranch ' -v'])
+if branchT.NeedsPull(masterI)
+  % more robust to conflicts if it's checked out
+  disp('   running "git checkout master"')
+    [cmdout, statout] = git('checkout master')
+    if statout ~= 0
+      keyboard
+    end
+    % update local master branch with changes made on another computer
+  disp('   running "git pull -v -s recursive -Xpatience"')
+  [cmdout, statout] = git('pull -v -s recursive -Xpatience')
   if statout ~= 0
     keyboard
   end
+      branchT.NeedsPull(masterI) = false;
+% if master branch requires push, do so 
+if branchT.NeedsPush(masterI)
+  disp('   running "git push -v"')
+  [cmdout, statout] = git('push -v')
+  if statout ~= 0
+    keyboard
+  end
+  branchT.NeedsPush(masterI) = false;
 end
+      
+      % then return to devbranch
+disp(['   running "git checkout ' devbranch '"'])
+[cmdout, statout] = git(['checkout ' devbranch])
+if statout ~= 0
+  keyboard
+end
+end
+
+%% update current WIP branch with any changes made to the master branch
+
+  disp('   running "git merge master -v -s recursive -Xpatience"')
+  [cmdout, statout] = git('merge master -v -s recursive -Xpatience')
+  if statout ~= 0
+    keyboard
+  end
+disp('   running "git push -v"')
+  [cmdout, statout] = git('push -v')
+  if statout ~= 0
+    keyboard
+  end
+  branchT.NeedsPush(devI) = false;
+
+%% if master branch requires push, do so before merging devbranch
+
 if branchT.NeedsPush(masterI)
   disp('   running "git push origin master -v"')
   [cmdout, statout] = git('push origin master -v')
   if statout ~= 0
     keyboard
   end
+  branchT.NeedsPush(masterI) = false;
 end
 
 %% optionally merge primary development branch into master
@@ -130,6 +164,12 @@ if ~strcmp(devbranch,'master')
     if statout ~= 0
       keyboard
     end
+    disp('   running "git push -v"')
+  [cmdout, statout] = git('push -v')
+  if statout ~= 0
+    keyboard
+  end
+  branchT.NeedsPush(masterI) = false;
   end
 end
 
