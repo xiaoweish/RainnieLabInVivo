@@ -40,6 +40,10 @@ end
 
 data = ft_datatype_raw(data,'hassampleinfo','yes');
 
+if abs(data.fsample - round(data.fsample)) < 10^-3
+  data.fsample = round(data.fsample);
+end
+
 %% preview data & mark unusual cross-channel artifacts
 
 if cfg.interactsubj
@@ -115,26 +119,56 @@ for ch = 1:numel(data.label)
   cfgtmp.artfctdef.visual.artifact     = visual;
   
   if cfg.interactch
-    % any new visual artifacts will be automatically added to cfgtmp
     cfgtmp = ft_databrowser(cfgtmp,datch{ch});
+    artifact.visual = cfgtmp.artfctdef.visual.artifact;   % channel specific
     keyboard  % dbcont when satisfied
     % excludech(ch) = true;   % exclude this channel if desired
   end
   
   clearvars d1dat
   
-  %% replace artifactual data with NaNs
-  
-  cfgtmp.artfctdef.reject           = 'nan';
-  cfgtmp.artfctdef.minaccepttim     = cfg.artfctdef.minaccepttim;
-  
-  datch{ch} = ft_rejectartifact(cfgtmp,datch{ch});
-  
-  % if any trials were rejected completely, exclude this channel, or it
-  % won't merge properly
-  if numel(datch{ch}.trial) ~= numel(data.trial)
-    excludech(ch) = true;
-  end
+  %% parse trials to remove NaNs - must do this first for minaccepttim to work, 
+  % but don't replace the data in memory
+    
+    cfgtmp = [];   % keeps down size of historical metadata stored in data files
+    cfgtmp.artfctdef.visual.artifact = artifact.visual;
+    cfgtmp.artfctdef.clip.artifact   = artifact.clip;
+    cfgtmp.artfctdef.zvalue.artifact = artifact.zvalue;
+    cfgtmp.artfctdef.reject          = 'partial';
+    cfgtmp.artfctdef.minaccepttim    = cfg.artfctdef.minaccepttim;
+    
+    datasubtrls = ft_rejectartifact(cfgtmp,datch{ch});
+    
+    %% retrieve artifact definitions from the metadata
+    
+    if datasubtrls.sampleinfo(1,1) > 1
+      artifact.all = [1 datasubtrls.sampleinfo(1,1)-1];
+    else
+      artifact.all = zeros(0,2);
+    end
+    for tr = 2:numel(datasubtrls.trial)
+      if datasubtrls.sampleinfo(tr,1) > datasubtrls.sampleinfo(tr-1,2)+1
+        artifact.all(end+1,:) = [datasubtrls.sampleinfo(tr-1,2)+1 ...
+          datasubtrls.sampleinfo(tr,1)];
+      end
+    end
+    if data.sampleinfo(end,2) > datasubtrls.sampleinfo(end,2)
+      artifact.all(end+1,:) = [datasubtrls.sampleinfo(end,2)+1 ...
+        datch{ch}.sampleinfo(end,2)];
+    end
+    
+    %% replace artifactual data with NaNs (for cross channel analyses)
+    
+    cfgtmp = [];
+    cfgtmp.artfctdef.all.artifact  = artifact.all;
+    cfgtmp.artfctdef.reject        = 'nan';
+    
+    datch{ch} = ft_rejectartifact(cfgtmp,datch{ch});
+    
+    if numel(datch{ch}.trial) ~= numel(data.trial)  % if any trials were rejected completely
+      excludech(r, ch) = true;  % exclude this channel, or it won't merge properly
+    end
+    
 end   % for ch = 1:numel(data.label)
 
 %% remerge each channel file into one cleaned data file

@@ -8,7 +8,11 @@ warning('on')               % all warnings on by default
 warning('off','verbose')    % don't offer instructions to disable warning
 warning('on','backtrace')   % link to line where warning was generated
 
-opengl hardware             % may not work on remote desktop
+opengl hardware             % doesn't work on remote desktop
+
+rng('shuffle')  % seeds the random number generator based on the current time, 
+% so it will always be different (default is to reset seed to 0 every time
+% Matlab restarts, so same sequence of random #s would be generated)
 
 cd([fileparts(userpath) filesep 'MATLAB'])  % so Matlab can find pathdef
 path(pathdef)               % restore path saved at end of maintainGit

@@ -121,25 +121,3 @@ ft_defaults
 savepath([fileparts(userpath) filesep 'MATLAB' filesep 'pathdef.m'])
 
 disp('Matlab search path updated')
-
-%% Make sure latest versions of maintainGit & setupGit are on the server
-
-serverdir = [tserver 'Software' filesep 'Git' filesep 'userdir' filesep];
-
-if ~isdir(serverdir)
-  warning('You may not be connected to the S drive.  Skipping file upload.')
-else
-  [status,message] = copyfile('setupGit.m', serverdir(1:end-8));
-  if status
-    disp(['Successfully copied ''setupGit.m'' to ' serverdir(1:end-8)])
-  else
-    error(message)
-  end
-  
-  [status,message] = copyfile('maintainGit.m', serverdir(1:end-8));
-  if status
-    disp(['Successfully copied ''maintainGit.m'' to ' serverdir(1:end-8)])
-  else
-    error(message)
-  end
-end

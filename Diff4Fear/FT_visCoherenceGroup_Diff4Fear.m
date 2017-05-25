@@ -22,11 +22,7 @@ IL_vHPC = cell(2,4,4);
 BLA_vHPC = cell(2,4,4);
 
 CohPr = {'PrL-IL'; 'PrL-BLA'; 'PrL-vHPC'; 'IL-BLA'; 'IL-vHPC'; 'BLA-vHPC'};
-PrL_BLA{si,bl,dt} = zeros(size(ratT,1),9808);
-PrL_vHPC{si,bl,dt} = zeros(size(ratT,1),9808);
-IL_BLA{si,bl,dt} = zeros(size(ratT,1),9808);
-IL_vHPC{si,bl,dt} = zeros(size(ratT,1),9808);
-BLA_vHPC{si,bl,dt} = zeros(size(ratT,1),9808);
+
 for si = 1:size(stimuli,1)
     for bl = 1:size(blocks,1)
         for dt= 1:4
