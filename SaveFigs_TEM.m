@@ -5,7 +5,8 @@ function [ filenames ] = SaveFigs_TEM( nameprefix )
 %   applicable, the figure name.
 
 if nargin < 1
-  nameprefix = [cd filesep 'figure'];
+  nameprefix = [fileparts(userpath) filesep 'MATLAB' filesep ...
+    'Figure'];
 end
 
 fig = findall(0,'Type','Figure');

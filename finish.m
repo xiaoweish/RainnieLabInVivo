@@ -23,24 +23,24 @@ allfigs = findall(0,'Type','Figure');
 if ~isempty(allfigs)
   button = questdlg('Save open figures before quitting?', ...
     'Save figures?', 'Yes','No','Cancel', 'Yes');
-
-switch button
-  case 'Yes'
-    figfile = [fileparts(userpath) filesep 'MATLAB' filesep ...
+  
+  switch button
+    case 'Yes'
+      figfile = [fileparts(userpath) filesep 'MATLAB' filesep ...
         'LastFigures.fig'];
       disp(['Saving all figures to ' figfile])
       disp(['This file will be overwritten on next shutdown - '  ...
         'rename if you want to keep it.']);
       savefig(allfigs,figfile)
       delete(allfigs)   % closes them & deletes their handles so they don't get saved with data in next section
-  case 'No'
-    warning('figures not saved')
-    delete(allfigs)   % closes them & deletes their handles so they don't get saved with data in next section    
-  case 'Cancel'
-    disp('Use the commands in git_CopyNPaste.m to commit and push any changes.')
-    quit cancel   % don't exit Matlab
-    return
-end
+    case 'No'
+      warning('figures not saved')
+      delete(allfigs)   % closes them & deletes their handles so they don't get saved with data in next section
+    case 'Cancel'
+      disp('Use the commands in git_CopyNPaste.m to commit and push any changes.')
+      quit cancel   % don't exit Matlab
+      return
+  end
 end
 
 %% ask to save workspace variables
