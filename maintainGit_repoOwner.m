@@ -22,6 +22,12 @@ disp('   running "git status"')
 if statout ~= 0
   keyboard
 end
+if ~contains(cmdout,'nothing to commit, working tree clean')
+  error('all changes to current branch must be committed first')
+end
+assert(startsWith(cmdout,'On branch '))
+% name of current branch, assumed to be repo owner's primary development branch
+devbranch = cmdout(11:strfind(cmdout,newline)-1);
 
 % fetch all remote changes, merging only into the current branch (assumed to be
 % the primary development branch, so take time to look closely at conflicts)
@@ -47,7 +53,7 @@ cmdoutchar = char(splitlines(cmdout));
 colI = [0 find(all(isspace(cmdoutchar),1),3,'first') size(cmdoutchar,2)];
 cmdoutstr = strip(string(mat2cell(cmdoutchar, ...   % splits character matrix into cells
   ones(1,size(cmdoutchar,1)), diff(colI))));  % then converts to string array, removing leading & trailing spaces
-devbranch = char(cmdoutstr(startsWith(cmdoutstr(:,1),'*'),2));  % name of current branch, assumed to be repo owner's primary development branch
+assert(strcmp(devbranch,cmdoutstr(startsWith(cmdoutstr(:,1),'*'),2))) % verify current branch name 
 branchname = cmdoutstr(:,2);
 remotename = string(zeros(size(branchname)));
 needspull = false(size(branchname));
