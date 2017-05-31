@@ -138,6 +138,15 @@ if compare
     ', ' dimord{2} ' ' num2str(maxJ)])
 end
 
+% fig1 = gcf;   % remember to fill in other subplots later
+% fig = figure; clf; fig.WindowStyle = 'docked';
+% fig.Name = 'Raw Baseline Data';
+% plotFTmatrix_TEM([],BLfreq);
+% fig = figure; clf; fig.WindowStyle = 'docked';
+% fig.Name = 'Trial Data Before Normalization';
+% plotFTmatrix_TEM([],freq);
+% figure(fig1);
+
 %% check baseline related inputs
 
 if ~isfield(cfg,'baseline') || isempty(cfg.baseline) || ...
@@ -360,6 +369,14 @@ if compare
   title(['max normalized skew = ' num2str(maxskew) ' @ ' dimord{1} ' ' num2str(maxI) ...
     ', ' dimord{2} ' ' num2str(maxJ)])
 end
+
+% fig = figure; clf; fig.WindowStyle = 'docked';
+% fig.Name = 'Transformed Baseline Data';
+% plotFTmatrix_TEM([],BLfreq);
+% fig = figure; clf; fig.WindowStyle = 'docked';
+% fig.Name = 'Trial Data After Normalization';
+% plotFTmatrix_TEM([],freq);
+% figure(fig1);
 
 %% preserve cfg history
 
