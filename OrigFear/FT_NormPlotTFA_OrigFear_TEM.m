@@ -81,13 +81,13 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       trlsinblk = blkedges(b)+1:blkedges(b+1);
       
-      groupoutput = [datafolder num2str(ratT.ratnums(r)) filesep ...
+      blkoutput = [datafolder num2str(ratT.ratnums(r)) filesep ...
         normtype.(fields{sf}) '_Norm_' artstr '_' spectype winlen 'TFA' ...
         fields{sf} '_' num2str(ratT.ratnums(r)) blknames{b} '_2ch.mat'];
       
       %% stop here to avoid continue
       
-      if existfile_TEM(groupoutput)
+      if existfile_TEM(blkoutput)
         errlog{r,trlsinblk(1)} = ...
           ['Already averaged ' normtype.(fields{sf}) ' normalized data for ' ...
           blknames{b} ' of rat #' num2str(ratT.ratnums(r))];
@@ -236,7 +236,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       %       cfgblock              = [];
       %       cfgblock.parameter    = [fields{sf} 'spctrm'];
       %       cfgblock.(chcfg)      = [ratT.mPFC(r) ratT.BLA(r)]; % keep in their cells!
-      %       %       cfgblock.outputfile   = groupoutput;
+      %       %       cfgblock.outputfile   = blkoutput;
       %
       %       if any(cellfun(@isempty, freq))
       %         cfgblock.inputfile = outputfiles; % cell containing tone output filenames
@@ -266,8 +266,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       %% save renamed 2ch freq file
       
-      disp(['Saving freq to ' groupoutput])
-      save(groupoutput,'freq');
+      disp(['Saving freq to ' blkoutput])
+      save(blkoutput,'freq');
       
     end   % for block
     
