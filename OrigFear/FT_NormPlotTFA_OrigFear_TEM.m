@@ -17,17 +17,18 @@ h(1).Interpreter = 'none';
 
 info_origfear   % load all background info & final parameters
 
-spectype  = 'mtmconvol';  % w/ overlapping trials as moving windows
-winlen    = '';           % movwin length as string, if applicable, '' if not
+artstr    = 'clip3_shockt';   % string describing artifact rejection method used
+spectype  = 'mtmconvol';      % assuming default parameters from get_cfg_TEM
+winlen    = '';               % movwin length as string, if applicable, '' if not
 normtype.pow  = 'ZdB';        % pseudo-z-score of dB transformed spectrograms
 % normtype.coh  = 'Zraw';     % FIXME:  none of the aggregating/averaging
 % scripts work for coherence!!
 redonorm  = false;        % to ignore & overwrite old tone files
-redoavg   = true;         % to ignore & overwrite old block files
-compare   = false;        % to plot distributions before vs. after normalization
+redoavg   = false;        % to ignore & overwrite old block files
+compare   = true;         % to plot distributions before vs. after normalization
 plttone   = true;         % to plot spectrograms for each tone
 pltblk    = true;         % to plot spectrograms for each block of 3-4 tones
-skiprats  = [1:5 10:13];         % already processed or input data not ready
+skiprats  = [];           % already processed or input data not ready
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
 rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
@@ -53,8 +54,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     
     %% define baseline freq inputfile
     
-    inputfile = [datafolder num2str(ratT.ratnums(r)) filesep 'Baseline' ...
-      num2str(ratT.ratnums(r)) spectype 'TFA' fields{sf} winlen '.mat'];
+    inputfile = [datafolder num2str(ratT.ratnums(r)) filesep 'Baseline_' ...
+      artstr '_' num2str(ratT.ratnums(r)) spectype 'TFA' fields{sf} winlen '.mat'];
     
     %% verify existence of baseline file
     
@@ -81,8 +82,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       trlsinblk = blkedges(b)+1:blkedges(b+1);
       
       groupoutput = [datafolder num2str(ratT.ratnums(r)) filesep ...
-        normtype.(fields{sf}) '_Norm_' spectype winlen 'TFA' fields{sf} ...
-        '_' num2str(ratT.ratnums(r)) blknames{b} '_2ch.mat'];
+        normtype.(fields{sf}) '_Norm_' artstr '_' spectype winlen 'TFA' ...
+        fields{sf} '_' num2str(ratT.ratnums(r)) blknames{b} '_2ch.mat'];
       
       %% stop here to avoid continue
       
@@ -119,10 +120,10 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         cfg             = get_cfg_TEM(normtype.(fields{sf}), 'OrigFear');
         cfg.parameter   = [fields{sf} 'spctrm'];
         cfg.inputfile   = [datafolder num2str(ratT.ratnums(r)) filesep ...
-          stimuli{1} num2str(tn) 'of' phases{p} '_' ...
+          stimuli{1} num2str(tn) 'of' phases{p} '_' artstr '_' ...
           num2str(ratT.ratnums(r)) spectype 'TFA' fields{sf} winlen '.mat'];
         cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
-          normtype.(fields{sf}) '_Norm_' spectype winlen 'TFA' fields{sf} '_' ...
+          normtype.(fields{sf}) '_Norm_' artstr '_' spectype winlen 'TFA' fields{sf} '_' ...
           num2str(ratT.ratnums(r)) phases{p} '_' stimuli{1} num2str(tn) '.mat'];
         
         outputfiles{t} = cfg.outputfile;  % save filename to average w/ block
@@ -284,6 +285,11 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   %         errlog{r,tr} = ME;
   %       end
 end   % for rat
+
+%% save errlog
+
+save([datafolder 'errlog' datestr(now,29) ...
+  '_FT_NormPlotTFA_OrigFear_TEM'], 'errlog')
 
 waitbar(1, wb, ['Done!  Total time: ' ...
   num2str(sum(rattime,'omitnan')/60) ' minutes']);

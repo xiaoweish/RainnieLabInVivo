@@ -9,8 +9,8 @@ gen = get_cfg_TEM('gen', 'OrigFear');  % collect general parameters of interest
 mtmc = get_cfg_TEM('mtmconvol', 'OrigFear');  % and parameters for analysis
 
 artstr    = 'clip3_shockt';   % string describing artifact rejection method used
-redo      = true;            % to ignore & overwrite old files
-skiprats  = [];             % already processed or running on another computer
+redo      = false;            % to ignore & overwrite old files
+skiprats  = [];               % already processed or running on another computer
 
 errlog = cell(size(ratT,1), sum(expected));   % preallocate for error messages
 rattime = NaN(size(ratT,1), 1);   % preallocate for computation time per rat
@@ -283,9 +283,9 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           stimuli{s} ' #' num2str(tn) ' of ' phases{p} ', Rat #' ...
           num2str(ratT.ratnums(r)) '. Skipping.'];
         warning(errlog{r,tr})
-        disp('loading to check for coherence values > 1')
-        freq = rmvlargefields_TEM(outputpow);
-        stat = rmvlargefields_TEM(outputcoh);
+%         disp('loading to check for coherence values > 1')
+%         freq = rmvlargefields_TEM(outputpow);
+%         stat = rmvlargefields_TEM(outputcoh);
       else
         
         %% calculate trial spectrogram
@@ -337,7 +337,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         
         stat = ft_connectivityanalysis(cfg,freq);
         
-      end
+%       end
       
       %% check for errors
       
@@ -448,6 +448,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       save(outputpow, 'freq', '-v7.3');
       save(outputcoh, 'stat', '-v7.3');
+      end
     end
     rattime(r) = toc;
   catch ME
@@ -456,5 +457,9 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
   end
 end
 
+%% save errlog
+
+save([datafolder 'errlog' datestr(now,29) ...
+  '_FT_mtmconvolTFA_OrigFear_TEM'], 'errlog')
 waitbar(1, wb, ['Done!  Total time: ' ...
   num2str(sum(rattime,'omitnan')/60) ' minutes']);
