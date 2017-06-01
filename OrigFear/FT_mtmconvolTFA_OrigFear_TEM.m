@@ -8,7 +8,7 @@ info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 gen = get_cfg_TEM('gen', 'OrigFear');  % collect general parameters of interest
 mtmc = get_cfg_TEM('mtmconvol', 'OrigFear');  % and parameters for analysis
 
-artstr    = 'clip3_shockt';   % string describing artifact rejection method used
+artstr    = 'raw';            % string describing artifact rejection method used
 redo      = false;            % to ignore & overwrite old files
 skiprats  = [];               % already processed or running on another computer
 
@@ -22,8 +22,13 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     tic   % will time computations per rat
     %% define inputfile
     
-    inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-      'AllClean_' artstr '_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
+    if strcmp(artstr,'raw')
+      inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+        'RawLFPTrialData_' num2str(ratT.ratnums(r)) 'Merged.mat'];
+    else
+      inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
+        'AllClean_' artstr '_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
+    end
     
     %% check for input data
     
@@ -459,7 +464,8 @@ end
 
 %% save errlog
 
-save([datafolder 'errlog' datestr(now,29) ...
+save([datafolder 'errlog' datestr(now,30) ...
   '_FT_mtmconvolTFA_OrigFear_TEM'], 'errlog')
+
 waitbar(1, wb, ['Done!  Total time: ' ...
   num2str(sum(rattime,'omitnan')/60) ' minutes']);
