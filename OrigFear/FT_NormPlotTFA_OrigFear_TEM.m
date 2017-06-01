@@ -21,14 +21,14 @@ info_origfear             % load all metadata
 artstr    = 'clip3_shockt';   % string describing artifact rejection method used
 spectype  = 'mtmconvol';  % assuming default parameters from get_cfg_TEM
 winlen    = '';           % movwin length as string, if applicable, '' if not
-% normtype.pow  = 'ZdB';    % pseudo-z-score of dB transformed spectrograms
+normtype.pow  = 'ZdB';    % pseudo-z-score of dB transformed spectrograms
 normtype.coh  = 'Zraw';   % FIXME:  none of FT's aggregating/averaging functions
                                   % work for coherence!!
 redonorm  = false;        % to ignore & overwrite old tone files
-redoavg   = false;        % to ignore & overwrite old block files
-compare   = true;         % to plot distributions before vs. after normalization
-plttone   = true;         % to plot spectrograms for each tone
-pltblk    = true;         % to plot spectrograms for each block of 3-4 tones
+redoavg   = true;         % to ignore & overwrite old block files
+compare   = false;        % to plot distributions before vs. after normalization
+plttone   = false;        % to plot allch spectrograms for each tone
+pltblk    = true;         % to plot 2ch spectrograms for each block of 3-4 tones
 skiprats  = [];           % already processed or input data not ready
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
@@ -36,7 +36,7 @@ rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
 
 %% full loop
 
-for r = setdiff(find(~ratT.excluded)',skiprats)
+for r = 9   % setdiff(find(~ratT.excluded)',skiprats)
   try
     tic   % will time computations per rat
     
@@ -257,7 +257,13 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         % original labels are preserved in freq.cfg.channel
         
         for rrc = 1:numel(regions)
-          if ~strcmp(ratT.(regions{rrc}){r},'none')
+          if strcmp(ratT.(regions{rrc}){r},'none')
+            % pad with NaNs so this region isn't dropped from group average
+            chdim = find(startsWith(split(freq.dimord,'_'),'chan'));
+            assert(chdim == 1, 'unexpected dimord')
+            freq.([fields{sf} 'spctrm'])(end+1,:,:) = NaN;
+            freq.(chnames){end+1,:} = regions{rrc};
+          else
             freq.(chnames){ismember(freq.(chnames), ratT.(regions{rrc}){r})} = ...
               regions{rrc};
           end

@@ -8,18 +8,16 @@ wb = waitbar(0,'Initializing...');   % will display progress through loop
 h = findall(wb,'Type','text');
 h(1).Interpreter = 'none';
 
-info_origfear   % load all background info & final parameters
+info_origfear             % load all metadata
 
-spectype      = 'mtmfft';   % w/ overlapping trials as moving windows
-winlen        = '2s';       % movwin length as string, if applicable, '' if not
-
-normtype = [];
-normtype.pow  = 'ZdB';      % pseudo-z-score of dB transformed spectrograms
-% normtype.coh  = 'Zraw';     % FIXME:  none of the aggregating functions work
-% with coherence
-
-redoavg       = true;      % to ignore & overwrite old group average files
-redoplt       = true;      % to ignore & overwrite old spectrogram plots
+artstr    = 'clip3_shockt';   % string describing artifact rejection method used
+spectype  = 'mtmconvol';  % assuming default parameters from get_cfg_TEM
+winlen    = '';           % movwin length as string, if applicable, '' if not
+normtype.pow  = 'ZdB';    % pseudo-z-score of dB transformed spectrograms
+% normtype.coh  = 'Zraw';   % FIXME:  none of FT's aggregating/averaging
+% functions work for coherence!!
+redoavg   = false;        % to ignore & overwrite old group average files
+redoplt   = false;        % to ignore & overwrite old spectrogram plots
 
 %% loop through powspctrm & cohspctrm
 
@@ -46,7 +44,7 @@ for sf = 1:numel(fields)  % spectral field
     %% define and check for output files
     
     outputfig{b} = [figurefolder 'GrpAve_' normtype.(fields{sf}) '_Norm_' ...
-      spectype winlen 'TFA' fields{sf} '_' blknames{b}];  % .png
+      artstr '_' spectype winlen 'TFA' fields{sf} '_' blknames{b}];  % .png
     
     if existfile_TEM([outputfig{b} '.png'])
       warning(['figure already printed: ' outputfig{b}]);
@@ -54,7 +52,7 @@ for sf = 1:numel(fields)  % spectral field
     end
     
     outputfile = [datafolder 'GrpAve_' normtype.(fields{sf}) '_Norm_' ...
-      spectype winlen 'TFA' fields{sf} '_' blknames{b} '.mat'];
+      artstr '_' spectype winlen 'TFA' fields{sf} '_' blknames{b} '.mat'];
     
     if existfile_TEM(outputfile)
       warning(['grpavg output file already computed: ' outputfile])
@@ -80,12 +78,11 @@ for sf = 1:numel(fields)  % spectral field
         %% check for file with only 2, renamed channels for input to groupavg
         
         rat2chfiles{r} = [datafolder num2str(ratT.ratnums(r)) filesep ...
-          normtype.(fields{sf}) '_Norm_' spectype winlen 'TFA' fields{sf} ...
-          '_' num2str(ratT.ratnums(r)) blknames{b} '_2ch.mat'];
-        
+          normtype.(fields{sf}) '_Norm_' artstr '_' spectype winlen 'TFA' ...
+          fields{sf} '_' num2str(ratT.ratnums(r)) blknames{b} '_2ch.mat'];
         ratallchfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-          normtype.(fields{sf}) '_Norm_' spectype winlen 'TFA' fields{sf} ...
-          '_' num2str(ratT.ratnums(r)) blknames{b} '.mat'];
+          normtype.(fields{sf}) '_Norm_' artstr '_' spectype winlen 'TFA' ...
+          fields{sf} '_' num2str(ratT.ratnums(r)) blknames{b} '.mat'];
         
         %% stop here to avoid continue
         
@@ -150,6 +147,18 @@ for sf = 1:numel(fields)  % spectral field
       
       for rt = 1:numel(freq)
         freq{rt} = rmvlargefields_TEM(rat2chfiles{rt});
+        if numel(freq{rt}.label) < numel(regions)
+          r = find(cumsum(goodfiles) == rt,1,'first');
+          for rrc = find(~ismember(regions,freq{rt}.label)')
+            assert(strcmp(ratT.(regions{rrc}){r},'none'), ...   % otherwise...
+              'missing channel should be present')
+            % pad with NaNs so this region isn't dropped from group average
+            chdim = find(startsWith(split(freq{rt}.dimord,'_'),'chan'));
+            assert(chdim == 1, 'unexpected dimord')
+            freq{rt}.([fields{sf} 'spctrm'])(end+1,:,:) = NaN;
+            freq{rt}.(chnames){end+1,:} = regions{rrc};
+          end
+        end
       end
       
       cfg.keepindividual = 'yes';  % needed to get variance in next section
@@ -167,44 +176,42 @@ for sf = 1:numel(fields)  % spectral field
       
       avgfreq = ft_freqdescriptives(cfg, grpfreq);
     end   % if loadavg or calcavg
-      
-      %% save max & min for later clims
-      
-      for ch = 1:size(avgfreq.([fields{sf} 'spctrm']),1)
-        clims.([avgfreq.(chnames){ch,:}])(1,b) = min(min( ...
-          avgfreq.([fields{sf} 'spctrm'])(ch,:,:), [], 'omitnan'), [], 'omitnan');
-        clims.([avgfreq.(chnames){ch,:}])(2,b) = max(max( ...
-          avgfreq.([fields{sf} 'spctrm'])(ch,:,:), [], 'omitnan'), [], 'omitnan');
-      end
-      
-      %% plot group average spectrograms (1 subplot / region)
-      
-      fig = figure(b); clf; fig.WindowStyle = 'docked';
-      
-      for ch = 1:numel(avgfreq.(chnames))
-        subplot(1,2,ch)
-        imagesc(avgfreq.time, avgfreq.freq, ...
-          squeeze(avgfreq.([fields{sf} 'spctrm'])(ch,:,:)));
-        axis xy; colorbar; colormap(jet);
-      end
+    
+    %% save max & min for later clims
+    
+    for ch = 1:size(avgfreq.([fields{sf} 'spctrm']),1)
+      clims.([avgfreq.(chnames){ch,:}])(1,b) = min(min( ...
+        avgfreq.([fields{sf} 'spctrm'])(ch,:,:), [], 'omitnan'), [], 'omitnan');
+      clims.([avgfreq.(chnames){ch,:}])(2,b) = max(max( ...
+        avgfreq.([fields{sf} 'spctrm'])(ch,:,:), [], 'omitnan'), [], 'omitnan');
+    end
+    
+    %% plot group average spectrograms (1 subplot / region)
+    
+    fig = figure(b); clf; fig.WindowStyle = 'docked';
+    fig.Name = blknames{b};
+    plotFTmatrix_TEM([],avgfreq);
+    
   end   % for blocks - finish computing & plotting all first
   
   %% refine figures
   
+  waitbar(sf/numel(fields), wb, ...
+      ['Refining figures for ' fields{sf} 'spectra...'])
+    
   for b = 1:numel(blknames)-1  % then change all axes to +/- max for all blocks
     if makefig(b)
       fig = figure(b);
+      sph = findall(fig,'Type','Axes');  % subplot handles
+      cbh = findall(fig,'Type','Colorbar');  % colorbar handles
       
-      for ch = 1:numel(avgfreq.(chnames))
-        subplot(1,2,ch)
-        ax = gca;
-        ax.XTick = -30:10:60;
-        ax.CLim = [-1.5 1.5]; % [-max(clims.([avgfreq.(chnames){ch,:}])(:),[],'omitnan') ...
-%           max(clims.([avgfreq.(chnames){ch,:}])(:),[],'omitnan')];
-        xlabel('Time from Tone Onset (s)')
-        ylabel('Frequency (Hz)')
-        title([avgfreq.(chnames){ch,:}])
-      end   % for channels (subplots)
+      for sp = 1:numel(sph)
+        ax = sph(sp);
+        ax.CLim = [-1.5 1.5]; 
+        c = cbh(sp);
+        c.Ticks = -1.5:0.5:1.5;
+        c.Label.String = normtype.(fields{sf});
+      end   % for subplots (channels)
       
       %% save figure
       
