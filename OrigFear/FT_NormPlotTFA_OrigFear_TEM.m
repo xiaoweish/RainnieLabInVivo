@@ -1,8 +1,9 @@
 %% Normalize spectrograms & coherograms to baseline, average blocks and plot
 % took 30.6 hours for power & coherence normalization of mtmfft2s spectra for
-% 8.5/12 rats (no averaging blocks of tones together)
+% 8.5/12 rats (no averaging blocks of tones together), 11.646 hrs for power
+% normalization & averaging of mtmconvol spectra for 10/11.5 rats (no coherence)
 
-% Results still seem to have a bit of the 1/f dropoff, even though they should
+% Results (mtmfft) still seem to have a bit of the 1/f dropoff, even though they should
 % all be centered on zero with similar variance now, so this needs some
 % troubleshooting.  Will do as I normalize mtmconvol data.
 % ^that's less obvious in mtmconvol data, so I think it's probably due to a
@@ -15,19 +16,19 @@ wb = waitbar(0,'Initializing...');   % will display progress through loop
 h = findall(wb,'Type','text');
 h(1).Interpreter = 'none';
 
-info_origfear   % load all background info & final parameters
+info_origfear             % load all metadata
 
 artstr    = 'clip3_shockt';   % string describing artifact rejection method used
-spectype  = 'mtmconvol';      % assuming default parameters from get_cfg_TEM
-winlen    = '';               % movwin length as string, if applicable, '' if not
-normtype.pow  = 'ZdB';        % pseudo-z-score of dB transformed spectrograms
-% normtype.coh  = 'Zraw';     % FIXME:  none of the aggregating/averaging
-% scripts work for coherence!!
+spectype  = 'mtmconvol';  % assuming default parameters from get_cfg_TEM
+winlen    = '';           % movwin length as string, if applicable, '' if not
+% normtype.pow  = 'ZdB';    % pseudo-z-score of dB transformed spectrograms
+normtype.coh  = 'Zraw';   % FIXME:  none of FT's aggregating/averaging functions
+                                  % work for coherence!!
 redonorm  = false;        % to ignore & overwrite old tone files
 redoavg   = false;        % to ignore & overwrite old block files
-compare   = false;        % to plot distributions before vs. after normalization
-plttone   = false;        % to plot spectrograms for each tone
-pltblk    = false;        % to plot spectrograms for each block of 3-4 tones
+compare   = true;         % to plot distributions before vs. after normalization
+plttone   = true;         % to plot spectrograms for each tone
+pltblk    = true;         % to plot spectrograms for each block of 3-4 tones
 skiprats  = [];           % already processed or input data not ready
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
@@ -187,6 +188,13 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         
         %% verify that all tones in block were normalized (stop here to avoid continue)
         
+        if strcmp(fields{sf},'coh')
+          errlog{r,tr} = ['coherence cannot be averaged yet - skipping for ' ... % last tr of block
+            blknames{b} '. - ' errlog{r,tr}];  % append so explanation isn't lost
+          warning(errlog{r,tr})
+          continue  % to next block
+        end
+        
         if ~all(cellfun(@existfile_TEM,outputfiles))
           errlog{r,tr} = ['Not all tone trials were normalized for ' ... % last tr of block
             blknames{b} '. - ' errlog{r,tr}];  % append so explanation isn't lost
@@ -202,7 +210,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
         
         %% new: using ft_freqdescriptives by way of ft_appendfreq
-        % also don't support coherence!  come back later
+        % these functions also don't seem to support coherence!  come back later
         
         cfg = [];
         cfg.parameter = [fields{sf} 'spctrm'];
