@@ -3,9 +3,10 @@
 % 8.5/12 rats (no averaging blocks of tones together), 11.646 hrs for power
 % normalization & averaging of mtmconvol spectra for 10/11.5 rats (no coherence)
 
-% Results (mtmfft) still seem to have a bit of the 1/f dropoff, even though they should
-% all be centered on zero with similar variance now, so this needs some
+% Results (mtmfft) still seem to have a bit of the 1/f dropoff, even though they
+% should all be centered on zero with similar variance now, so this needs some
 % troubleshooting.  Will do as I normalize mtmconvol data.
+
 % ^that's less obvious in mtmconvol data, so I think it's probably due to a
 % highly skewed distribution of baseline power in the highest frequencies
 % because of motion artifacts.
@@ -21,11 +22,11 @@ info_origfear             % load all metadata
 artstr    = 'clip3_shockt';   % string describing artifact rejection method used
 spectype  = 'mtmconvol';  % assuming default parameters from get_cfg_TEM
 winlen    = '';           % movwin length as string, if applicable, '' if not
-normtype.pow  = 'ZdB';    % pseudo-z-score of dB transformed spectrograms
+% normtype.pow  = 'ZdB';    % pseudo-z-score of dB transformed spectrograms
 normtype.coh  = 'Zraw';   % FIXME:  none of FT's aggregating/averaging functions
                                   % work for coherence!!
 redonorm  = false;        % to ignore & overwrite old tone files
-redoavg   = true;         % to ignore & overwrite old block files
+redoavg   = false;         % to ignore & overwrite old block files
 compare   = false;        % to plot distributions before vs. after normalization
 plttone   = false;        % to plot allch spectrograms for each tone
 pltblk    = true;         % to plot 2ch spectrograms for each block of 3-4 tones
@@ -36,7 +37,7 @@ rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
 
 %% full loop
 
-for r = 9   % setdiff(find(~ratT.excluded)',skiprats)
+for r = setdiff(find(~ratT.excluded)',skiprats)
   try
     tic   % will time computations per rat
     
@@ -172,6 +173,14 @@ for r = 9   % setdiff(find(~ratT.excluded)',skiprats)
           
           %% reduce data in memory to 2 best channels
           
+          if strcmp(fields{sf},'coh') && ismember('none',[ratT.mPFC(r) ratT.BLA(r)])
+            errlog{r,tr} = ['Coherence data cannot be reduced to one ' ...
+              'cross-regional pair if either region has no channels. - ' ...
+              errlog{r,tr}]';   % append in case of other errors/warnings
+            warning(errlog{r,tr})
+            continue  % to next tone
+          end
+            
           cfg = [];
           cfg.(chcfg) = [ratT.mPFC(r) ratT.BLA(r); ... 	% keep in their cells!
             ratT.BLA(r) ratT.mPFC(r)];  % either order should be kept
