@@ -8,10 +8,10 @@ info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 gen = get_cfg_TEM('gen', 'OrigFear');  % collect general parameters of interest
 mtmc = get_cfg_TEM('mtmconvol', 'OrigFear');  % and parameters for analysis
 
-artstr    = 'raw';            % string describing artifact rejection method used
-nBLt      = inf;              % # of baseline trials to include, was 7 (min # of tones per phase)
-redo      = false;            % to ignore & overwrite old files
-skiprats  = [];               % already processed or running on another computer
+artstr    = 'raw';  % string describing artifact rejection method used
+nBLt      = 20;     % # of pad-length "trials" from baseline to analyze (max that works for all rats)
+redo      = true;   % to ignore & overwrite old files
+skiprats  = [];     % already processed or running on another computer
 
 errlog = cell(size(ratT,1), sum(expected));   % preallocate for error messages
 rattime = NaN(size(ratT,1), 1);   % preallocate for computation time per rat
@@ -19,7 +19,7 @@ rattime = NaN(size(ratT,1), 1);   % preallocate for computation time per rat
 %% full loop
 
 for r = setdiff(find(~ratT.excluded)',skiprats)
-  try
+%   try
     tic   % will time computations per rat
     %% define inputfile
     
@@ -129,7 +129,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       if isinf(nBLt)
         nBLt = min([nBLt numel(tmpdat.trial)])
       end
-      if numel(tmpdat.trial) < nBLt   % if fewer than this, try another approach
+
+if numel(tmpdat.trial) < nBLt   % if fewer than this, try another approach
         warning(['only ' num2str(numel(tmpdat.trial)) ' pad-length trials are available with no NaNs on the current channels'])
         % go back to raw data for baseline trial
         cfg = []; cfg.trials = data.trialinfo(:,2) == 0; cfg.channel = goodchs{r};
@@ -461,10 +462,10 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       end
     end
     rattime(r) = toc;
-  catch ME
-    warning(ME.message);
-    errlog{r,sum(expected)+1} = ME;
-  end
+%   catch ME
+%     warning(ME.message);
+%     errlog{r,sum(expected)+1} = ME;
+%   end
 end
 
 %% save errlog
