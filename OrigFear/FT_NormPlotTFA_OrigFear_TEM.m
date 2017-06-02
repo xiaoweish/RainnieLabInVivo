@@ -199,7 +199,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         
 %         if strcmp(fields{sf},'coh')
 %           errlog{r,tr} = ['coherence cannot be averaged yet - skipping for ' ... % last tr of block
-%             blknames{b} '. - ' errlog{r,tr}];  % append so explanation isn't lost
+%             blknames{b} '. - ' errlog{r,tr}];  % append so prior messages aren't lost
 %           warning(errlog{r,tr})
 %           continue  % to next block
 %         end
@@ -227,17 +227,25 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         cfg.tolerance = tol;
         
         if any(cellfun(@isempty, freq))
-          %         cfg.inputfile = outputfiles; % cell containing tone output filenames
           cfg.(chcfg) = [ratT.mPFC(r) ratT.BLA(r); ... 	% keep in their cells!
             ratT.BLA(r) ratT.mPFC(r)];  % either order should be kept
           for t = find(cellfun(@isempty, freq))
             freq{t} = rmvlargefields_TEM(outputfiles{t});  % clear historical metadata
+            freq{t} = ft_checkdata(freq{t}, 'cmbrepresentation','full');
           end
         end
-        %         freq = ft_appendfreq(cfg);
-        %       else
+        
         freq = ft_appendfreq(cfg, freq{:});  % use data in memory
-        %       end
+        
+        %% restore sparse representation & cumtapcnt
+        
+        freq = ft_checkdata(freq, 'cmbrepresentation', 'sparse');
+        if ~isfield(freq,'cumtapcnt')
+          %%% OR JUST CHANGE THE WAY THEY FIND NRPT!!!
+          keyboard
+        end
+        
+        %% average block
         
         cfg = [];
         %       cfg.variance      = 'yes';  % does not omit nans with either of these, but I
