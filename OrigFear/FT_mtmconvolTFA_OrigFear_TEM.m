@@ -9,6 +9,7 @@ gen = get_cfg_TEM('gen', 'OrigFear');  % collect general parameters of interest
 mtmc = get_cfg_TEM('mtmconvol', 'OrigFear');  % and parameters for analysis
 
 artstr    = 'raw';            % string describing artifact rejection method used
+nBLt      = inf;              % # of baseline trials to include, was 7 (min # of tones per phase)
 redo      = false;            % to ignore & overwrite old files
 skiprats  = [];               % already processed or running on another computer
 
@@ -48,6 +49,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     if ~isfield(data,'fsample') || isempty(data.fsample)
       data.fsample = fsample;
     end
+    goodchs{r} = data.label;  % use all channels, overwriting what's in info_origfear
     
     %% define baseline outputfiles
     
@@ -124,7 +126,10 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       tmpdat = ft_redefinetrial(cfg, tmpdat);
       
-      if numel(tmpdat.trial) < 7   % if fewer than min # of tones per phase, try another approach
+      if isinf(nBLt)
+        nBLt = min([nBLt numel(tmpdat.trial)])
+      end
+      if numel(tmpdat.trial) < nBLt   % if fewer than this, try another approach
         warning(['only ' num2str(numel(tmpdat.trial)) ' pad-length trials are available with no NaNs on the current channels'])
         % go back to raw data for baseline trial
         cfg = []; cfg.trials = data.trialinfo(:,2) == 0; cfg.channel = goodchs{r};
@@ -146,9 +151,9 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       else
         begtim  = cellfun(@min,tmpdat.time);
         endtim  = cellfun(@max,tmpdat.time);
-        timrng = NaN(numel(tmpdat.trial)-6, 1);
-        for tr = 1:(numel(tmpdat.trial)-6)
-          timrng(tr) = endtim(tr+6)-begtim(tr);
+        timrng = NaN(numel(tmpdat.trial)-(nBLt-1), 1);
+        for tr = 1:(numel(tmpdat.trial)-(nBLt-1))
+          timrng(tr) = endtim(tr+(nBLt-1))-begtim(tr);
         end
         [~,tr1] = min(timrng);  % find shortest time range (least NaNs interrupting trials)
       end
@@ -160,8 +165,8 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         newline 'mean(rattime) = ' num2str(mean(rattime,'omitnan')/60) ' minutes']);
       
       cfg = mtmc;             % parameters defined in get_cfg_TEM
-      cfg.toi = begtim(tr1):(mtmc.toi(2)-mtmc.toi(1)):endtim(tr1+6);  % adjusted for baseline only
-      cfg.trials      = tr1:(tr1+6);
+      cfg.toi = begtim(tr1):(mtmc.toi(2)-mtmc.toi(1)):endtim(tr1+(nBLt-1));  % adjusted for baseline only
+      cfg.trials      = tr1:(tr1+(nBLt-1));
       cfg.keeptrials  = 'no'; 	% reassembles subtrials into one spec/coherogram
       
       freq = ft_freqanalysis(cfg, tmpdat);
@@ -369,7 +374,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
       maxabove0 = max(abs(stat.cohspctrm(:)),[],'omitnan')-1;
       if maxabove0 > 10^-15
-        [chgt1,fgt1,tgt1] = ind2sub(size(stat.cohspctrm), find(maxabove0 > 10^-15)); %#ok<ASGLU> used for debugging
+        [chgt1,fgt1,tgt1] = ind2sub(size(stat.cohspctrm), find(maxabove0 > 10^-15)); % used for debugging
         error('coherence values should not be >1')
       elseif existfile_TEM(outputpow) && existfile_TEM(outputcoh) && ~redo
         continue  % to next trial

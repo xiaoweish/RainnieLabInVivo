@@ -26,7 +26,7 @@ winlen    = '';           % movwin length as string, if applicable, '' if not
 normtype.coh  = 'Zraw';   % FIXME:  none of FT's aggregating/averaging functions
                                   % work for coherence!!
 redonorm  = false;        % to ignore & overwrite old tone files
-redoavg   = false;         % to ignore & overwrite old block files
+redoavg   = false;        % to ignore & overwrite old block files
 compare   = false;        % to plot distributions before vs. after normalization
 plttone   = false;        % to plot allch spectrograms for each tone
 pltblk    = true;         % to plot 2ch spectrograms for each block of 3-4 tones
