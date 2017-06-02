@@ -38,7 +38,7 @@ rattime = NaN(size(ratT,1), 1);   % will save computation time per rat
 %% full loop
 
 for r = setdiff(find(~ratT.excluded)',skiprats)
-  try
+%   try
     tic   % will time computations per rat
     
     %% loop through powspctrm & cohspctrm
@@ -303,10 +303,10 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
     end   % for spectral field
     rattime(r) = toc;
     
-  catch ME
-    warning(ME.message);
-    errlog{r,tr} = ME;
-  end
+%   catch ME
+%     warning(ME.message);
+%     errlog{r,tr} = ME;
+%   end
 end   % for rat
 
 %% save errlog
