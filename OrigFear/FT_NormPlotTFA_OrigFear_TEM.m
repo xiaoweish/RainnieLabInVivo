@@ -197,12 +197,12 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         
         %% verify that all tones in block were normalized (stop here to avoid continue)
         
-        if strcmp(fields{sf},'coh')
-          errlog{r,tr} = ['coherence cannot be averaged yet - skipping for ' ... % last tr of block
-            blknames{b} '. - ' errlog{r,tr}];  % append so explanation isn't lost
-          warning(errlog{r,tr})
-          continue  % to next block
-        end
+%         if strcmp(fields{sf},'coh')
+%           errlog{r,tr} = ['coherence cannot be averaged yet - skipping for ' ... % last tr of block
+%             blknames{b} '. - ' errlog{r,tr}];  % append so explanation isn't lost
+%           warning(errlog{r,tr})
+%           continue  % to next block
+%         end
         
         if ~all(cellfun(@existfile_TEM,outputfiles))
           errlog{r,tr} = ['Not all tone trials were normalized for ' ... % last tr of block
