@@ -27,7 +27,7 @@ normtype.pow  = 'ZdB';    % pseudo-z-score of dB transformed spectrograms
                                   % work for coherence!!
 redonorm  = false;        % to ignore & overwrite old tone files
 redoavg   = false;        % to ignore & overwrite old block files
-compare   = false;        % to plot distributions before vs. after normalization
+compare   = true;        % to plot distributions before vs. after normalization
 plttone   = false;        % to plot allch spectrograms for each tone
 pltblk    = true;         % to plot 2ch spectrograms for each block of 3-4 tones
 skiprats  = [];           % already processed or input data not ready
@@ -75,6 +75,56 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         ['Loading baseline freq file: ' newline inputfile(numel(datafolder):end)])
       BLfreq = rmvlargefields_TEM(inputfile);
       
+      %% check baseline format
+      
+      BLdimord = strsplit(BLfreq.dimord,'_');
+      assert(isequal(numel(BLdimord),ndims(BLfreq.([fields{sf} 'spctrm']))));
+      % make sure baseline is formatted as 1 long trial
+      if any(strcmp(BLdimord,'rpt'))
+        nBLt = size(BLfreq.(cfg.parameter),find(strcmp(BLdimord,'rpt')));
+        if nBLt > 1
+          assert(find(strcmp(BLdimord,'rpt')) == 1 && ...
+            find(strcmp(BLdimord,'time')) == numel(BLdimord), ... % otherwise...
+            'unexpected dimord')
+          BLfreq.([fields{sf} 'spctrm']) = shiftdim(BLfreq.([fields{sf} 'spctrm']),1);
+          dims = size(BLfreq.([fields{sf} 'spctrm']));
+          BLfreq.([fields{sf} 'spctrm']) = reshape(BLfreq.([fields{sf} 'spctrm']), ...
+            [dims(1:end-2), dims(end-1)*dims(end)]);
+          BLfreq.time = BLfreq.time(1):mean(diff(BLfreq.time)):...
+            dims(end-1)*dims(end)*mean(diff(BLfreq.time));
+          BLdimord = BLdimord(2:end);
+          BLfreq.dimord = strjoin(BLdimord,'_');
+        end
+      end
+      
+      %% check for outliers - NO!  STOP SCREWING AROUND WITH THIS!  
+      %%% IT PROBABLY DOESN'T MATTER ANYWAY!
+      
+%       switch BLfreq.dimord
+%       case 'chan_freq_time'
+%         outliermat = false(size(BLfreq.(cfg.parameter)));
+%         outlierrange = NaN(numel(BLfreq.label),numel(BLfreq.freq),3);
+%         outliereffect = NaN(numel(BLfreq.label),numel(BLfreq.freq),6);  % mean, std, & skew, before & after outlier removal
+%         for ch = 1:numel(BLfreq.label)
+%           for f = 1:numel(BLfreq.freq)
+%             x = BLfreq.time;
+%             A = 10.*log10(squeeze(BLfreq.(cfg.parameter)(ch,f,:)));
+%             [TF,lower,upper,center] = isoutlier(A,'gesd');
+% %             figure;
+% %             plot(x,A, x(TF),A(TF),'x', x([1 end]),[lower lower], ...
+% %               x([1 end]),[upper upper], x([1 end]),[center center])
+% %             legend('Original Data','Outlier','Lower Threshold',...
+% %               'Upper Threshold','Center Value')
+%             outliermat(ch,f,:) = TF;
+%             outlierrange(ch,f,:) = [lower center upper];
+%             outliereffect(ch,f,:) = [mean(A,'omitnan') std(A,'omitnan') skewness(A) ...
+%               mean(A(~TF),'omitnan') std(A(~TF),'omitnan') skewness(A(~TF))];
+%           end
+%         end
+%       otherwise
+%         error('not yet implemented')
+%       end
+         
       %% loop through blocks of 3-4 tones, normalizing each tone, then averaging
       % and reduce to 2 region-representative channels
       

@@ -113,40 +113,6 @@ else
   compare = istrue(compare);
 end
 
-%% plot raw distributions, if desired
-
-cfg.skewin = skewness(freq.(cfg.parameter),1,timedim);
-% cfg.meanin = mean(freq.(cfg.parameter),timedim,'omitnan');
-% cfg.stdin = std(freq.(cfg.parameter),0,timedim,'omitnan');
-% cfg.BLskewin = skewness(BLfreq.(cfg.parameter),1,timedim);
-% cfg.BLmeanin = mean(BLfreq.(cfg.parameter),timedim,'omitnan');
-% cfg.BLstdin = std(BLfreq.(cfg.parameter),0,timedim,'omitnan');
-
-if compare
-  [minskew,minsi] = min(cfg.skewin(:));
-  [minI,minJ] = ind2sub(size(cfg.skewin),minsi);  % assumes timedim & ndims = 3
-  subplot(2,2,1);
-  histfit(squeeze(freq.(cfg.parameter)(minI,minJ,:)),100);
-  title(['min raw skew = ' num2str(minskew) ' @ ' dimord{1} ' ' num2str(minI) ...
-    ', ' dimord{2} ' ' num2str(minJ)])
-  
-  [maxskew,maxsi] = max(cfg.skewin(:));
-  [maxI,maxJ] = ind2sub(size(cfg.skewin),maxsi);
-  subplot(2,2,2);
-  histfit(squeeze(freq.(cfg.parameter)(maxI,maxJ,:)),100); % assumes timedim & ndims = 3
-  title(['max raw skew = ' num2str(maxskew) ' @ ' dimord{1} ' ' num2str(maxI) ...
-    ', ' dimord{2} ' ' num2str(maxJ)])
-end
-
-% fig1 = gcf;   % remember to fill in other subplots later
-% fig = figure; clf; fig.WindowStyle = 'docked';
-% fig.Name = 'Raw Baseline Data';
-% plotFTmatrix_TEM([],BLfreq);
-% fig = figure; clf; fig.WindowStyle = 'docked';
-% fig.Name = 'Trial Data Before Normalization';
-% plotFTmatrix_TEM([],freq);
-% figure(fig1);
-
 %% check baseline related inputs
 
 if ~isfield(cfg,'baseline') || isempty(cfg.baseline) || ...
@@ -200,6 +166,23 @@ else
       
       BLdimord = strsplit(BLfreq.dimord,'_');
       assert(isequal(numel(BLdimord),ndims(BLfreq.(cfg.parameter))));
+      % make sure baseline is formatted as 1 long trial
+      if any(strcmp(BLdimord,'rpt'))
+        nBLt = size(BLfreq.(cfg.parameter),find(strcmp(BLdimord,'rpt')));
+        if nBLt > 1
+          assert(find(strcmp(BLdimord,'rpt')) == 1 && ...
+            find(strcmp(BLdimord,'time')) == numel(BLdimord), ... % otherwise...
+            'unexpected dimord')
+          BLfreq.(cfg.parameter) = shiftdim(BLfreq.(cfg.parameter),1);
+          dims = size(BLfreq.(cfg.parameter));
+          BLfreq.(cfg.parameter) = reshape(BLfreq.(cfg.parameter), ...
+            [dims(1:end-2), dims(end-1)*dims(end)]);
+          BLfreq.time = BLfreq.time(1):mean(diff(BLfreq.time)):...
+            dims(end-1)*dims(end)*mean(diff(BLfreq.time));
+          BLdimord = BLdimord(2:end);
+          BLfreq.dimord = strjoin(BLdimord,'_');
+        end
+      end
       
       switch numel(dimord) - numel(BLdimord)
         case 0
@@ -240,6 +223,44 @@ end
 
 if ~BL && ~trans
   error('no normalization or transformation requested')
+end
+
+%% plot raw distributions, if desired
+
+cfg.skewin = skewness(freq.(cfg.parameter),1,timedim);
+% cfg.meanin = mean(freq.(cfg.parameter),timedim,'omitnan');
+% cfg.stdin = std(freq.(cfg.parameter),0,timedim,'omitnan');
+% if strcmp(cfg.baseline,'BLfreq')
+%   cfg.BLskewin = skewness(BLfreq.(cfg.parameter),1,timedim);
+%   cfg.BLmeanin = mean(BLfreq.(cfg.parameter),timedim,'omitnan');
+%   cfg.BLstdin = std(BLfreq.(cfg.parameter),0,timedim,'omitnan');
+% end
+
+if compare
+  [minskew,minsi] = min(cfg.skewin(:));
+  [minI,minJ] = ind2sub(size(cfg.skewin),minsi);  % assumes timedim & ndims = 3
+  subplot(2,2,1);
+  histfit(squeeze(freq.(cfg.parameter)(minI,minJ,:)),100);
+  title(['min raw skew = ' num2str(minskew) ' @ ' dimord{1} ' ' num2str(minI) ...
+    ', ' dimord{2} ' ' num2str(minJ)])
+  
+  [maxskew,maxsi] = max(cfg.skewin(:));
+  [maxI,maxJ] = ind2sub(size(cfg.skewin),maxsi);
+  subplot(2,2,2);
+  histfit(squeeze(freq.(cfg.parameter)(maxI,maxJ,:)),100); % assumes timedim & ndims = 3
+  title(['max raw skew = ' num2str(maxskew) ' @ ' dimord{1} ' ' num2str(maxI) ...
+    ', ' dimord{2} ' ' num2str(maxJ)])
+  
+%   fig1 = gcf;   % remember to fill in other subplots later
+%   if strcmp(cfg.baseline,'BLfreq')
+%     %   fig = figure; clf; fig.WindowStyle = 'docked';
+%     %   fig.Name = 'Raw Baseline Data';
+%     %   plotFTmatrix_TEM([],BLfreq);
+%   end
+%   % fig = figure; clf; fig.WindowStyle = 'docked';
+%   % fig.Name = 'Trial Data Before Normalization';
+%   % plotFTmatrix_TEM([],freq);
+%   figure(fig1);
 end
 
 %% if different baselines are used for each trial, send to ft_freqbaseline
@@ -368,7 +389,6 @@ if compare
   histfit(squeeze(freq.(cfg.parameter)(maxI,maxJ,:)),100); % assumes timedim & ndims = 3
   title(['max normalized skew = ' num2str(maxskew) ' @ ' dimord{1} ' ' num2str(maxI) ...
     ', ' dimord{2} ' ' num2str(maxJ)])
-end
 
 % fig = figure; clf; fig.WindowStyle = 'docked';
 % fig.Name = 'Transformed Baseline Data';
@@ -377,6 +397,7 @@ end
 % fig.Name = 'Trial Data After Normalization';
 % plotFTmatrix_TEM([],freq);
 % figure(fig1);
+end
 
 %% preserve cfg history
 
