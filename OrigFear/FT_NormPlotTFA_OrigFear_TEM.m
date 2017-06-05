@@ -81,7 +81,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       assert(isequal(numel(BLdimord),ndims(BLfreq.([fields{sf} 'spctrm']))));
       % make sure baseline is formatted as 1 long trial
       if any(strcmp(BLdimord,'rpt'))
-        nBLt = size(BLfreq.(cfg.parameter),find(strcmp(BLdimord,'rpt')));
+        nBLt = size(BLfreq.([fields{sf} 'spctrm']),find(strcmp(BLdimord,'rpt')));
         if nBLt > 1
           assert(find(strcmp(BLdimord,'rpt')) == 1 && ...
             find(strcmp(BLdimord,'time')) == numel(BLdimord), ... % otherwise...
@@ -102,13 +102,13 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
       
 %       switch BLfreq.dimord
 %       case 'chan_freq_time'
-%         outliermat = false(size(BLfreq.(cfg.parameter)));
+%         outliermat = false(size(BLfreq.([fields{sf} 'spctrm'])));
 %         outlierrange = NaN(numel(BLfreq.label),numel(BLfreq.freq),3);
 %         outliereffect = NaN(numel(BLfreq.label),numel(BLfreq.freq),6);  % mean, std, & skew, before & after outlier removal
 %         for ch = 1:numel(BLfreq.label)
 %           for f = 1:numel(BLfreq.freq)
 %             x = BLfreq.time;
-%             A = 10.*log10(squeeze(BLfreq.(cfg.parameter)(ch,f,:)));
+%             A = 10.*log10(squeeze(BLfreq.([fields{sf} 'spctrm'])(ch,f,:)));
 %             [TF,lower,upper,center] = isoutlier(A,'gesd');
 % %             figure;
 % %             plot(x,A, x(TF),A(TF),'x', x([1 end]),[lower lower], ...
