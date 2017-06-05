@@ -19,11 +19,11 @@ h(1).Interpreter = 'none';
 
 info_origfear             % load all metadata
 
-artstr    = 'clip3_shockt';   % string describing artifact rejection method used
+artstr    = 'raw';        % string describing artifact rejection method used
 spectype  = 'mtmconvol';  % assuming default parameters from get_cfg_TEM
 winlen    = '';           % movwin length as string, if applicable, '' if not
-% normtype.pow  = 'ZdB';    % pseudo-z-score of dB transformed spectrograms
-normtype.coh  = 'Zraw';   % FIXME:  none of FT's aggregating/averaging functions
+normtype.pow  = 'ZdB';    % pseudo-z-score of dB transformed spectrograms
+% normtype.coh  = 'Zraw';   % FIXME:  none of FT's aggregating/averaging functions
                                   % work for coherence!!
 redonorm  = false;        % to ignore & overwrite old tone files
 redoavg   = false;        % to ignore & overwrite old block files
@@ -197,12 +197,12 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         
         %% verify that all tones in block were normalized (stop here to avoid continue)
         
-%         if strcmp(fields{sf},'coh')
-%           errlog{r,tr} = ['coherence cannot be averaged yet - skipping for ' ... % last tr of block
-%             blknames{b} '. - ' errlog{r,tr}];  % append so prior messages aren't lost
-%           warning(errlog{r,tr})
-%           continue  % to next block
-%         end
+        if strcmp(fields{sf},'coh')
+          errlog{r,tr} = ['coherence cannot be averaged yet - skipping for ' ... % last tr of block
+            blknames{b} '. - ' errlog{r,tr}];  % append so prior messages aren't lost
+          warning(errlog{r,tr})
+          continue  % to next block
+        end
         
         if ~all(cellfun(@existfile_TEM,outputfiles))
           errlog{r,tr} = ['Not all tone trials were normalized for ' ... % last tr of block
@@ -218,8 +218,7 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           ', rat #' num2str(ratT.ratnums(r)) ',' newline 'mean(rattime) = ' ...
           num2str(round(mean(rattime,'omitnan')/60)) ' minutes']);
         
-        %% new: using ft_freqdescriptives by way of ft_appendfreq
-        % these functions also don't seem to support coherence!  come back later
+        %% combine block of trials using ft_appendfreq
         
         cfg = [];
         cfg.parameter = [fields{sf} 'spctrm'];
@@ -230,21 +229,27 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
           cfg.(chcfg) = [ratT.mPFC(r) ratT.BLA(r); ... 	% keep in their cells!
             ratT.BLA(r) ratT.mPFC(r)];  % either order should be kept
           for t = find(cellfun(@isempty, freq))
-            freq{t} = rmvlargefields_TEM(outputfiles{t});  % clear historical metadata
-            freq{t} = ft_checkdata(freq{t}, 'cmbrepresentation','full');
+            % load from file & clear historical metadata
+            freq{t} = rmvlargefields_TEM(outputfiles{t});  
+            if strcmp(fields{sf},'coh')   % change from chancmb to chan_chan
+              freq{t} = ft_checkdata(freq{t}, 'cmbrepresentation','full');
+            end
           end
         end
         
         freq = ft_appendfreq(cfg, freq{:});  % use data in memory
         
-        %% restore sparse representation & cumtapcnt
-        
-        if ~isfield(freq,'cumtapcnt')
-          dimord = split(freq.dimord,'_');
-          nrpt = size(freq.([fields{sf} 'spctrm']),find(strcmp(dimord,'rpt')));
-          freq.cumtapcnt = 3*ones(nrpt,1);
+        if strcmp(fields{sf},'coh')
+          %% restore sparse representation & cumtapcnt
+          if ~isfield(freq,'cumtapcnt')
+            dimord = split(freq.dimord,'_');
+            nrpt = size(freq.([fields{sf} 'spctrm']),find(strcmp(dimord,'rpt')));
+            freq.cumtapcnt = 3*ones(nrpt,1);  % assumes default params, but doesn't really matter anyway - just used for trial count
+          end
+          % change back from chan_chan to chancmb (ends up duplicating
+          % symmetrical channel pairs)
+          freq = ft_checkdata(freq, 'cmbrepresentation', 'sparse');
         end
-        freq = ft_checkdata(freq, 'cmbrepresentation', 'sparse');
         
         %% average block
         
@@ -260,21 +265,6 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
 
         freq = rmvlargefields_TEM(freq);  % clear historical metadata
         
-        %       %% old: using ft_freqgrandaverage via meanfreqomitnan
-        %       % fine for powspctrm, but doesn't support cohspctrm
-        %
-        %       cfgblock              = [];
-        %       cfgblock.parameter    = [fields{sf} 'spctrm'];
-        %       cfgblock.(chcfg)      = [ratT.mPFC(r) ratT.BLA(r)]; % keep in their cells!
-        %       %       cfgblock.outputfile   = blkoutput;
-        %
-        %       if any(cellfun(@isempty, freq))
-        %         cfgblock.inputfile = outputfiles; % cell containing tone output filenames
-        %         freq = meanfreqomitnan_TEM(cfgblock);
-        %       else
-        %         freq = meanfreqomitnan_TEM(cfgblock, freq{:});  % use data in memory
-        %       end
-        %
         %% rename each channel to the region it represents
         % original labels are preserved in freq.cfg.channel
         
