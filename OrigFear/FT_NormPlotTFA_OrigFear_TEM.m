@@ -239,11 +239,12 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         
         %% restore sparse representation & cumtapcnt
         
-        freq = ft_checkdata(freq, 'cmbrepresentation', 'sparse');
         if ~isfield(freq,'cumtapcnt')
-          %%% OR JUST CHANGE THE WAY THEY FIND NRPT!!!
-          keyboard
+          dimord = split(freq.dimord,'_');
+          nrpt = size(freq.([fields{sf} 'spctrm']),find(strcmp(dimord,'rpt')));
+          freq.cumtapcnt = 3*ones(nrpt,1);
         end
+        freq = ft_checkdata(freq, 'cmbrepresentation', 'sparse');
         
         %% average block
         
@@ -253,6 +254,10 @@ for r = setdiff(find(~ratT.excluded)',skiprats)
         %                                   % and changing nrpt to sum(~isnan()) (e.g., line 140)
         
         freq = ft_freqdescriptives(cfg, freq);
+        %%% DOESN'T WORK FOR COHERENCE!!!
+        % Descriptive statistics of bivariate metrics is not computed by this
+        % function anymore. To this end you should use FT_CONNECTIVITYANALYSIS.
+
         freq = rmvlargefields_TEM(freq);  % clear historical metadata
         
         %       %% old: using ft_freqgrandaverage via meanfreqomitnan
