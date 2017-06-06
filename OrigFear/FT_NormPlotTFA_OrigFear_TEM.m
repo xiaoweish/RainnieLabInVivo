@@ -27,9 +27,9 @@ normtype.pow  = 'ZdB';    % pseudo-z-score of dB transformed spectrograms
                                   % work for coherence!!
 redonorm  = false;        % to ignore & overwrite old tone files
 redoavg   = false;        % to ignore & overwrite old block files
-compare   = true;        % to plot distributions before vs. after normalization
-plttone   = false;        % to plot allch spectrograms for each tone
-pltblk    = true;         % to plot 2ch spectrograms for each block of 3-4 tones
+compare   = false;  % to plot distributions before vs. after normalization, pause after block
+plttone   = false;  % to plot allch spectrograms for each tone, pause after block
+pltblk    = true;   % to plot 2ch spectrograms for each block of 3-4 tones, pause after rat
 skiprats  = [];           % already processed or input data not ready
 
 errlog  = cell(size(ratT,1), sum(expected));   % MEs saved in rat-trl cells
