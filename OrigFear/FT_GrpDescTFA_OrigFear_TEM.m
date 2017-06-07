@@ -207,9 +207,9 @@ for sf = 1:numel(fields)  % spectral field
       
       for sp = 1:numel(sph)
         ax = sph(sp);
-        ax.CLim = [-1.5 1.5]; 
+        ax.CLim = [-1.2 1.2]; 
         c = cbh(sp);
-        c.Ticks = -1.5:0.5:1.5;
+        c.Ticks = -1.2:0.4:1.2;
         c.Label.String = normtype.(fields{sf});
       end   % for subplots (channels)
       
