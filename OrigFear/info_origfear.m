@@ -1,6 +1,8 @@
 %% info needed for analyzing original fear data from both batches
 %#ok<*SNASGU> just provides background info for other analysis protocols
 
+global datafolder configfolder ratT
+
 %% experiment metadata
 
 % each row # here corresponds to cell row (1st dim) in other variables
