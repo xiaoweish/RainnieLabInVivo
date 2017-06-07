@@ -10,7 +10,7 @@ h(1).Interpreter = 'none';
 
 info_origfear             % load all metadata
 
-artstr    = 'clip3_shockt';   % string describing artifact rejection method used
+artstr    = 'raw';   % string describing artifact rejection method used
 spectype  = 'mtmconvol';  % assuming default parameters from get_cfg_TEM
 winlen    = '';           % movwin length as string, if applicable, '' if not
 normtype.pow  = 'ZdB';    % pseudo-z-score of dB transformed spectrograms
