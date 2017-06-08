@@ -60,7 +60,7 @@ cfg                                 = [];
     cfg.artfctdef.clip.artifact = artifact.clip;
     
     cfg = ft_databrowser(cfg, shock_data);
-    keyboard
+    keyboard  % change shockt if necessary
 
 %% Define shock artifacts
 
@@ -106,7 +106,7 @@ else
   ic_data = ft_componentanalysis(cfg,data);
 end
 
-%% visualize results & manually select components to remove
+%% visualize results in the time domain
 
 cfg = []; cfg.toilim = [-inf 0];
 before_ic_data = ft_redefinetrial(cfg, ic_data);
@@ -165,6 +165,15 @@ ax.XTickLabel = cellstr(num2str(merged_ic_data.trialinfo(duringtrls,1)));
 ax = subplot(2,1,2); imagesc(cskews'); colormap(jet); colorbar; 
 ax.XTick = find(duringtrls);
 ax.XTickLabel = cellstr(num2str(merged_ic_data.trialinfo(duringtrls,1)));
+
+%% FIXME:  visualize results in the frequency domain
+
+% for c = 1:numel(merged_ic_data.label)
+%   fig = figure(c); clf; fig.WindowStyle = 'docked'; ax = gca; hold all
+%   spectrogram
+% end
+
+%% manually select which components to remove
 
 rmvcn = input('Which component #s should be removed? (e.g., 1:3 or [6 8])  ');
 
