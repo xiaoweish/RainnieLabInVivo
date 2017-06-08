@@ -7,7 +7,7 @@ function do_preproc_OrigFear_TEM( r )
 %     channels are still clipping on most trials), and then rejecting irregular
 %     ICA components.
 %
-%   Depends on global variables defined in info_origfear:  datafolder, ratT
+%   Depends on global variables defined in info_origfear.
 %
 % written 6/7/17 by Teresa E. Madsen, Ph.D.
 
@@ -27,12 +27,46 @@ data = rmvlargefields_TEM(inputfile);   % strip excess historical metadata
 %% FIXME: find clipping per channel (& rat) around each shock time,
 % determine median length of clipping artifact & set that as shockt(2)
 
-% Define shock artifacts
-shockt      = [29.25 30.75];   % time range to remove from shock trials
-
 data = ft_datatype_raw(data,'hassampleinfo','yes');
+
+cfg = [];
+cfg.trials = find(data.trialinfo(:,3) == 1 & data.trialinfo(:,1) > 10);
+cfg.toilim = [25 40];
+
+shock_data = ft_redefinetrial(cfg, data);
+% 
+% cfg = [];
+% cfg.absdiff = 'yes';
+%     
+% shock_data = ft_preprocessing(cfg,shock_data);
+% figure; hold all;
+% for tr = 1:numel(shock_data.trial)
+%   plot(shock_data.time{tr},shock_data.trial{tr}', ...
+%     'DisplayName',num2str(shock_data.trialinfo(tr,:)))
+% %   plot(shock_data.time{tr}(1:(end-1)), ...
+% %     movmax(abs(diff(shock_data.trial{tr},1,2)),50,2)')    
+% end
+
+cfg                                 = [];
+    cfg.artfctdef.clip.channel          = 'AD*';
+    cfg.artfctdef.clip.pretim           = 0.25;
+    cfg.artfctdef.clip.psttim           = 0.25;
+    cfg.artfctdef.clip.timethreshold    = 0.05;   % s
+    cfg.artfctdef.clip.amplthreshold    = 3;      % uV
+    
+    [~, artifact.clip] = ft_artifact_clip(cfg,shock_data);
+    
+    cfg = [];
+    cfg.artfctdef.clip.artifact = artifact.clip;
+    
+    cfg = ft_databrowser(cfg, shock_data);
+    keyboard
+
+%% Define shock artifacts
+
+shockt      = [29.25 31];   % time range to remove from shock trials
   
-  shkart = NaN(7,2);
+shkart = NaN(7,2);
   
   for shk = 1:7
     assert(isequal(data.trialinfo(shk+10,:),[shk+10,1,1]),'mismatched trialinfo')
@@ -49,7 +83,7 @@ data = ft_datatype_raw(data,'hassampleinfo','yes');
   % eliminate shock trials that have already been cut off before the shock
   shkart(shkart(:,1) == shkart(:,2),:) = [];  
   
-  %% remove shock artifacts & any NaNs
+  %% remove shock artifacts & any NaNs (which break the ICA)
   
   cfg = [];
   cfg.artfctdef.shock.artifact  = shkart;
@@ -72,44 +106,66 @@ else
   ic_data = ft_componentanalysis(cfg,data);
 end
 
-%% FIXME:  try to programmatically decide on components to reject
-
-timax = cell(size(ic_data.time));   % time axis
-t0 = zeros(size(ic_data.time));     % time zero per trial
-cmeans = nan(numel(ic_data.trial),numel(ic_data.label));
-cstds = nan(numel(ic_data.trial),numel(ic_data.label));
-cskews = nan(numel(ic_data.trial),numel(ic_data.label));
-timax{1} = 1:numel(ic_data.time{1});            % index of each timestamp
-t0(1) = find(ic_data.time{1} > 0, 1, 'first');  % index of 1st timestamp after 0
-for tr = 2:numel(ic_data.trial)
-  timax{tr} = timax{tr-1}(end) + (1:numel(ic_data.time{tr}));
-  t0(tr) = timax{tr-1}(end) + find(ic_data.time{tr} > 0, 1, 'first');
-end
-for c = 1:numel(ic_data.label)
-  fig = figure(c); clf; fig.WindowStyle = 'docked'; ax = gca; hold all
-  for tr = 1:numel(ic_data.trial)
-    plot(timax{tr},ic_data.trial{tr}(c,:));
-    cmeans(tr,c) = mean(ic_data.trial{tr}(c,:));
-    cstds(tr,c) = std(ic_data.trial{tr}(c,:));
-    cskews(tr,c) = skewness(ic_data.trial{tr}(c,:));
-  end
-  axis tight
-  ax.XTick = t0;  ax.XTickLabel = cellstr(num2str(ic_data.trialinfo(:,1)));
-end
-figure; subplot(3,1,1); imagesc(cmeans'); colormap(jet); colorbar;
-subplot(3,1,2); imagesc(cstds'); colormap(jet); colorbar;
-subplot(3,1,3); imagesc(cskews'); colormap(jet); colorbar;
-
 %% visualize results & manually select components to remove
 
-cfg = [];
-cfg.viewmode = 'component';
-cfg.continuous = 'yes';
-cfg.blocksize = 3600;
-cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
+cfg = []; cfg.toilim = [-inf 0];
+before_ic_data = ft_redefinetrial(cfg, ic_data);
+before_ic_data.trialinfo = [before_ic_data.trialinfo ...
+  ones(size(before_ic_data.trialinfo,1),1)];
 
-cfg = ft_databrowser(cfg,ic_data)
-keyboard;
+cfg = []; cfg.toilim = [0 30];
+during_ic_data = ft_redefinetrial(cfg, ic_data);
+during_ic_data.trialinfo = [during_ic_data.trialinfo ...
+  2*ones(size(during_ic_data.trialinfo,1),1)];
+
+cfg = []; cfg.toilim = [30 inf];
+after_ic_data = ft_redefinetrial(cfg, ic_data);
+after_ic_data.trialinfo = [after_ic_data.trialinfo ...
+  3*ones(size(after_ic_data.trialinfo,1),1)];
+
+cfg = []; cfg.appenddim = 'rpt';
+merged_ic_data = ft_appenddata(cfg,before_ic_data,during_ic_data,after_ic_data);
+
+[~,trlord] = sort(merged_ic_data.sampleinfo(:,1));
+merged_ic_data.sampleinfo = merged_ic_data.sampleinfo(trlord,:);
+merged_ic_data.trialinfo = merged_ic_data.trialinfo(trlord,:);
+merged_ic_data.trial = merged_ic_data.trial(trlord);
+merged_ic_data.time = merged_ic_data.time(trlord);
+
+timax = cell(size(merged_ic_data.time));   % time axis
+t0 = zeros(size(merged_ic_data.time));     % time zero per trial
+cmeans = nan(numel(merged_ic_data.trial),numel(merged_ic_data.label));
+cstds = nan(numel(merged_ic_data.trial),numel(merged_ic_data.label));
+cskews = nan(numel(merged_ic_data.trial),numel(merged_ic_data.label));
+timax{1} = 1:numel(merged_ic_data.time{1});            % index of each timestamp
+t0(1) = 1; % find(merged_ic_data.time{1} > 0, 1, 'first');  % index of 1st timestamp after 0
+for tr = 2:numel(merged_ic_data.trial)
+  timax{tr} = timax{tr-1}(end) + (1:numel(merged_ic_data.time{tr}));
+  t0(tr) = timax{tr-1}(end) + 1; % find(merged_ic_data.time{tr} > 0, 1, 'first');
+end
+duringtrls = merged_ic_data.trialinfo(:,end) == 2;
+for c = 1:numel(merged_ic_data.label)
+  fig = figure(c); clf; fig.WindowStyle = 'docked'; ax = gca; hold all
+  for tr = 1:numel(merged_ic_data.trial)
+    plot(timax{tr},merged_ic_data.trial{tr}(c,:));
+    cmeans(tr,c) = mean(merged_ic_data.trial{tr}(c,:));
+    cstds(tr,c) = std(merged_ic_data.trial{tr}(c,:));
+    cskews(tr,c) = skewness(abs(merged_ic_data.trial{tr}(c,:)));
+  end
+  axis tight
+  ax.XTick = t0(duringtrls);  
+  ax.XTickLabel = cellstr(num2str(merged_ic_data.trialinfo(duringtrls,1)));
+  title(merged_ic_data.label{c})
+end
+figure; 
+% subplot(3,1,1); imagesc(cmeans'); colormap(jet); colorbar;
+ax = subplot(2,1,1); imagesc(cstds'); colormap(jet); colorbar; 
+ax.XTick = find(duringtrls);
+ax.XTickLabel = cellstr(num2str(merged_ic_data.trialinfo(duringtrls,1)));
+ax = subplot(2,1,2); imagesc(cskews'); colormap(jet); colorbar; 
+ax.XTick = find(duringtrls);
+ax.XTickLabel = cellstr(num2str(merged_ic_data.trialinfo(duringtrls,1)));
+
 rmvcn = input('Which component #s should be removed? (e.g., 1:3 or [6 8])  ');
 
 %% remove selected components & review effect
