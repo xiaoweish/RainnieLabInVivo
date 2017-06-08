@@ -24,11 +24,10 @@ inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
   
 data = rmvlargefields_TEM(inputfile);   % strip excess historical metadata 
 
-%% Define shock artifacts
+%% FIXME: find clipping per channel (& rat) around each shock time,
+% determine median length of clipping artifact & set that as shockt(2)
 
-% find clipping per channel (& rat) around each shock time
-% determine median length of clipping artifact
-% set that as shockt(2)
+% Define shock artifacts
 shockt      = [29.25 30.75];   % time range to remove from shock trials
 
 data = ft_datatype_raw(data,'hassampleinfo','yes');
@@ -72,6 +71,34 @@ else
 
   ic_data = ft_componentanalysis(cfg,data);
 end
+
+%% FIXME:  try to programmatically decide on components to reject
+
+timax = cell(size(ic_data.time));   % time axis
+t0 = zeros(size(ic_data.time));     % time zero per trial
+cmeans = nan(numel(ic_data.trial),numel(ic_data.label));
+cstds = nan(numel(ic_data.trial),numel(ic_data.label));
+cskews = nan(numel(ic_data.trial),numel(ic_data.label));
+timax{1} = 1:numel(ic_data.time{1});            % index of each timestamp
+t0(1) = find(ic_data.time{1} > 0, 1, 'first');  % index of 1st timestamp after 0
+for tr = 2:numel(ic_data.trial)
+  timax{tr} = timax{tr-1}(end) + (1:numel(ic_data.time{tr}));
+  t0(tr) = timax{tr-1}(end) + find(ic_data.time{tr} > 0, 1, 'first');
+end
+for c = 1:numel(ic_data.label)
+  fig = figure(c); clf; fig.WindowStyle = 'docked'; ax = gca; hold all
+  for tr = 1:numel(ic_data.trial)
+    plot(timax{tr},ic_data.trial{tr}(c,:));
+    cmeans(tr,c) = mean(ic_data.trial{tr}(c,:));
+    cstds(tr,c) = std(ic_data.trial{tr}(c,:));
+    cskews(tr,c) = skewness(ic_data.trial{tr}(c,:));
+  end
+  axis tight
+  ax.XTick = t0;  ax.XTickLabel = cellstr(num2str(ic_data.trialinfo(:,1)));
+end
+figure; subplot(3,1,1); imagesc(cmeans'); colormap(jet); colorbar;
+subplot(3,1,2); imagesc(cstds'); colormap(jet); colorbar;
+subplot(3,1,3); imagesc(cskews'); colormap(jet); colorbar;
 
 %% visualize results & manually select components to remove
 
