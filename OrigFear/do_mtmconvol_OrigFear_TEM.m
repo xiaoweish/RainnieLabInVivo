@@ -9,7 +9,7 @@ function do_mtmconvol_OrigFear_TEM( r )
 
 %% declare global variables
 
-global datafolder ratT fsample stimuli phases 
+global datafolder ratT fsample stimuli phases
 
 %% create waitbar
 
@@ -95,49 +95,48 @@ if ~existfile_TEM(outputfile)
 end
 
 %% trim tone-trials to core mtmc.pad time
+
+waitbar(0.5, wb, ...
+  ['Preparing tone trials for mtmconvol, rat #' num2str(ratT.ratnums(r))]);
+
+cfg = [];
+cfg.trials  = data.trialinfo(:,2) == 1;   % wherever there's a CS+
+
+tmpdat = ft_selectdata(cfg, data);
+
+cfg = [];
+cfg.toilim  = [median(mtmc.toi) - mtmc.pad/2 + 1/data.fsample, ...
+  median(mtmc.toi) + mtmc.pad/2 - 1/data.fsample];   % cut 2 samples to avoid rounding errors
+
+tmpdat = ft_redefinetrial(cfg, tmpdat);
+
+%% loop through all tone trials
+
+trlinfo = unique(tmpdat.trialinfo,'rows','stable');
+for tr = 1:size(trlinfo,1)  % trial # across all phases
+  %% define trial outputfile
   
-  waitbar(0.5, wb, ...
-    ['Preparing tone trials for mtmconvol, rat #' num2str(ratT.ratnums(r))]);
+  tn = trlinfo(tr,1);   % trial number within phase
+  s = trlinfo(tr,2);    % stimulus type (1 for CS+ or 0 for none)
+  p = trlinfo(tr,3);    % phase number
   
-  cfg = [];
-  cfg.trials  = data.trialinfo(:,2) == 1;   % wherever there's a CS+
+  outputfile = [datafolder 'mtmconvol' filesep num2str(ratT.ratnums(r)) ...
+    filesep stimuli{s} num2str(tn) 'of' phases{p} '_shockt_ICA_' ...
+    num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'];
   
-  tmpdat = ft_selectdata(cfg, data);
+  %% check if it exists
   
-  cfg = [];
-  cfg.toilim  = [median(mtmc.toi) - mtmc.pad/2 + 1/data.fsample, ...
-    median(mtmc.toi) + mtmc.pad/2 - 1/data.fsample];   % cut 2 samples to avoid rounding errors
-  
-  tmpdat = ft_redefinetrial(cfg, tmpdat);
-  
-  %% loop through all tone trials
-  
-  trlinfo = unique(tmpdat.trialinfo,'rows','stable');
-  for tr = 1:size(trlinfo,1)  % trial # across all phases
-    %% define trial outputfile
+  if ~existfile_TEM(outputfile)
+    %% calculate trial spectrogram
     
-    tn = trlinfo(tr,1);   % trial number within phase
-    s = trlinfo(tr,2);    % stimulus type (1 for CS+ or 0 for none)
-    p = trlinfo(tr,3);    % phase number
+    waitbar(0.5 + (tr-1)/(2*size(trlinfo,1)), wb, ...
+      ['Calculating mtmconvol for tone trial #' num2str(tr) ', rat #' ...
+      num2str(ratT.ratnums(r))]);
     
-    outputfile = [datafolder 'mtmconvol' filesep num2str(ratT.ratnums(r)) ...
-      filesep stimuli{s} num2str(tn) 'of' phases{p} '_shockt_ICA_' ...
-      num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'];
+    cfg             = mtmc;
+    cfg.trials      = ismember(tmpdat.trialinfo, trlinfo(tr,:), 'rows');
+    cfg.outputfile  = outputfile;
     
-    %% check if it exists
-    %%% left off here in conversion from old script
-    
-    if ~existfile_TEM(outputfile)
-      %% calculate trial spectrogram
-      
-      waitbar((tr-1)/size(trlinfo,1), wb, ...
-        ['Calculating freq for tone trial #' num2str(tr) ', rat #' ...
-        num2str(ratT.ratnums(r)) newline 'mean(rattime) = ' ...
-        num2str(mean(rattime,'omitnan')/60) ' minutes']);
-      
-      cfg         = mtmc;
-      cfg.trials  = ismember(tmpdat.trialinfo, trlinfo(tr,:), 'rows');
-      
-      freq = ft_freqanalysis(cfg,tmpdat);
-    end
-    end
+    freq = ft_freqanalysis(cfg,tmpdat);
+  end
+end
