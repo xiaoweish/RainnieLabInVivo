@@ -9,8 +9,9 @@ function [ cfg ] = get_cfg_TEM( analysis, expt )
 switch expt
   case 'OrigFear'
     toilim    = [-30 60];   % time range of interest, in seconds
+    maxtimwin = 30;         % maximum length of time window to fit within a tone
     foilim = [0.7 180 300]; % freq range of preamp, surrounding max foi for variably smoothed methods
-    wlim   = [0.25 6];      % Hz, range of bandwidths (f +/- w, 2 / time window)
+    wlim   = [0.25 6];      % Hz, range of bandwidths (f +/- w, for 3 tapers: 2/timwin)
     flogres   = 20;         % log freq resolution in # of bins per power of 2
     fsample   = 1000;       % sampling frequency for LFPs
   otherwise
@@ -38,7 +39,7 @@ switch analysis
     cfg.wavlen = (cfg.gwidth .* cfg.width) ./ (pi .* cfg.foi);
     cfg.toi = toilim(1):min(cfg.wavlen)/2:toilim(2);  % time windows overlap by >= 50%
     cfg.pad = (2^nextpow2((range(cfg.toi)+max(cfg.wavlen))*fsample))/fsample;
-    
+     
   case 'mtmfft_movwin'  % input to custom function mtmfft_movwin_TEM.m for Chronux-like spectrograms & coherograms
     cfg.movwin = [2 0.2];   % window length & shift size (data is restructured into overlapping trials)
     cfg.method = 'mtmfft';  % this gives the whole spectrum with same freq resolution
@@ -50,6 +51,14 @@ switch analysis
     % don't care about bands narrower than +/-wlim(1), but remember that
     % in each artifact-free subtrial, ndatsample must be >= 2/cfg.tapsmofrq
     
+  case 'mtmfft'  % for timeless spectra & coherence of whole subtrials
+    cfg.method = 'mtmfft';  % this gives the whole spectrum with same freq resolution
+    cfg.output = 'powandcsd';   % if multiple channels are passed together
+    cfg.keeptrials = 'yes';     % refers to any unique rows of data.trialinfo
+    cfg.pad = (2^nextpow2(maxtimwin*fsample))/fsample;
+    cfg.foilim = [foilim(1) foilim(end)];   % full freq range of preamp filters
+    cfg.tapsmofrq = max(wlim(1), 2/maxtimwin);
+     
   case 'mtmconvol'  % input to ft_freqanalysis for their version of multi-taper time-frequency analysis
     cfg.method = 'mtmconvol';
     cfg.output = 'powandcsd';
