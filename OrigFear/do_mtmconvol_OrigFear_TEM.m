@@ -92,6 +92,10 @@ if ~existfile_TEM(outputfile)
   cfg.outputfile  = outputfile;
   
   freq = ft_freqanalysis(cfg, tmpdat);
+  
+  %% clear memory
+  
+  clearvars freq
 end
 
 %% trim tone-trials to core mtmc.pad time
@@ -138,5 +142,11 @@ for tr = 1:size(trlinfo,1)  % trial # across all phases
     cfg.outputfile  = outputfile;
     
     freq = ft_freqanalysis(cfg,tmpdat);
+    
+    %% clear memory
+    
+    clearvars freq
   end
 end
+
+close(wb)
