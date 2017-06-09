@@ -1,7 +1,8 @@
 function do_mtmfft_OrigFear_TEM( r )
-% DO_MTMFFT_ORIGFEAR_TEM conducts timeless frequency analysis by 30s subtrials
+% DO_MTMFFT_ORIGFEAR_TEM does spectral & coherence analysis on whole subtrials
 %
-%
+%   Uses arbitrary 30s chunks throughout baseline, and the 30s periods before,
+%   during, and after each tone trial.
 %
 %   Depends on global variables defined in info_origfear.
 %
@@ -9,7 +10,7 @@ function do_mtmfft_OrigFear_TEM( r )
 
 %% declare global variables
 
-global datafolder ratT fsample stimuli phases 
+global datafolder ratT fsample stimuli phases intervals
 
 %% create waitbar
 
@@ -18,9 +19,9 @@ wb = waitbar(0,['Preparing for mtmfft on rat #' num2str(ratT.ratnums(r))]);
 %% define analysis parameters
 
 mtmf = get_cfg_TEM('mtmfft', 'OrigFear');
-% mtmf = 
+% mtmf =
 %   struct with fields:
-% 
+%
 %         method: 'mtmfft'
 %         output: 'powandcsd'
 %     keeptrials: 'yes'
@@ -55,7 +56,7 @@ if ~existfile_TEM(outputfile)
   cfg.trials  = data.trialinfo(:,2) == 0; 	% wherever there's no stimulus
   
   tmpdat = ft_selectdata(cfg, data);
-    
+  
   %% break baseline data into 30s sub-trials
   
   cfg = [];
@@ -64,10 +65,10 @@ if ~existfile_TEM(outputfile)
   
   tmpdat = ft_redefinetrial(cfg, tmpdat);
   
-%   cfg = [];
-%   cfg.trials  = 1:20; 	% all rats have at least 87?
-%   
-%   tmpdat = ft_selectdata(cfg, tmpdat);
+  %   cfg = [];
+  %   cfg.trials  = 1:20; 	% all rats have at least 87?
+  %
+  %   tmpdat = ft_selectdata(cfg, tmpdat);
   
   %% realign all trials to start at time 0 to avoid overburdening memory
   % otherwise, it pads each trial out to the length of time covered by all the
@@ -89,52 +90,56 @@ if ~existfile_TEM(outputfile)
   freq = ft_freqanalysis(cfg, tmpdat);
 end
 
-%%% stopped here in edit from do_mtmconvol
+%% trim tone-trials to 30s before/during/after tones
 
-%% trim tone-trials to core mtmf.pad time
-  
-  waitbar(0.5, wb, ...
-    ['Preparing tone trials for mtmfft, rat #' num2str(ratT.ratnums(r))]);
-  
-  cfg = [];
-  cfg.trials  = data.trialinfo(:,2) == 1;   % wherever there's a CS+
-  
-  tmpdat = ft_selectdata(cfg, data);
-  
-  cfg = [];
-  cfg.toilim  = [median(mtmf.toi) - mtmf.pad/2 + 1/data.fsample, ...
-    median(mtmf.toi) + mtmf.pad/2 - 1/data.fsample];   % cut 2 samples to avoid rounding errors
-  
-  tmpdat = ft_redefinetrial(cfg, tmpdat);
-  
-  %% loop through all tone trials
-  
-  trlinfo = unique(tmpdat.trialinfo,'rows','stable');
-  for tr = 1:size(trlinfo,1)  % trial # across all phases
+waitbar(0.5, wb, ...
+  ['Preparing tone trials for mtmfft, rat #' num2str(ratT.ratnums(r))]);
+
+cfg = [];
+cfg.trials  = data.trialinfo(:,2) == 1;   % wherever there's a CS+
+
+tmpdat = ft_selectdata(cfg, data);
+
+cfg = [];  cfg.toilim  = [-30 0];
+BDAdat{1} = ft_redefinetrial(cfg, tmpdat);
+BDAdat{1}.trialinfo = [BDAdat{1}.trialinfo ...
+  ones(size(BDAdat{1}.trialinfo,1),1)];
+
+cfg.toilim  = [0 30];
+BDAdat{2} = ft_redefinetrial(cfg, tmpdat);
+BDAdat{2}.trialinfo = [BDAdat{2}.trialinfo ...
+  ones(size(BDAdat{2}.trialinfo,1),2)];
+
+cfg.toilim  = [30 60];
+BDAdat{3} = ft_redefinetrial(cfg, tmpdat);
+BDAdat{3}.trialinfo = [BDAdat{3}.trialinfo ...
+  ones(size(BDAdat{3}.trialinfo,1),3)];
+
+%% loop through all tone trials & intervals
+
+trlinfo = unique(tmpdat.trialinfo,'rows','stable');
+for tr = 1:size(trlinfo,1)  % trial # across all phases
+  for ti = 1:numel(intervals)   % B/D/A
     %% define trial outputfile
     
-    tn = trlinfo(tr,1);   % trial number within phase
-    s = trlinfo(tr,2);    % stimulus type (1 for CS+ or 0 for none)
-    p = trlinfo(tr,3);    % phase number
-    
     outputfile = [datafolder 'mtmfft' filesep num2str(ratT.ratnums(r)) ...
-      filesep stimuli{s} num2str(tn) 'of' phases{p} '_shockt_ICA_' ...
-      num2str(ratT.ratnums(r)) 'mtmfft.mat'];
+      filesep intervals{ti} stimuli{trlinfo(tr,2)} num2str(trlinfo(tr,1)) 'of' ...
+      phases{trlinfo(tr,3)} '_shockt_ICA_' num2str(ratT.ratnums(r)) 'mtmfft.mat'];
     
     %% check if it exists
-    %%% left off here in conversion from old script
     
     if ~existfile_TEM(outputfile)
       %% calculate trial spectrogram
       
-      waitbar((tr-1)/size(trlinfo,1), wb, ...
-        ['Calculating freq for tone trial #' num2str(tr) ', rat #' ...
-        num2str(ratT.ratnums(r)) newline 'mean(rattime) = ' ...
-        num2str(mean(rattime,'omitnan')/60) ' minutes']);
+      waitbar(0.5 + (ti-1 + (tr-1)/size(trlinfo,1))/(2*numel(intervals)), ...
+        wb, ['Calculating mtmfft for tone trial #' num2str(tr) ', rat #' ...
+        num2str(ratT.ratnums(r))]);
       
       cfg         = mtmf;
-      cfg.trials  = ismember(tmpdat.trialinfo, trlinfo(tr,:), 'rows');
-      
-      freq = ft_freqanalysis(cfg,tmpdat);
+      cfg.trials  = ismember(BDAdat{ti}.trialinfo, [trlinfo(tr,:) ti], 'rows');
+      cfg.outputfile  = outputfile;
+
+      freq = ft_freqanalysis(cfg,BDAdat{ti});
     end
-    end
+  end
+end
