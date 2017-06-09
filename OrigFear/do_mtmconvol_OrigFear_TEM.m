@@ -1,7 +1,7 @@
 function do_mtmconvol_OrigFear_TEM( r )
 % DO_MTMCONVOL_ORIGFEAR_TEM conducts the time-frequency analysis by trials
 %
-%
+%   Default parameters documented below.
 %
 %   Depends on global variables defined in info_origfear.
 %

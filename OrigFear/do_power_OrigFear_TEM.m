@@ -24,7 +24,7 @@ inputfile = [datafolder 'mtmfft' filesep num2str(ratT.ratnums(r)) ...
 
 %% run within-subject stats on power spectra
 
-
+error('finish coding!')
 
 %% plot significant differences in power spectra
 

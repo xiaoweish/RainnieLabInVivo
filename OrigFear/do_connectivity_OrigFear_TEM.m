@@ -37,7 +37,11 @@ if ~existfile_TEM(outputfile)
     cfg.inputfile   = inputfile;
     cfg.outputfile  = outputfile;
     
-    BLstat = ft_connectivityanalysis(cfg,freq);
+    stat = ft_connectivityanalysis(cfg);
+    
+    %% clear memory
+    
+    clearvars stat
 end
 
 %% Define input & outputfiles for tone trials
@@ -51,8 +55,8 @@ outputfile = [datafolder 'connectivity' filesep num2str(ratT.ratnums(r)) ...
 %% convert BDA-tone subtrials crsspctrm to cohspctrm & save
     
 if ~existfile_TEM(outputfile)
-    waitbar(0.1, wb, ...
-      ['Converting & saving tone trial coherence for rat #' num2str(ratT.ratnums(r))]);
+    waitbar(0.1, wb, ['Converting & saving tone trial coherence for rat #' ...
+      num2str(ratT.ratnums(r))]);
     
     cfg = [];
     cfg.method      = 'coh';
@@ -60,12 +64,16 @@ if ~existfile_TEM(outputfile)
     cfg.inputfile   = inputfile;
     cfg.outputfile  = outputfile;
     
-    stat = ft_connectivityanalysis(cfg,freq);
+    stat = ft_connectivityanalysis(cfg);
+    
+    %% clear memory
+    
+    clearvars stat
 end
 
 %% run within-subject stats on coherence
 
-
+error('finish coding!')
 
 %% plot significant differences in coherence
 

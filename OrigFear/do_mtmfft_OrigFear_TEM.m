@@ -88,6 +88,10 @@ if ~existfile_TEM(outputfile)
   cfg.outputfile  = outputfile;
   
   freq = ft_freqanalysis(cfg, tmpdat);
+  
+    %% clear memory
+    
+    clearvars freq
 end
 
 %% trim tone-trials to 30s before/during/after tones
@@ -115,31 +119,35 @@ BDAdat{3} = ft_redefinetrial(cfg, tmpdat);
 BDAdat{3}.trialinfo = [BDAdat{3}.trialinfo ...
   ones(size(BDAdat{3}.trialinfo,1),3)];
 
-%% loop through all tone trials & intervals
+%% loop through all intervals
 
-trlinfo = unique(tmpdat.trialinfo,'rows','stable');
-for tr = 1:size(trlinfo,1)  % trial # across all phases
+% trlinfo = unique(tmpdat.trialinfo,'rows','stable');
+% for tr = 1:size(trlinfo,1)  % trial # across all phases
   for ti = 1:numel(intervals)   % B/D/A
-    %% define trial outputfile
+    %% define outputfile
     
-    outputfile = [datafolder 'mtmfft' filesep num2str(ratT.ratnums(r)) ...
-      filesep intervals{ti} stimuli{trlinfo(tr,2)} num2str(trlinfo(tr,1)) 'of' ...
-      phases{trlinfo(tr,3)} '_shockt_ICA_' num2str(ratT.ratnums(r)) 'mtmfft.mat'];
+    outputfile = [datafolder 'mtmfft' filesep num2str(ratT.ratnums(r)) filesep ...
+      intervals{ti} 'Tones_shockt_ICA_' num2str(ratT.ratnums(r)) 'mtmfft.mat'];
     
     %% check if it exists
     
     if ~existfile_TEM(outputfile)
-      %% calculate trial spectrogram
+      %% calculate subtrial spectra
       
-      waitbar(0.5 + (ti-1 + (tr-1)/size(trlinfo,1))/(2*numel(intervals)), ...
-        wb, ['Calculating mtmfft for tone trial #' num2str(tr) ', rat #' ...
+      waitbar(0.5 + (ti-1)/(2*numel(intervals)), ...
+        wb, ['Calculating mtmfft for ' intervals{ti} ' tone trials of rat #' ...
         num2str(ratT.ratnums(r))]);
       
-      cfg         = mtmf;
-      cfg.trials  = ismember(BDAdat{ti}.trialinfo, [trlinfo(tr,:) ti], 'rows');
+      cfg             = mtmf;
       cfg.outputfile  = outputfile;
 
       freq = ft_freqanalysis(cfg,BDAdat{ti});
+      
+    %% clear memory
+    
+    clearvars freq
     end
   end
 end
+
+close(wb)
