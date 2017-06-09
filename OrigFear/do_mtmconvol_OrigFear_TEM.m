@@ -105,8 +105,8 @@ end
   tmpdat = ft_selectdata(cfg, data);
   
   cfg = [];
-  cfg.toilim  = [median(mtmc.toi) - mtmc.pad/2 + 1/fsample, ...
-    median(mtmc.toi) + mtmc.pad/2 - 1/fsample];   % cut 2 samples to avoid rounding errors
+  cfg.toilim  = [median(mtmc.toi) - mtmc.pad/2 + 1/data.fsample, ...
+    median(mtmc.toi) + mtmc.pad/2 - 1/data.fsample];   % cut 2 samples to avoid rounding errors
   
   tmpdat = ft_redefinetrial(cfg, tmpdat);
   
