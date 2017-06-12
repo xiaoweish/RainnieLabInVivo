@@ -182,7 +182,7 @@ rmvcn = input('Which component #s should be removed? (e.g., 1:3 or [6 8])  ');
 if ~isempty(rmvcn)
   cfg = [];
   cfg.component = rmvcn;
-  data_iccleaned = ft_rejectcomponent(cfg, ic_data);
+  data_iccleaned = ft_rejectcomponent(cfg, ic_data, data);
   
   %% review cleaned data
   

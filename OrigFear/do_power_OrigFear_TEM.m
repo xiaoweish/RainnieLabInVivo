@@ -11,45 +11,55 @@ function do_power_OrigFear_TEM( r )
 
 %% declare global variables
 
-global datafolder ratT fsample stimuli phases 
+global datafolder configfolder ratT fsample stimuli phases intervals
 
 %% create waitbar
 
 wb = waitbar(0,['Preparing for power analysis on rat #' num2str(ratT.ratnums(r))]);
 
-%% Load inputfile
+%% Load inputfile for each interval
 
-inputfile = [datafolder 'mtmfft' filesep num2str(ratT.ratnums(r)) ...
-  filesep 'BDATones_shockt_ICA_' num2str(ratT.ratnums(r)) 'mtmfft.mat'];
-
-freq = rmvlargefields_TEM(inputfile);
+% trlinfo = unique(tmpdat.trialinfo,'rows','stable');
+% for tr = 1:size(trlinfo,1)  % trial # across all phases
+for ti = 1:numel(intervals)   % B/D/A
+  %% define outputfile
+  
+  inputfile = [datafolder 'mtmfft' filesep num2str(ratT.ratnums(r)) filesep ...
+    intervals{ti} 'Tones_shockt_ICA_' num2str(ratT.ratnums(r)) 'mtmfft.mat'];
+  
+  BDAfreq{ti} = rmvlargefields_TEM(inputfile);
+end
 
 %% run within-subject stats on power spectra
 
 cfg = [];
-cfg.method           = 'montecarlo';
-cfg.statistic        = 'ft_statfun_indepsamplesT';
-cfg.correctm         = 'cluster';
-cfg.clusteralpha     = 0.05;
-cfg.clusterstatistic = 'maxsum';
-cfg.minnbchan        = 2;
-cfg.tail             = 0;
-cfg.clustertail      = 0;
-cfg.alpha            = 0.025;
-cfg.numrandomization = 500;
+cfg.method            = 'montecarlo';
+cfg.statistic         = 'ft_statfun_indepsamplesT';
+cfg.correctm          = 'cluster';
+cfg.clusteralpha      = 0.05;
+cfg.clusterstatistic  = 'maxsum';
+cfg.minnbchan         = 2;
+cfg.tail              = 0;
+cfg.clustertail       = 0;
+cfg.alpha             = 0.025;
+cfg.numrandomization  = 500;
 % prepare_neighbours determines what sensors may form clusters
-cfg_neighb.method    = 'distance';
-cfg.neighbours       = ft_prepare_neighbours(cfg_neighb, dataFC);
+cfg_neighb.method         = 'distance';
+cfg_neighb.neighbourdist  = 0.5;  % mm
+cfg_neighb.elec           = rmvlargefields_TEM([configfolder 'elec_' ...
+  ratT.MWA{r} '_' ratT.side{r} '.mat']);
+cfg.neighbours        = ft_prepare_neighbours(cfg_neighb);
 
-design = zeros(1,size(freqFIC_planar_cmb.powspctrm,1) + size(freqFC_planar_cmb.powspctrm,1));
-design(1,1:size(freqFIC_planar_cmb.powspctrm,1)) = 1;
-design(1,(size(freqFIC_planar_cmb.powspctrm,1)+1):(size(freqFIC_planar_cmb.powspctrm,1)+...
-  size(freqFC_planar_cmb.powspctrm,1))) = 2;
+cfg.design = [ones(1,size(BDAfreq{1}.powspctrm,1)) ...
+  2*ones(1,size(BDAfreq{2}.powspctrm,1)) ...
+  3*ones(1,size(BDAfreq{3}.powspctrm,1)); BDAfreq{1}.trialinfo(:,1)' ...
+  BDAfreq{2}.trialinfo(:,1)' BDAfreq{3}.trialinfo(:,1)'; ...
+  BDAfreq{1}.trialinfo(:,3)' BDAfreq{2}.trialinfo(:,3)' ...
+  BDAfreq{3}.trialinfo(:,3)'];
 
-cfg.design           = design;
-cfg.ivar             = 1;
+cfg.ivar             = 1:3;
 
-[stat] = ft_freqstatistics(cfg, freqFIC_planar_cmb, freqFC_planar_cmb);
+[stat] = ft_freqstatistics(cfg, BDAfreq{:});
 
 error('finish coding!')
 

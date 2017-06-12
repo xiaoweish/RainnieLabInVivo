@@ -16,6 +16,7 @@ nogrpsteps = {'preproc','mtmconvol','mtmfft'};  % no aggregate stats or plots
 errlog = cell(size(ratT,1)+1, numel(ratsteps));
 comptime = NaN(size(errlog));
 done = false(size(errlog));
+% done(1,1:3) = true;
 
 %% loop through each step for each rat
 
