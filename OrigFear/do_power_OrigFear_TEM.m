@@ -32,6 +32,21 @@ end
 
 %% run within-subject stats on power spectra
 
+%% start with simple ANOVA during 5 tones per each of 4 blocks
+
+%% select data
+
+blktrlinfo = cat(3, [(6:10)' ones(5,1) ones(5,1)], ...
+  [(13:17)' ones(5,1) ones(5,1)], [(1:5)' ones(5,1) 2*ones(5,1)], ...
+  [(11:15)' ones(5,1) 3*ones(5,1)]);
+for b = 1:size(blktrlinfo,3)
+  cfg = [];
+  cfg.trials = ismember(BDAfreq{2}.trialinfo(:,1:3),blktrlinfo(:,:,b),'rows');
+  
+  blkDfreq{b} = ft_selectdata(cfg,BDAfreq{2});
+
+%% run stat test
+
 cfg = [];
 cfg.method            = 'montecarlo';
 cfg.statistic         = 'ft_statfun_indepsamplesT';
@@ -49,6 +64,14 @@ cfg_neighb.neighbourdist  = 0.5;  % mm
 cfg_neighb.elec           = rmvlargefields_TEM([configfolder 'elec_' ...
   ratT.MWA{r} '_' ratT.side{r} '.mat']);
 cfg.neighbours        = ft_prepare_neighbours(cfg_neighb);
+if any(cellfun(@numel,{cfg.neighbours(:).neighblabel}) < 3) || ...
+    any(cellfun(@numel,{cfg.neighbours(:).neighblabel}) > 5)
+  warning('unexpected # of neighbors')
+  disp([vertcat(cfg.neighbours(:).label) repmat(' has ',size(cfg.neighbours')) ...
+    num2str(cellfun(@numel,{cfg.neighbours(:).neighblabel}')) ...
+    repmat(' neighbors.',size(cfg.neighbours'))])
+  keyboard
+end
 
 cfg.design = [ones(1,size(BDAfreq{1}.powspctrm,1)) ...
   2*ones(1,size(BDAfreq{2}.powspctrm,1)) ...
