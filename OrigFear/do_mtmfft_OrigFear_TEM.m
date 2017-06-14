@@ -112,12 +112,12 @@ BDAdat{1}.trialinfo = [BDAdat{1}.trialinfo ...
 cfg.toilim  = [0 30];
 BDAdat{2} = ft_redefinetrial(cfg, tmpdat);
 BDAdat{2}.trialinfo = [BDAdat{2}.trialinfo ...
-  ones(size(BDAdat{2}.trialinfo,1),2)];
+  2*ones(size(BDAdat{2}.trialinfo,1),1)];
 
 cfg.toilim  = [30 60];
 BDAdat{3} = ft_redefinetrial(cfg, tmpdat);
 BDAdat{3}.trialinfo = [BDAdat{3}.trialinfo ...
-  ones(size(BDAdat{3}.trialinfo,1),3)];
+  3*ones(size(BDAdat{3}.trialinfo,1),1)];
 
 %% loop through all intervals
 
