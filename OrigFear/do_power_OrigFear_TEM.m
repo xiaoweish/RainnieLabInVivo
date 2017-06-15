@@ -44,6 +44,17 @@ cfg.operation = '10*log10(x1./x2)';
 normDfreq = ft_math(cfg,BDAfreq{2},BDAfreq{1});
 normDfreq.trialinfo = BDAfreq{1}.trialinfo(:,1:3);
 
+%% downsample the spectra
+
+DSnormDfreq = normDfreq;
+DSnormDfreq.freq = unique(round(normDfreq.freq/0.5)*0.5);
+DSnormDfreq.powspctrm = nan(size(normDfreq.powspctrm,1), ...
+    size(normDfreq.powspctrm,2), numel(DSnormDfreq.freq));
+for f = 1:numel(DSnormDfreq.freq)
+  fndx = abs(normDfreq.freq-DSnormDfreq.freq(f)) < 0.25;
+  DSnormDfreq.powspctrm(:,:,f) = mean(normDfreq.powspctrm(:,:,fndx),3,'omitnan');
+end
+
 %% run within-subject stats on power spectra
 
 %% start with simple ANOVA during 5 tones (norm by before) per each of 4 blocks
@@ -57,15 +68,14 @@ blkDfreq = cell(size(blktrlinfo,3),1);
 
 for b = 1:size(blktrlinfo,3)
   cfg = [];
-  cfg.trials = ismember(normDfreq.trialinfo(:,1:3),blktrlinfo(:,:,b),'rows');
+  cfg.trials = ismember(DSnormDfreq.trialinfo(:,1:3),blktrlinfo(:,:,b),'rows');
   
-  blkDfreq{b} = ft_selectdata(cfg,normDfreq);
+  blkDfreq{b} = ft_selectdata(cfg,DSnormDfreq);
   
   cfg = [];
   cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
   figure;
   ft_multiplotER(cfg,blkDfreq{b})
-  keyboard
 end
 
 %% prepare_neighbours determines what sensors may form clusters
