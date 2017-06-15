@@ -22,7 +22,7 @@ endclip = cell(size(ratT,1),1);
 
 %% loop through each step for each rat
 
-for r = 1 %find(~ratT.excluded)'
+for r = find(~ratT.excluded)'
   for s = 1:numel(ratsteps)
     waitbar(sum(done(:))/numel(done), wb, ...
       ['Performing ' ratsteps{s} ' analysis for rat #' num2str(ratT.ratnums(r)) ...
