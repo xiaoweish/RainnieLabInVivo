@@ -11,7 +11,7 @@ switch expt
     toilim    = [-30 60];   % time range of interest, in seconds
     maxtimwin = 30;         % maximum length of time window to fit within a tone
     foilim = [0.7 180 300]; % freq range of preamp, surrounding max foi for variably smoothed methods
-    wlim   = [0.25 6];      % Hz, range of bandwidths (f +/- w, for 3 tapers: 2/timwin)
+    wlim   = [0.5 6];       % Hz, range of bandwidths (f +/- w, for 3 tapers: 2/timwin)
     flogres   = 20;         % log freq resolution in # of bins per power of 2
     fsample   = 1000;       % sampling frequency for LFPs
   otherwise

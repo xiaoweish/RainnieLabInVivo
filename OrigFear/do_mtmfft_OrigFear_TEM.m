@@ -27,7 +27,7 @@ mtmf = get_cfg_TEM('mtmfft', 'OrigFear');
 %     keeptrials: 'yes'
 %            pad: 32.7680
 %         foilim: [0.7000 300]
-%      tapsmofrq: 0.2500
+%      tapsmofrq: 0.5000
 
 %% Load inputfile
 
@@ -49,7 +49,7 @@ outputfile = [datafolder 'mtmfft' filesep num2str(ratT.ratnums(r)) ...
 
 %% check if it exists
 
-if ~existfile_TEM(outputfile)
+% if ~existfile_TEM(outputfile)
   %% separate baseline
   
   cfg = [];
@@ -92,7 +92,7 @@ if ~existfile_TEM(outputfile)
   %% clear memory
   
   clearvars freq
-end
+% end
 
 %% trim tone-trials to 30s before/during/after tones
 
@@ -131,7 +131,7 @@ for ti = 1:numel(intervals)   % B/D/A
   
   %% check if it exists
   
-  if ~existfile_TEM(outputfile)
+%   if ~existfile_TEM(outputfile)
     %% calculate subtrial spectra
     
     waitbar(0.5 + (ti-1)/(2*numel(intervals)), ...
@@ -146,7 +146,7 @@ for ti = 1:numel(intervals)   % B/D/A
     %% clear memory
     
     clearvars freq
-  end
+%   end
 end
 
 close(wb)
