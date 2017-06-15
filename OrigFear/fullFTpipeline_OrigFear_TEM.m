@@ -7,8 +7,8 @@ wb = waitbar(0,'Initializing...');   % will display progress through loop
 
 info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 
-ratsteps = {'preproc'}; %,'mtmconvol','mtmfft','power','connectivity','CFC', ...
-%   'behavior','spikes'};
+ratsteps = {'preproc','mtmconvol','mtmfft','power','connectivity','CFC', ...
+  'behavior','spikes'};
 nogrpsteps = {'preproc','mtmconvol','mtmfft'};  % no aggregate stats or plots
 
 % preallocate for error messages, computation time, and completion flags
@@ -18,7 +18,7 @@ comptime = NaN(size(errlog));
 done = false(size(errlog));
 % done(1,1:3) = true;
 
-endclip = cell(size(ratT,1),1);
+outputs = cell(size(ratT,1)+1, numel(ratsteps));
 
 %% loop through each step for each rat
 
@@ -59,7 +59,7 @@ for r = find(~ratT.excluded)'
       fun = eval(['@do_' ratsteps{s} '_OrigFear_TEM']);
       tic
       if nargout(fun) ~= 0
-        endclip{r} = fun(r);
+        outputs{r,s} = fun(r);
       else
         fun(r);
       end
@@ -73,43 +73,48 @@ for r = find(~ratT.excluded)'
   end   % for s = 1:numel(steps)
 end   % for r = find(~ratT.excluded)'
 
-% %% aggregate results across rats, run stats, & plot
-% 
-% for s = find(~ismember(ratsteps,nogrpsteps))  
-%   waitbar(sum(done(:))/numel(done), wb, ...
-%     ['Performing group analysis of ' ratsteps{s} ...
-%     newline num2str(toc(starttime)/60) ' minutes elapsed so far'])
-%   
-%   %% check whether step was already completed for group or each rat
-%   
-%   if done(end,s)
-%     errlog{end,s} = 'already marked complete';
-%     continue  % to next step
-%   end
-%   
-%   if ~all(done(find(~ratT.excluded),s)) %#ok<FNDSB> different size
-%     errlog{end,s} = ['not all rats marked complete for ' ratsteps{s}];
-%     warning(errlog{end,s})
-%     continue  % to next step
-%   end
-%   
-%   %% perform the step
-%   
-% % try
-%     tic
-%     eval(['doGrp_' ratsteps{s} '_OrigFear_TEM;'])
-%     comptime(end,s) = toc;
-%     done(end,s) = true;   % mark complete if no errors
-% % catch ME
-% %   warning(['error during group analysis of ' steps{s} ':' newline ME.message])
-% %   errlog{end,s} = ME;
-% % end
-% end   % for s = each step requiring aggregate stats and/or plots
-% 
-% %% save errlog
-% 
-% save([datafolder 'errlog' datestr(now,30) ... % with time, to avoid overwriting
-%   '_fullFTpipeline_OrigFear_TEM'], 'errlog')
-% 
-% waitbar(1, wb, ['Done!  Total time: ' ...
-%   num2str(toc(starttime)/60) ' minutes']);
+%% aggregate results across rats, run stats, & plot
+
+for s = find(~ismember(ratsteps,nogrpsteps))  
+  waitbar(sum(done(:))/numel(done), wb, ...
+    ['Performing group analysis of ' ratsteps{s} ...
+    newline num2str(toc(starttime)/60) ' minutes elapsed so far'])
+  
+  %% check whether step was already completed for group or each rat
+  
+  if done(end,s)
+    errlog{end,s} = 'already marked complete';
+    continue  % to next step
+  end
+  
+  if ~all(done(find(~ratT.excluded),s)) %#ok<FNDSB> different size
+    errlog{end,s} = ['not all rats marked complete for ' ratsteps{s}];
+    warning(errlog{end,s})
+    continue  % to next step
+  end
+  
+  %% perform the step
+  
+% try
+    fun = eval(['@doGrp_' ratsteps{s} '_OrigFear_TEM']);
+    tic
+    if nargout(fun) ~= 0
+      outputs{end,s} = fun;
+    else
+      fun(r);
+    end
+    comptime(end,s) = toc;
+    done(end,s) = true;   % mark complete if no errors
+% catch ME
+%   warning(['error during group analysis of ' steps{s} ':' newline ME.message])
+%   errlog{end,s} = ME;
+% end
+end   % for s = each step requiring aggregate stats and/or plots
+
+%% save errlog
+
+save([datafolder 'errlog' datestr(now,30) ... % with time, to avoid overwriting
+  '_fullFTpipeline_OrigFear_TEM'], 'errlog')
+
+waitbar(1, wb, ['Done!  Total time: ' ...
+  num2str(toc(starttime)/60) ' minutes']);
