@@ -8,7 +8,7 @@ function [ cfg ] = get_cfg_TEM( analysis, expt )
 
 switch expt
   case 'OrigFear'
-    toilim    = [-30 60];   % time range of interest, in seconds
+    toilim    = [-60 60];   % time range of interest, in seconds, needs equal time before & after 0
     maxtimwin = 30;         % maximum length of time window to fit within a tone
     foilim = [0.7 180 300]; % freq range of preamp, surrounding max foi for variably smoothed methods
     wlim   = [0.5 6];       % Hz, range of bandwidths (f +/- w, for 3 tapers: 2/timwin)
@@ -65,8 +65,8 @@ switch analysis
     cfg.taper = 'dpss';
     % to use a linear relationship between frequency & smoothing, w = m*f + b;
     % b = wlim - m.*foilim = wlim(1) - m*foilim(1) = wlim(2) - m*foilim(2);
-    b = wlim(1);                % 0.25 Hz smoothing at DC
-    m = (wlim(2)-b)/foilim(2);  % 0.0317 Hz change in smoothing per Hz change in foi
+    b = wlim(1);                % 0.5 Hz smoothing at DC
+    m = (wlim(2)-b)/foilim(2);  % 0.03 Hz change in smoothing per Hz change in foi
     cfg.foi = 2.^(round(log2(foilim(1))*flogres)/flogres:(1/flogres):round(log2(foilim(2))*flogres)/flogres);
     cfg.tapsmofrq = m.*cfg.foi + b;  % linear increase in smoothing between wlim(1) at DC & wlim(2) for foilim(2)
     cfg.t_ftimwin = 2./cfg.tapsmofrq;           % for 3 tapers (K=3), T=2/W

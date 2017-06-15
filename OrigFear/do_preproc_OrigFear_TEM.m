@@ -3,8 +3,8 @@ function do_preproc_OrigFear_TEM( r )
 %
 %   Currently skipping what was already done by FT_preproc_OrigFear_TEM and
 %     using those outputfiles as input to this function, which will only perform
-%     artifact rejection, removing shock times (continuing as long as most
-%     channels are still clipping on most trials), and then rejecting irregular
+%     artifact rejection:  removing shock times (continuing as long as most
+%     channels are still clipping on most trials) and then rejecting irregular
 %     ICA components.
 %
 %   Depends on global variables defined in info_origfear.
@@ -23,6 +23,15 @@ inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
   'RawLFPTrialData_' num2str(ratT.ratnums(r)) 'Merged.mat'];
   
 data = rmvlargefields_TEM(inputfile);   % strip excess historical metadata 
+
+%% redefine trials to include at least 75s before & after each tone onset
+% will allow equal data lengths for activation vs. baseline comparison
+
+cfg = [];
+cfg.trl = [data.sampleinfo cellfun(@min,data.time)*data.fsample data.trialinfo];
+
+datashift = ft_redefinetrial(cfg,data);
+
 
 %% FIXME: find clipping per channel (& rat) around each shock time,
 % determine median length of clipping artifact & set that as shockt(2)

@@ -91,8 +91,8 @@ for r = find(~ratT.excluded)'
               
               %% import data as long tone-triggered trials
               
-              cfg.trialdef.minsep         = 75;   % all in seconds
-              cfg.trialdef.prestim        = 45;   % leave an extra 15s for padding/smoothing
+              cfg.trialdef.minsep         = 90;   % all in seconds
+              cfg.trialdef.prestim        = 75;   % leave an extra 15s for padding/smoothing
               cfg.trialdef.poststim       = 75;   % half longest wavelet is enough
               cfg.trialdef.expandtrials   = true;
               
