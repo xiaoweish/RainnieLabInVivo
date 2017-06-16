@@ -72,19 +72,10 @@ if ~existfile_TEM(outputfile)
   
   tmpdat = ft_selectdata(cfg, tmpdat);
   
-  %   %% realign all trials to start at time 0 to avoid overburdening memory
-  %   % otherwise, it pads each trial out to the length of time covered by all the
-  %   % trials together - I think that's only true for TF methods, not mtmfft
-  %
-  %   cfg = [];
-  %   cfg.offset  = [0; -cumsum(diff(tmpdat.sampleinfo(:,1)))];
-  %
-  %   tmpdat = ft_redefinetrial(cfg, tmpdat);
-  
   %% calculate baseline freqanalysis
   
   waitbar(0.1, wb, ...
-    ['Calculating baseline mtmfft for rat #' num2str(ratT.ratnums(r))]);
+    ['Calculating baseline shortmtmfft for rat #' num2str(ratT.ratnums(r))]);
   
   cfg = mtmf;   % default params defined in get_cfg_TEM, as editted above
   cfg.outputfile  = outputfile;
@@ -183,16 +174,16 @@ for rn = 1:numel(rownames)
     %% define outputfile
     
     outputfile = [datafolder 'shortmtmfft' filesep num2str(ratT.ratnums(r)) ...
-      filesep rownames{r} 'Tone' colnames{cn} '_shockt_ICA_' ...
+      filesep rownames{rn} 'Tone' colnames{cn} '_shockt_ICA_' ...
       num2str(ratT.ratnums(r)) 'shortmtmfft.mat'];
     
     %% check if it exists
     
-    if ~existfile_TEM(outputfile)
+%     if ~existfile_TEM(outputfile)
       %% calculate subtrial spectra
       
       waitbar(0.5 + (rn-1+(cn-1)/numel(colnames))/(numel(rownames)), ...
-        wb, ['Calculating shortmtmfft for ' rownames{r} 'Tone' colnames{cn} ...
+        wb, ['Calculating shortmtmfft for ' rownames{rn} 'Tone' colnames{cn} ...
         ' of rat #' num2str(ratT.ratnums(r))]);
       
       cfg             = mtmf;
@@ -201,18 +192,18 @@ for rn = 1:numel(rownames)
       freq = ft_freqanalysis(cfg,BA_OnOff_dat{rn,cn});
       
 
-    %% plot average if desired
-    
-    figure;    cfg = [];    cfg_math = [];
-    cfg_math.parameter = 'powspctrm';
-    cfg_math.operation = '10*log10(x1)';
-    cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
-    ft_multiplotER(cfg,ft_math(cfg_math,freq))
+%     %% plot average if desired
+%     
+%     figure;    cfg = [];    cfg_math = [];
+%     cfg_math.parameter = 'powspctrm';
+%     cfg_math.operation = '10*log10(x1)';
+%     cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
+%     ft_multiplotER(cfg,ft_math(cfg_math,freq))
         
       %% clear memory
       
       clearvars freq
-    end
+%     end
   end
 end
 
