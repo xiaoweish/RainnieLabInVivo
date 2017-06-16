@@ -25,9 +25,11 @@ mtmf = get_cfg_TEM('mtmfft', 'OrigFear');
 %         method: 'mtmfft'
 %         output: 'powandcsd'
 %     keeptrials: 'yes'
-%            pad: 32.7680
+%            pad: 32.7680   % changed to 
 %         foilim: [0.7000 300]
 %      tapsmofrq: 0.5000
+timwin = 2/mtmf.tapsmofrq; % short segments right before/after tone onset/offset
+mtmf.pad = (2^nextpow2(timwin*fsample))/fsample;
 
 %% Load inputfile
 

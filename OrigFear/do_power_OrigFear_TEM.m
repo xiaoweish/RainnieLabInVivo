@@ -22,7 +22,7 @@ wb = waitbar(0,['Preparing for power analysis on rat #' num2str(ratT.ratnums(r))
 BDAfreq = cell(numel(intervals),1);
 % trlinfo = unique(tmpdat.trialinfo,'rows','stable');
 % for tr = 1:size(trlinfo,1)  % trial # across all phases
-for ti = 1:2 % numel(intervals)   % B/D/A
+for ti = 1:numel(intervals)   % B/D/A
   %% load inputfile
   
   inputfile = [datafolder 'mtmfft' filesep num2str(ratT.ratnums(r)) filesep ...
