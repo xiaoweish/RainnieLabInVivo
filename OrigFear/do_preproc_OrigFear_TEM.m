@@ -24,20 +24,23 @@ global datafolder configfolder ratT
 % across all recordings for each rat
 inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
   'RawLFPTrialData_' num2str(ratT.ratnums(r)) 'Merged.mat'];
-  
-data = rmvlargefields_TEM(inputfile);   % strip excess historical metadata 
+
+data = rmvlargefields_TEM(inputfile);   % strip excess historical metadata
 data = ft_datatype_raw(data,'hassampleinfo','yes');
 
 %% redefine trials to include at least 75s before & after each tone onset
 % will allow equal data lengths for activation vs. baseline comparison
 
-cfg = [];
+% establish current trial definition
 if isfield(data.cfg,'trl')
-  cfg.trl = data.cfg.trl;
+  trl = data.cfg.trl;
 else
-  cfg.trl = [data.sampleinfo round(cellfun(@min,data.time)'*data.fsample) ...
+  trl = [data.sampleinfo round(cellfun(@min,data.time)'*data.fsample) ...
     data.trialinfo];
 end
+
+cfg = [];
+cfg.trl = trl;
 for tr = find(cfg.trl(:,4) ~= 1)'  % skip 1st trial of any recording session
   if cfg.trl(tr,3) > -75*data.fsample
     adjust = cfg.trl(tr,3) + 75*data.fsample;   % # of samples to shift trials by
@@ -46,51 +49,87 @@ for tr = find(cfg.trl(:,4) ~= 1)'  % skip 1st trial of any recording session
   end
 end
 
-data = ft_redefinetrial(cfg,data);
+if ~isequal(cfg.trl,trl)  % if different from current trial definition
+  cfg.outputfile = inputfile;   % save back to original filename
+  data = ft_redefinetrial(cfg,data);
+end
 
-%% Define shock artifacts
+%% Define shock time artifacts
 
 shockt      = [29.25 31];   % 31 is perfect, leave it alone
-  
-shkart = NaN(7,2);
-  
-  for shk = 1:7
-    assert(isequal(data.trialinfo(shk+10,:),[shk+10,1,1]),'mismatched trialinfo')
-    samp = data.sampleinfo(shk+10,1):data.sampleinfo(shk+10,2);
-    assert(isequal(size(samp),size(data.time{shk+10})),'samples don''t match timepoints')
-    shkart(shk,1) = samp(find(data.time{shk+10} < shockt(1),1,'last'));
-    if any(data.time{shk+10} > shockt(2))
-      shkart(shk,2) = samp(find(data.time{shk+10} > shockt(2),1,'first'));
-    else
-      shkart(shk,2) = samp(end);
-    end
-  end
-  
-  % eliminate shock trials that have already been cut off before the shock
-  shkart(shkart(:,1) == shkart(:,2),:) = [];  
-  
-  %% remove shock artifacts & any NaNs (which break the ICA)
-  
-  cfg = [];
-  cfg.artfctdef.shock.artifact  = shkart;
-  cfg.artfctdef.nan.artifact    = artifact_nan_TEM(data);
-  cfg.artfctdef.reject          = 'partial';
-  
-  data = ft_rejectartifact(cfg,data);
 
-%% perform ICA (or load if already done)
-  
+artifact = [];
+artifact.shock = NaN(7,2);
+
+for shk = 1:7
+  assert(isequal(data.trialinfo(shk+10,:),[shk+10,1,1]),'mismatched trialinfo')
+  samp = data.sampleinfo(shk+10,1):data.sampleinfo(shk+10,2);
+  assert(isequal(size(samp),size(data.time{shk+10})),'samples don''t match timepoints')
+  artifact.shock(shk,1) = samp(find(data.time{shk+10} < shockt(1),1,'last'));
+  if any(data.time{shk+10} > shockt(2))
+    artifact.shock(shk,2) = samp(find(data.time{shk+10} > shockt(2),1,'first'));
+  else
+    artifact.shock(shk,2) = samp(end);
+  end
+end
+
+% eliminate shock trials that have already been cut off before the shock
+artifact.shock(artifact.shock(:,1) == artifact.shock(:,2),:) = [];
+
+%% detect clipping artifacts
+
+cfg = [];
+cfg.artfctdef.clip.channel          = 'all';
+cfg.artfctdef.clip.pretim           = 0.1;
+cfg.artfctdef.clip.psttim           = 0.1;
+cfg.artfctdef.clip.timethreshold    = 0.05;   % s
+cfg.artfctdef.clip.amplthreshold    = 3;      % uV of 2nd derivative
+
+cfg_preproc = [];    cfg_preproc.absdiff = 'yes';
+
+[~, artifact.clip] = ft_artifact_clip(cfg,ft_preprocessing(cfg_preproc,data));
+
+%% detect largest artifacts
+
+absdat = abs([data.trial{:}]);
+maxz.pos = (max(max([data.trial{:}]))-mean(absdat(:)))/std(absdat(:));
+maxz.neg = (-min(min([data.trial{:}]))-mean(absdat(:)))/std(absdat(:));
+
+cfg.artfctdef.zvalue.channel        = 'all';
+cfg.artfctdef.zvalue.cutoff         = 0.95*min(maxz.pos,maxz.neg);
+cfg.artfctdef.zvalue.trlpadding     = 0;
+cfg.artfctdef.zvalue.fltpadding     = 0;
+cfg.artfctdef.zvalue.artpadding     = 0.1;
+cfg.artfctdef.zvalue.rectify        = 'yes';
+cfg.artfctdef.zvalue.interactive    = 'yes';
+
+[~, artifact.large] = ft_artifact_zvalue(cfg,data);
+
+%% remove shock time/large/clipping artifacts, & any NaNs (which break the ICA)
+
+cfg = [];
+cfg.artfctdef.shock.artifact  = artifact.shock;
+cfg.artfctdef.clip.artifact   = artifact.clip;
+cfg.artfctdef.large.artifact  = artifact.large;
+cfg.artfctdef.nan.artifact    = artifact_nan_TEM(data);
+cfg.artfctdef.reject          = 'partial';
+cfg.artfctdef.minaccepttim    = 0.25;
+
+cleandata = ft_rejectartifact(cfg,data);
+
+%% perform ICA on reduced-artifact data (or load if already done)
+
 outputfile = [datafolder 'preproc' filesep num2str(ratT.ratnums(r)) filesep ...
   'ICAofLFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
 
-if existfile_TEM(outputfile)
-  ic_data = rmvlargefields_TEM(outputfile);
-else
-  cfg = [];
-  cfg.outputfile = outputfile;
+% if existfile_TEM(outputfile)
+%   ic_data = rmvlargefields_TEM(outputfile);
+% else
+cfg = [];
+cfg.outputfile = outputfile;
 
-  ic_data = ft_componentanalysis(cfg,data);
-end
+ic_data = ft_componentanalysis(cfg,cleandata);
+% end
 
 %% visualize results in the time domain
 
@@ -139,32 +178,35 @@ for c = 1:numel(merged_ic_data.label)
     cskews(tr,c) = skewness(abs(merged_ic_data.trial{tr}(c,:)));
   end
   axis tight
-  ax.XTick = t0(duringtrls);  
+  ax.XTick = t0(duringtrls);
   ax.XTickLabel = cellstr(num2str(merged_ic_data.trialinfo(duringtrls,1)));
   title(merged_ic_data.label{c})
 end
-figure; 
+figure;
 % subplot(3,1,1); imagesc(cmeans'); colormap(jet); colorbar;
-ax = subplot(2,1,1); imagesc(cstds'); colormap(jet); colorbar; 
+ax = subplot(2,1,1); imagesc(cstds'); colormap(jet); colorbar;
 ax.XTick = find(duringtrls);
 ax.XTickLabel = cellstr(num2str(merged_ic_data.trialinfo(duringtrls,1)));
-ax = subplot(2,1,2); imagesc(cskews'); colormap(jet); colorbar; 
+ax = subplot(2,1,2); imagesc(cskews'); colormap(jet); colorbar;
 ax.XTick = find(duringtrls);
 ax.XTickLabel = cellstr(num2str(merged_ic_data.trialinfo(duringtrls,1)));
 
 %% FIXME:  visualize results in the frequency domain
 
-% for c = 1:numel(merged_ic_data.label)
-%   fig = figure(c); clf; fig.WindowStyle = 'docked'; ax = gca; hold all
-%   spectrogram
-% end
+for c = 1:numel(merged_ic_data.label)
+  fig = figure(c); clf; fig.WindowStyle = 'docked'; ax = gca; hold all
+  cfg = get_cfg_TEM('mtmconvol','OrigFear');
+  freq = ft_freqanalysis(cfg,merged_ic_data);
+  cfg = []; cfg.layout = 'ordered';
+  ft_multiplotTFR(cfg,freq)
+end
 
 %% manually select which components to remove
 
 rmvcn = input('Which component #s should be removed? (e.g., 1:3 or [6 8])  ');
 
-%% remove selected components & review effect
-  
+%% remove selected components (from raw data) & review effect
+
 if ~isempty(rmvcn)
   cfg = [];
   cfg.component = rmvcn;
@@ -177,13 +219,13 @@ if ~isempty(rmvcn)
   cfg.continuous = 'no';
   
   cfg = ft_databrowser(cfg,data_iccleaned);
-  data = data_iccleaned;
+  data = data_iccleaned;  % rename variable before saving
 end
 
 %% save output
 
 outputfile = [datafolder 'preproc' filesep num2str(ratT.ratnums(r)) filesep ...
-  'AllClean_shockt_ICA_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
+  'AllClean_ICA_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
 
 disp(['saving data to ' outputfile(numel(datafolder):end)])
 save(outputfile,'data');
