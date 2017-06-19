@@ -1,4 +1,4 @@
-function endclip = do_preproc_OrigFear_TEM( r )
+function output = do_preproc_OrigFear_TEM( r )
 % DO_PREPROC_ORIGFEAR_TEM defines trials, loads data, and rejects artifacts
 %
 %   Currently skipping what was already done by FT_preproc_OrigFear_TEM and
@@ -89,18 +89,23 @@ cfg_preproc = [];    cfg_preproc.absdiff = 'yes';
 
 [~, artifact.clip] = ft_artifact_clip(cfg,ft_preprocessing(cfg_preproc,data));
 
-%% detect largest artifacts
+%% detect large artifacts (+/-2000 mV)
 
-absdat = abs([data.trial{:}]);
-maxz.pos = (max(max([data.trial{:}]))-mean(absdat(:)))/std(absdat(:));
-maxz.neg = (-min(min([data.trial{:}]))-mean(absdat(:)))/std(absdat(:));
+databs = abs([data.trial{:}]); 
+output.datavg = mean(databs,2); output.datstd = std(databs,1,2); 
+clearvars databs;
+output.range = [min([data.trial{:}],[],2) max([data.trial{:}],[],2)];
 
+% convert 2000 mV to z for each channel, then use median as threshold
+output.zthresh = median((2000-output.datavg)./output.datstd);   
+
+cfg.artfctdef.zvalue.cumulative = 'no'; % better at detecting artifacts with variable timing across channels, including shocks
 cfg.artfctdef.zvalue.channel        = 'all';
-cfg.artfctdef.zvalue.cutoff         = 0.95*min(maxz.pos,maxz.neg);
+cfg.artfctdef.zvalue.rectify        = 'yes';
+cfg.artfctdef.zvalue.cutoff         = output.zthresh;
 cfg.artfctdef.zvalue.trlpadding     = 0;
 cfg.artfctdef.zvalue.fltpadding     = 0;
 cfg.artfctdef.zvalue.artpadding     = 0.1;
-cfg.artfctdef.zvalue.rectify        = 'yes';
 cfg.artfctdef.zvalue.interactive    = 'yes';
 
 [~, artifact.large] = ft_artifact_zvalue(cfg,data);
