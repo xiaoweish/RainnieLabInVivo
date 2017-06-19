@@ -66,21 +66,18 @@ for cn = 1:numel(colnames)
   freqchange{cn}.trialinfo = freq{1,cn}.trialinfo(:,1:3);
 end
 
-%% smooth & downsample the spectra
-
-for cn = 1:numel(colnames)
-  DSfreqchange{cn} = freqchange{cn};
-  DSfreqchange{cn}.freq = unique(round(freqchange{cn}.freq));
-  DSfreqchange{cn}.powspctrm = nan(size(freqchange{cn}.powspctrm,1), ...
-    size(freqchange{cn}.powspctrm,2), numel(DSfreqchange{cn}.freq));
-  for f = 1:numel(DSfreqchange{cn}.freq)
-    fndx = abs(freqchange{cn}.freq-DSfreqchange{cn}.freq(f)) < 1;
-    DSfreqchange{cn}.powspctrm(:,:,f) = mean(freqchange{cn}.powspctrm(:,:,fndx),3,'omitnan');
-  end
-end
-
-%% run within-subject stats on power spectra
-% start with simple ANOVA during 4 tones (norm by before) per each of 4 blocks
+% %% smooth & downsample the spectra
+%
+% for cn = 1:numel(colnames)
+%   DSfreqchange{cn} = freqchange{cn};
+%   DSfreqchange{cn}.freq = unique(round(freqchange{cn}.freq));
+%   DSfreqchange{cn}.powspctrm = nan(size(freqchange{cn}.powspctrm,1), ...
+%     size(freqchange{cn}.powspctrm,2), numel(DSfreqchange{cn}.freq));
+%   for f = 1:numel(DSfreqchange{cn}.freq)
+%     fndx = abs(freqchange{cn}.freq-DSfreqchange{cn}.freq(f)) < 1;
+%     DSfreqchange{cn}.powspctrm(:,:,f) = mean(freqchange{cn}.powspctrm(:,:,fndx),3,'omitnan');
+%   end
+% end
 
 %% prepare_neighbours determines what sensors may form clusters
 
@@ -102,71 +99,83 @@ end
 %% select data
 
 blks = {'Hab','Acq','Rcl','Ext'};
-blktrlinfo = cat(3, [(6:10)' ones(5,1) ones(5,1)], ...
-  [(13:17)' ones(5,1) ones(5,1)], [(1:5)' ones(5,1) 2*ones(5,1)], ...
-  [(11:15)' ones(5,1) 3*ones(5,1)]);
+blktrlinfo = cat(3, [(4:10)' ones(7,1) ones(7,1)], ...
+  [(11:17)' ones(7,1) ones(7,1)], [(1:7)' ones(7,1) 2*ones(7,1)], ...
+  [(9:15)' ones(7,1) 3*ones(7,1)]);
 blkfreq = cell(size(blktrlinfo,3),1);
 
 for cn = 1:numel(colnames)  % tone on/offset
   for b = 1:size(blktrlinfo,3)
     cfg = [];
-    cfg.trials = ismember(DSfreqchange{cn}.trialinfo(:,1:3), blktrlinfo(:,:,b), ...
+    cfg.trials = ismember(freqchange{cn}.trialinfo(:,1:3), blktrlinfo(:,:,b), ...
       'rows');
     
-    blkfreq{b} = ft_selectdata(cfg,DSfreqchange{cn});
+    blkfreq{b,cn} = ft_selectdata(cfg,freqchange{cn});
     
     cfg = [];
     cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
     cfg.comment = [blks{b} ' tone ' colnames{cn}];
     figure;
-    ft_multiplotER(cfg,blkfreq{b})
+    ft_multiplotER(cfg,blkfreq{b,cn})
+    %     figure;
+    %     errorbar(repmat(blkfreq{b,cn}.freq(:),1,16), ...
+    %       squeeze(mean(blkfreq{b,cn}.powspctrm,1))', ...
+    %       squeeze(std(blkfreq{b,cn}.powspctrm,0,1))')
   end
-  
-  %% run stat test
-  
-  cfg = [];
-  cfg.method            = 'montecarlo';
-  cfg.statistic         = 'ft_statfun_indepsamplesF';
-  cfg.correctm          = 'cluster';
-  cfg.clusteralpha      = 0.1;
-  cfg.clusterstatistic  = 'maxsum';
-  cfg.minnbchan         = 2;
-  cfg.tail              = 1;  % required for F-stats
-  cfg.clustertail       = 1;  % required for F-stats
-  cfg.alpha             = 0.1;
-  cfg.numrandomization  = 500;
-  cfg.neighbours        = neighbours;
-  
-  cfg.design  = [ones(1,5) 2*ones(1,5) 3*ones(1,5) 4*ones(1,5)];
-  
-  cfg.ivar    = 1;  % uvar is trials, not matched across blocks (between-UO)
-  
-  stat{cn} = ft_freqstatistics(cfg, blkfreq{:});
+end
+
+%% run within-subject stats on power spectra
+
+stat = cell(numel(blks),numel(colnames));
+
+for b = 1:size(blktrlinfo,3)
+  for cn = 1:numel(colnames)  % tone on/offset
+    cfg = [];
+    cfg.method            = 'montecarlo';
+    cfg.statistic         = 'ft_statfun_indepsamplesregrT';
+    cfg.correctm          = 'cluster';
+    cfg.clusteralpha      = 0.05;
+    cfg.clusterstatistic  = 'maxsum';
+    cfg.minnbchan         = 1;
+    cfg.tail              = 0;
+    cfg.clustertail       = 0;
+    cfg.alpha             = 0.05;
+    cfg.numrandomization  = 1000;
+    cfg.neighbours        = neighbours;
+    
+    cfg.design  = 1:size(blkfreq{b,cn}.trialinfo,1);
+    
+    cfg.ivar    = 1;  % uvar = ivar (between-UO)
+    
+    stat{b,cn} = ft_freqstatistics(cfg, blkfreq{b,cn});
+  end
 end
 
 %% plot significant differences in power spectra
 
-for cn = 1:numel(colnames)  % tone on/offset
-  cfg=[];
-  cfg.channel         = 'AD02'; % ratT.mPFC{r};
-  cfg.parameter       = 'stat';
-  cfg.maskparameter   = 'mask';
-  cfg.maskstyle       = 'box';
-  % cfg.zlim            = [-5 5];
-  % cfg.xlim            = [0 .7];
-  figure; subplot(2,2,1:2);
-  ft_singleplotER(cfg,stat{cn}); title(['Tone ' colnames{cn}])
-  cfg =[];
-  cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
-  cfg.parameter = 'stat';
-  cfg.xlim = [2 2.5];
-  % cfg.ylim = [5 8];
-  % cfg.zlim = [-5 5];
-  subplot(2,2,3); ft_topoplotER(cfg,stat{cn});
-  title('Delta')
-  cfg.xlim = [53.4 54.3];
-  subplot(2,2,4); ft_topoplotTFR(cfg,stat{cn});
-  title('Mid-Gamma')
+for b = 1:size(blktrlinfo,3)
+  for cn = 1:numel(colnames)  % tone on/offset
+    cfg=[];
+    cfg.channel         = 'AD02'; % ratT.mPFC{r};
+    cfg.parameter       = 'stat';
+    cfg.maskparameter   = 'mask';
+    cfg.maskstyle       = 'box';
+    % cfg.zlim            = [-5 5];
+    % cfg.xlim            = [0 .7];
+    figure; subplot(2,2,1:2);
+    ft_singleplotER(cfg,stat{b,cn}); title(['Tone ' colnames{cn}])
+    cfg =[];
+    cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
+    cfg.parameter = 'stat';
+    cfg.xlim = [2 2.5];
+    % cfg.ylim = [5 8];
+    % cfg.zlim = [-5 5];
+    subplot(2,2,3); ft_topoplotER(cfg,stat{b,cn});
+    title('Delta')
+    cfg.xlim = [53.4 54.3];
+    subplot(2,2,4); ft_topoplotTFR(cfg,stat{b,cn});
+    title('Mid-Gamma')
+  end
 end
 
 %%
