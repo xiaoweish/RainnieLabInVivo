@@ -89,15 +89,15 @@ cfg_preproc = [];    cfg_preproc.absdiff = 'yes';
 
 [~, artifact.clip] = ft_artifact_clip(cfg,ft_preprocessing(cfg_preproc,data));
 
-%% detect large artifacts (+/-2000 mV)
+%% detect large artifacts (+/-1500 mV)
 
-databs = abs([data.trial{:}]); 
-output.datavg = mean(databs,2); output.datstd = std(databs,1,2); 
+databs = abs([data.trial{:}]);
+output.datavg = mean(databs,2); output.datstd = std(databs,1,2);
 clearvars databs;
 output.range = [min([data.trial{:}],[],2) max([data.trial{:}],[],2)];
 
-% convert 2000 mV to z for each channel, then use median as threshold
-output.zthresh = median((2000-output.datavg)./output.datstd);   
+% convert 1500 mV to z for each channel, then use median as threshold
+output.zthresh = median((1500-output.datavg)./output.datstd);
 
 cfg.artfctdef.zvalue.cumulative = 'no'; % better at detecting artifacts with variable timing across channels, including shocks
 cfg.artfctdef.zvalue.channel        = 'all';
@@ -117,6 +117,7 @@ cfg.artfctdef.shock.artifact  = artifact.shock;
 cfg.artfctdef.clip.artifact   = artifact.clip;
 cfg.artfctdef.large.artifact  = artifact.large;
 cfg.artfctdef.nan.artifact    = artifact_nan_TEM(data);
+% ft_databrowser(cfg,data)  % preview if desired
 cfg.artfctdef.reject          = 'partial';
 cfg.artfctdef.minaccepttim    = 0.25;
 
@@ -125,16 +126,16 @@ cleandata = ft_rejectartifact(cfg,data);
 %% perform ICA on reduced-artifact data (or load if already done)
 
 outputfile = [datafolder 'preproc' filesep num2str(ratT.ratnums(r)) filesep ...
-  'ICAofLFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
+  'ICAofCleanLFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
 
-% if existfile_TEM(outputfile)
-%   ic_data = rmvlargefields_TEM(outputfile);
-% else
-cfg = [];
-cfg.outputfile = outputfile;
-
-ic_data = ft_componentanalysis(cfg,cleandata);
-% end
+if existfile_TEM(outputfile)
+  ic_data = rmvlargefields_TEM(outputfile);
+else
+  cfg = [];
+  cfg.outputfile = outputfile;
+  
+  ic_data = ft_componentanalysis(cfg,cleandata);
+end
 
 %% visualize results in the time domain
 
@@ -198,12 +199,15 @@ ax.XTickLabel = cellstr(num2str(merged_ic_data.trialinfo(duringtrls,1)));
 
 %% FIXME:  visualize results in the frequency domain
 
-for c = 1:numel(merged_ic_data.label)
-  fig = figure(c); clf; fig.WindowStyle = 'docked'; ax = gca; hold all
-  cfg = get_cfg_TEM('mtmconvol','OrigFear');
-  freq = ft_freqanalysis(cfg,merged_ic_data);
-  cfg = []; cfg.layout = 'ordered';
-  ft_multiplotTFR(cfg,freq)
+cfg = []; cfg.trl = trl; ic_data = ft_redefinetrial(cfg,ic_data);
+cfg = []; cfg.toilim = [-65 65]; ic_data = ft_redefinetrial(cfg,ic_data);
+cfg = get_cfg_TEM('mtmconvol','OrigFear');
+cfg_plot = []; cfg_plot.layout = 'ordered';
+for tr = 1:numel(data.trial)
+  fig = figure(tr); clf; fig.WindowStyle = 'docked'; ax = gca; hold all
+  cfg.trials = find(ismember(ic_data.trialinfo,data.trialinfo(tr,:),'rows'));
+  freq = ft_freqanalysis(cfg,ic_data);
+  ft_multiplotTFR(cfg_plot,freq)
 end
 
 %% manually select which components to remove

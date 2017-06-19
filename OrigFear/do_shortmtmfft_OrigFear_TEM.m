@@ -28,13 +28,13 @@ mtmf = get_cfg_TEM('mtmfft', 'OrigFear');
 %            pad: 32.7680   % changed to 4.0960 below
 %         foilim: [0.7000 300]
 %      tapsmofrq: 0.5000
-timwin = 2/mtmf.tapsmofrq; % short segments right before/after tone onset/offset
+timwin = 2/mtmf.tapsmofrq; % 4s segments right before/after tone onset/offset
 mtmf.pad = (2^nextpow2(timwin*fsample))/fsample;
 
 %% Load inputfile
 
 inputfile = [datafolder 'preproc' filesep num2str(ratT.ratnums(r)) filesep ...
-  'AllClean_shockt_ICA_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
+  'AllClean_ICA_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
 
 data = rmvlargefields_TEM(inputfile);     % strip excess historical metadata
 
@@ -47,7 +47,7 @@ end
 %% define baseline outputfile
 
 outputfile = [datafolder 'shortmtmfft' filesep num2str(ratT.ratnums(r)) ...
-  filesep 'Baseline_shockt_ICA_' num2str(ratT.ratnums(r)) 'shortmtmfft.mat'];
+  filesep 'Baseline_ICA_' num2str(ratT.ratnums(r)) 'shortmtmfft.mat'];
 
 %% check if it exists
 
@@ -174,12 +174,12 @@ for rn = 1:numel(rownames)
     %% define outputfile
     
     outputfile = [datafolder 'shortmtmfft' filesep num2str(ratT.ratnums(r)) ...
-      filesep rownames{rn} 'Tone' colnames{cn} '_shockt_ICA_' ...
+      filesep rownames{rn} 'Tone' colnames{cn} '_ICA_' ...
       num2str(ratT.ratnums(r)) 'shortmtmfft.mat'];
     
     %% check if it exists
     
-%     if ~existfile_TEM(outputfile)
+    if ~existfile_TEM(outputfile)
       %% calculate subtrial spectra
       
       waitbar(0.5 + (rn-1+(cn-1)/numel(colnames))/(numel(rownames)), ...
@@ -203,7 +203,7 @@ for rn = 1:numel(rownames)
       %% clear memory
       
       clearvars freq
-%     end
+    end
   end
 end
 
