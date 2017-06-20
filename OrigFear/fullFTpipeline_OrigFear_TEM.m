@@ -41,8 +41,13 @@ for r = find(~ratT.excluded)'
       listing = dir([outputfolder '*.mat']);
       if numel(listing) > 0
         msg = [num2str(numel(listing)) ' file(s) found in ' outputfolder];
-        disp([msg  ':'])
-        disp({listing.name}')
+        disp([newline msg])
+        [~,I] = sort([listing.datenum],'descend');
+        if numel(listing) > 10
+          I = I(1:10);
+          disp('The 10 most recently modified are:')
+        end
+        disp([{listing(I).name}', {listing(I).date}'])
         done(r,s) = strcmp('Yes',questdlg('Is this step complete?'));
         if done(r,s)
           errlog{r,s} = ['user marked complete:  ' msg];

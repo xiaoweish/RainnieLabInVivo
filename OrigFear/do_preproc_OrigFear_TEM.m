@@ -54,74 +54,84 @@ if ~isequal(cfg.trl,trl)  % if different from current trial definition
   data = ft_redefinetrial(cfg,data);
 end
 
-%% Define shock time artifacts
+%% Check whether rough artifact detection has been done
 
-shockt      = [29.25 31];   % 31 is perfect, leave it alone
+outputfile = [datafolder 'preproc' filesep num2str(ratT.ratnums(r)) filesep ...
+  'AllClean_shockt_clip3_1500z_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
 
-artifact = [];
-artifact.shock = NaN(7,2);
-
-for shk = 1:7
-  assert(isequal(data.trialinfo(shk+10,:),[shk+10,1,1]),'mismatched trialinfo')
-  samp = data.sampleinfo(shk+10,1):data.sampleinfo(shk+10,2);
-  assert(isequal(size(samp),size(data.time{shk+10})),'samples don''t match timepoints')
-  artifact.shock(shk,1) = samp(find(data.time{shk+10} < shockt(1),1,'last'));
-  if any(data.time{shk+10} > shockt(2))
-    artifact.shock(shk,2) = samp(find(data.time{shk+10} > shockt(2),1,'first'));
-  else
-    artifact.shock(shk,2) = samp(end);
+if existfile_TEM(outputfile)
+  cleandata = rmvlargefields_TEM(outputfile);
+else
+  %% Define shock time artifacts
+  
+  shockt      = [29.25 31];   % 31 is perfect, leave it alone
+  
+  artifact = [];
+  artifact.shock = NaN(7,2);
+  
+  for shk = 1:7
+    assert(isequal(data.trialinfo(shk+10,:),[shk+10,1,1]),'mismatched trialinfo')
+    samp = data.sampleinfo(shk+10,1):data.sampleinfo(shk+10,2);
+    assert(isequal(size(samp),size(data.time{shk+10})),'samples don''t match timepoints')
+    artifact.shock(shk,1) = samp(find(data.time{shk+10} < shockt(1),1,'last'));
+    if any(data.time{shk+10} > shockt(2))
+      artifact.shock(shk,2) = samp(find(data.time{shk+10} > shockt(2),1,'first'));
+    else
+      artifact.shock(shk,2) = samp(end);
+    end
   end
+  
+  % eliminate shock trials that have already been cut off before the shock
+  artifact.shock(artifact.shock(:,1) == artifact.shock(:,2),:) = [];
+  
+  %% detect clipping artifacts
+  
+  cfg = [];
+  cfg.artfctdef.clip.channel          = 'all';
+  cfg.artfctdef.clip.pretim           = 0.1;
+  cfg.artfctdef.clip.psttim           = 0.1;
+  cfg.artfctdef.clip.timethreshold    = 0.05;   % s
+  cfg.artfctdef.clip.amplthreshold    = 3;      % uV of 2nd derivative
+  
+  cfg_preproc = [];    cfg_preproc.absdiff = 'yes';
+  
+  [~, artifact.clip] = ft_artifact_clip(cfg,ft_preprocessing(cfg_preproc,data));
+  
+  %% detect large artifacts (+/-1500 mV)
+  
+  databs = abs([data.trial{:}]);
+  output.datavg = mean(databs,2); output.datstd = std(databs,1,2);
+  clearvars databs;
+  output.range = [min([data.trial{:}],[],2) max([data.trial{:}],[],2)];
+  
+  % convert 1500 mV to z for each channel, then use median as threshold
+  output.zthresh = median((1500-output.datavg)./output.datstd);
+  
+  cfg.artfctdef.zvalue.cumulative = 'no'; % better at detecting artifacts with variable timing across channels, including shocks
+  cfg.artfctdef.zvalue.channel        = 'all';
+  cfg.artfctdef.zvalue.rectify        = 'yes';
+  cfg.artfctdef.zvalue.cutoff         = output.zthresh;
+  cfg.artfctdef.zvalue.trlpadding     = 0;
+  cfg.artfctdef.zvalue.fltpadding     = 0;
+  cfg.artfctdef.zvalue.artpadding     = 0.1;
+  cfg.artfctdef.zvalue.interactive    = 'yes';
+  
+  [~, artifact.large] = ft_artifact_zvalue(cfg,data);
+  
+  %% remove shock time/large/clipping artifacts, & any NaNs (which break the ICA)
+  
+  cfg = [];
+  cfg.artfctdef.shock.artifact  = artifact.shock;
+  cfg.artfctdef.clip.artifact   = artifact.clip;
+  cfg.artfctdef.large.artifact  = artifact.large;
+  cfg.artfctdef.nan.artifact    = artifact_nan_TEM(data);
+  % ft_databrowser(cfg,data)  % preview if desired
+  cfg.artfctdef.reject          = 'partial';
+  cfg.artfctdef.minaccepttim    = 0.25;
+  cfg.outputfile                = outputfile;
+  
+  cleandata = ft_rejectartifact(cfg,data);
 end
-
-% eliminate shock trials that have already been cut off before the shock
-artifact.shock(artifact.shock(:,1) == artifact.shock(:,2),:) = [];
-
-%% detect clipping artifacts
-
-cfg = [];
-cfg.artfctdef.clip.channel          = 'all';
-cfg.artfctdef.clip.pretim           = 0.1;
-cfg.artfctdef.clip.psttim           = 0.1;
-cfg.artfctdef.clip.timethreshold    = 0.05;   % s
-cfg.artfctdef.clip.amplthreshold    = 3;      % uV of 2nd derivative
-
-cfg_preproc = [];    cfg_preproc.absdiff = 'yes';
-
-[~, artifact.clip] = ft_artifact_clip(cfg,ft_preprocessing(cfg_preproc,data));
-
-%% detect large artifacts (+/-1500 mV)
-
-databs = abs([data.trial{:}]);
-output.datavg = mean(databs,2); output.datstd = std(databs,1,2);
-clearvars databs;
-output.range = [min([data.trial{:}],[],2) max([data.trial{:}],[],2)];
-
-% convert 1500 mV to z for each channel, then use median as threshold
-output.zthresh = median((1500-output.datavg)./output.datstd);
-
-cfg.artfctdef.zvalue.cumulative = 'no'; % better at detecting artifacts with variable timing across channels, including shocks
-cfg.artfctdef.zvalue.channel        = 'all';
-cfg.artfctdef.zvalue.rectify        = 'yes';
-cfg.artfctdef.zvalue.cutoff         = output.zthresh;
-cfg.artfctdef.zvalue.trlpadding     = 0;
-cfg.artfctdef.zvalue.fltpadding     = 0;
-cfg.artfctdef.zvalue.artpadding     = 0.1;
-cfg.artfctdef.zvalue.interactive    = 'yes';
-
-[~, artifact.large] = ft_artifact_zvalue(cfg,data);
-
-%% remove shock time/large/clipping artifacts, & any NaNs (which break the ICA)
-
-cfg = [];
-cfg.artfctdef.shock.artifact  = artifact.shock;
-cfg.artfctdef.clip.artifact   = artifact.clip;
-cfg.artfctdef.large.artifact  = artifact.large;
-cfg.artfctdef.nan.artifact    = artifact_nan_TEM(data);
-% ft_databrowser(cfg,data)  % preview if desired
-cfg.artfctdef.reject          = 'partial';
-cfg.artfctdef.minaccepttim    = 0.25;
-
-cleandata = ft_rejectartifact(cfg,data);
 
 %% perform ICA on reduced-artifact data (or load if already done)
 
@@ -188,7 +198,7 @@ for c = 1:numel(merged_ic_data.label)
   ax.XTickLabel = cellstr(num2str(merged_ic_data.trialinfo(duringtrls,1)));
   title(merged_ic_data.label{c})
 end
-figure;
+fig = figure(c+1); clf; fig.WindowStyle = 'docked';
 % subplot(3,1,1); imagesc(cmeans'); colormap(jet); colorbar;
 ax = subplot(2,1,1); imagesc(cstds'); colormap(jet); colorbar;
 ax.XTick = find(duringtrls);
@@ -202,9 +212,9 @@ ax.XTickLabel = cellstr(num2str(merged_ic_data.trialinfo(duringtrls,1)));
 cfg = []; cfg.trl = trl; ic_data = ft_redefinetrial(cfg,ic_data);
 cfg = []; cfg.toilim = [-65 65]; ic_data = ft_redefinetrial(cfg,ic_data);
 cfg = get_cfg_TEM('mtmconvol','OrigFear');
-cfg_plot = []; cfg_plot.layout = 'ordered';
+cfg_plot = []; cfg_plot.layout = 'ordered'; cfg_plot.colormap = jet;
 for tr = 1:numel(data.trial)
-  fig = figure(tr); clf; fig.WindowStyle = 'docked'; ax = gca; hold all
+  fig = figure(100+tr); clf; fig.WindowStyle = 'docked';
   cfg.trials = find(ismember(ic_data.trialinfo,data.trialinfo(tr,:),'rows'));
   freq = ft_freqanalysis(cfg,ic_data);
   ft_multiplotTFR(cfg_plot,freq)

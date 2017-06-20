@@ -33,7 +33,7 @@ mtmc = get_cfg_TEM('mtmconvol', 'OrigFear');
 %% Load inputfile
 
 inputfile = [datafolder 'preproc' filesep num2str(ratT.ratnums(r)) filesep ...
-  'AllClean_shockt_ICA_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
+  'AllClean_ICA_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
 
 data = rmvlargefields_TEM(inputfile);   % strip excess historical metadata
 
@@ -44,7 +44,7 @@ end
 %% define baseline outputfile
 
 outputfile = [datafolder 'mtmconvol' filesep num2str(ratT.ratnums(r)) ...
-  filesep 'Baseline_shockt_ICA_' num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'];
+  filesep 'Baseline_ICA_' num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'];
 
 %% check if it exists
 
@@ -125,7 +125,7 @@ for tr = 1:size(trlinfo,1)  % trial # across all phases
   p = trlinfo(tr,3);    % phase number
   
   outputfile = [datafolder 'mtmconvol' filesep num2str(ratT.ratnums(r)) ...
-    filesep stimuli{s} num2str(tn) 'of' phases{p} '_shockt_ICA_' ...
+    filesep stimuli{s} num2str(tn) 'of' phases{p} '_ICA_' ...
     num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'];
   
   %% check if it exists
