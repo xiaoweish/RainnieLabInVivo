@@ -43,7 +43,7 @@ end
 
 %% loop through main blocks, splitting at t=0 & merging trials
 
-freq = cell(numel(mainblocks),1);
+freq = cell(numel(mainblocks),2);   % baseline (t<0) vs. activation (t>0)
 
 for b = 1:numel(mainblocks)
   tones = ((blkedges(mainblocks(b))+1):blkedges(mainblocks(b)+1));  % overall trial #s
@@ -52,7 +52,7 @@ for b = 1:numel(mainblocks)
     p = 1;  % no adjustment for tone #s in 1st recording
   else
     p = b - 1;
-    tones = tones - sum(expected(p-1));   % adjust for previous recordings
+    tones = tones - sum(expected(1:(p-1)));   % adjust for previous recordings
   end
   
   trlfreq = cell(numel(tones),2);   % baseline (t<0) vs. activation (t>0)
@@ -79,36 +79,46 @@ for b = 1:numel(mainblocks)
     %% split at t=0;
     
     cfg = [];
-    cfg.toilim = [0 inf];
+    cfg.latency   = [0 inf];
     trlfreq{tr,2} = ft_selectdata(cfg,trlfreq{tr,1});
+    trlfreq{tr,2}.trialinfo = [tn 1 p 2];
     
-    cfg.toilim = [-inf 0];
+    cfg.latency   = [-inf 0];
     trlfreq{tr,1} = ft_selectdata(cfg,trlfreq{tr,1});
+    trlfreq{tr,1}.trialinfo = [tn 1 p 1];
     
   end
   
   %% merge freq data
   
-  if any(isempty(trlfreq))
+  if any(cellfun(@isempty,trlfreq(:)))
     warning(['Skipping ' blknames{mainblocks(b)} ' because not all inputfiles were found.'])
     continue  % to next blk
   end
   
-  freq{b} = ft_appendfreq([],trlfreq{:});
+  freq{b,1} = ft_appendfreq([],trlfreq{:,1});
+  freq{b,2} = ft_appendfreq([],trlfreq{:,2});
+
+  assert(isequal(freq{b,1}.trialinfo(:,1:3),freq{b,2}.trialinfo(:,1:3)))
+  assert(isequal(freq{b,1}.dimord,freq{b,2}.dimord,'rpt_chan_freq_time'))
+  if ~isequal(numel(freq{b,1}.time),numel(freq{b,2}.time))
+    [ntime,shorter] = min([numel(freq{b,1}.time),numel(freq{b,2}.time)]);
+    assert(shorter == 1); 
+    freq{b,2}.time = freq{b,2}.time(1:ntime);
+    freq{b,2}.powspctrm = freq{b,2}.powspctrm(:,:,:,1:ntime);
+    freq{b,1}.time = freq{b,2}.time;  % they need to match for stat test
+  end
   
-  %% plot average spectrogram
-  
-  cfg = [];
-  cfg.layout    = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
-  cfg.comment   = blknames{mainblocks(b)};
-  cfg.feedback  = 'no';
-  fig = figure(b); clf; fig.WindowStyle = 'docked';
-  ft_multiplotER(cfg,freq{b})
+%   %% plot average spectrograms
+%   
+%   cfg = [];
+%   cfg.layout    = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
+%   cfg.comment   = blknames{mainblocks(b)};
+%   cfg.feedback  = 'no';
+%   fig = figure(b); clf; fig.WindowStyle = 'docked';
+%   ft_multiplotER(cfg,freq{b})
   
 end
-
-%%
-error('finish coding!')
 
 %% run within-subject stats on power spectrograms
 
@@ -128,12 +138,18 @@ for b = 1:numel(mainblocks)
     cfg.numrandomization  = 500;
     cfg.neighbours        = neighbours;
     
-    cfg.design  = 1:size(blkfreq{b}.trialinfo,1);
+    ntrls = size(freq{b,1}.trialinfo,1);
+    cfg.design  = [2*ones(1,ntrls), ones(1,ntrls); ... % 1 = active, 2 = baseline
+      1:ntrls, 1:ntrls];
     
-    cfg.ivar    = 1;  % uvar = ivar (between-UO)
+    cfg.ivar    = 1;  
+    cfg.uvar    = 2;  
     
-    stat{b} = ft_freqstatistics(cfg, blkfreq{b});
+    stat{b} = ft_freqstatistics(cfg, freq{b,:});
 end
+
+%%
+error('finish coding!')
 
 %% print & plot significant differences in power spectra
 

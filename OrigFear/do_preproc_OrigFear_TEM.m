@@ -209,9 +209,9 @@ ax = subplot(2,1,2); imagesc(cskews'); colormap(jet); colorbar;
 ax.CLim = quantile(cskews(:),[1/size(cskews,1) 1-1/size(cskews,1)]);
 ax.XTick = find(duringtrls);
 ax.XTickLabel = cellstr(num2str(merged_ic_data.trialinfo(duringtrls,1)));
-clearvars timax
+clearvars timax merged_ic_data
 
-%% FIXME:  visualize results in the frequency domain
+%% visualize results in the frequency domain
 
 cfg = []; cfg.toilim = [-65 65]; ic_data = ft_redefinetrial(cfg,ic_data);
 cfg = get_cfg_TEM('mtmconvol','OrigFear');
@@ -224,7 +224,6 @@ for tr = 1:numel(data.trial)
   freq = ft_math(cfg_math,ft_freqanalysis(cfg,ic_data));
   cfg_plot.zlim = quantile(freq.powspctrm(:), ...
     [1/numel(freq.label) 1-1/numel(freq.time)]);
-  title(num2str(data.trialinfo(tr,:)));
   fig = figure(100+tr); clf; fig.WindowStyle = 'docked';
   title(num2str(data.trialinfo(tr,:)));
   ft_multiplotTFR(cfg_plot,freq); colorbar
