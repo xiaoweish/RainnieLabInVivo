@@ -212,12 +212,23 @@ ax.XTickLabel = cellstr(num2str(merged_ic_data.trialinfo(duringtrls,1)));
 cfg = []; cfg.trl = trl; ic_data = ft_redefinetrial(cfg,ic_data);
 cfg = []; cfg.toilim = [-65 65]; ic_data = ft_redefinetrial(cfg,ic_data);
 cfg = get_cfg_TEM('mtmconvol','OrigFear');
-cfg_plot = []; cfg_plot.layout = 'ordered'; cfg_plot.colormap = jet;
+cfg_math = []; cfg_math.parameter = 'powspctrm'; 
+cfg_math.operation = '10*log10(x1)';
+cfg_plot = []; cfg_plot.colormap = jet;
+cfg_plot.showlabels = 'yes'; cfg_plot.layout = 'ordered'; 
 for tr = 1:numel(data.trial)
-  fig = figure(100+tr); clf; fig.WindowStyle = 'docked';
   cfg.trials = find(ismember(ic_data.trialinfo,data.trialinfo(tr,:),'rows'));
-  freq = ft_freqanalysis(cfg,ic_data);
-  ft_multiplotTFR(cfg_plot,freq)
+  freq = ft_math(cfg_math,ft_freqanalysis(cfg,ic_data));
+  cfg_plot.zlim = quantile(freq.powspctrm(:), ...
+    [1/numel(freq.label) 1-1/numel(freq.time)]);
+  title(num2str(data.trialinfo(tr,:)));
+  fig = figure(100+tr); clf; fig.WindowStyle = 'docked';
+  title(num2str(data.trialinfo(tr,:)));
+  ft_multiplotTFR(cfg_plot,freq); colorbar
+  [user,sys] = memory;
+  if user.MemUsedMATLAB > sys.PhysicalMemory.Total/2
+    keyboard % make some decisions & close some figures
+  end
 end
 
 %% manually select which components to remove

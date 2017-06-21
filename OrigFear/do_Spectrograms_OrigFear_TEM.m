@@ -108,7 +108,7 @@ stat = cell(numel(mainblocks),1);
 for b = 1:numel(mainblocks)
   cfg = [];
     cfg.method            = 'montecarlo';
-    cfg.statistic         = 'ft_statfun_indepsamplesregrT';
+    cfg.statistic         = 'ft_statfun_actvsblT';
     cfg.correctm          = 'cluster';
     cfg.clusteralpha      = 0.05;
     cfg.clusterstatistic  = 'maxsum';
@@ -116,7 +116,7 @@ for b = 1:numel(mainblocks)
     cfg.tail              = 0;
     cfg.clustertail       = 0;
     cfg.alpha             = 0.05;
-    cfg.numrandomization  = 1000;
+    cfg.numrandomization  = 500;
     cfg.neighbours        = neighbours;
     
     cfg.design  = 1:size(blkfreq{b}.trialinfo,1);
