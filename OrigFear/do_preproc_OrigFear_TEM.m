@@ -127,7 +127,7 @@ else
   cfg.artfctdef.nan.artifact    = artifact_nan_TEM(data);
   % ft_databrowser(cfg,data)  % preview if desired
   cfg.artfctdef.reject          = 'partial';
-  cfg.artfctdef.minaccepttim    = 0.25;
+  cfg.artfctdef.minaccepttim    = 4;
   cfg.outputfile                = outputfile;
   
   cleandata = ft_rejectartifact(cfg,data);
@@ -166,6 +166,7 @@ after_ic_data.trialinfo = [after_ic_data.trialinfo ...
 
 cfg = []; cfg.appenddim = 'rpt';
 merged_ic_data = ft_appenddata(cfg,before_ic_data,during_ic_data,after_ic_data);
+clearvars before_ic_data during_ic_data after_ic_data
 
 [~,trlord] = sort(merged_ic_data.sampleinfo(:,1));
 merged_ic_data.sampleinfo = merged_ic_data.sampleinfo(trlord,:);
@@ -200,16 +201,18 @@ for c = 1:numel(merged_ic_data.label)
 end
 fig = figure(c+1); clf; fig.WindowStyle = 'docked';
 % subplot(3,1,1); imagesc(cmeans'); colormap(jet); colorbar;
-ax = subplot(2,1,1); imagesc(cstds'); colormap(jet); colorbar;
+ax = subplot(2,1,1); imagesc(cstds'); colormap(jet); colorbar; 
+ax.CLim = quantile(cstds(:),[1/size(cstds,1) 1-1/size(cstds,1)]);
 ax.XTick = find(duringtrls);
 ax.XTickLabel = cellstr(num2str(merged_ic_data.trialinfo(duringtrls,1)));
 ax = subplot(2,1,2); imagesc(cskews'); colormap(jet); colorbar;
+ax.CLim = quantile(cskews(:),[1/size(cskews,1) 1-1/size(cskews,1)]);
 ax.XTick = find(duringtrls);
 ax.XTickLabel = cellstr(num2str(merged_ic_data.trialinfo(duringtrls,1)));
+clearvars timax
 
 %% FIXME:  visualize results in the frequency domain
 
-cfg = []; cfg.trl = trl; ic_data = ft_redefinetrial(cfg,ic_data);
 cfg = []; cfg.toilim = [-65 65]; ic_data = ft_redefinetrial(cfg,ic_data);
 cfg = get_cfg_TEM('mtmconvol','OrigFear');
 cfg_math = []; cfg_math.parameter = 'powspctrm'; 
@@ -225,8 +228,9 @@ for tr = 1:numel(data.trial)
   fig = figure(100+tr); clf; fig.WindowStyle = 'docked';
   title(num2str(data.trialinfo(tr,:)));
   ft_multiplotTFR(cfg_plot,freq); colorbar
-  [user,sys] = memory;
-  if user.MemUsedMATLAB > sys.PhysicalMemory.Total/2
+  [~,sys] = memory;
+  if sys.PhysicalMemory.Available < sys.PhysicalMemory.Total/2
+    warning('high memory usage')
     keyboard % make some decisions & close some figures
   end
 end

@@ -41,7 +41,7 @@ else
   end
 end
 
-%% loop through main blocks, merging trials
+%% loop through main blocks, splitting at t=0 & merging trials
 
 freq = cell(numel(mainblocks),1);
 
@@ -55,7 +55,7 @@ for b = 1:numel(mainblocks)
     tones = tones - sum(expected(p-1));   % adjust for previous recordings
   end
   
-  trlfreq = cell(numel(tones),1);
+  trlfreq = cell(numel(tones),2);   % baseline (t<0) vs. activation (t>0)
   
   for tr = 1:numel(tones)
     %% define trial inputfile
@@ -74,7 +74,16 @@ for b = 1:numel(mainblocks)
       continue  % to next tone
     end
     
-    trlfreq{tr} = rmvlargefields_TEM(inputfile);
+    trlfreq{tr,1} = rmvlargefields_TEM(inputfile);
+    
+    %% split at t=0;
+    
+    cfg = [];
+    cfg.toilim = [0 inf];
+    trlfreq{tr,2} = ft_selectdata(cfg,trlfreq{tr,1});
+    
+    cfg.toilim = [-inf 0];
+    trlfreq{tr,1} = ft_selectdata(cfg,trlfreq{tr,1});
     
   end
   
