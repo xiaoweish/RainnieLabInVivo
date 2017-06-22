@@ -12,7 +12,8 @@ function do_Spectrograms_OrigFear_TEM( r )
 %% check for input
 
 if nargin < 1
-  r = 1;  % poster rat
+  info_origfear;  % metadata may not have been already loaded by master script
+  r = 1;          % poster rat
 end
 
 %% declare global variables
@@ -69,7 +70,7 @@ for b = 1:numel(mainblocks)
     tn = tones(tr);   % trial number within phase
     
     inputfile = [datafolder 'mtmconvol' filesep num2str(ratT.ratnums(r)) ...
-      filesep stimuli{1} num2str(tn) 'of' phases{p} '_shockt_ICA_' ...
+      filesep stimuli{1} num2str(tn) 'of' phases{p} '_ICA_' ...
       num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'];
     
     %% load inputfile, if it exists
@@ -91,7 +92,7 @@ for b = 1:numel(mainblocks)
     cfg.feedback  = 'no';
     cfg.baseline         = [-inf -trlfreq{tr,1}.cfg.t_ftimwin(1)];
     cfg.baselinetype     = 'db';
-    fig = figure(b); clf; fig.WindowStyle = 'docked';
+    fig = figure(sum(expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
     ft_multiplotTFR(cfg,trlfreq{tr,1})
 
 %% split at t=0
@@ -173,13 +174,13 @@ for b = 1:numel(mainblocks)
   cfg.correctm          = 'cluster';
   cfg.clusteralpha      = 0.05;
   cfg.clusterstatistic  = 'maxsum';
-  cfg.clusterthreshold  = 'nonparametric_common';   
-  % try nonparametric_individual, if necessary
+  cfg.clusterthreshold  = 'nonparametric_individual';   
   cfg.minnbchan         = 1;
   cfg.tail              = 0;
   cfg.clustertail       = 0;
   cfg.alpha             = 0.05;
-  cfg.numrandomization  = 500;
+  cfg.numrandomization  = 200;
+  cfg.orderedstats      = 'yes';  % saves more than just most intense random cluster?
   cfg.neighbours        = neighbours;
   
   ntrls = size(freq{b,1}.trialinfo,1);
@@ -190,28 +191,33 @@ for b = 1:numel(mainblocks)
   cfg.uvar    = 2;
   
   cfg.outputfile  = [datafolder 'Spectrograms' filesep num2str(ratT.ratnums(r)) ...
-      filesep blknames{mainblocks(b)} '_shockt_ICA_' ...
+      filesep blknames{mainblocks(b)} '_ICA_' ...
       num2str(ratT.ratnums(r)) 'stat_actvsblT.mat'];
   
-  stat{b} = ft_freqstatistics(cfg, freq{b,:});
+  stat = ft_freqstatistics(cfg, freq{b,:});
 end
 
 %% print & plot (nearly) significant differences in power spectrograms
 
 for b = 1:numel(stat)
-  npos = sum([stat{b}.posclusters.prob] < 0.05);
-  nneg = sum([stat{b}.negclusters.prob] < 0.05);
-  bestch = zeros(npos+nneg+2,1);
+  pos = [];
+  [pos.p,pos.I] = sort([stat{b}.posclusters.prob]);
+  pos.n = find(pos.p < 0.05,1,'last');
+  neg = [];
+  [neg.p,neg.I] = sort([stat{b}.negclusters.prob]);
+  neg.n = find(neg.p < 0.05,1,'last');
+  bestch = zeros(pos.n+neg.n+2,1);
   disp([newline 'Found clusters with significant positive (' ...
-    num2str(npos) ') and negative (' num2str(nneg) ')' newline ...
-    'changes from baseline during ' blknames{mainblocks(b)} ' Tones:' newline])
+    num2str(pos.n) ') and negative (' num2str(neg.n) ')' newline ...
+    'changes from baseline during ' blknames{mainblocks(b)} ' Tones' newline])
   cfg =[];
   cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
   cfg.parameter = 'stat';
   cfg.feedback  = 'no';
   timeavgBLfreq = nanmean(freq{b,1}.powspctrm,4);   % individual timebins take too much memory to use in histograms below
-  for n = 1:(npos + 1) % plot at least one that's not considered significant
-    I = find(stat{b}.posclusterslabelmat == n);
+  for n = 1:(pos.n + 1) % plot at least one that's not considered significant
+    cI = pos.I(n);  % cluster index
+    I = find(stat{b}.posclusterslabelmat == cI);
     [ch,f,t] = ind2sub(size(stat{b}.posclusterslabelmat),I);
     bestch(n) = mode(ch);
     frange = [stat{b}.freq(min(f)) stat{b}.freq(max(f))];
@@ -227,20 +233,21 @@ for b = 1:numel(stat)
     % plot topographic extent of change in this time-freq cluster
     cfg.ylim = frange; cfg.xlim = trange; subplot(1,2,2);
     ft_topoplotTFR(cfg,stat{b});
-    title(['Significant increase (p = ' num2str(stat{b}.posclusters(n).prob) ...
+    title(['Increase (p = ' num2str(stat{b}.posclusters(cI).prob) ...
       ')' newline ...
       'in ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz Power ' ...
       'from ' num2str(trange(1)) ' - ' num2str(trange(2)) ' s' newline ...
       'for ' strjoin(stat{b}.label(unique(ch)))])
   end
-  for n = 1:(nneg + 1) % plot at least one that's not considered significant
-    I = find(stat{b}.negclusterslabelmat == n);
+  for n = 1:(neg.n + 1) % plot at least one that's not considered significant
+    cI = neg.I(n);  % cluster index
+    I = find(stat{b}.negclusterslabelmat == cI);
     [ch,f,t] = ind2sub(size(stat{b}.negclusterslabelmat),I);
-    bestch(npos+1+n) = mode(ch);
+    bestch(pos.n+1+n) = mode(ch);
     frange = [stat{b}.freq(min(f)) stat{b}.freq(max(f))];
     trange = [stat{b}.time(min(t)) stat{b}.time(max(t))];
     
-    fig = figure(b*100+1+npos+n); clf; fig.WindowStyle = 'docked';
+    fig = figure(b*100+1+pos.n+n); clf; fig.WindowStyle = 'docked';
     % plot power value distributions within the cluster
     subplot(1,2,1); hold all;
     histogram(timeavgBLfreq(:,ch,f), 100, 'Normalization','probability');
@@ -250,7 +257,7 @@ for b = 1:numel(stat)
     % plot topographic extent of change in this time-freq cluster
     cfg.ylim = frange; cfg.xlim = trange; subplot(1,2,2);
     ft_topoplotTFR(cfg,stat{b});
-    title(['Significant decrease (p = ' num2str(stat{b}.negclusters(n).prob) ...
+    title(['Decrease (p = ' num2str(stat{b}.negclusters(cI).prob) ...
       ')' newline ...
       'in ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz Power ' ...
       'from ' num2str(trange(1)) ' - ' num2str(trange(2)) ' s' newline ...
@@ -260,7 +267,7 @@ for b = 1:numel(stat)
   fig = figure(b*100); clf; fig.WindowStyle = 'docked';
   cfg=[];
   cfg.channel         = mode(bestch); % ratT.mPFC{r};
-  cfg.zlim            = stat{b}.cfg.clustercritval;
+  cfg.zlim            = quantile(stat{b}.stat(stat{b}.mask),[0.05 0.95]);
   cfg.parameter       = 'stat';
   cfg.maskparameter   = 'mask';
   cfg.maskstyle       = 'outline';
