@@ -206,8 +206,18 @@ if numel(cfg.tticks) < 3
         cfg.tticks]));
     end
   else
-    cfg.tticks = unique(round(linspace(round(freq.time(1)),round(freq.time(end)), ...
-      round(mean(nticks)))));
+    trange = round(range(freq.time));
+    tfac = unique([1 factor(trange) trange].*[1; factor(trange)'; trange]);
+    nt = tfac(tfac >= nticks(1)-1 & tfac < nticks(2));  % need to add one for linspace
+    try
+      nt = nt(rem(trange,nt) == 0);  % #s within ntick range that divide evenly into trange
+      nt = nt(round(median(1:numel(nt))));  % choose the middle #, if multiple
+      cfg.tticks = unique(round(linspace(round(freq.time(1)), ...
+        round(freq.time(end)), nt+1)));
+    catch ME  % in case nothing meets the criteria for nt
+      warning(['unable to select ticks for time axis - ' ME.message])
+      cfg.tticks = [];  % let Matlab decide
+    end
   end
 end
 
@@ -288,7 +298,7 @@ for ch = 1:numplot
   end
   if mask
     hold all; 
-    contour(freq.time, faxis, squeeze(freq.(cfg.maskparameter)(ch,:,:)), 1, 'k');
+    contour(freq.time, faxis, squeeze(freq.(cfg.maskparameter)(ch,:,:)), 1, 'w');
   end
 end
 end

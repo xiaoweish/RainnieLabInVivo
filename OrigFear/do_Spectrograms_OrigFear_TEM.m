@@ -76,7 +76,7 @@ for b = 1:numel(mainblocks)
     
     trlfreq{tr,1} = rmvlargefields_TEM(inputfile);
     
-    %% split at t=0;
+    %% split at t=0
     
     cfg = [];
     cfg.latency   = [0 inf];
@@ -89,51 +89,74 @@ for b = 1:numel(mainblocks)
     
   end
   
-  %% merge freq data
+  %% merge freq data & transform to dB
   
   if any(cellfun(@isempty,trlfreq(:)))
     warning(['Skipping ' blknames{mainblocks(b)} ' because not all inputfiles were found.'])
     continue  % to next blk
   end
   
-  freq{b,1} = ft_appendfreq([],trlfreq{:,1});
-  freq{b,2} = ft_appendfreq([],trlfreq{:,2});
+  cfg = [];
+  cfg.parameter = 'powspctrm';
+  cfg.operation = '10*log10(x1)';
+  
+  freq{b,1} = ft_math(cfg,ft_appendfreq([],trlfreq{:,1}));
+  freq{b,2} = ft_math(cfg,ft_appendfreq([],trlfreq{:,2}));
+  
+  assert(isequal(freq{b,1}.dimord,freq{b,2}.dimord,'rpt_chan_freq_time'))
+  
+  %% mark baseline powspctrm values calculated using data after t=0 as NaNs
+    
+  t_ftimwin = freq{b,1}.cfg.previous.previous{1}.previous.t_ftimwin;
+    for f = 1:numel(freq{b,1}.freq)
+      badt = freq{b,1}.time > -t_ftimwin(f);
+      freq{b,1}.powspctrm(:,:,f,badt) = NaN;
+    end
+    
+    badt = squeeze(all(all(all(isnan(freq{b,1}.powspctrm),1),2),3));
+    freq{b,1}.time = freq{b,1}.time(~badt);
+    freq{b,1}.powspctrm = freq{b,1}.powspctrm(:,:,:,~badt);
+    
+    %%% try smoothing trial data??
+    
+  %% adjust to same time windows (need to match for stat test)
   
   assert(isequal(freq{b,1}.trialinfo(:,1:3),freq{b,2}.trialinfo(:,1:3)))
-  assert(isequal(freq{b,1}.dimord,freq{b,2}.dimord,'rpt_chan_freq_time'))
   if ~isequal(numel(freq{b,1}.time),numel(freq{b,2}.time))
     [ntime,shorter] = min([numel(freq{b,1}.time),numel(freq{b,2}.time)]);
     assert(shorter == 1);
     freq{b,2}.time = freq{b,2}.time(1:ntime);
     freq{b,2}.powspctrm = freq{b,2}.powspctrm(:,:,:,1:ntime);
-    freq{b,1}.time = freq{b,2}.time;  % they need to match for stat test
+    freq{b,1}.time = freq{b,2}.time;
   end
   
-  %   %% plot average spectrograms
-  %
-  %   cfg = [];
-  %   cfg.layout    = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
-  %   cfg.comment   = blknames{mainblocks(b)};
-  %   cfg.feedback  = 'no';
-  %   fig = figure(b); clf; fig.WindowStyle = 'docked';
-  %   ft_multiplotER(cfg,freq{b})
+%     %% plot average spectrograms
+%   
+%     cfg = [];
+%     cfg.layout    = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
+%     cfg.comment   = blknames{mainblocks(b)};
+%     cfg.feedback  = 'no';
+%     fig = figure(b); clf; fig.WindowStyle = 'docked';
+%     ft_multiplotTFR(cfg,freq{b,2})
   
 end
 
 %% run within-subject stats on power spectrograms
+% compares each time bin of active period to MEAN of all baseline time bins; so
+% nonparametric stats won't help with the invalid measure of central tendency
+% for the skewed baseline power data
 
 stat = cell(numel(mainblocks),1);
 
 for b = 1:numel(mainblocks)
   cfg = [];
   cfg.method            = 'montecarlo';
-  cfg.statistic         = 'ft_statfun_actvsblT';
+  cfg.statistic         = 'ft_statfun_actvsblT';  
   cfg.correctm          = 'cluster';
   cfg.clusteralpha      = 0.05;
   cfg.clusterstatistic  = 'maxsum';
-  cfg.clusterthreshold  = 'nonparametric_common';   % try next time, if nec.
-  % threshold based on bootstrap using all other randomizations
-  % all voxels will get a common threshold
+  cfg.clusterthreshold  = 'parametric';   
+  % try nonparametric_common or nonparametric_individual, if necessary
   cfg.minnbchan         = 1;
   cfg.tail              = 0;
   cfg.clustertail       = 0;
@@ -148,10 +171,14 @@ for b = 1:numel(mainblocks)
   cfg.ivar    = 1;
   cfg.uvar    = 2;
   
+  cfg.outputfile  = [datafolder 'Spectrograms' filesep num2str(ratT.ratnums(r)) ...
+      filesep blknames{mainblocks(b)} '_shockt_ICA_' ...
+      num2str(ratT.ratnums(r)) 'stat_actvsblT.mat'];
+  
   stat{b} = ft_freqstatistics(cfg, freq{b,:});
 end
 
-%% print & plot significant differences in power spectra
+%% print & plot (nearly) significant differences in power spectrograms
 
 for b = 1:numel(stat)
   npos = sum([stat{b}.posclusters.prob] < 0.05);
@@ -200,8 +227,8 @@ for b = 1:numel(stat)
     fig = figure(11+npos+n); clf; fig.WindowStyle = 'docked';
     % plot power value distributions within the cluster
     subplot(1,2,1); hold all;
-    histogram(freq{b,1}.powspctrm(:,ch,f,:), ...  % use all time for baseline
-      100, 'Normalization','probability');
+    histogram(freq{b,1}.powspctrm(:,I), ...   % can't use all time for baseline
+      100, 'Normalization','probability');    % uses too much memory
     histogram(freq{b,2}.powspctrm(:,I), ...
       100, 'Normalization','probability');
     legend('Baseline','Activation')
@@ -224,26 +251,7 @@ for b = 1:numel(stat)
   cfg.maskparameter   = 'mask';
   cfg.maskstyle       = 'outline';
   cfg.feedback        = 'no';
-  figure; subplot(2,2,1:2)
   plotFTmatrix_TEM(cfg,stat{b});
   title([blknames{mainblocks(b)} ' During Tone vs. Before'])
-  
-  %%
-  error('finish coding!')
-  
-  f = stat{b}.freq > 1.5 & stat{b}.freq < 4; subplot(2,2,3); hold all
-  for ch = 1:numel(blkfreq{b}.label)
-    errorbar(blkfreq{b}.trialinfo(:,1), ...
-      mean(blkfreq{b}.powspctrm(:,ch,f),3), ...
-      std(blkfreq{b}.powspctrm(:,ch,f),0,3))
-  end
-  title('Delta')
-  f = stat{b}.freq > 45 & stat{b}.freq < 60; subplot(2,2,4); hold all
-  for ch = 1:numel(blkfreq{b}.label)
-    errorbar(blkfreq{b}.trialinfo(:,1), ...
-      mean(blkfreq{b}.powspctrm(:,ch,f),3), ...
-      std(blkfreq{b}.powspctrm(:,ch,f),0,3))
-  end
-  title('Mid-Gamma')
 end
 end
