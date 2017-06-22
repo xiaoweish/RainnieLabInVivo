@@ -225,7 +225,7 @@ for b = 1:numel(stat)
   cfg.maskstyle       = 'outline';
   cfg.feedback        = 'no';
   figure; subplot(2,2,1:2)
-  ft_singleplotTFR(cfg,stat{b});
+  plotFTmatrix_TEM(cfg,stat{b});
   title([blknames{mainblocks(b)} ' During Tone vs. Before'])
   
   %%

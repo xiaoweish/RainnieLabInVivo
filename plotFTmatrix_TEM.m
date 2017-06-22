@@ -53,15 +53,7 @@ else  % assume they're indices
   chsel = cfg.channel;
 end
 
-freq.(cfg.parameter) = freq.(cfg.parameter)(chsel,:,:);
-freq.(chnames) = freq.(chnames)(chsel,:);
-chsel = 1:numel(chsel);
-
-%% set plot parameters
-
-numplot = numel(chsel);
-nrows = floor(sqrt(numplot));
-ncols = ceil(numplot/nrows);
+%% verify dimord & make data selections
 
 dimord = strsplit(freq.dimord,'_');
 chdim = find(startsWith(dimord,'chan'));
@@ -70,6 +62,41 @@ tdim = find(strcmp(dimord,'time'));
 if numel([chdim fdim tdim]) ~= 3 || any([chdim fdim tdim] ~= 1:3)
   error('not fully implemented yet')
 end
+
+if isfield(cfg,'xlim')
+  tsel = freq.time >= cfg.xlim(1) & freq.time <= cfg.xlim(2);
+else
+  tsel = true(size(freq.time));
+end
+
+if isfield(cfg,'ylim')
+  fsel = freq.freq >= cfg.ylim(1) & freq.freq <= cfg.ylim(2);
+else
+  fsel = true(size(freq.freq));
+end
+
+freq.(cfg.parameter) = freq.(cfg.parameter)(chsel,fsel,tsel);
+freq.(chnames) = freq.(chnames)(chsel,:);
+
+%% check whether mask is needed (e.g., outline areas of significance)
+
+if isfield(cfg,'maskparameter')
+  mask = true;
+  freq.(cfg.maskparameter) = freq.(cfg.maskparameter)(chsel,fsel,tsel);
+  if ~isfield(cfg,'maskstyle')
+    cfg.maskstyle = 'outline';  
+  elseif ~strcmp(cfg.maskstyle,'outline')
+    error('not fully implemented yet')
+  end
+else
+  mask = false;
+end
+
+%% set plot parameters
+
+numplot = size(freq.(chnames),1);
+nrows = floor(sqrt(numplot));
+ncols = ceil(numplot/nrows);
 
 %% decide on ideal # of ticks per axis
 
@@ -188,21 +215,26 @@ end
 
 if numel(cfg.cticks) < 3
   nticks = cfg.cticks;
-  crange = [min(min(freq.(cfg.parameter),[],3),[],2) ...
-    max(max(freq.(cfg.parameter),[],3),[],2)];
+  if ~isfield(cfg,'zlim') || isempty(cfg.zlim)
+    cfg.zlim = [min(min(freq.(cfg.parameter),[],3),[],2) ...
+      max(max(freq.(cfg.parameter),[],3),[],2)];  % range for each channel
   
-  if any(crange(:,2) < abs(crange(:,1)))
-    crange(:,1) = -crange(:,2);   % coloraxis should be symmetrical around 0
+    if any(cfg.zlim(:,2) < abs(cfg.zlim(:,1)))  % if any decreases are more extreme than increases,
+      cfg.zlim(:,1) = -cfg.zlim(:,2);   % coloraxis should be symmetrical around 0
+    end
+  
+    scale = 2^nextpow2(max(diff(cfg.zlim,1,2))/round(mean(nticks)));
+    srcr = [floor(cfg.zlim(:,1)/scale) ceil(cfg.zlim(:,2)/scale)];   % scaled and rounded color range
+    cfg.cticks = (min(srcr(:,1)):max(srcr(:,2)))*scale;
+  else
+    cfg.cticks = [];  % let Matlab decide
   end
-  
-  scale = 2^nextpow2(max(diff(crange,1,2))/round(mean(nticks)));
-  srcr = [floor(crange(:,1)/scale) ceil(crange(:,2)/scale)];   % scaled and rounded color range
-  cfg.cticks = (min(srcr(:,1)):max(srcr(:,2)))*scale;
 end
 
 %% if too many subplots, split them after selecting ticks so they'll be uniform
 
 if nfigs > 1
+  chsel = 1:numplot;
   part = cell(nfigs,1);   % cfg for each partial figure
   for f = 1:nfigs
     part{f} = cfg;
@@ -232,8 +264,12 @@ clf;
 for ch = 1:numplot
   subplot(nrows,ncols,ch);
   imagesc(freq.time, faxis, squeeze(freq.(cfg.parameter)(ch,:,:)));
-  axis xy; colormap(jet); colorbar('Ticks',cfg.cticks);
-  caxis([cfg.cticks(1) cfg.cticks(end)])
+  axis xy; colormap(jet); 
+  if isempty(cfg.cticks)
+    colorbar; caxis(cfg.zlim);
+  else
+    colorbar('Ticks',cfg.cticks); caxis([cfg.cticks(1) cfg.cticks(end)]);
+  end
   if ~isempty(ftickI)
     yticks(ftickI)
     yticklabels(cellstr(num2str(cfg.fticks')));
@@ -249,6 +285,10 @@ for ch = 1:numplot
     case 4;     set(gca,'FontSize',7)
     case 5;     set(gca,'FontSize',6)
     otherwise;  set(gca,'FontSize',5);  
+  end
+  if mask
+    hold all; 
+    contour(freq.time, faxis, squeeze(freq.(cfg.maskparameter)(ch,:,:)), 1, 'k');
   end
 end
 end
