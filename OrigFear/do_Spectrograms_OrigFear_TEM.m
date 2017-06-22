@@ -9,10 +9,16 @@ function do_Spectrograms_OrigFear_TEM( r )
 %
 % written 6/20/17 by Teresa E. Madsen, Ph.D.
 
+%% check for input
+
+if nargin < 1
+  r = 1;  % poster rat
+end
+
 %% declare global variables
 
 global datafolder configfolder ratT fsample stimuli phases intervals ...
-  blkedges blknames mainblocks
+  blkedges blknames mainblocks expected
 
 %% create waitbar
 
@@ -76,7 +82,19 @@ for b = 1:numel(mainblocks)
     
     trlfreq{tr,1} = rmvlargefields_TEM(inputfile);
     
-    %% split at t=0
+    %% plot average spectrograms
+  
+    cfg = [];
+    cfg.layout    = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
+    cfg.comment   = [stimuli{1} num2str(tn) 'of' phases{p}];
+    cfg.showscale = 'no';
+    cfg.feedback  = 'no';
+    cfg.baseline         = [-inf -trlfreq{tr,1}.cfg.t_ftimwin(1)];
+    cfg.baselinetype     = 'db';
+    fig = figure(b); clf; fig.WindowStyle = 'docked';
+    ft_multiplotTFR(cfg,trlfreq{tr,1})
+
+%% split at t=0
     
     cfg = [];
     cfg.latency   = [0 inf];
@@ -105,7 +123,7 @@ for b = 1:numel(mainblocks)
   
   assert(isequal(freq{b,1}.dimord,freq{b,2}.dimord,'rpt_chan_freq_time'))
   
-  %% mark baseline powspctrm values calculated using data after t=0 as NaNs
+  %% mark baseline powspctrm time/freq bins including data after t=0 as NaNs
     
   t_ftimwin = freq{b,1}.cfg.previous.previous{1}.previous.t_ftimwin;
     for f = 1:numel(freq{b,1}.freq)
@@ -155,8 +173,8 @@ for b = 1:numel(mainblocks)
   cfg.correctm          = 'cluster';
   cfg.clusteralpha      = 0.05;
   cfg.clusterstatistic  = 'maxsum';
-  cfg.clusterthreshold  = 'parametric';   
-  % try nonparametric_common or nonparametric_individual, if necessary
+  cfg.clusterthreshold  = 'nonparametric_common';   
+  % try nonparametric_individual, if necessary
   cfg.minnbchan         = 1;
   cfg.tail              = 0;
   cfg.clustertail       = 0;
@@ -191,7 +209,7 @@ for b = 1:numel(stat)
   cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
   cfg.parameter = 'stat';
   cfg.feedback  = 'no';
-  
+  timeavgBLfreq = nanmean(freq{b,1}.powspctrm,4);   % individual timebins take too much memory to use in histograms below
   for n = 1:(npos + 1) % plot at least one that's not considered significant
     I = find(stat{b}.posclusterslabelmat == n);
     [ch,f,t] = ind2sub(size(stat{b}.posclusterslabelmat),I);
@@ -199,13 +217,11 @@ for b = 1:numel(stat)
     frange = [stat{b}.freq(min(f)) stat{b}.freq(max(f))];
     trange = [stat{b}.time(min(t)) stat{b}.time(max(t))];
     
-    fig = figure(10+n); clf; fig.WindowStyle = 'docked';
+    fig = figure(b*100+n); clf; fig.WindowStyle = 'docked';
     % plot power value distributions within the cluster
     subplot(1,2,1); hold all;
-    histogram(freq{b,1}.powspctrm(:,ch,f,:), ...  % use all time for baseline
-      100, 'Normalization','probability');
-    histogram(freq{b,2}.powspctrm(:,I), ...
-      100, 'Normalization','probability');
+    histogram(timeavgBLfreq(:,ch,f), 100, 'Normalization','probability');
+    histogram(freq{b,2}.powspctrm(:,I), 100, 'Normalization','probability');
     legend('Baseline','Activation')
     
     % plot topographic extent of change in this time-freq cluster
@@ -224,13 +240,11 @@ for b = 1:numel(stat)
     frange = [stat{b}.freq(min(f)) stat{b}.freq(max(f))];
     trange = [stat{b}.time(min(t)) stat{b}.time(max(t))];
     
-    fig = figure(11+npos+n); clf; fig.WindowStyle = 'docked';
+    fig = figure(b*100+1+npos+n); clf; fig.WindowStyle = 'docked';
     % plot power value distributions within the cluster
     subplot(1,2,1); hold all;
-    histogram(freq{b,1}.powspctrm(:,I), ...   % can't use all time for baseline
-      100, 'Normalization','probability');    % uses too much memory
-    histogram(freq{b,2}.powspctrm(:,I), ...
-      100, 'Normalization','probability');
+    histogram(timeavgBLfreq(:,ch,f), 100, 'Normalization','probability');
+    histogram(freq{b,2}.powspctrm(:,I), 100, 'Normalization','probability');
     legend('Baseline','Activation')
     
     % plot topographic extent of change in this time-freq cluster
@@ -243,7 +257,7 @@ for b = 1:numel(stat)
       'for ' strjoin(stat{b}.label(unique(ch)))])
   end
   % plot stat
-  fig = figure(b); clf; fig.WindowStyle = 'docked';
+  fig = figure(b*100); clf; fig.WindowStyle = 'docked';
   cfg=[];
   cfg.channel         = mode(bestch); % ratT.mPFC{r};
   cfg.zlim            = stat{b}.cfg.clustercritval;
