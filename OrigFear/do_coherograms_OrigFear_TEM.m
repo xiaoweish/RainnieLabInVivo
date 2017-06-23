@@ -66,7 +66,7 @@ for b = 1:numel(mainblocks)
       %% load coherence
       
       freq{b,tr} = rmvlargefields_TEM(outputfile1);
-      t_ftimwin = freq{b,tr}.cfg.previous.t_ftimwin;
+      t_ftimwin = freq{b,tr}.cfg.previous.previous.t_ftimwin;
     else
       %% load raw mtmconvol output
       
@@ -94,7 +94,7 @@ for b = 1:numel(mainblocks)
     for f = 1:numel(freq{b,tr}.freq)
       badt = freq{b,tr}.time > 29.5 - t_ftimwin(f) & ...
         freq{b,tr}.time < 30 - t_ftimwin(f);
-      freq{b,tr}.cohspctrm(:,:,f,badt) = NaN;
+      freq{b,tr}.cohspctrm(:,f,badt) = NaN;
     end
   end
   
