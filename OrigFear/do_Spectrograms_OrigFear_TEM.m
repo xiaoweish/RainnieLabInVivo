@@ -1,4 +1,4 @@
-function do_Spectrograms_OrigFear_TEM( r )
+function [output] = do_Spectrograms_OrigFear_TEM( r )
 % DO_SPECTROGRAMS_ORIGFEAR_TEM quantifies spectrogram changes across t>0
 % compared to t<0, one block of 3 trials at a time
 %
@@ -18,8 +18,8 @@ end
 
 %% declare global variables
 
-global datafolder configfolder ratT fsample stimuli phases intervals ...
-  blkedges blknames mainblocks expected
+global datafolder configfolder figurefolder ratT fsample stimuli phases  ...
+  intervals blkedges blknames mainblocks expected
 
 %% create waitbar
 
@@ -51,8 +51,11 @@ end
 %% loop through main blocks, splitting at t=0 & merging trials
 
 freq = cell(numel(mainblocks),2);   % baseline (t<0) vs. activation (t>0)
+comptime = nan(numel(mainblocks),3);  % prep data, run stats, plot results
 
 for b = 1:numel(mainblocks)
+  starttime = tic;
+  
   tones = ((blkedges(mainblocks(b))+1):blkedges(mainblocks(b)+1));  % overall trial #s
   
   if b < 3
@@ -83,19 +86,19 @@ for b = 1:numel(mainblocks)
     
     trlfreq{tr,1} = rmvlargefields_TEM(inputfile);
     
-    %% plot average spectrograms
-  
-    cfg = [];
-    cfg.layout    = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
-    cfg.comment   = [stimuli{1} num2str(tn) 'of' phases{p}];
-    cfg.showscale = 'no';
-    cfg.feedback  = 'no';
-    cfg.baseline         = [-inf -trlfreq{tr,1}.cfg.t_ftimwin(1)];
-    cfg.baselinetype     = 'db';
-    fig = figure(sum(expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
-    ft_multiplotTFR(cfg,trlfreq{tr,1})
-
-%% split at t=0
+    %     %% plot spectrograms
+    %
+    %     cfg = [];
+    %     cfg.layout    = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
+    %     cfg.comment   = [stimuli{1} num2str(tn) 'of' phases{p}];
+    %     cfg.showscale = 'no';
+    %     cfg.feedback  = 'no';
+    %     cfg.baseline         = [-inf -trlfreq{tr,1}.cfg.t_ftimwin(1)];
+    %     cfg.baselinetype     = 'db';
+    %     fig = figure(sum(expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
+    %     ft_multiplotTFR(cfg,trlfreq{tr,1})
+    
+    %% split at t=0
     
     cfg = [];
     cfg.latency   = [0 inf];
@@ -123,21 +126,32 @@ for b = 1:numel(mainblocks)
   freq{b,2} = ft_math(cfg,ft_appendfreq([],trlfreq{:,2}));
   
   assert(isequal(freq{b,1}.dimord,freq{b,2}.dimord,'rpt_chan_freq_time'))
+  clearvars trlfreq
   
-  %% mark baseline powspctrm time/freq bins including data after t=0 as NaNs
-    
+  %% replace baseline powspctrm time/freq bins including data after t=0 w/ NaNs
+  
   t_ftimwin = freq{b,1}.cfg.previous.previous{1}.previous.t_ftimwin;
+  for f = 1:numel(freq{b,1}.freq)
+    badt = freq{b,1}.time > -t_ftimwin(f);
+    freq{b,1}.powspctrm(:,:,f,badt) = NaN;
+  end
+  
+  badt = squeeze(all(all(all(isnan(freq{b,1}.powspctrm),1),2),3));
+  freq{b,1}.time = freq{b,1}.time(~badt);
+  freq{b,1}.powspctrm = freq{b,1}.powspctrm(:,:,:,~badt);
+  
+  %% replace acquisition powspctrm time/freq bins including shock time w/ NaNs
+  
+  if b == 2
     for f = 1:numel(freq{b,1}.freq)
-      badt = freq{b,1}.time > -t_ftimwin(f);
+      badt = freq{b,2}.time > 29.5 - t_ftimwin(f) & ...
+        freq{b,2}.time < 30 - t_ftimwin(f);
       freq{b,1}.powspctrm(:,:,f,badt) = NaN;
     end
-    
-    badt = squeeze(all(all(all(isnan(freq{b,1}.powspctrm),1),2),3));
-    freq{b,1}.time = freq{b,1}.time(~badt);
-    freq{b,1}.powspctrm = freq{b,1}.powspctrm(:,:,:,~badt);
-    
-    %%% try smoothing trial data??
-    
+  end
+  
+  %%% try smoothing trial data??
+  
   %% adjust to same time windows (need to match for stat test)
   
   assert(isequal(freq{b,1}.trialinfo(:,1:3),freq{b,2}.trialinfo(:,1:3)))
@@ -149,15 +163,15 @@ for b = 1:numel(mainblocks)
     freq{b,1}.time = freq{b,2}.time;
   end
   
-%     %% plot average spectrograms
-%   
-%     cfg = [];
-%     cfg.layout    = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
-%     cfg.comment   = blknames{mainblocks(b)};
-%     cfg.feedback  = 'no';
-%     fig = figure(b); clf; fig.WindowStyle = 'docked';
-%     ft_multiplotTFR(cfg,freq{b,2})
-  
+  %     %% plot average spectrograms
+  %
+  %     cfg = [];
+  %     cfg.layout    = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
+  %     cfg.comment   = blknames{mainblocks(b)};
+  %     cfg.feedback  = 'no';
+  %     fig = figure(b); clf; fig.WindowStyle = 'docked';
+  %     ft_multiplotTFR(cfg,freq{b,2})
+  comptime(b,1) = toc(starttime);
 end
 
 %% run within-subject stats on power spectrograms
@@ -168,111 +182,160 @@ end
 stat = cell(numel(mainblocks),1);
 
 for b = 1:numel(mainblocks)
+  starttime = tic;
+  
   cfg = [];
-  cfg.method            = 'montecarlo';
-  cfg.statistic         = 'ft_statfun_actvsblT';  
-  cfg.correctm          = 'cluster';
-  cfg.clusteralpha      = 0.05;
-  cfg.clusterstatistic  = 'maxsum';
-  cfg.clusterthreshold  = 'nonparametric_individual';   
-  cfg.minnbchan         = 1;
-  cfg.tail              = 0;
-  cfg.clustertail       = 0;
-  cfg.alpha             = 0.05;
-  cfg.numrandomization  = 200;
-  cfg.orderedstats      = 'yes';  % saves more than just most intense random cluster?
-  cfg.neighbours        = neighbours;
-  
-  ntrls = size(freq{b,1}.trialinfo,1);
-  cfg.design  = [2*ones(1,ntrls), ones(1,ntrls); ... % 1 = active, 2 = baseline
-    1:ntrls, 1:ntrls];
-  
-  cfg.ivar    = 1;
-  cfg.uvar    = 2;
-  
   cfg.outputfile  = [datafolder 'Spectrograms' filesep num2str(ratT.ratnums(r)) ...
-      filesep blknames{mainblocks(b)} '_ICA_' ...
-      num2str(ratT.ratnums(r)) 'stat_actvsblT.mat'];
+    filesep blknames{mainblocks(b)} '_ICA_' ...
+    num2str(ratT.ratnums(r)) 'stat_actvsblT_NPindiv.mat'];
   
-  stat = ft_freqstatistics(cfg, freq{b,:});
+  if existfile_TEM(cfg.outputfile)
+    stat{b} = rmvlargefields_TEM(cfg.outputfile);
+  else
+    cfg.method            = 'montecarlo';
+    cfg.statistic         = 'ft_statfun_actvsblT';
+    cfg.correctm          = 'cluster';
+    cfg.clusteralpha      = 0.025;
+    cfg.clusterstatistic  = 'maxsum';
+    cfg.clusterthreshold  = 'nonparametric_individual';   % essential for reasonable thresholds!
+    cfg.minnbchan         = 1;
+    cfg.tail              = 0;
+    cfg.clustertail       = 0;
+    cfg.alpha             = 0.025;
+    cfg.numrandomization  = 200;
+%     cfg.orderedstats      = 'yes';  % saves more than just most intense random cluster?
+    cfg.neighbours        = neighbours;
+    
+    ntrls = size(freq{b,1}.trialinfo,1);
+    cfg.design  = [2*ones(1,ntrls), ones(1,ntrls); ... % 1 = active, 2 = baseline
+      1:ntrls, 1:ntrls];
+    
+    cfg.ivar    = 1;
+    cfg.uvar    = 2;
+    
+    stat{b} = ft_freqstatistics(cfg, freq{b,:});
+  end
+  comptime(b,2) = toc(starttime);
 end
 
-%% print & plot (nearly) significant differences in power spectrograms
+%% print & plot (top 10 / nearly) significant differences in power spectrograms
 
 for b = 1:numel(stat)
+  starttime = tic;
+  
   pos = [];
-  [pos.p,pos.I] = sort([stat{b}.posclusters.prob]);
-  pos.n = find(pos.p < 0.05,1,'last');
+  if isempty(stat{b}.posclusters)
+    pos.n = 0;  
+    pos.I = [];  % no index because there are no clusters
+  else
+    [pos.p,pos.I] = sort([stat{b}.posclusters.prob]);
+    pos.n = find(pos.p > 0.025,1,'first') - 1;
+  end
   neg = [];
-  [neg.p,neg.I] = sort([stat{b}.negclusters.prob]);
-  neg.n = find(neg.p < 0.05,1,'last');
+  if isempty(stat{b}.negclusters)
+    neg.n = 0;  
+    neg.I = [];  % no index because there are no clusters
+  else
+    [neg.p,neg.I] = sort([stat{b}.negclusters.prob]);
+    neg.n = find(neg.p > 0.025,1,'first') - 1;
+  end
   bestch = zeros(pos.n+neg.n+2,1);
   disp([newline 'Found clusters with significant positive (' ...
     num2str(pos.n) ') and negative (' num2str(neg.n) ')' newline ...
-    'changes from baseline during ' blknames{mainblocks(b)} ' Tones' newline])
+    'changes from baseline during ' blknames{mainblocks(b)} newline])
   cfg =[];
   cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
   cfg.parameter = 'stat';
   cfg.feedback  = 'no';
-  timeavgBLfreq = nanmean(freq{b,1}.powspctrm,4);   % individual timebins take too much memory to use in histograms below
-  for n = 1:(pos.n + 1) % plot at least one that's not considered significant
+  cfg.gridscale = 2*numel(stat{b}.label) + 1;
+  timedecBLfreq = quantile(freq{b,1}.powspctrm,9,4);   % individual timebins take too much memory to use in histograms below
+  for n = 1:(pos.n + 1) % plot at least one that's not considered significant, if possible
+    if n > 10 || numel(pos.I) < n
+      break  % out of for loop
+    end
     cI = pos.I(n);  % cluster index
     I = find(stat{b}.posclusterslabelmat == cI);
     [ch,f,t] = ind2sub(size(stat{b}.posclusterslabelmat),I);
     bestch(n) = mode(ch);
+    ch = unique(ch); f = unique(f); t = unique(t);  % have to use a block around these, rather than individual pixels, due to memory issues
     frange = [stat{b}.freq(min(f)) stat{b}.freq(max(f))];
     trange = [stat{b}.time(min(t)) stat{b}.time(max(t))];
-    
+    %     voxpercActfreq = quantile(freq{b,2}.powspctrm(:,I),99,2);   % individual chan/freq/time bins take too much memory to use in histograms below
     fig = figure(b*100+n); clf; fig.WindowStyle = 'docked';
     % plot power value distributions within the cluster
     subplot(1,2,1); hold all;
-    histogram(timeavgBLfreq(:,ch,f), 100, 'Normalization','probability');
-    histogram(freq{b,2}.powspctrm(:,I), 100, 'Normalization','probability');
+    histogram(timedecBLfreq(:,ch,f,:), 50, 'Normalization','probability');
+    histogram(freq{b,2}.powspctrm(:,I), 50, 'Normalization','probability');
     legend('Baseline','Activation')
+    title(['Power Increase (p = ' num2str(stat{b}.posclusters(cI).prob) ...
+      ') during ' blknames{mainblocks(b)} newline ...
+      'in ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz, ' ...
+      'from ' num2str(trange(1)) ' - ' num2str(trange(2)) ' s' newline ...
+      'for ' strjoin(stat{b}.label(unique(ch)))]);
     
     % plot topographic extent of change in this time-freq cluster
-    cfg.ylim = frange; cfg.xlim = trange; subplot(1,2,2);
+    cfg.ylim = frange; cfg.xlim = trange;
+    subplot(1,2,2);
     ft_topoplotTFR(cfg,stat{b});
-    title(['Increase (p = ' num2str(stat{b}.posclusters(cI).prob) ...
-      ')' newline ...
-      'in ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz Power ' ...
-      'from ' num2str(trange(1)) ' - ' num2str(trange(2)) ' s' newline ...
-      'for ' strjoin(stat{b}.label(unique(ch)))])
+    
+    fig.PaperPositionMode = 'auto';
+    print([figurefolder 'PowerIncr' num2str(n) blknames{mainblocks(b)} ...
+      '_ICA_' num2str(ratT.ratnums(r)) 'stat_actvsblT_NPindiv'],'-dpng','-r0')
+    close(fig)
   end
   for n = 1:(neg.n + 1) % plot at least one that's not considered significant
+    if n > 10 || numel(neg.I) < n
+      break  % out of for loop
+    end
     cI = neg.I(n);  % cluster index
     I = find(stat{b}.negclusterslabelmat == cI);
     [ch,f,t] = ind2sub(size(stat{b}.negclusterslabelmat),I);
-    bestch(pos.n+1+n) = mode(ch);
+    bestch(n) = mode(ch);
+    ch = unique(ch); f = unique(f); t = unique(t);  % have to use a block around these, rather than individual pixels, due to memory issues
     frange = [stat{b}.freq(min(f)) stat{b}.freq(max(f))];
     trange = [stat{b}.time(min(t)) stat{b}.time(max(t))];
-    
-    fig = figure(b*100+1+pos.n+n); clf; fig.WindowStyle = 'docked';
+    %     voxpercActfreq = quantile(freq{b,2}.powspctrm(:,I),99,2);   % individual chan/freq/time bins take too much memory to use in histograms below
+    fig = figure(b*100+n); clf; fig.WindowStyle = 'docked';
     % plot power value distributions within the cluster
     subplot(1,2,1); hold all;
-    histogram(timeavgBLfreq(:,ch,f), 100, 'Normalization','probability');
-    histogram(freq{b,2}.powspctrm(:,I), 100, 'Normalization','probability');
+    histogram(timedecBLfreq(:,ch,f,:), 50, 'Normalization','probability');
+    histogram(freq{b,2}.powspctrm(:,I), 50, 'Normalization','probability');
     legend('Baseline','Activation')
-    
-    % plot topographic extent of change in this time-freq cluster
-    cfg.ylim = frange; cfg.xlim = trange; subplot(1,2,2);
-    ft_topoplotTFR(cfg,stat{b});
-    title(['Decrease (p = ' num2str(stat{b}.negclusters(cI).prob) ...
+    title(['Power Decrease (p = ' num2str(stat{b}.negclusters(cI).prob) ...
       ')' newline ...
-      'in ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz Power ' ...
+      'in ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz, ' ...
       'from ' num2str(trange(1)) ' - ' num2str(trange(2)) ' s' newline ...
       'for ' strjoin(stat{b}.label(unique(ch)))])
+    
+    % plot topographic extent of change in this time-freq cluster
+    cfg.ylim = frange; cfg.xlim = trange;
+    subplot(1,2,2);
+    ft_topoplotTFR(cfg,stat{b});
+    
+    fig.PaperPositionMode = 'auto';
+    print([figurefolder 'PowerDecr' num2str(n) blknames{mainblocks(b)} ...
+      '_ICA_' num2str(ratT.ratnums(r)) 'stat_actvsblT_NPindiv'],'-dpng','-r0')
+    close(fig)
   end
   % plot stat
   fig = figure(b*100); clf; fig.WindowStyle = 'docked';
   cfg=[];
-  cfg.channel         = mode(bestch); % ratT.mPFC{r};
-  cfg.zlim            = quantile(stat{b}.stat(stat{b}.mask),[0.05 0.95]);
+  cfg.channel         = mode(bestch(bestch ~= 0));
+  if isempty(cfg.channel);    cfg.channel = ratT.mPFC{r};     end
+  cfg.zlim            = quantile(stat{b}.stat(:),[0.025 0.975]);     
   cfg.parameter       = 'stat';
   cfg.maskparameter   = 'mask';
   cfg.maskstyle       = 'outline';
   cfg.feedback        = 'no';
   plotFTmatrix_TEM(cfg,stat{b});
   title([blknames{mainblocks(b)} ' During Tone vs. Before'])
+  
+  fig.PaperPositionMode = 'auto';
+  print([figurefolder 'SigChangeSpectrogram_' blknames{mainblocks(b)} ...
+    '_ICA_' num2str(ratT.ratnums(r)) 'stat_actvsblT_NPindiv'],'-dpng','-r0')
+  close(fig)
+  
+  comptime(b,3) = toc(starttime);
 end
+output = comptime;
 end

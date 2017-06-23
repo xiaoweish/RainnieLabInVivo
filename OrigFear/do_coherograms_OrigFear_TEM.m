@@ -82,12 +82,11 @@ for b = 1:numel(mainblocks)
     
     cfg = [];
     cfg.parameter     = 'cohspctrm';
-    cfg.chancmb       = [ratT.mPFC(r) ratT.BLA(r)];
+    cfg.channel       = ratT.mPFC(r);
+    cfg.refchannel    = ratT.BLA(r);
     cfg.comment       = [stimuli{1} num2str(tn) 'of' phases{p}];
     cfg.showscale     = 'no';
     cfg.feedback      = 'no';
-    cfg.baseline      = [-inf -freq{b,tr}.cfg.t_ftimwin(1)];
-    cfg.baselinetype  = 'absolute';
     
     fig = figure(sum(expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
     ft_singleplotTFR(cfg,freq{b,tr})
@@ -126,9 +125,8 @@ cfg = [];
 
 %% print & plot (nearly) significant differences in coherograms
 
-for b = 1:numel(stat)
-  npos = sum([stat{b}.posclusters.prob] < 0.05);
-  nneg = sum([stat{b}.negclusters.prob] < 0.05);
+npos = sum([stat.posclusters.prob] < 0.05);
+  nneg = sum([stat.negclusters.prob] < 0.05);
   bestch = zeros(npos+nneg+2,1);
   disp([newline 'Found clusters with significant positive (' ...
     num2str(npos) ') and negative (' num2str(nneg) ')' newline ...
@@ -139,11 +137,11 @@ for b = 1:numel(stat)
   cfg.feedback  = 'no';
   timeavgBLfreq = nanmean(freq{b}.cohspctrm,4);   % individual timebins take too much memory to use in histograms below
   for n = 1:(npos + 1) % plot at least one that's not considered significant
-    I = find(stat{b}.posclusterslabelmat == n);
-    [ch,f,t] = ind2sub(size(stat{b}.posclusterslabelmat),I);
+    I = find(stat.posclusterslabelmat == n);
+    [ch,f,t] = ind2sub(size(stat.posclusterslabelmat),I);
     bestch(n) = mode(ch);
-    frange = [stat{b}.freq(min(f)) stat{b}.freq(max(f))];
-    trange = [stat{b}.time(min(t)) stat{b}.time(max(t))];
+    frange = [stat.freq(min(f)) stat.freq(max(f))];
+    trange = [stat.time(min(t)) stat.time(max(t))];
     
     fig = figure(b*100+n); clf; fig.WindowStyle = 'docked';
     % plot value distributions within the cluster
@@ -154,19 +152,19 @@ for b = 1:numel(stat)
     
     % plot topographic extent of change in this time-freq cluster
     cfg.ylim = frange; cfg.xlim = trange; subplot(1,2,2);
-    ft_topoplotTFR(cfg,stat{b});
-    title(['Significant increase (p = ' num2str(stat{b}.posclusters(n).prob) ...
+    ft_topoplotTFR(cfg,stat);
+    title(['Significant increase (p = ' num2str(stat.posclusters(n).prob) ...
       ')' newline ...
       'in ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz Power ' ...
       'from ' num2str(trange(1)) ' - ' num2str(trange(2)) ' s' newline ...
-      'for ' strjoin(stat{b}.label(unique(ch)))])
+      'for ' strjoin(stat.label(unique(ch)))])
   end
   for n = 1:(nneg + 1) % plot at least one that's not considered significant
-    I = find(stat{b}.negclusterslabelmat == n);
-    [ch,f,t] = ind2sub(size(stat{b}.negclusterslabelmat),I);
+    I = find(stat.negclusterslabelmat == n);
+    [ch,f,t] = ind2sub(size(stat.negclusterslabelmat),I);
     bestch(npos+1+n) = mode(ch);
-    frange = [stat{b}.freq(min(f)) stat{b}.freq(max(f))];
-    trange = [stat{b}.time(min(t)) stat{b}.time(max(t))];
+    frange = [stat.freq(min(f)) stat.freq(max(f))];
+    trange = [stat.time(min(t)) stat.time(max(t))];
     
     fig = figure(b*100+1+npos+n); clf; fig.WindowStyle = 'docked';
     % plot value distributions within the cluster
@@ -177,23 +175,23 @@ for b = 1:numel(stat)
     
     % plot topographic extent of change in this time-freq cluster
     cfg.ylim = frange; cfg.xlim = trange; subplot(1,2,2);
-    ft_topoplotTFR(cfg,stat{b});
-    title(['Significant decrease (p = ' num2str(stat{b}.negclusters(n).prob) ...
+    ft_topoplotTFR(cfg,stat);
+    title(['Significant decrease (p = ' num2str(stat.negclusters(n).prob) ...
       ')' newline ...
       'in ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz Power ' ...
       'from ' num2str(trange(1)) ' - ' num2str(trange(2)) ' s' newline ...
-      'for ' strjoin(stat{b}.label(unique(ch)))])
+      'for ' strjoin(stat.label(unique(ch)))])
   end
   % plot stat
   fig = figure(b*100); clf; fig.WindowStyle = 'docked';
   cfg=[];
   cfg.channel         = mode(bestch); % ratT.mPFC{r};
-  cfg.zlim            = stat{b}.cfg.clustercritval;
+  cfg.zlim            = stat.cfg.clustercritval;
   cfg.parameter       = 'stat';
   cfg.maskparameter   = 'mask';
   cfg.maskstyle       = 'outline';
   cfg.feedback        = 'no';
-  plotFTmatrix_TEM(cfg,stat{b});
+  plotFTmatrix_TEM(cfg,stat);
   title([blknames{mainblocks(b)} ' During Tone vs. Before'])
-end
+
 end

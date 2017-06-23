@@ -1,8 +1,8 @@
 %% info needed for analyzing original fear data from both batches
 %#ok<*SNASGU> just provides background info for other analysis protocols
 
-global datafolder configfolder ratT fsample stimuli phases intervals ...
-  blkedges blknames mainblocks expected
+global datafolder configfolder figurefolder ratT fsample stimuli phases ...
+  intervals blkedges blknames mainblocks expected
 
 %% experiment metadata
 

@@ -7,7 +7,7 @@ wb = waitbar(0,'Initializing...');   % will display progress through loop
 
 info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 
-ratsteps = {'preproc','mtmconvol','coherograms'}; % ,'Spectrograms','mtmfft','shortmtmfft','ToneOnOffsetPower','power','connectivity','CFC', ...
+ratsteps = {'preproc','mtmconvol','Spectrograms','coherograms'}; % ,'mtmfft','shortmtmfft','ToneOnOffsetPower','power','connectivity','CFC', ...
 %   'behavior','spikes'};
 nogrpsteps = {'preproc','mtmconvol','mtmfft'};  % no aggregate stats or plots
 
