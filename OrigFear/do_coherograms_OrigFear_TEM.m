@@ -123,7 +123,7 @@ end
 
 %% run within-subject stats on coherograms
 
-ntrls = size(freq{1}.trialinfo,1);
+ntrls = size(freq,2);
 
 cfg = [];
 cfg.outputfile  = [datafolder 'coherograms' filesep num2str(ratT.ratnums(r)) ...
