@@ -89,6 +89,7 @@ for b = 1:numel(mainblocks)
     end
     
     trlfreq{tr,1} = rmvlargefields_TEM(inputfile);
+    t_ftimwin = trlfreq{tr,1}.cfg.t_ftimwin;
     
     %     %% plot spectrograms
     %
@@ -134,7 +135,6 @@ for b = 1:numel(mainblocks)
   
   %% replace baseline powspctrm time/freq bins including data after t=0 w/ NaNs
   
-  t_ftimwin = freq{b,1}.cfg.previous.previous{1}.previous.t_ftimwin;
   for f = 1:numel(freq{b,1}.freq)
     badt = freq{b,1}.time > -t_ftimwin(f);
     freq{b,1}.powspctrm(:,:,f,badt) = NaN;
@@ -187,8 +187,6 @@ end
 stat = cell(numel(mainblocks),1);
 
 for b = 1:numel(mainblocks)
-  starttime = tic;
-  
   cfg = [];
   cfg.outputfile  = [datafolder 'Spectrograms' filesep num2str(ratT.ratnums(r)) ...
     filesep blknames{mainblocks(b)} '_ICA_' ...
@@ -197,6 +195,8 @@ for b = 1:numel(mainblocks)
   if existfile_TEM(cfg.outputfile)
     stat{b} = rmvlargefields_TEM(cfg.outputfile);
   else
+    starttime = tic;  % only time computation, not just loading files
+  
     cfg.statistic         = 'ft_statfun_actvsblT';
     
     waitbar(sum(comptime(:),'omitnan')/sum(exptime.*numel(mainblocks)), wb, ...
@@ -224,9 +224,9 @@ for b = 1:numel(mainblocks)
     cfg.uvar    = 2;
     
     stat{b} = ft_freqstatistics(cfg, freq{b,:});
+    comptime(b,2) = toc(starttime);
+    exptime(2) = nanmean([exptime(2); comptime(b,2)]); % average into estimate of how long each block should take
   end
-  comptime(b,2) = toc(starttime);
-  exptime(2) = nanmean([exptime(2); comptime(b,2)]); % average into estimate of how long each block should take
 end
 
 %% print & plot (top 10 / nearly) significant differences in power spectrograms
