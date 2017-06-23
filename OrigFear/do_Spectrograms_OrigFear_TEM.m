@@ -147,10 +147,10 @@ for b = 1:numel(mainblocks)
   %% replace acquisition powspctrm time/freq bins including shock time w/ NaNs
   
   if b == 2
-    for f = 1:numel(freq{b,1}.freq)
+    for f = 1:numel(freq{b,2}.freq)
       badt = freq{b,2}.time > 29.5 - t_ftimwin(f) & ...
         freq{b,2}.time < 30 - t_ftimwin(f);
-      freq{b,1}.powspctrm(:,:,f,badt) = NaN;
+      freq{b,2}.powspctrm(:,:,f,badt) = NaN;
     end
   end
   
