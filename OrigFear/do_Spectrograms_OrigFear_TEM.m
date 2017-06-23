@@ -52,10 +52,14 @@ end
 
 freq = cell(numel(mainblocks),2);   % baseline (t<0) vs. activation (t>0)
 comptime = nan(numel(mainblocks),3);  % prep data, run stats, plot results
+exptime = [32.1,1675.7,4.4];   % expected computation time per block, in seconds
 
 for b = 1:numel(mainblocks)
   starttime = tic;
-  
+  waitbar(sum(comptime(:),'omitnan')/sum(exptime.*numel(mainblocks)), wb, ...
+    ['Preparing ' blknames{mainblocks(b)} ...
+    ' data for spectrogram analysis on rat #' num2str(ratT.ratnums(r))]);
+
   tones = ((blkedges(mainblocks(b))+1):blkedges(mainblocks(b)+1));  % overall trial #s
   
   if b < 3
@@ -172,6 +176,7 @@ for b = 1:numel(mainblocks)
   %     fig = figure(b); clf; fig.WindowStyle = 'docked';
   %     ft_multiplotTFR(cfg,freq{b,2})
   comptime(b,1) = toc(starttime);
+  exptime(1) = nanmean([exptime(1); comptime(b,1)]); % average into estimate of how long each block should take
 end
 
 %% run within-subject stats on power spectrograms
@@ -187,13 +192,18 @@ for b = 1:numel(mainblocks)
   cfg = [];
   cfg.outputfile  = [datafolder 'Spectrograms' filesep num2str(ratT.ratnums(r)) ...
     filesep blknames{mainblocks(b)} '_ICA_' ...
-    num2str(ratT.ratnums(r)) 'stat_actvsblT_NPindiv.mat'];
+    num2str(ratT.ratnums(r)) 'stat_actvsblT_NPindiv_ordered.mat'];
   
   if existfile_TEM(cfg.outputfile)
     stat{b} = rmvlargefields_TEM(cfg.outputfile);
   else
-    cfg.method            = 'montecarlo';
     cfg.statistic         = 'ft_statfun_actvsblT';
+    
+    waitbar(sum(comptime(:),'omitnan')/sum(exptime.*numel(mainblocks)), wb, ...
+      ['Running ' cfg.statistic ' on ' blknames{mainblocks(b)} ...
+      ' spectrograms for rat #' num2str(ratT.ratnums(r))]);
+
+    cfg.method            = 'montecarlo';
     cfg.correctm          = 'cluster';
     cfg.clusteralpha      = 0.025;
     cfg.clusterstatistic  = 'maxsum';
@@ -203,7 +213,7 @@ for b = 1:numel(mainblocks)
     cfg.clustertail       = 0;
     cfg.alpha             = 0.025;
     cfg.numrandomization  = 200;
-%     cfg.orderedstats      = 'yes';  % saves more than just most intense random cluster?
+    cfg.orderedstats      = 'yes';  % essential for reasonable thresholds!
     cfg.neighbours        = neighbours;
     
     ntrls = size(freq{b,1}.trialinfo,1);
@@ -216,13 +226,17 @@ for b = 1:numel(mainblocks)
     stat{b} = ft_freqstatistics(cfg, freq{b,:});
   end
   comptime(b,2) = toc(starttime);
+  exptime(2) = nanmean([exptime(2); comptime(b,2)]); % average into estimate of how long each block should take
 end
 
 %% print & plot (top 10 / nearly) significant differences in power spectrograms
 
 for b = 1:numel(stat)
   starttime = tic;
-  
+  waitbar(sum(comptime(:),'omitnan')/sum(exptime.*numel(mainblocks)), wb, ...
+      ['Plotting results of ' stat{b}.cfg.statistic ' on ' blknames{mainblocks(b)} ...
+      ' spectrograms for rat #' num2str(ratT.ratnums(r))]);
+
   pos = [];
   if isempty(stat{b}.posclusters)
     pos.n = 0;  
@@ -280,7 +294,7 @@ for b = 1:numel(stat)
     
     fig.PaperPositionMode = 'auto';
     print([figurefolder 'PowerIncr' num2str(n) blknames{mainblocks(b)} ...
-      '_ICA_' num2str(ratT.ratnums(r)) 'stat_actvsblT_NPindiv'],'-dpng','-r0')
+      '_ICA_' num2str(ratT.ratnums(r)) 'stat_actvsblT_NPindiv_ordered'],'-dpng','-r0')
     close(fig)
   end
   for n = 1:(neg.n + 1) % plot at least one that's not considered significant
@@ -314,7 +328,7 @@ for b = 1:numel(stat)
     
     fig.PaperPositionMode = 'auto';
     print([figurefolder 'PowerDecr' num2str(n) blknames{mainblocks(b)} ...
-      '_ICA_' num2str(ratT.ratnums(r)) 'stat_actvsblT_NPindiv'],'-dpng','-r0')
+      '_ICA_' num2str(ratT.ratnums(r)) 'stat_actvsblT_NPindiv_ordered'],'-dpng','-r0')
     close(fig)
   end
   % plot stat
@@ -332,10 +346,12 @@ for b = 1:numel(stat)
   
   fig.PaperPositionMode = 'auto';
   print([figurefolder 'SigChangeSpectrogram_' blknames{mainblocks(b)} ...
-    '_ICA_' num2str(ratT.ratnums(r)) 'stat_actvsblT_NPindiv'],'-dpng','-r0')
+    '_ICA_' num2str(ratT.ratnums(r)) 'stat_actvsblT_NPindiv_ordered'],'-dpng','-r0')
   close(fig)
   
   comptime(b,3) = toc(starttime);
+  exptime(3) = nanmean([exptime(3); comptime(b,3)]); % average into estimate of how long each block should take
 end
 output = comptime;
+close(wb);
 end

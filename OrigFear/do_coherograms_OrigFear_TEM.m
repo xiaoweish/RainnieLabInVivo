@@ -78,18 +78,21 @@ for b = 1:numel(mainblocks)
       
     end
     
-    %% plot coherogram
-    
-    cfg = [];
-    cfg.parameter     = 'cohspctrm';
-    cfg.channel       = ratT.mPFC(r);
-    cfg.refchannel    = ratT.BLA(r);
-    cfg.comment       = [stimuli{1} num2str(tn) 'of' phases{p}];
-    cfg.showscale     = 'no';
-    cfg.feedback      = 'no';
-    
-    fig = figure(sum(expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
-    ft_singleplotTFR(cfg,freq{b,tr})
+%     %% plot coherogram
+%     
+%     cfg = [];
+%     cfg.parameter     = 'cohspctrm';
+%     cfg.channel       = ratT.mPFC(r);
+%     cfg.refchannel    = ratT.BLA(r);
+%     cfg.comment       = [stimuli{1} num2str(tn) 'of' phases{p}];
+%     cfg.showscale     = 'no';
+%     cfg.feedback      = 'no';
+%     cfg_math = [];
+%     cfg_math.parameter  = 'cohspctrm';
+%     cfg_math.operation  = 'abs';
+%     
+%     fig = figure(sum(expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
+%     ft_singleplotTFR(cfg,ft_math(cfg_math,freq{b,tr}))
     
       %%% try smoothing trial data??
 
@@ -102,13 +105,13 @@ cfg = [];
   cfg.method            = 'montecarlo';
   cfg.statistic         = 'ft_statfun_indepsamplesZcoh';
   cfg.correctm          = 'cluster';
-  cfg.clusteralpha      = 0.05;
+  cfg.clusteralpha      = 0.025;
   cfg.clusterstatistic  = 'maxsum';
   cfg.clusterthreshold  = 'nonparametric_individual';
   cfg.minnbchan         = 1;
   cfg.tail              = 0;
   cfg.clustertail       = 0;
-  cfg.alpha             = 0.05;
+  cfg.alpha             = 0.025;
   cfg.numrandomization  = 200;
   cfg.orderedstats      = 'yes';  % saves more than just most intense random cluster?
   
