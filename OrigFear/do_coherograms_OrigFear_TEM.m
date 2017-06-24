@@ -27,6 +27,9 @@ wb = waitbar(0,['Preparing for coherogram analysis on rat #' ...
 
 %% loop through main blocks, converting crsspctrm to cohspctrm
 
+error('requires fourier representations, not complex cohspctrm!')
+%%% major rewrite needed
+
 freq = cell(numel(mainblocks),4);   % trials will stay in separate blocks
 comptime = nan(numel(mainblocks),3);  % prep data, run stats, plot results
 exptime = [32.1,1675.7,4.4];   % expected computation time per block, in seconds
@@ -142,8 +145,10 @@ else
     ['Running ' cfg.statistic ' on ' blknames{mainblocks(b)} ...
     ' spectrograms for rat #' num2str(ratT.ratnums(r))]);
   
+  cfg.parameter         = 'cohspctrm';
   cfg.method            = 'montecarlo';
   cfg.correctm          = 'cluster';
+  cfg.neighbours        = [];   % will cluster based on time and freq only
   cfg.clusteralpha      = 0.025;
   cfg.clusterstatistic  = 'maxsum';
   cfg.clusterthreshold  = 'nonparametric_individual';   % essential for reasonable thresholds!
