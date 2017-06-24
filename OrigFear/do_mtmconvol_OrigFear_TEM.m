@@ -14,6 +14,7 @@ global datafolder ratT fsample stimuli phases
 %% create waitbar
 
 wb = waitbar(0,['Preparing for mtmconvol on rat #' num2str(ratT.ratnums(r))]);
+tic
 
 %% define analysis parameters
 
@@ -37,7 +38,8 @@ inputfile = [datafolder 'preproc' filesep num2str(ratT.ratnums(r)) filesep ...
 
 data = rmvlargefields_TEM(inputfile);   % strip excess historical metadata
 
-comptime = nan(numel(data.trials),1);
+comptime = nan(numel(data.trial),1);
+esttime = 7644;  % in s, based on 1st run:  sum(comptime)
 
 if ~isfield(data,'fsample') || isempty(data.fsample)
   data.fsample = fsample;
@@ -54,8 +56,8 @@ outputfile = [datafolder 'mtmconvol' filesep num2str(ratT.ratnums(r)) ...
   %% separate baseline
   
   tic
-  waitbar(sum(comptime,'omitnan')/(numel(comptime)*mean(comptime,'omitnan')), ...
-    wb, ['Calculating baseline mtmconvol for rat #' num2str(ratT.ratnums(r))]);
+  waitbar(0, wb, ['Calculating baseline mtmconvol for rat #' ...
+    num2str(ratT.ratnums(r))]);
   
   cfg = [];
   cfg.trials  = data.trialinfo(:,2) == 0; 	% wherever there's no stimulus
@@ -135,7 +137,7 @@ for tr = 1:size(trlinfo,1)  % trial # across all phases
     %% calculate trial spectrogram
     
   tic
-  waitbar(sum(comptime,'omitnan')/(numel(comptime)*mean(comptime,'omitnan')), ...
+  waitbar(sum(comptime,'omitnan')/esttime, ...
     wb, ['Calculating mtmconvol for tone trial #' num2str(tr) ', rat #' ...
       num2str(ratT.ratnums(r))]);
     
@@ -149,6 +151,8 @@ for tr = 1:size(trlinfo,1)  % trial # across all phases
     
     clearvars freq
     comptime(tr) = toc;
+    esttime = (numel(comptime)+19)*sum(comptime,'omitnan')/(20+tr);
+
 %   end
 end
 

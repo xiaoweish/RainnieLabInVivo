@@ -60,22 +60,11 @@ for b = 1:numel(mainblocks)
     
     tn = tones(tr);   % trial number within phase
     
-    % first, check whether it has already been converted to coherence
-    outputfile1 = [datafolder 'coherograms' filesep num2str(ratT.ratnums(r)) ...
-      filesep stimuli{1} num2str(tn) 'of' phases{p} '_ICA_' ...
-      num2str(ratT.ratnums(r)) 'mtmconvolTFAcoh.mat'];
-    
-    if existfile_TEM(outputfile1)
-      %% load coherence
-      
-      freq{b,tr} = rmvlargefields_TEM(outputfile1);
-      t_ftimwin = freq{b,tr}.cfg.previous.previous.t_ftimwin;
-    else
-      %% load raw mtmconvol output
+    %% load raw mtmconvol output
       
       inputfile = [datafolder 'mtmconvol' filesep num2str(ratT.ratnums(r)) ...
         filesep stimuli{1} num2str(tn) 'of' phases{p} '_ICA_' ...
-        num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'];
+        num2str(ratT.ratnums(r)) 'mtmconvolTFAfourier.mat'];
       
       freq{b,tr} = rmvlargefields_TEM(inputfile);
       t_ftimwin = freq{b,tr}.cfg.t_ftimwin;
