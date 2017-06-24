@@ -77,8 +77,8 @@ for b = 1:numel(mainblocks)
     tn = tones(tr);   % trial number within phase
     
     inputfile = [datafolder 'mtmconvol' filesep num2str(ratT.ratnums(r)) ...
-      filesep stimuli{1} num2str(tn) 'of' phases{p} '_ICA_' ...
-      num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'];
+    filesep stimuli{1} num2str(tn) 'of' phases{p} '_ICA_' ...
+    num2str(ratT.ratnums(r)) 'mtmconvolTFAfourier.mat'];
     
     %% load inputfile, if it exists
     
@@ -91,17 +91,17 @@ for b = 1:numel(mainblocks)
     trlfreq{tr,1} = rmvlargefields_TEM(inputfile);
     t_ftimwin = trlfreq{tr,1}.cfg.t_ftimwin;
     
-    %     %% plot spectrograms
-    %
-    %     cfg = [];
-    %     cfg.layout    = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
-    %     cfg.comment   = [stimuli{1} num2str(tn) 'of' phases{p}];
-    %     cfg.showscale = 'no';
-    %     cfg.feedback  = 'no';
-    %     cfg.baseline         = [-inf -trlfreq{tr,1}.cfg.t_ftimwin(1)];
-    %     cfg.baselinetype     = 'db';
-    %     fig = figure(sum(expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
-    %     ft_multiplotTFR(cfg,trlfreq{tr,1})
+        %% plot spectrograms
+    
+        cfg = [];
+        cfg.layout    = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
+        cfg.comment   = [stimuli{1} num2str(tn) 'of' phases{p}];
+        cfg.showscale = 'no';
+        cfg.feedback  = 'no';
+        cfg.baseline         = [-inf -trlfreq{tr,1}.cfg.t_ftimwin(1)];
+        cfg.baselinetype     = 'db';
+        fig = figure(sum(expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
+        ft_multiplotTFR(cfg,trlfreq{tr,1})
     
     %% split at t=0
     

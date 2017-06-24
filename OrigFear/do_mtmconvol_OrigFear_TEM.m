@@ -1,4 +1,4 @@
-function do_mtmconvol_OrigFear_TEM( r )
+function [output] = do_mtmconvol_OrigFear_TEM( r )
 % DO_MTMCONVOL_ORIGFEAR_TEM conducts the time-frequency analysis by trials
 %
 %   Default parameters documented below.
@@ -24,10 +24,10 @@ mtmc = get_cfg_TEM('mtmconvol', 'OrigFear');
 %        method: 'mtmconvol'
 %        output: 'fourier'
 %         taper: 'dpss'
-%           foi: [1×176 double]
-%     tapsmofrq: [1×176 double]
-%     t_ftimwin: [1×176 double]
-%           toi: [1×961 double]
+%           foi: [1×176 double] 0.7071 - 304.4370 Hz
+%     tapsmofrq: [1×176 double] 0.6401 - 17.8514 Hz
+%     t_ftimwin: [1×176 double] 0.2241 - 6.2493 s
+%           toi: [1×1201 double]
 %           pad: 131.0720
 
 %% Load inputfile
@@ -36,6 +36,8 @@ inputfile = [datafolder 'preproc' filesep num2str(ratT.ratnums(r)) filesep ...
   'AllClean_ICA_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
 
 data = rmvlargefields_TEM(inputfile);   % strip excess historical metadata
+
+comptime = nan(numel(data.trials),1);
 
 if ~isfield(data,'fsample') || isempty(data.fsample)
   data.fsample = fsample;
@@ -48,8 +50,12 @@ outputfile = [datafolder 'mtmconvol' filesep num2str(ratT.ratnums(r)) ...
 
 %% check if it exists
 
-if ~existfile_TEM(outputfile)
+% if ~existfile_TEM(outputfile)
   %% separate baseline
+  
+  tic
+  waitbar(sum(comptime,'omitnan')/(numel(comptime)*mean(comptime,'omitnan')), ...
+    wb, ['Calculating baseline mtmconvol for rat #' num2str(ratT.ratnums(r))]);
   
   cfg = [];
   cfg.trials  = data.trialinfo(:,2) == 0; 	% wherever there's no stimulus
@@ -82,9 +88,6 @@ if ~existfile_TEM(outputfile)
   
   %% calculate baseline freqanalysis
   
-  waitbar(0.1, wb, ...
-    ['Calculating baseline mtmconvol for rat #' num2str(ratT.ratnums(r))]);
-  
   cfg = mtmc;   % default params defined in get_cfg_TEM, adjust for baseline
   cfg.toi = (tmpdat.time{1}(1) + mtmc.t_ftimwin(1)): ...
     (mtmc.toi(2)-mtmc.toi(1)):(tmpdat.time{1}(end) -  mtmc.t_ftimwin(1));
@@ -96,12 +99,10 @@ if ~existfile_TEM(outputfile)
   %% clear memory
   
   clearvars freq
-end
+  comptime(end) = toc;
+% end
 
 %% trim tone-trials to core mtmc.pad time
-
-waitbar(0.5, wb, ...
-  ['Preparing tone trials for mtmconvol, rat #' num2str(ratT.ratnums(r))]);
 
 cfg = [];
 cfg.trials  = data.trialinfo(:,2) == 1;   % wherever there's a CS+
@@ -130,11 +131,12 @@ for tr = 1:size(trlinfo,1)  % trial # across all phases
   
   %% check if it exists
   
-  if ~existfile_TEM(outputfile)
+%   if ~existfile_TEM(outputfile)
     %% calculate trial spectrogram
     
-    waitbar(0.5 + (tr-1)/(2*size(trlinfo,1)), wb, ...
-      ['Calculating mtmconvol for tone trial #' num2str(tr) ', rat #' ...
+  tic
+  waitbar(sum(comptime,'omitnan')/(numel(comptime)*mean(comptime,'omitnan')), ...
+    wb, ['Calculating mtmconvol for tone trial #' num2str(tr) ', rat #' ...
       num2str(ratT.ratnums(r))]);
     
     cfg             = mtmc;
@@ -146,7 +148,9 @@ for tr = 1:size(trlinfo,1)  % trial # across all phases
     %% clear memory
     
     clearvars freq
-  end
+    comptime(tr) = toc;
+%   end
 end
 
+output = comptime;
 close(wb)

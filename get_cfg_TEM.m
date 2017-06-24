@@ -9,10 +9,11 @@ function [ cfg ] = get_cfg_TEM( analysis, expt )
 switch expt
   case 'OrigFear'
     toilim      = [-60 60];   % time range of interest, in seconds, needs equal time before & after 0
-    twinlim     = [0.25 30];  % min/max length of time window to fit within a tone
+    twinlim     = [0.2 30];   % min/max length of time window to fit within a tone
     foilim      = [0.7 300];  % freq range of preamp
     linef       = 60;         % line noise frequency
-    wlim        = [1 4];  % Hz, range of bandwidths for 0-60 Hz (f+/-w, for 3 tapers: 2/timwin)
+    wlim        = [0.6 4];    % Hz, range of bandwidths for 0-60 Hz (f+/-w, for 3 tapers: 2/timwin)
+    assert(wlim(1) < foilim(1), 'requested smoothing would include DC')
     flogres     = 20;         % log freq resolution in # of bins per power of 2
     fsample     = 1000;       % sampling frequency for LFPs
   otherwise
@@ -66,8 +67,8 @@ switch analysis
     cfg.taper   = 'dpss';
     % to use a linear relationship between frequency & freq smoothing (w):
     % w = m*f + b;      b = w - m*f = w0 - m*0;       m = (w-b)/f = (w60-b)/60;
-    b = wlim(1);            % 0.5 Hz smoothing at DC
-    m = (wlim(2)-b)/linef;  % 0.05 Hz change in smoothing per Hz change in foi
+    b = wlim(1);            % 0.6 Hz smoothing at DC
+    m = (wlim(2)-b)/linef;  % 0.0567 Hz change in smoothing per Hz change in foi
     cfg.foi = 2.^((round(log2(foilim(1))*flogres):round(log2(foilim(2))*flogres))./flogres);
     cfg.tapsmofrq = m.*cfg.foi + b;  % linear increase in smoothing between wlim(1) at DC & linefw(2) at 60 Hz
 %     % to use a linear relationship between frequency index & temporal smoothing, 
