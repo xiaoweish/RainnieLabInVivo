@@ -149,7 +149,7 @@ for b = 1:numel(mainblocks)
   if b == 2
     for f = 1:numel(freq{b,2}.freq)
       badt = freq{b,2}.time > 29.5 - t_ftimwin(f) & ...
-        freq{b,2}.time < 30 - t_ftimwin(f);
+        freq{b,2}.time < 30 + t_ftimwin(f);
       freq{b,2}.powspctrm(:,:,f,badt) = NaN;
     end
   end
