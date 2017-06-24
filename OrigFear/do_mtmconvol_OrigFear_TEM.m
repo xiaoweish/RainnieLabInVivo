@@ -18,16 +18,16 @@ wb = waitbar(0,['Preparing for mtmconvol on rat #' num2str(ratT.ratnums(r))]);
 %% define analysis parameters
 
 mtmc = get_cfg_TEM('mtmconvol', 'OrigFear');
-% mtmc =
+% mtmc = 
 %   struct with fields:
-%
+% 
 %        method: 'mtmconvol'
-%        output: 'powandcsd'
+%        output: 'fourier'
 %         taper: 'dpss'
-%           foi: [1×161 double]
-%     tapsmofrq: [1×161 double]
-%     t_ftimwin: [1×161 double]
-%           toi: [1×541 double]
+%           foi: [1×176 double]
+%     tapsmofrq: [1×176 double]
+%     t_ftimwin: [1×176 double]
+%           toi: [1×961 double]
 %           pad: 131.0720
 
 %% Load inputfile
@@ -44,7 +44,7 @@ end
 %% define baseline outputfile
 
 outputfile = [datafolder 'mtmconvol' filesep num2str(ratT.ratnums(r)) ...
-  filesep 'Baseline_ICA_' num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'];
+  filesep 'Baseline_ICA_' num2str(ratT.ratnums(r)) 'mtmconvolTFAfourier.mat'];
 
 %% check if it exists
 
@@ -126,7 +126,7 @@ for tr = 1:size(trlinfo,1)  % trial # across all phases
   
   outputfile = [datafolder 'mtmconvol' filesep num2str(ratT.ratnums(r)) ...
     filesep stimuli{s} num2str(tn) 'of' phases{p} '_ICA_' ...
-    num2str(ratT.ratnums(r)) 'mtmconvolTFA.mat'];
+    num2str(ratT.ratnums(r)) 'mtmconvolTFAfourier.mat'];
   
   %% check if it exists
   
