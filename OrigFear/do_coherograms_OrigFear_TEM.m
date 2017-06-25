@@ -150,6 +150,22 @@ else
   cfg.ivar    = 1;  % UO is trials, not matched across blocks (i.e., no uvar)
   
   stat = ft_freqstatistics(cfg, freq{:});
+  %%% ERROR/
+%   Assignment has more non-singleton rhs dimensions than non-singleton
+% subscripts
+% Error in ft_statistics_montecarlo (line 318)
+%       statrand(:,i) = dum.stat;
+% Error in ft_freqstatistics (line 193)
+%     [stat, cfg] = statmethod(cfg, dat, design);
+% Error in do_coherograms_OrigFear_TEM (line 152)
+%   stat = ft_freqstatistics(cfg, freq{:});
+% Error in fullFTpipeline_OrigFear_TEM (line 67)
+%         outputs{r,s} = fun(r); 
+% 318       statrand(:,i) = dum.stat;
+% size(statrand) =>   21      200
+% size(dum.stat) =>   21  3382016
+% dum is output of ft_statfun_indepsamplesZcoh(cfg, tmpdat, tmpdesign);
+  %%% /ERROR
   comptime(1,2) = toc(starttime);
   exptime(2) = nanmean([exptime(2); comptime(1,2)]); % average into estimate of how long each block should take
 end
