@@ -87,21 +87,18 @@ for b = 1:numel(mainblocks)
       filesep stimuli{1} num2str(tn) 'of' phases{p} '_ICA_' ...
       num2str(ratT.ratnums(r)) 'mtmconvolTFAcoh.mat'];
     
-    %%% # of frequencies used instead of # of channels???
     freqcoh{b,tr} = ft_connectivityanalysis(cfg,freq{b,tr});
     
-    %% plot coherogram
-    
-    cfg = [];
-    cfg.parameter     = 'cohspctrm';
-    cfg.channel       = ratT.mPFC(r);
-    cfg.refchannel    = ratT.BLA(r);
-    cfg.comment       = [stimuli{1} num2str(tn) 'of' phases{p}];
-    cfg.showscale     = 'no';
-    cfg.feedback      = 'no';
-    
-    fig = figure(sum(expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
-    ft_singleplotTFR(cfg,freqcoh{b,tr})
+%     %% plot coherogram
+%     
+%     cfg = [];
+%     cfg.parameter     = 'cohspctrm';
+%     cfg.comment       = [stimuli{1} num2str(tn) 'of' phases{p}];
+%     cfg.colormap      = jet;
+%     cfg.feedback      = 'no';
+%     
+%     fig = figure(sum(expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
+%     ft_connectivityplot(cfg, freqcoh{b,tr})
     
     %%% try smoothing trial data??
     
@@ -165,6 +162,8 @@ else
 % size(statrand) =>   21      200
 % size(dum.stat) =>   21  3382016
 % dum is output of ft_statfun_indepsamplesZcoh(cfg, tmpdat, tmpdesign);
+% uses dim(1) = 7 as nchan, when it's really rpttap, maybe needs wav rather than
+% multitaper
   %%% /ERROR
   comptime(1,2) = toc(starttime);
   exptime(2) = nanmean([exptime(2); comptime(1,2)]); % average into estimate of how long each block should take

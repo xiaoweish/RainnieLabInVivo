@@ -215,6 +215,7 @@ clearvars timax merged_ic_data
 
 cfg = []; cfg.toilim = [-65 65]; ic_data = ft_redefinetrial(cfg,ic_data);
 cfg = get_cfg_TEM('mtmconvol','OrigFear');
+cfg.output = 'pow';
 cfg_math = []; cfg_math.parameter = 'powspctrm'; 
 cfg_math.operation = '10*log10(x1)';
 cfg_plot = []; cfg_plot.colormap = jet;

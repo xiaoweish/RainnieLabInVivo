@@ -32,10 +32,10 @@ switch analysis
   %% ft_freqanalysis
   case 'wav'  % input to ft_freqanalysis for wavelet-based time-freq analysis
     cfg.method = 'wavelet';   % need to compare speed & result with 'tfr'
-    cfg.output = 'pow';   % only because I don't understand how wavelet coherence works...but then, I don't really understand wavelets at all
-    cfg.keeptrials = 'no';  % refers to artifact-free sub-trials, tone trials should be passed separately
+    cfg.output = 'fourier';
+    cfg.keeptrials = 'yes';
     cfg.foi = 2.^(ceil(log2(foilim(1))*flogres)/flogres:(1/flogres):log2(foilim(end)));
-    cfg.width = floor(1/((cfg.foi(2)/cfg.foi(1))-1));   % separates foi by about 1 sf
+    cfg.width = floor(1/((cfg.foi(5)/cfg.foi(1))-1));   % separates foi by about 1 sf
     % standard deviations:  sf = cfg.foi ./ cfg.width;   st = 1 ./ (2*pi .* sf);
     cfg.gwidth = pi;  % makes the wavelet length = width # of periods for each foi
     cfg.wavlen = (cfg.gwidth .* cfg.width) ./ (pi .* cfg.foi);
