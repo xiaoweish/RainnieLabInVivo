@@ -65,7 +65,7 @@ for b = 1:numel(mainblocks)
       num2str(ratT.ratnums(r)) 'mtmconvolTFAfourier.mat'];
     
     freq{b,tr} = rmvlargefields_TEM(inputfile);
-    assert(strcmp(freq{b,tr},'rpttap_chan_freq_time'),'unexpected dimord')
+    assert(strcmp(freq{b,tr}.dimord,'rpttap_chan_freq_time'),'unexpected dimord')
     t_ftimwin = freq{b,tr}.cfg.t_ftimwin;
     
     %% replace acquisition cohspctrm time/freq bins including shock time w/ NaNs
