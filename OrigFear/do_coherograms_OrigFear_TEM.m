@@ -25,12 +25,10 @@ global datafolder configfolder ratT fsample stimuli phases intervals ...
 wb = waitbar(0,['Preparing for coherogram analysis on rat #' ...
   num2str(ratT.ratnums(r))]);
 
-%% loop through main blocks, converting crsspctrm to cohspctrm
-
-error('requires fourier representations, not complex cohspctrm!')
-%%% major rewrite needed
+%% loop through main blocks, loading fourier data & masking shock times
 
 freq = cell(numel(mainblocks),4);   % trials will stay in separate blocks
+freqcoh = cell(numel(mainblocks),4);  % coherograms for plotting
 comptime = nan(numel(mainblocks),3);  % prep data, run stats, plot results
 exptime = [32.1,1675.7,4.4];   % expected computation time per block, in seconds
 % guess based on Spectrograms's time, will be updated by real comptime
@@ -41,7 +39,7 @@ for b = 1:numel(mainblocks)
     sum([exptime(1)*numel(mainblocks) exptime(2:3)]), wb, ...
     ['Preparing ' blknames{mainblocks(b)} ...
     ' data for coherogram analysis on rat #' num2str(ratT.ratnums(r))]);
-
+  
   tones = ((blkedges(mainblocks(b))):blkedges(mainblocks(b)+1));  % overall trial #s
   % including one trial earlier than original definition of these blocks
   
@@ -61,50 +59,49 @@ for b = 1:numel(mainblocks)
     tn = tones(tr);   % trial number within phase
     
     %% load raw mtmconvol output
-      
-      inputfile = [datafolder 'mtmconvol' filesep num2str(ratT.ratnums(r)) ...
-        filesep stimuli{1} num2str(tn) 'of' phases{p} '_ICA_' ...
-        num2str(ratT.ratnums(r)) 'mtmconvolTFAfourier.mat'];
-      
-      freq{b,tr} = rmvlargefields_TEM(inputfile);
-      t_ftimwin = freq{b,tr}.cfg.t_ftimwin;
-      
-      %% convert crsspctrm to cohspctrm & save
-      
-      cfg = [];
-      cfg.method  = 'coh';
-      cfg.complex = 'complex';
-      cfg.outputfile = outputfile1;
-      
-      freq{b,tr} = ft_connectivityanalysis(cfg,freq{b,tr});
-      
-    end
+    
+    inputfile = [datafolder 'mtmconvol' filesep num2str(ratT.ratnums(r)) ...
+      filesep stimuli{1} num2str(tn) 'of' phases{p} '_ICA_' ...
+      num2str(ratT.ratnums(r)) 'mtmconvolTFAfourier.mat'];
+    
+    freq{b,tr} = rmvlargefields_TEM(inputfile);
+    assert(strcmp(freq{b,tr},'rpttap_chan_freq_time'),'unexpected dimord')
+    t_ftimwin = freq{b,tr}.cfg.t_ftimwin;
     
     %% replace acquisition cohspctrm time/freq bins including shock time w/ NaNs
-  
-  if b == 2
-    for f = 1:numel(freq{b,tr}.freq)
-      badt = freq{b,tr}.time > 29.5 - t_ftimwin(f) & ...
-        freq{b,tr}.time < 30 - t_ftimwin(f);
-      freq{b,tr}.cohspctrm(:,f,badt) = NaN;
+    
+    if b == 2
+      for f = 1:numel(freq{b,tr}.freq)
+        badt = freq{b,tr}.time > 29.5 - t_ftimwin(f) & ...
+          freq{b,tr}.time < 30 + t_ftimwin(f);
+        freq{b,tr}.fourierspctrm(:,:,f,badt) = NaN;
+      end
     end
-  end
-  
-    %     %% plot coherogram
-    %
-    %     cfg = [];
-    %     cfg.parameter     = 'cohspctrm';
-    %     cfg.channel       = ratT.mPFC(r);
-    %     cfg.refchannel    = ratT.BLA(r);
-    %     cfg.comment       = [stimuli{1} num2str(tn) 'of' phases{p}];
-    %     cfg.showscale     = 'no';
-    %     cfg.feedback      = 'no';
-    %     cfg_math = [];
-    %     cfg_math.parameter  = 'cohspctrm';
-    %     cfg_math.operation  = 'abs';
-    %
-    %     fig = figure(sum(expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
-    %     ft_singleplotTFR(cfg,ft_math(cfg_math,freq{b,tr}))
+    
+    %% convert fourier to cohspctrm (abs) & save
+    
+    cfg = [];
+    cfg.method  = 'coh';
+    cfg.complex = 'abs';
+    cfg.outputfile = [datafolder 'coherograms' filesep num2str(ratT.ratnums(r)) ...
+      filesep stimuli{1} num2str(tn) 'of' phases{p} '_ICA_' ...
+      num2str(ratT.ratnums(r)) 'mtmconvolTFAcoh.mat'];
+    
+    %%% # of frequencies used instead of # of channels???
+    freqcoh{b,tr} = ft_connectivityanalysis(cfg,freq{b,tr});
+    
+    %% plot coherogram
+    
+    cfg = [];
+    cfg.parameter     = 'cohspctrm';
+    cfg.channel       = ratT.mPFC(r);
+    cfg.refchannel    = ratT.BLA(r);
+    cfg.comment       = [stimuli{1} num2str(tn) 'of' phases{p}];
+    cfg.showscale     = 'no';
+    cfg.feedback      = 'no';
+    
+    fig = figure(sum(expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
+    ft_singleplotTFR(cfg,freqcoh{b,tr})
     
     %%% try smoothing trial data??
     
@@ -113,7 +110,7 @@ for b = 1:numel(mainblocks)
   exptime(1) = nanmean([exptime(1); comptime(b,1)]); % average into estimate of how long each block should take
 end
 
-%% run within-subject stats on coherograms
+%% run within-subject stats on fourier representations
 
 ntrls = size(freq,2);
 
@@ -132,9 +129,9 @@ else
   waitbar(sum(comptime(:),'omitnan')/...
     sum([exptime(1)*numel(mainblocks) exptime(2:3)]), wb, ...
     ['Running ' cfg.statistic ' on ' blknames{mainblocks(b)} ...
-    ' spectrograms for rat #' num2str(ratT.ratnums(r))]);
+    ' coherograms for rat #' num2str(ratT.ratnums(r))]);
   
-  cfg.parameter         = 'cohspctrm';
+  cfg.parameter         = 'fourierspctrm';
   cfg.method            = 'montecarlo';
   cfg.correctm          = 'cluster';
   cfg.neighbours        = [];   % will cluster based on time and freq only
@@ -170,12 +167,12 @@ nneg = sum([stat.negclusters.prob] < 0.05);
 bestch = zeros(npos+nneg+2,1);
 disp([newline 'Found clusters with significant positive (' ...
   num2str(npos) ') and negative (' num2str(nneg) ')' newline ...
-  'changes from baseline during ' blknames{mainblocks(b)} ' Tones:' newline])
+  'differences in coherograms by block' newline])
 cfg =[];
 cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
 cfg.parameter = 'stat';
 cfg.feedback  = 'no';
-timeavgBLfreq = nanmean(freq{b}.cohspctrm,4);   % individual timebins take too much memory to use in histograms below
+timeavgBLfreq = nanmean(freqcoh{b,:}.cohspctrm,4);   % individual timebins take too much memory to use in histograms below
 for n = 1:(npos + 1) % plot at least one that's not considered significant
   I = find(stat.posclusterslabelmat == n);
   [ch,f,t] = ind2sub(size(stat.posclusterslabelmat),I);
@@ -187,7 +184,7 @@ for n = 1:(npos + 1) % plot at least one that's not considered significant
   % plot value distributions within the cluster
   subplot(1,2,1); hold all;
   histogram(timeavgBLfreq(:,ch,f), 100, 'Normalization','probability');
-  histogram(freq{b}.cohspctrm(:,I), 100, 'Normalization','probability');
+  histogram(freq{b}.fourierspctrm(:,I), 100, 'Normalization','probability');
   legend('Baseline','Activation')
   
   % plot topographic extent of change in this time-freq cluster
@@ -210,7 +207,7 @@ for n = 1:(nneg + 1) % plot at least one that's not considered significant
   % plot value distributions within the cluster
   subplot(1,2,1); hold all;
   histogram(timeavgBLfreq(:,ch,f), 100, 'Normalization','probability');
-  histogram(freq{b}.cohspctrm(:,I), 100, 'Normalization','probability');
+  histogram(freq{b}.fourierspctrm(:,I), 100, 'Normalization','probability');
   legend('Baseline','Activation')
   
   % plot topographic extent of change in this time-freq cluster
@@ -235,7 +232,6 @@ plotFTmatrix_TEM(cfg,stat);
 title([blknames{mainblocks(b)} ' During Tone vs. Before'])
 
 comptime(1,3) = toc(starttime);
-exptime(3)  = nanmean([exptime(3); comptime(1,3)]); % average into estimate of how long each block should take
 output = comptime;
 close(wb);
 end
