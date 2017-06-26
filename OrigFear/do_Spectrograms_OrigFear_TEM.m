@@ -52,8 +52,8 @@ end
 
 freq = cell(numel(mainblocks),3,2);   % 3 tones per block, baseline (t<0) vs. activation (t>0)
 comptime = nan(numel(mainblocks),3);  % 3 steps:  prep data, run stats, plot results
-esttime = [32.1,1675.7,4.4];          % each step's estimated comptime (in s) per block
-
+esttime = [51.7    3539.3    24.2];   % each step's estimated comptime (in s) per block
+    
 for b = 1:numel(mainblocks)
   starttime = tic;
   waitbar(sum(comptime(:),'omitnan')/sum(esttime.*numel(mainblocks)), wb, ...
@@ -273,10 +273,10 @@ for b = 1:numel(stat)
     %     voxpercActfreq = quantile(freq{b,2}.powspctrm(:,I),99,2);   % individual chan/freq/time bins take too much memory to use in histograms below
     fig = figure(b*100+n); clf; fig.WindowStyle = 'docked';
     % plot power value distributions within the cluster
-    subplot(1,2,1); hold all;
-    histogram(timedecBLfreq(:,ch,f,:), 50, 'Normalization','probability');
-    histogram(freq{b,:,2}.powspctrm(:,I), 50, 'Normalization','probability');
-    legend('Baseline','Activation')
+%     subplot(1,2,1); hold all;
+%     histogram(timedecBLfreq(:,ch,f,:), 50, 'Normalization','probability');
+%     histogram(freq{b,:,2}.powspctrm(:,I), 50, 'Normalization','probability');
+%     legend('Baseline','Activation')
     title(['Power Increase (p = ' num2str(stat{b}.posclusters(cI).prob) ...
       ') during ' blknames{mainblocks(b)} newline ...
       'in ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz, ' ...
@@ -285,7 +285,7 @@ for b = 1:numel(stat)
     
     % plot topographic extent of change in this time-freq cluster
     cfg.ylim = frange; cfg.xlim = trange;
-    subplot(1,2,2);
+%     subplot(1,2,2);
     ft_topoplotTFR(cfg,stat{b});
     
     fig.PaperPositionMode = 'auto';
@@ -307,10 +307,10 @@ for b = 1:numel(stat)
     %     voxpercActfreq = quantile(freq{b,2}.powspctrm(:,I),99,2);   % individual chan/freq/time bins take too much memory to use in histograms below
     fig = figure(b*100+n); clf; fig.WindowStyle = 'docked';
     % plot power value distributions within the cluster
-    subplot(1,2,1); hold all;
-    histogram(timedecBLfreq(:,ch,f,:), 50, 'Normalization','probability');
-    histogram(freq{b,:,2}.powspctrm(:,I), 50, 'Normalization','probability');
-    legend('Baseline','Activation')
+%     subplot(1,2,1); hold all;
+%     histogram(timedecBLfreq(:,ch,f,:), 50, 'Normalization','probability');
+%     histogram(freq{b,:,2}.powspctrm(:,I), 50, 'Normalization','probability');
+%     legend('Baseline','Activation')
     title(['Power Decrease (p = ' num2str(stat{b}.negclusters(cI).prob) ...
       ')' newline ...
       'in ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz, ' ...
@@ -319,7 +319,7 @@ for b = 1:numel(stat)
     
     % plot topographic extent of change in this time-freq cluster
     cfg.ylim = frange; cfg.xlim = trange;
-    subplot(1,2,2);
+%     subplot(1,2,2);
     ft_topoplotTFR(cfg,stat{b});
     
     fig.PaperPositionMode = 'auto';
