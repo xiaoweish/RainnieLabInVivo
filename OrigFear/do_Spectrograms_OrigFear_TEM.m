@@ -183,8 +183,8 @@ stat = cell(numel(mainblocks),1);
 for b = 1:numel(mainblocks)
   cfg = [];
   cfg.outputfile  = [datafolder 'Spectrograms' filesep num2str(ratT.ratnums(r)) ...
-    filesep blknames{mainblocks(b)} '_ICA_' ...
-    num2str(ratT.ratnums(r)) 'stat_actvsblT_NPindiv_ordered.mat'];
+    filesep blknames{mainblocks(b)} '_ICA_' num2str(ratT.ratnums(r)) ...
+    'stat_actvsblT_NPindiv_ordered.mat'];
   
   if existfile_TEM(cfg.outputfile)
     stat{b} = rmvlargefields_TEM(cfg.outputfile);
@@ -257,6 +257,7 @@ for b = 1:numel(stat)
   cfg.parameter = 'stat';
   cfg.feedback  = 'no';
   cfg.gridscale = 2*numel(stat{b}.label) + 1;
+  %%% NEED TO FIX THIS WITH A LOOP OR WHATEVER TO WORK ACROSS CELLS %%%
 %   timedecBLfreq = quantile(freq{b,:,1}.powspctrm,9,4);   % individual timebins take too much memory to use in histograms below
   for n = 1:(pos.n + 1) % plot at least one that's not considered significant, if possible
     if n > 10 || numel(pos.I) < n
@@ -271,11 +272,11 @@ for b = 1:numel(stat)
     trange = [stat{b}.time(min(t)) stat{b}.time(max(t))];
     %     voxpercActfreq = quantile(freq{b,2}.powspctrm(:,I),99,2);   % individual chan/freq/time bins take too much memory to use in histograms below
     fig = figure(b*100+n); clf; fig.WindowStyle = 'docked';
-%     % plot power value distributions within the cluster
-%     subplot(1,2,1); hold all;
-%     histogram(timedecBLfreq(:,ch,f,:), 50, 'Normalization','probability');
-%     histogram(freq{b,:,2}.powspctrm(:,I), 50, 'Normalization','probability');
-%     legend('Baseline','Activation')
+    % plot power value distributions within the cluster
+    subplot(1,2,1); hold all;
+    histogram(timedecBLfreq(:,ch,f,:), 50, 'Normalization','probability');
+    histogram(freq{b,:,2}.powspctrm(:,I), 50, 'Normalization','probability');
+    legend('Baseline','Activation')
     title(['Power Increase (p = ' num2str(stat{b}.posclusters(cI).prob) ...
       ') during ' blknames{mainblocks(b)} newline ...
       'in ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz, ' ...
@@ -284,7 +285,7 @@ for b = 1:numel(stat)
     
     % plot topographic extent of change in this time-freq cluster
     cfg.ylim = frange; cfg.xlim = trange;
-%     subplot(1,2,2);
+    subplot(1,2,2);
     ft_topoplotTFR(cfg,stat{b});
     
     fig.PaperPositionMode = 'auto';
@@ -305,11 +306,11 @@ for b = 1:numel(stat)
     trange = [stat{b}.time(min(t)) stat{b}.time(max(t))];
     %     voxpercActfreq = quantile(freq{b,2}.powspctrm(:,I),99,2);   % individual chan/freq/time bins take too much memory to use in histograms below
     fig = figure(b*100+n); clf; fig.WindowStyle = 'docked';
-%     % plot power value distributions within the cluster
-%     subplot(1,2,1); hold all;
-%     histogram(timedecBLfreq(:,ch,f,:), 50, 'Normalization','probability');
-%     histogram(freq{b,:,2}.powspctrm(:,I), 50, 'Normalization','probability');
-%     legend('Baseline','Activation')
+    % plot power value distributions within the cluster
+    subplot(1,2,1); hold all;
+    histogram(timedecBLfreq(:,ch,f,:), 50, 'Normalization','probability');
+    histogram(freq{b,:,2}.powspctrm(:,I), 50, 'Normalization','probability');
+    legend('Baseline','Activation')
     title(['Power Decrease (p = ' num2str(stat{b}.negclusters(cI).prob) ...
       ')' newline ...
       'in ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz, ' ...
@@ -318,7 +319,7 @@ for b = 1:numel(stat)
     
     % plot topographic extent of change in this time-freq cluster
     cfg.ylim = frange; cfg.xlim = trange;
-%     subplot(1,2,2);
+    subplot(1,2,2);
     ft_topoplotTFR(cfg,stat{b});
     
     fig.PaperPositionMode = 'auto';
