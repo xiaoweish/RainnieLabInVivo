@@ -5,7 +5,7 @@ close all; clearvars; clc;  % clean slate
 ft_defaults                 % set FieldTrip defaults
 info_VPA_SI                 % load all background info (filenames, etc)
 
-foi       = 1.08.^(-1:70);   % freqs from 1-103 Hz progressing up by 5% each
+foi       = 1.16.^(-1:33);   % freqs from 1-103 Hz progressing up by 5% each
 tapsmofrq = foi/5;         % smooth each band by +/- 5%
 
 for f = find(tapsmofrq < 0.5)  % don't care about narrower bands than this
@@ -15,8 +15,11 @@ end
 t_ftimwin = 2./tapsmofrq;   % for 3 tapers (K=3), T=2/W
 
 % for smoothed visualization & less memory use
-tshift = max(t_ftimwin)/2;  % shift time windows by tshift
-newtime = 0:tshift:900;  % average powspctrm within +/- tshift of each
+
+toi = 0:min(t_ftimwin)/2:900;    % time windows overlap by at least 50%
+
+% tshift = max(t_ftimwin)/2;  % shift time windows by tshift
+% newtime = 0:tshift:900;  % average powspctrm within +/- tshift of each
 powandcsd = cell(3,size(sessions,2),3); % save NAc power/BLA power/NAc-BLA CSD
 plt       = false;           % whether or not to plot spec/coherograms
 
@@ -25,8 +28,8 @@ for r = 7:8
 % for r = 1:size(ratT,1)
     for s = 1:size(sessions,2)
         for p = 1:3 %numel of phases per day
-            outputfile = [datafolder filesep 'PowSpectra_' ...
-                int2str(ratT.ratnums(r)) 'D' int2str(s) '_P' int2str(p) '1.mat'];
+            outputfile = [datafolder filesep 'Spectrogram_' ...
+                int2str(ratT.ratnums(r)) 'D' int2str(s) '_P' int2str(p) '.mat'];
             %% gather baseline data
             % Clean LFP data, broken into arbitrary "trials" to remove
             % chunks of time containing artifacts (NaNs, low freq, theta
@@ -62,9 +65,9 @@ for r = 7:8
                         cfg             = [];
                         
                         
-                        cfg.method      = 'mtmfft';
+                        cfg.method      = 'mtmconvol';
                         cfg.output      = 'powandcsd';
-                        cfg.keeptrials  = 'no';
+                        cfg.keeptrials  = 'yes';
                         cfg.trials      = trials;
                         cfg.channel     = channel;
                         cfg.foi         = [1:0.25:150];
