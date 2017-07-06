@@ -1,8 +1,9 @@
-function [elec,layout] = MWAlayout(cfg,MWA,outputloc)
-%MWALAYOUT Create Sensor Data and Layout for MicroWire Array Configurations
-% Defines both 3D stereotaxic coordinates for each electrode (in the format
-% of FT_DATATYPE_SENS) and a 2D approximation for plotting (created by
-% FT_PREPARE_LAYOUT).
+function [elec,layout] = MWAlayout_TEM(cfg,MWA,outputloc)
+%MWALAYOUT_TEM Create Sensor Data and Layout for MicroWire Array Configurations
+% Defines 3D stereotaxic coordinates for each electrode (in the format
+% of FT_DATATYPE_SENS), a 2D approximation for plotting (created by
+% FT_PREPARE_LAYOUT), and a neighbour array to define related clusters of
+% electrodes (created by FT_PREPARE_NEIGHBOURS, using distance < 1 mm).
 %
 %   INPUTS
 % cfg         = configuration structure describing N probes implanted in a
@@ -48,8 +49,8 @@ function [elec,layout] = MWAlayout(cfg,MWA,outputloc)
 %                       coordinates, as is generally done when all wires
 %                       are the same length.
 % MWA         = optional string that names this microwire array
-%               configuration, to be used for output files elec_[MWA].mat
-%               and layout_[MWA].mat
+%               configuration, to be used for output files elec_[MWA].mat,
+%               layout_[MWA].mat, and neighb_[MWA].mat
 % outputloc   = optional string containing the full path to a folder where
 %               the output files should be stored
 %
@@ -76,6 +77,17 @@ function [elec,layout] = MWAlayout(cfg,MWA,outputloc)
 %    layout.outline = optional cell-array with line segments that represent
 %                     the head, nose, ears, sulci or other anatomical
 %                     features
+% neighbours = array of structures with the "neighbours" of each channel, as in:
+%    neighbours(1).label = 'Fz';
+%    neighbours(1).neighblabel = {'Cz', 'F3', 'F3A', 'FzA', 'F4A', 'F4'};
+%    neighbours(2).label = 'Cz';
+%    neighbours(2).neighblabel = {'Fz', 'F4', 'RT', 'RTP', 'P4', 'Pz', 'P3', 'LTP', 'LT', 'F3'};
+%    neighbours(3).label = 'Pz';
+%    neighbours(3).neighblabel = {'Cz', 'P4', 'P4P', 'Oz', 'P3P', 'P3'};
+%    ...etc. Note that a channel is not considered to be a neighbour of itself.
+%
+% written by Teresa E. Madsen, Ph.D.
+% added neighbours 6/20/17
 
 %% check inputs
 
@@ -127,6 +139,7 @@ else
   end
   elecfile    = [outputloc 'elec_' MWA '.mat'];
   layoutfile 	= [outputloc 'layout_' MWA '.mat'];
+  neighbfile  = [outputloc 'neighb_' MWA '.mat'];
 end
 
 %% check for existing elecfile
@@ -397,5 +410,28 @@ end
 
 layout = ft_prepare_layout(cfg);
 
+%% prepare neighbours
+
+cfg = [];
+cfg.method          = 'distance';
+cfg.neighbourdist   = 1;  % mm
+cfg.elec            = elec;
+neighbours          = ft_prepare_neighbours(cfg);
+
+%% plot to verify
+
+cfg = [];
+  cfg.neighbours = neighbours;
+  cfg.layout = layout;
+  figure;
+  ft_neighbourplot(cfg)
+  
+  %% save elec
+
+if exist('neighbfile','var')
+  disp(['Saving "neighbours" to ' neighbfile]);
+  save(neighbfile,'neighbours');
+end
+  
 end
 
