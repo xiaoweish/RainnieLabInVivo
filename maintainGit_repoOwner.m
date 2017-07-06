@@ -58,6 +58,7 @@ assert(strcmp(devbranch,cmdoutstr(startsWith(cmdoutstr(:,1),'*'),2))) % verify c
 branchname = cmdoutstr(:,2);
 remotename = string(zeros(size(branchname)));
 needspull = false(size(branchname));
+%%% NEEDSPULL DIDN'T WORK FOR DIFF4FEAR - NEEDS TROUBLESHOOTING
 needspush = false(size(branchname));
 omit = false(size(branchname));   % omit matched remotes from table
 for lbn = 1:numel(branchname)
