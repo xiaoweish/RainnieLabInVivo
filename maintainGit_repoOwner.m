@@ -22,7 +22,8 @@ disp('   running "git status"')
 if statout ~= 0
   keyboard
 end
-if ~contains(cmdout,'nothing to commit, working tree clean')
+if ~(contains(cmdout,'nothing to commit, working tree clean') || ...
+    contains(cmdout,'nothing to commit, working directory clean'))
   error('all changes to current branch must be committed first')
 end
 assert(startsWith(cmdout,'On branch '))
