@@ -6,13 +6,11 @@
 fprintf('\n          UPDATING FIELDTRIP\n')
 cd([fileparts(userpath) filesep 'GitHub' filesep 'fieldtrip'])
 
-% update local repo with all remote changes, pruning deleted branches
-disp('     running "git fetch --all --prune -v"')
-git fetch --all --prune -v
-
-% update local master branch with changes made on another computer
-disp('     running "git pull origin master:master -v"')
-git pull origin master:master -v
+% update local repo with all remote changes (fetches all, but only merges
+% changes into current branch) - errors here may indicate that you have made
+% local changes that need to be committed first
+disp('     running "git pull --all -v"')
+git pull --all -v
 
 % update local master branch to the latest official version of FieldTrip
 disp('     running "git pull upstream master:master -v"')
@@ -45,16 +43,17 @@ git status
 fprintf('\n          UPDATING RAINNIELABINVIVO\n')
 cd([fileparts(userpath) filesep 'GitHub' filesep 'RainnieLabInVivo'])
 
-% update local repo with all remote changes, pruning deleted branches
-disp('     running "git fetch --all --prune -v"')
-git fetch --all --prune -v
+% update local repo with all remote changes (fetches all, but only merges
+% changes into current branch) - errors here may indicate that you have made
+% local changes that need to be committed first
+disp('     running "git pull --all -v"')
+git pull --all -v
 
-% update local master branch with changes made on another computer - errors
-% here may indicate that you have made local changes that need to be pushed
-% first (see below).  If you're not the repo owner and accidentally made
-% changes to the master branch, create a new branch from it, then revert
-% the changes to master, using:
-% git reset --hard <last common commit with origin/master>
+% update local master branch with changes made on another computer - If you're
+% not the repo owner and accidentally made changes to the master branch, create
+% a new branch from it, then revert the local master branch back to the remote
+% version, using:
+% git reset --hard origin/master
 disp('     running "git pull origin master:master -v"')
 git pull origin master:master -v
 
@@ -64,7 +63,7 @@ git merge master -v
 
 % send changes on current branch to GitLab - don't push all because master
 % branch is protected - repo owner should push to it manually, using:
-% git push origin --all --prune -v
+% git push origin --all -v
 disp('     running "git push origin -v"')
 git push origin -v
 
@@ -122,25 +121,3 @@ ft_defaults
 savepath([fileparts(userpath) filesep 'MATLAB' filesep 'pathdef.m'])
 
 disp('Matlab search path updated')
-
-%% Make sure latest versions of maintainGit & setupGit are on the server
-
-serverdir = [tserver 'Software' filesep 'Git' filesep 'userdir' filesep];
-
-if ~isdir(serverdir)
-  warning('You may not be connected to the S drive.  Skipping file upload.')
-else
-  [status,message] = copyfile('setupGit.m', serverdir(1:end-8));
-  if status
-    disp(['Successfully copied ''setupGit.m'' to ' serverdir(1:end-8)])
-  else
-    error(message)
-  end
-  
-  [status,message] = copyfile('maintainGit.m', serverdir(1:end-8));
-  if status
-    disp(['Successfully copied ''maintainGit.m'' to ' serverdir(1:end-8)])
-  else
-    error(message)
-  end
-end

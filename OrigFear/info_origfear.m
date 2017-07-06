@@ -1,6 +1,9 @@
 %% info needed for analyzing original fear data from both batches
 %#ok<*SNASGU> just provides background info for other analysis protocols
 
+global datafolder configfolder figurefolder ratT fsample stimuli phases ...
+  intervals blkedges blknames mainblocks expected
+
 %% experiment metadata
 
 % each row # here corresponds to cell row (1st dim) in other variables
@@ -41,6 +44,16 @@ abbr = {'FC', 'Rcl', 'Ext', 'BL'};  % for filenames
 % expected # of trials per phase, for error checking
 expected = [17 15 15 1];
 
+% break into 3-4 tone blocks to use as grouping for rough stats
+blkedges = unique(ceil([linspace(0,10,4) linspace(10,expected(1),3) ...
+  linspace(expected(1),sum(expected(1:2)),6) ...
+  linspace(sum(expected(1:2)),sum(expected(1:3)),6) sum(expected)]));
+blknames = {'Hab1','Hab2','Hab3','Acq1','Acq2','Rcl1', ...
+  'Rcl2','Rcl3','Rcl4','Rcl5','Ext1','Ext2','Ext3','Ext4','Ext5','BL'};
+% verify lineup with [blknames'  num2cell(cumsum(diff(blkedges')))]
+mainblocks = [3 5 6 15];  % blocks to plot:  
+% late habituation, late acquisition, early recall, and late extinction
+
 % each row # here corresponds to the numerical code that will represent
 % which region's data is being used for phase or amplitude source data
 regions = {'mPFC'; 'BLA'};
@@ -55,7 +68,6 @@ goodchs = cell(size(ratT,1),1);  % cell array of strings can't be contained with
 notes = cell(size(ratT,1),numel(phases));
 toneTS = cell(size(ratT,1),numel(phases));  % needs to be preallocated so index doesn't exceed dimensions
 nexfile = cell(size(ratT,1),numel(phases));
-bestchs = cell2struct(cell(size(ratT,1),numel(regions)),regions,2);
 
 % any extra comments about each rat/session
 notes{1,3} = 'tone timestamps for 200''s Ext are in "toneTS{1,3}"';
@@ -64,6 +76,7 @@ notes{1,3} = 'tone timestamps for 200''s Ext are in "toneTS{1,3}"';
 toneTS{1,3} = [486759 863759 1204759 1420759 1628759 1976759 2142759 ...
   2350759 2673759 2906759 3088759 3459759 3731760 3981760 4294760];
 notes{2,3} = 'failed extinction';   % or really delayed
+notes{3,2} = 'seizure-like activity in response to tones?'; % at least, lots of negatively skewed, spikey stuff
 notes{7,2} = 'lost headcap before recall';  % excluded
 notes{8,2} = 'failed to consolidate & express fear learning';   % not the latent inhibition rat (215)
 notes{9,1} = 'Headstage unplugged after 2nd shock (possible seizure? review video)';
@@ -73,55 +86,18 @@ notes{12,3} = 'lost headcap before Ext';  % Rcl is fine!
 
 fsample = 1000;   % sampling frequency
 
-%% wavelet parameters for time-frequency analysis
-% optimized for < 2.5 Hz smoothing @ 60 Hz, < 29.5 s wavelet lengths,
-% and nice round numbers to explain easily in methods section
+tol = 0.01;   % tolerance for appending comparable bins of freq (Hz) & time (s),
+% bin values must round to same multiple of tol to be included in any
+% aggregate, but that's dumb because the difference can be way less than
+% tol and cause bins to be dropped, so I'll probably end up submitting a
+% bug report & suggesting they change ft_appendfreq to use ismembertol() or
+% max(abs(diff()))
 
-%%% I still don't understand wavelets very well, so I'm not sure I'm
-%%% comfortable using this.  Will try manually moving windows through mtfft
-%%% instead (see multitaper params below).
-
-wav.method = 'wavelet';   % compare speed & result with 'tfr'
-wav.output = 'pow';       % one channel at a time (is this necessary?)
-wav.keeptrials = 'no'; % refers to sub-trials, tone trials will be passed separately
-wav.res = 20;   % resolution, # of frequency bins per power of 2
-wav.foi = 2.^(0:(1/wav.res):log2(300));  % 165 freqs, log2 spaced, 1-300 Hz
-wav.width = floor(1/((wav.foi(2)/wav.foi(1))-1)); % separates foi by about 1 sf
-% standard deviations:  sf = wav.foi ./ wav.width;   st = 1 ./ (2*pi .* sf);
-wav.gwidth = pi; % makes the wavelet length = width # of periods for each foi
-wav.wavlen = (wav.gwidth .* wav.width) ./ (pi .* wav.foi);
-wav.toi   = -30:min(wav.wavlen)/2:60;     % time windows overlap by >= 50%
-wav.BLtoi = 0:min(wav.wavlen)/2:3600; 	% for baseline files (first hour)
-wav.pad   = 'nextpow2';
-
-%% for smoothed visualization & less memory use
-
-tshift = 0.25;          % shift time windows by tshift
-smtoi = -30:tshift:60;  % average powspctrm within +/- tshift of each
-
-%% multitaper params for calculation of power & coherence without time dim
-% or in manually sliding time windows
-
-mtm.method = 'mtmfft'; % this gives the whole spectrum with same freq resolution, like chronux
-mtm.output = 'powandcsd'; % all channels passed at once, using data with artifacts replaced with nans
-mtm.keeptrials  = 'yes';        % now refers to tone trials
-mtm.foilim      = [0.7, 300];   % full frequency range of preamp filters
-
-mtm.movwin = [8 0.25]; % window length & shift size 
-%%% NOTE:  MOVWIN MUST BE ADDED TO FIELDTRIP DIRECTLY!!! %%%
-% Otherwise, I'd have to call ft_freqanalysis 360x just for regular tone
-% trials, 14400x for baseline hour, and the overhead would add up to way
-% too much computation time.  Best hope is to insert windowing right before
-% fft calculation...or just use Chronux for this!
-
-mtm.pad         = (2^nextpow2(mtm.movwin(1)*fsample))/fsample;
-mtm.tapsmofrq   = max(0.25, 2/mtm.movwin(1));  
-% don't care about bands narrower than +/-0.25, but remember that
-% in each artifact-free subtrial, ndatsample must be >= 2/mtm.tapsmofrq
+% other analysis parameters moved to function:  get_cfg_TEM
 
 %% temp storage locations
 
-if ~isdir(tserver)
+if ~wait4server_TEM(tserver)  % provides opportunity to connect before following this backup plan
   disp('You do not appear to be connected to the S drive.')
   warning('Inputs may not be accessible, and outputs will be stored locally.')
   
@@ -173,7 +149,7 @@ rtchs  = {'AD09','AD13'; ...  % farthest left array configuration, where
 
 allchs = sort([lftchs(:); rtchs(:)]);
 
-if ~isdir(tserver)
+if ~wait4server_TEM(tserver)
   warning('MWA config files are not currently accessible.  They can be recreated locally if necessary.')
 else
   MWA = 'OldBatchOldFear';      % name for this microwire array configuration
@@ -185,12 +161,12 @@ else
     cfg = [];
     
     % array & target info
-    cfg.atlascoord = [2.7, 0.50, -5.00; ... 	% AP/ML/DV relative to bregma
-      -3.0, 5.20, -8.50];      % dim 1/2/3 for below
-    cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
-    cfg.angledim  = [2; 2];   % both probes angled along ML dim
-    cfg.elecspac  = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
-      0.25, 0.25];      % in mm
+    cfg.atlascoord  = [2.7, 0.50, -5.00; ...  % AP/ML/DV relative to bregma
+                      -3.0, 5.20, -8.50];     % dim 1/2/3 for below
+    cfg.angle       = [-6; 6];  % + angle means approach from medial, in degrees
+    cfg.angledim    = [2; 2];   % both probes angled along ML dim
+    cfg.elecspac    = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
+                      0.25, 0.25];      % in mm
     
     cfg.label = {lftchs; rtchs}; 	% 2 cell arrays nested in another cell array
     cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
@@ -208,12 +184,12 @@ else
     cfg = [];
     
     % array & target info
-    cfg.atlascoord = [2.7, 0.50, -6.00; ... 	% AP/ML/DV relative to bregma
-      -3.0, 4.80, -8.60];      % dim 1/2/3 for below
-    cfg.angle     = [-6; 6];  % + angle means approach from medial, in degrees
-    cfg.angledim  = [2; 2];   % both probes angled along ML dim
-    cfg.elecspac  = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
-      0.25, 0.25];      % in mm
+    cfg.atlascoord  = [2.7, 0.50, -6.00; ... 	% AP/ML/DV relative to bregma
+                      -3.0, 4.80, -8.60];     % dim 1/2/3 for below
+    cfg.angle       = [-6; 6];  % + angle means approach from medial, in degrees
+    cfg.angledim    = [2; 2];   % both probes angled along ML dim
+    cfg.elecspac    = [0.25, 0.25; ...  % in AP dim, then ML dim, for each probe
+                      0.25, 0.25];      % in mm
     
     %% for rats implanted on right side of brain
     
@@ -235,81 +211,103 @@ end
 
 %% channels to use (or exclude if prefaced by '-') for each rat
 % defaults to 'AD*' if empty
-goodchs{1} = {'AD*','-AD16'};   % ,'-AD13' has 3.3s (vs 5.8) of clipping
-bestchs(1).mPFC = {'AD05'};
-bestchs(1).BLA(1) = {'AD11'};
-ratT.finalch(1) = false;
+goodchs{1} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft/mtmconvol, verified by selectChsbyNaNs
+% {'AD*','-AD16'};   before mtmfft
+ratT.mPFC{1} = 'AD05';  % neither have any artifacts in core trials
+ratT.BLA{1} = 'AD09';   % was 'AD10';   % selected by ridge prominence, but it has strangely reduced background power during recall
+ratT.finalch(1) = true;
 
-goodchs{2} = {'AD*'}; % was ,'-AD04','-AD07','-AD08','-AD15'
+goodchs{2} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD16'};  % all but 'AD07';'AD15'; from mtmconvol, verified worst by selectChsbyNaNs
+% before mtmfft:  {'AD*'}; % was ,'-AD04','-AD07','-AD08','-AD15'
 % but NONE of these cause more than 152 ms of clipping within core trials
-bestchs(2).mPFC = {'AD05'};
-bestchs(2).BLA = {'AD14'};
-ratT.finalch(2) = false;
+ratT.mPFC{2} = 'AD01'; % was 'AD04';  % selected by ridge prominence, 1 or 6 would have only subtle artifacts
+ratT.BLA{2} = 'AD09'; % was 'AD12';   % selected by ridge prominence, 9, 10, or 14 would have only subtle artifacts, 13 seems to have focal seizure activity after shocks & during tones
+ratT.finalch(2) = true;
 
-goodchs{3} = {'AD*','-AD06','-AD08','-AD13','-AD16'}; % maybe ,'-AD07','-AD09'
-% but these clip the same amount as others. 6 & 8 were disabled during recording
-bestchs(3).mPFC = {'AD03'};
-bestchs(3).BLA = {'AD14'};
-ratT.finalch(3) = false;
+goodchs{3} = {'AD01';'AD02';'AD03';'AD04';'AD05'; ...  % 6 & 8 were disabled during recording
+  'AD10';'AD11';'AD12';'AD13';'AD14';'AD15'};   % all but 'AD07';'AD09'; ;'AD16', from mtmconvol, verified worst by selectChsbyNaNs
+% before mtmfft:  {'AD*','-AD06','-AD08','-AD13','-AD16'}; % maybe ,'-AD07','-AD09'
+% but these clip the same amount as others.
+ratT.mPFC{3} = 'AD03'; % was 'AD05';  % selected by ridge prominence, 3 has fewer noticeable artifacts
+ratT.BLA{3} = 'AD10';   % selected by ridge prominence, least artifacts in region, 1, 4, & 14 seem like they could be shorted together
+ratT.finalch(3) = true;
 
-goodchs{4} = {'AD*','-AD16'};   % others clip similar amounts (medium)
-bestchs(4).mPFC = {'AD07'};
-bestchs(4).BLA = {'AD10'};
-ratT.finalch(4) = false;
+goodchs{4} = {'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all but 'AD01'; from mtmconvol, verified worst by selectChsbyNaNs
+% before mtmfft:  {'AD*','-AD16'};   % others clip similar amounts (medium)
+ratT.mPFC{4} = 'AD07'; % was 'AD03';  % selected by ridge prominence, 6 or 7 would have only subtle artifacts
+ratT.BLA{4} = 'AD09'; % was 'AD12';   % selected by ridge prominence, 9 or 15 would have only subtle artifacts
+ratT.finalch(4) = true;
 
-goodchs{5} = {'AD*','-AD16'};   % others clip similar amounts (not much)
-bestchs(5).mPFC = {'AD06'};
-bestchs(5).BLA = {'AD13'};
-ratT.finalch(5) = false;
+goodchs{5} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15'};  % all but ;'AD16', from mtmconvol, verified worst by selectChsbyNaNs
+% before mtmfft2s:  {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+%   'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15'};  % all but 16, from mtmfft8s?
+ratT.mPFC{5} = 'AD05';  % selected by ridge prominence (and least missing time)
+ratT.BLA{5} = 'AD10';   % selected by ridge prominence (and least missing time)
+ratT.finalch(5) = true;
 
-goodchs{6} = {'AD*'};  % 12-14 clip >9s, 11-15 >7s, 9-10 >5s, 1-4&16 >3s
-bestchs(6).mPFC = {'AD03'};
-bestchs(6).BLA = {'AD14'};
-ratT.finalch(6) = false;
+goodchs{6} = {'AD01';'AD02';'AD03';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15'};  % all but 'AD04';'AD05';'AD06';'AD07';'AD08';;'AD16', from mtmconvol, verified worst by selectChsbyNaNs
+ratT.mPFC{6} = 'AD02';  % selected by fewest artifacts, was 'AD07';  % selected by ridge prominence (incl. interesting increase in Ext session)
+ratT.BLA{6} = 'AD09';   % selected by ridge prominence, 10 or 15 would have slightly fewer artifacts, but all subtle anyway
+ratT.finalch(6) = true;
 
-goodchs{7} = {'AD*','-AD01','-AD02','-AD03','-AD04','-AD08',...
-  '-AD09','-AD13','-AD15','-AD16'}; % no "notdeadchs" to replace this with
-bestchs(7).mPFC = {'AD05'};
-bestchs(7).BLA = {'AD14'};
-ratT.finalch(7) = false;
+% goodchs{7} = {'AD*','-AD01','-AD02','-AD03','-AD04','-AD08',...
+%   '-AD09','-AD13','-AD15','-AD16'};  % doesn't matter - excluded
+% ratT.mPFC{7} = 'AD05';
+% ratT.BLA{7} = 'AD14';
+% ratT.finalch(7) = true; % just to get something done but really false;
 
-goodchs{8} = {'AD*','-AD01','-AD02','-AD13','-AD15','-AD16'};
+goodchs{8} = {'AD03';'AD04';'AD05';'AD06';'AD07';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14'};  % all but 'AD01';'AD02';'AD08';;'AD15';'AD16', from mtmconvol, verified worst during baseline by selectChsbyNaNs
+% {'AD*','-AD01','-AD02','-AD13','-AD15','-AD16'};   % before mtmfft
 % these clip >17s, compared to <4s for the rest
-bestchs(8).mPFC = {'AD06'};
-bestchs(8).BLA = {'AD11'};
-ratT.finalch(8) = false;
+ratT.mPFC{8} = 'AD07';  % selected by ridge prominence (and least kurtosis), 4-6 would have only subtle artifacts
+ratT.BLA{8} = 'AD12';   % selected by ridge prominence (and least kurtosis), 14 would have fewer artifacts, but all subtle anyway
+ratT.finalch(8) = true;
 
-% above based on clipping (notdeadchs), below not
+% above (before mtmfft commented selection) based on clipping (notdeadchs), below not
 
-goodchs{9} = {'AD*','-AD01','-AD02','-AD03','-AD04','-AD05','-AD08',...  % all AD channels except...
-  '-AD09','-AD10','-AD11','-AD12','-AD13','-AD14','-AD15','-AD16'};   % including these so test of correct # of channels will work
-bestchs(9).mPFC = {'none'};
-bestchs(9).BLA = {'AD07'};
-ratT.finalch(9) = false;
+goodchs{9} = {'AD03';'AD04';'AD05';'AD06';'AD07';'AD08'};  % only 1 array present, otherwise all but 'AD01';'AD02'; from mtmconvol, verified worst by selectChsbyNaNs
+% {'AD*','-AD01','-AD02','-AD03','-AD04','-AD05','-AD08',...  % before mtmfft
+ratT.mPFC{9} = 'none';
+ratT.BLA{9} = 'AD04';   % mostly due to least kurtosis in ridge prominence, 7 or 8 would have fewer artifacts, but all subtle anyway
+ratT.finalch(9) = true;
 
-goodchs{10} = {'AD*','-AD01','-AD02','-AD03',...  % all AD channels except...
-  '-AD09','-AD10','-AD11','-AD13','-AD14','-AD15'};
-bestchs(10).mPFC = {'AD07'};
-bestchs(10).BLA = {'AD12'};
-ratT.finalch(10) = false;
+goodchs{10} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+  'AD09';'AD10';'AD12'};  % all but 'AD11';'AD13';'AD14';'AD15';;'AD16' from mtmconvol, verified worst by selectChsbyNaNs
+% {'AD*','-AD01','-AD02','-AD03',...  % before mtmfft
+%   '-AD09','-AD10','-AD11','-AD13','-AD14','-AD15'};
+ratT.mPFC{10} = 'AD08';   % selected by ridge prominence (also fewest artifacts), but fear effects are not apparent in any channel for this rat
+ratT.BLA{10} = 'AD12';  % selected by fewest artifacts, was 'AD16'; % mostly due to least kurtosis in ridge prominence
+ratT.finalch(10) = true;
 
-goodchs{11} = {'AD*','-AD07','-AD08',...  % all AD channels except...
-  '-AD11','-AD13','-AD14','-AD16'};
-bestchs(11).mPFC = {'AD06'};
-bestchs(11).BLA = {'AD10'};
-ratT.finalch(11) = false;
+goodchs{11} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft/mtmconvol, verified by selectChsbyNaNs
+% {'AD*','-AD07','-AD08',...  % before mtmfft
+%   '-AD11','-AD13','-AD14','-AD16'};
+ratT.mPFC{11} = 'AD03';  % selected by ridge prominence, 5 or 6 would have fewer artifacts, but all subtle anyway
+ratT.BLA{11} = 'AD12';   % selected by ridge prominence (and least kurtosis), 10 would have only subtle artifacts
+ratT.finalch(11) = true;
 
-goodchs{12} = {'AD*','-AD01','-AD02','-AD04','-AD06','-AD07',...  % all AD channels except...
-  '-AD09','-AD10','-AD11'};
-bestchs(12).mPFC = {'AD05'};
-bestchs(12).BLA = {'AD12'};
-ratT.finalch(12) = false;
+goodchs{12} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all but 'AD07'; from mtmconvol, verified worst during baseline by selectChsbyNaNs
+% {'AD*','-AD01','-AD02','-AD04','-AD06','-AD07',...  % before mtmfft
+%   '-AD09','-AD10','-AD11'};
+ratT.mPFC{12} = 'AD05';   % no artifacts in core tone trials
+ratT.BLA{12} = 'AD12';  % 9, 10, or 13 would have no artifacts
+ratT.finalch(12) = true;
 
-goodchs{13} = {'AD*','-AD01','-AD08',...  % all AD channels except...
-  '-AD14','-AD15','-AD16'};
-bestchs(13).mPFC = {'AD04'};
-bestchs(13).BLA = {'AD11'};
-ratT.finalch(13) = false;
+goodchs{13} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';'AD08';...
+  'AD09';'AD10';'AD11';'AD12';'AD13';'AD14';'AD15';'AD16'};  % all, from mtmfft, verified by selectChsbyNaNs
+% {'AD*','-AD01','-AD08',...  % before mtmfft
+%   '-AD14','-AD15','-AD16'};
+ratT.mPFC{13} = 'AD07';  % selected by ridge prominence (and least kurtosis), only a few subtle artifacts
+ratT.BLA{13} = 'AD10';   % selected by ridge prominence, no artifacts in core trials
+ratT.finalch(13) = true;
 
 %% filenames
 
@@ -433,13 +431,13 @@ nexfile{13,4} = [tserver 'PlexonData Backup' filesep '343' filesep ...
 %     trialfun_TEM.m and supporting a cell array of strings for multiple
 %     filenames within one phase (to avoid merged NEX files, which are hard
 %     to read correctly).
-% 2) X FT_AutoArtReject_OrigFear_TEM - consider adding interpolation to
-%     "repair" data lost to artifacts
-% 3)  FT_ica_Fear_TEM - may save this more complicated stuff for diff4fear
-% 4)  FT_TFAbyChTrl_OrigFear_TEM.m - calculate spectrograms for each
-%     channel & trial separately
-% 5)  FT_NormTFA_Fear_TEM.m - normalize & plot spectrograms
-% 6)  FT_GrpDescNormTFA_Fear_TEM.m - calculate group statistics on
+% 2) X FT_AutoArtReject_OrigFear_TEM -> now trying
+%     FT_ClipShockReject_OrigFear_TEM to avoid mistaking real data for artifacts
+% 3) X FT_mtmconvolTFA_OrigFear_TEM.m - calculate spectrograms & coherograms 
+%     using mtmconvol
+% 5)  FT_NormPlotTFA_OrigFear_TEM.m - normalize spectrograms & coherograms
+%     to baseline & plot if desired
+% 6)  FT_GrpDescTFA_OrigFear_TEM.m - calculate group statistics on
 %     normalized spectrograms
 % 7)  FT_timelessfreq_Fear_TEM.m - calculate multitaper spectrum &
 %     coherence for specific chunks of time (e.g., during tones)

@@ -46,7 +46,8 @@ for r = find(~ratT.excluded)'   % may be better to run a smaller batch of rats o
   cfg.outputfile  = [datafolder num2str(ratT.ratnums(r)) filesep ...
     'Baseline_z' num2str(zthresh) '_clip' num2str(cthresh) '_' ...
     num2str(ratT.ratnums(r)) 'allch_wavTFA.mat'];
-  cfg.polyremoval = -1;
+  cfg.polyremoval = -1;   % this didn't fix it
+  % not sure why, but compounded with memory errors, it's not worth fixing
   
   freq = ft_freqanalysis(cfg,data); %#ok<NASGU> saved to file
   %%% currently all NaNs!!! %%%

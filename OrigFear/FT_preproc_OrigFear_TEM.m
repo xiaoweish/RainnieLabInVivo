@@ -2,7 +2,7 @@
 % into 1 dataset per rat, using new trialfun_TEM.m and supporting a cell
 % array of strings for multiple filenames within one phase (to avoid merged
 % NEX files, which are hard to read correctly).
-%%% CURRENT AS OF 1/19/17 %%%
+%%% CURRENT AS OF 2/28/17 %%%
 
 info_origfear  % load all metadata for both batches of original fear rats
 %#ok<*SAGROW> many variables seem to grow when they're preallocated here
@@ -91,8 +91,8 @@ for r = find(~ratT.excluded)'
               
               %% import data as long tone-triggered trials
               
-              cfg.trialdef.minsep         = 75;   % all in seconds
-              cfg.trialdef.prestim        = 45;   % leave an extra 15s for padding/smoothing
+              cfg.trialdef.minsep         = 90;   % all in seconds
+              cfg.trialdef.prestim        = 75;   % leave an extra 15s for padding/smoothing
               cfg.trialdef.poststim       = 75;   % half longest wavelet is enough
               cfg.trialdef.expandtrials   = true;
               
@@ -120,49 +120,10 @@ for r = find(~ratT.excluded)'
               data.trialinfo = [1 0 p];   % place holders for non-existant trial # & stimulus type
             end
             
-            %% mark NaNs as artifacts - this is way overcomplicated,
-            % at least for the common case in which there is only 1 block
-            % of NaNs in a dataset, but it works, so leave it alone
-            
-            artifact.nan = [];
-            
-            for tr = 1:numel(data.trial)
-              % identify whether there are any NaNs at each timepoint
-              tnan = any(isnan(data.trial{tr}));
-              
-              if any(tnan)
-                % determine the file sample #s for this trial
-                trsamp = data.sampleinfo(tr,1):data.sampleinfo(tr,2);
-                
-                while any(tnan)
-                  % start from the end so sample #s don't shift
-                  endnan = find(tnan,1,'last');
-                  tnan = tnan(1:endnan);  % remove any non-NaNs after this
-                  
-                  % find last non-NaN before the NaNs
-                  beforenan = find(~tnan,1,'last');
-                  
-                  if isempty(beforenan)   % if no more non-NaNs
-                    begnan = 1;
-                    tnan = false;   % while loop ends
-                  else  % still more to remove - while loop continues
-                    begnan = beforenan + 1;
-                    tnan = tnan(1:beforenan);  % remove the identified NaNs
-                  end
-                  
-                  % identify file sample #s that correspond to beginning
-                  % and end of this chunk of NaNs and append to
-                  % artifact.nan
-                  artifact.nan = [artifact.nan; ...
-                    trsamp(begnan) trsamp(endnan)];
-                end   % while any(tnan)
-              end   % if any(tnan)
-            end   % for tr = 1:numel(data.trial)
-            
             %% remove NaNs from data & save 1st FT format data file
             
             cfg                         = [];
-            cfg.artfctdef.nan.artifact  = artifact.nan;
+            cfg.artfctdef.nan.artifact  = artifact_nan(data);
             cfg.artfctdef.reject        = 'partial';
             cfg.outputfile              = outputfile{1};
             

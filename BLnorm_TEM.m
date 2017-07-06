@@ -1,7 +1,7 @@
-function freq = BLnorm(cfg,freq,BLfreq)
-% BLnorm - performs baseline "normalization" for time-frequency data and/or
-%   transforms it according to preferences specified in cfg structure as
-%   follows (similar to those of FieldTrip function ft_freqbaseline):
+function freq = BLnorm_TEM(cfg,freq,BLfreq,compare)
+% BLnorm_TEM - performs baseline "normalization" for time-frequency data
+%   and/or transforms it according to preferences specified in cfg
+%   structure as follows (similar to those of ft_freqbaseline):
 %
 %     cfg.parameter = field of freq for which to apply transformation
 %       and/or baseline normalization, or cell array of strings to specify
@@ -15,7 +15,7 @@ function freq = BLnorm(cfg,freq,BLfreq)
 %           of ft_freqanalysis for a separate baseline recording), or
 %       'no' (default)
 %
-%     cfg.tol = scalar in same units as frequency (e.g., Hz), max allowable 
+%     cfg.tol = scalar in same units as frequency (e.g., Hz), max allowable
 %           difference between baseline & freq frequency bins, defaults to
 %           half the smallest distance between frequencies within either
 %           scale
@@ -54,11 +54,7 @@ function freq = BLnorm(cfg,freq,BLfreq)
 %           central tendency for the skewed distribution of power values
 %           over time.  However, I understand that FieldTrip's
 %           cfg.baselinetype = 'db'; is a standard decibel conversion of
-%           the power ratio (V^2/V^2), so I'm not sure if it *ever* makes
-%           sense to use dB *without* dividing one condition by another -
-%           it just seems better suited to single values per frequency, as
-%           with the output of ft_freqanalysis using cfg.method = 'mtmfft';
-%           which lacks a time dimension.
+%           the power ratio (V^2/V^2).
 %
 %   The 2nd input variable "freq" can be loaded from a file, using:
 %     cfg.inputfile     = full path string
@@ -67,28 +63,55 @@ function freq = BLnorm(cfg,freq,BLfreq)
 %   The output variable "freq" can be saved to a file, using:
 %     cfg.outputfile    = full path string
 %
+%   If freq.(cfg.parameter) is complex, only the absolute value (e.g., magnitude
+%       of coherence) will be retained.  (Should consider using mean resultant
+%       vector or some similar circular statistic.)
+%   The optional 4th input "compare" is a boolean flag to compare the
+%       distributions of raw & normalized data.
+%
 % written Nov. 4, 2016, by Teresa E. Madsen, Ph.D.
 
 %% check basic inputs, apply defaults
 
 if nargin < 2 || isempty(freq)
   if isfield(cfg,'inputfile') && ~isempty(cfg.inputfile)
-    S = load(cfg.inputfile,'freq');
-    freq = S.freq;
+    if ~wait4server_TEM(cfg.inputfile)
+      error('Server connection lost')
+    end
+    
+    S = load(cfg.inputfile);
+    varname = fieldnames(S);  % may be freq (for pow) or stat (for coh)
+    freq = S.(varname{1});  % there should only be 1
     S = []; %#ok<NASGU> clearing memory
   else
     error('2nd input variable freq or cfg.inputfile is required')
   end
 end
 
+freq = rmvlargefields_TEM(freq);  % clear historical metadata
+
 if ~isfield(cfg,'parameter') || isempty(cfg.parameter)
   cfg.parameter = 'powspctrm'; % default
+end
+
+assert(isfield(freq,cfg.parameter));
+if ~isreal(freq.(cfg.parameter))
+  warning('input freq.(cfg.parameter) is complex - only abs(freq.(cfg.parameter)) is normalized')
+  freq.(cfg.parameter) = abs(freq.(cfg.parameter));
 end
 
 dimord = strsplit(freq.dimord,'_');
 assert(isequal(numel(dimord),ndims(freq.(cfg.parameter))));
 timedim = find(strcmpi('time',dimord));   % identify time dim
-dat = freq.(cfg.parameter);               % raw trial data
+if isempty(timedim)
+  error('no time dimension in freq input - implement alternative?')
+end
+
+if nargin < 4 || isempty(compare)
+  compare = false;
+else
+  compare = istrue(compare);
+end
 
 %% check baseline related inputs
 
@@ -115,20 +138,51 @@ else
       
       if nargin < 3 || isempty(BLfreq)
         if isfield(cfg,'baselinefile') && ~isempty(cfg.baselinefile)
-          S = load(cfg.baselinefile,'freq');
-          BLfreq = S.freq;
+          if ~wait4server_TEM(cfg.baselinefile)
+            error('Server connection lost')
+          end
+          
+          S = load(cfg.baselinefile);
+          varname = fieldnames(S);  % may be freq (for pow) or stat (for coh)
+          BLfreq = S.(varname{1});  % there should only be 1
           S = []; %#ok<NASGU> clearing memory
-        else
+        else  % include [] as 2nd input arg if using cfg.inputfile & last input arg is BLfreq
           error('3rd input variable BLfreq or cfg.baselinefile is required when cfg.baselinetype = ''BLfreq'';')
         end
       end
       
-      assert(isequal(freq.label,BLfreq.label));
       assert(isfield(BLfreq,cfg.parameter));
-      assert(max(diff([freq.freq; BLfreq.freq],1,1)) < cfg.tol)
-              
+      if ~isreal(BLfreq.(cfg.parameter))
+        warning('input BLfreq.(cfg.parameter) is complex - only abs(BLfreq.(cfg.parameter)) will be used')
+        BLfreq.(cfg.parameter) = abs(BLfreq.(cfg.parameter));
+      end
+      
+      if strcmp(cfg.parameter,'cohspctrm')
+        assert(isequal(freq.labelcmb,BLfreq.labelcmb));
+      else
+        assert(isequal(freq.label,BLfreq.label));
+      end
+      assert(max(abs(diff([freq.freq; BLfreq.freq],1,1))) < cfg.tol)
+      
       BLdimord = strsplit(BLfreq.dimord,'_');
       assert(isequal(numel(BLdimord),ndims(BLfreq.(cfg.parameter))));
+      % make sure baseline is formatted as 1 long trial
+      if any(strcmp(BLdimord,'rpt'))
+        nBLt = size(BLfreq.(cfg.parameter),find(strcmp(BLdimord,'rpt')));
+        if nBLt > 1
+          assert(find(strcmp(BLdimord,'rpt')) == 1 && ...
+            find(strcmp(BLdimord,'time')) == numel(BLdimord), ... % otherwise...
+            'unexpected dimord')
+          BLfreq.(cfg.parameter) = shiftdim(BLfreq.(cfg.parameter),1);
+          dims = size(BLfreq.(cfg.parameter));
+          BLfreq.(cfg.parameter) = reshape(BLfreq.(cfg.parameter), ...
+            [dims(1:end-2), dims(end-1)*dims(end)]);
+          BLfreq.time = BLfreq.time(1):mean(diff(BLfreq.time)):...
+            dims(end-1)*dims(end)*mean(diff(BLfreq.time));
+          BLdimord = BLdimord(2:end);
+          BLfreq.dimord = strjoin(BLdimord,'_');
+        end
+      end
       
       switch numel(dimord) - numel(BLdimord)
         case 0
@@ -137,18 +191,17 @@ else
           if ~isempty(trldim)
             assert(isequal(1,size(BLfreq.(cfg.parameter),trldim)));
           end   % there should only be one trial in BLfreq
-          bld = BLfreq.(cfg.parameter); 	% raw baseline data
         case 1  % data may have trials while baseline may not
           trldim = strcmpi('rpt',dimord);             % identify trial dim
           assert(isequal(dimord(~trldim),BLdimord));  % others should match
           trldim = find(trldim);
           
           % add a singleton dimension 1, shifting others right
-          bld = shiftdim(BLfreq.(cfg.parameter),-1);
+          BLfreq.(cfg.parameter) = shiftdim(BLfreq.(cfg.parameter),-1);
           if trldim ~= 1  % if that's not the right place, fix it
             dims = 1 + (1:numel(BLdimord));   % new positions of each dim
-            bld = permute(bld, [dims(1:trldim-1) 1 dims(trldim:end)]);
-          end   % bld should now have the same dimord as freq
+            BLfreq.(cfg.parameter) = permute(BLfreq.(cfg.parameter), [dims(1:trldim-1) 1 dims(trldim:end)]);
+          end   % BLfreq.(cfg.parameter) should now have the same dimord as freq
         otherwise
           error('freq and BLfreq should have the same dimord or differ only by trials')
       end
@@ -170,6 +223,44 @@ end
 
 if ~BL && ~trans
   error('no normalization or transformation requested')
+end
+
+%% plot raw distributions, if desired
+
+cfg.skewin = skewness(freq.(cfg.parameter),1,timedim);
+% cfg.meanin = mean(freq.(cfg.parameter),timedim,'omitnan');
+% cfg.stdin = std(freq.(cfg.parameter),0,timedim,'omitnan');
+% if strcmp(cfg.baseline,'BLfreq')
+%   cfg.BLskewin = skewness(BLfreq.(cfg.parameter),1,timedim);
+%   cfg.BLmeanin = mean(BLfreq.(cfg.parameter),timedim,'omitnan');
+%   cfg.BLstdin = std(BLfreq.(cfg.parameter),0,timedim,'omitnan');
+% end
+
+if compare
+  [minskew,minsi] = min(cfg.skewin(:));
+  [minI,minJ] = ind2sub(size(cfg.skewin),minsi);  % assumes timedim & ndims = 3
+  subplot(2,2,1);
+  histfit(squeeze(freq.(cfg.parameter)(minI,minJ,:)),100);
+  title(['min raw skew = ' num2str(minskew) ' @ ' dimord{1} ' ' num2str(minI) ...
+    ', ' dimord{2} ' ' num2str(minJ)])
+  
+  [maxskew,maxsi] = max(cfg.skewin(:));
+  [maxI,maxJ] = ind2sub(size(cfg.skewin),maxsi);
+  subplot(2,2,2);
+  histfit(squeeze(freq.(cfg.parameter)(maxI,maxJ,:)),100); % assumes timedim & ndims = 3
+  title(['max raw skew = ' num2str(maxskew) ' @ ' dimord{1} ' ' num2str(maxI) ...
+    ', ' dimord{2} ' ' num2str(maxJ)])
+  
+%   fig1 = gcf;   % remember to fill in other subplots later
+%   if strcmp(cfg.baseline,'BLfreq')
+%     %   fig = figure; clf; fig.WindowStyle = 'docked';
+%     %   fig.Name = 'Raw Baseline Data';
+%     %   plotFTmatrix_TEM([],BLfreq);
+%   end
+%   % fig = figure; clf; fig.WindowStyle = 'docked';
+%   % fig.Name = 'Trial Data Before Normalization';
+%   % plotFTmatrix_TEM([],freq);
+%   figure(fig1);
 end
 
 %% if different baselines are used for each trial, send to ft_freqbaseline
@@ -204,14 +295,14 @@ if BL
     
     switch cfg.transtype
       case 'dB'
-        dat = 10.*log10(dat);   % transformed trial data
-        bld = 10.*log10(bld);   % transformed baseline data
+        freq.(cfg.parameter) = 10.*log10(freq.(cfg.parameter));   % transformed trial data
+        BLfreq.(cfg.parameter) = 10.*log10(BLfreq.(cfg.parameter));   % transformed baseline data
       case 'sqrt'
-        dat = sqrt(dat);
-        bld = sqrt(bld);
+        freq.(cfg.parameter) = sqrt(freq.(cfg.parameter));
+        BLfreq.(cfg.parameter) = sqrt(BLfreq.(cfg.parameter));
       case 'ln'
-        dat = log(dat);
-        bld = log(bld);
+        freq.(cfg.parameter) = log(freq.(cfg.parameter));
+        BLfreq.(cfg.parameter) = log(BLfreq.(cfg.parameter));
       otherwise
         error('unsupported cfg.transtype')
     end
@@ -221,9 +312,9 @@ if BL
   
   switch cfg.baselinecent
     case 'mean'
-      cbld = mean(bld,timedim,'omitnan');
+      cbld = mean(BLfreq.(cfg.parameter),timedim,'omitnan');
     case 'median'
-      cbld = median(bld,timedim,'omitnan');
+      cbld = median(BLfreq.(cfg.parameter),timedim,'omitnan');
     otherwise
       error('unsupported measure for identifying the central tendency of the baseline data')
   end
@@ -232,9 +323,9 @@ if BL
   
   r = ones(1,numel(dimord));
   if ~isempty(trldim)
-    r(trldim) = size(dat,trldim);
+    r(trldim) = size(freq.(cfg.parameter),trldim);
   end
-  r(timedim) = size(dat,timedim);
+  r(timedim) = size(freq.(cfg.parameter),timedim);
   
   rcbld = repmat(cbld,r); % replicate mean baseline over trials & time
   
@@ -242,15 +333,15 @@ if BL
   
   switch cfg.baselinetype
     case 'absolute'
-      dat = dat - rcbld;
+      freq.(cfg.parameter) = freq.(cfg.parameter) - rcbld;
     case 'relative'
-      dat = dat ./ rcbld;
+      freq.(cfg.parameter) = freq.(cfg.parameter) ./ rcbld;
     case 'relchange'
-      dat = (dat - rcbld) ./ rcbld;
+      freq.(cfg.parameter) = (freq.(cfg.parameter) - rcbld) ./ rcbld;
     case {'normchange','vssum'}
-      dat = (dat - rcbld) ./ (dat + rcbld);
+      freq.(cfg.parameter) = (freq.(cfg.parameter) - rcbld) ./ (freq.(cfg.parameter) + rcbld);
     case 'z-score'
-      dat = (dat - rcbld) ./ std(bld,[],timedim,'omitnan');
+      freq.(cfg.parameter) = (freq.(cfg.parameter) - rcbld) ./ std(BLfreq.(cfg.parameter),[],timedim,'omitnan');
     otherwise
       error('unsupported cfg.baselinetype');
   end
@@ -264,21 +355,67 @@ if trans
     
     switch cfg.transtype
       case 'dB'
-        dat = 10.*log10(dat);   % transformed trial data
+        freq.(cfg.parameter) = 10.*log10(freq.(cfg.parameter));   % transformed trial data
       case 'sqrt'
-        dat = sqrt(dat);
+        freq.(cfg.parameter) = sqrt(freq.(cfg.parameter));
       case 'ln'
-        dat = log(dat);
+        freq.(cfg.parameter) = log(freq.(cfg.parameter));
       otherwise
         error('unsupported cfg.transtype')
     end
   end
 end
 
-%% reconstruct output
+%% compare normalized distribution to raw, if desired
 
-freq.(cfg.parameter) = dat;
-freq.previous.cfg = freq.cfg;
+cfg.skewout = skewness(freq.(cfg.parameter),1,timedim);
+% cfg.meanout = mean(freq.(cfg.parameter),timedim,'omitnan');
+% cfg.stdout = std(freq.(cfg.parameter),0,timedim,'omitnan');
+% cfg.BLskewout = skewness(BLfreq.(cfg.parameter),1,timedim);
+% cfg.BLmeanout = mean(BLfreq.(cfg.parameter),timedim,'omitnan');
+% cfg.BLstdout = std(BLfreq.(cfg.parameter),0,timedim,'omitnan');
+
+if compare
+  [minskew,minsi] = min(cfg.skewout(:));
+  [minI,minJ] = ind2sub(size(cfg.skewout),minsi);  % assumes timedim & ndims = 3
+  subplot(2,2,3);
+  histfit(squeeze(freq.(cfg.parameter)(minI,minJ,:)),100);
+  title(['min normalized skew = ' num2str(minskew) ' @ ' dimord{1} ' ' num2str(minI) ...
+    ', ' dimord{2} ' ' num2str(minJ)])
+  
+  [maxskew,maxsi] = max(cfg.skewout(:));
+  [maxI,maxJ] = ind2sub(size(cfg.skewout),maxsi);
+  subplot(2,2,4);
+  histfit(squeeze(freq.(cfg.parameter)(maxI,maxJ,:)),100); % assumes timedim & ndims = 3
+  title(['max normalized skew = ' num2str(maxskew) ' @ ' dimord{1} ' ' num2str(maxI) ...
+    ', ' dimord{2} ' ' num2str(maxJ)])
+
+% fig = figure; clf; fig.WindowStyle = 'docked';
+% fig.Name = 'Transformed Baseline Data';
+% plotFTmatrix_TEM([],BLfreq);
+% fig = figure; clf; fig.WindowStyle = 'docked';
+% fig.Name = 'Trial Data After Normalization';
+% plotFTmatrix_TEM([],freq);
+% figure(fig1);
+end
+
+%% preserve cfg history
+
+if isfield(freq,'cfg') && ~isfield(freq.cfg,'previous') && isfield(freq,'previous')
+  if isfield(freq.previous,'cfg')
+    freq.cfg.previous = freq.previous.cfg;
+  else
+    freq.cfg.previous = freq.previous;  % I think I did this wrong previously, so this is a fix
+  end
+end
+if isfield(BLfreq,'cfg') && ~isfield(BLfreq.cfg,'previous') && isfield(BLfreq,'previous')
+  if isfield(BLfreq.previous,'cfg')
+    BLfreq.cfg.previous = BLfreq.previous.cfg;
+  else
+    BLfreq.cfg.previous = BLfreq.previous;
+  end
+end
+cfg.previous = {freq.cfg, BLfreq.cfg};
 freq.cfg = cfg;
 
 %% save output, if desired
