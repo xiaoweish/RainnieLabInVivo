@@ -1,4 +1,4 @@
-function [z3d,flow,fhigh,times,pval3d,MI3d,pref3d]=sig_crossKL_MI2dvTime_TEM(data1,data2,movingwin)
+function [z3d,flow,fhigh,times,pval3d,MI3d,pref3d]=sig_crossKL_MI2dvTime_TEM(data1,data2,movingwin,video)
 %   2d cross-region cross-frequency phase-amplitude modulation over time,
 %       using Kullback–Leibler modulation index converted to z-score.
 %           From Tort et al., J Neurophysiol, 2010
@@ -89,6 +89,8 @@ pref3d = cell(2);
 
 h = waitbar(0,'Filtering data...');
 for i=1:length(flow1)
+    waitbar((i-1)/length(flow1),h, ...
+        ['working on low frequency ' num2str(i) ' of ' num2str(length(flow1))])
     theta{1}=eegfilt(data1,Fs,flow1(i),flow2(i)); % Filter the low freq signal.
     Phase{1} = angle(hilbert(theta{1}));          % Extract the low freq phase.
     Phase{1} = Phase{1}(1+pad(2):end-pad(2));     % Remove padding.
@@ -96,6 +98,8 @@ for i=1:length(flow1)
     Phase{2} = angle(hilbert(theta{2}));          % Extract the low freq phase.
     Phase{2} = Phase{2}(1+pad(2):end-pad(2));     % Remove padding.
     for j=1:length(fhigh1)
+        waitbar(((j-1)/length(fhigh1) + i-1)/length(flow1),h, ...
+            ['working on high frequency ' num2str(j) ' of ' num2str(length(fhigh1))])
         gamma{1}=eegfilt(data1,Fs,fhigh1(j),fhigh2(j)); % Filter the high freq signal.
         Amp{1} = abs(hilbert(gamma{1}));       % Extract the high freq amplitude.
         Amp{1} = Amp{1}(1+pad(2):end-pad(2));     % Remove padding.
@@ -103,6 +107,8 @@ for i=1:length(flow1)
         Amp{2} = abs(hilbert(gamma{2}));       % Extract the high freq amplitude.
         Amp{2} = Amp{2}(1+pad(2):end-pad(2));     % Remove padding.
         for t=1:length(winstart)
+            waitbar((((t-1)/length(winstart) + j-1)/length(fhigh1) + i-1)/length(flow1),h, ...
+                ['working on time window ' num2str(t) ' of ' num2str(length(winstart))])
             indx=winstart(t):(winstart(t)+Nwin-1);
             for LFPM = 1:2          % low frequency phase-modulating data source
                 for HFAM = 1:2      % high frequency amplitude-modulated data source
@@ -123,26 +129,32 @@ for i=1:length(flow1)
 end
 close(h)
 
-% %% Create & save a movie of the 2d modulation indices over time
-% 
-% if video == 'y'
-%     scale = [min(min(min(z3d))) max(max(max(z3d)))];
-%     F(length(winstart))=struct('cdata',[],'colormap',[]);
-%     for t=1:length(winstart)
-%         mod2d(:,:)=z3d(:,:,t);
-%         imagesc(flow, fhigh, mod2d');
-%         colorbar; colormap(jet);
-%         axis xy
-%         set(gca, 'FontSize', 18);
-%         title(['KL-MI 2d @ t = ' num2str(times(t)-30) ...
-%             ' seconds from tone onset']);
-%         set(gca,'XTick',2:2:14);
-%         xlabel('Phase Frequency (Hz)');
-%         ylabel('Amplitude Frequency (Hz)');
-%         caxis(scale);
-%         F(t)=getframe(gcf);
-%     end
-%     outputfile = ['KL_MIz2dvTime' datestr(now,30) '.avi'] %#ok<NOPRT>
+%% Create & save a movie of the 2d modulation indices over time
+
+if video == 'y'
+    scale = [min(min(min(z3d))) max(max(max(z3d)))];
+    F(length(winstart))=struct('cdata',[],'colormap',[]);
+    for t=1:length(winstart)
+        mod2d(:,:)=z3d(:,:,t);
+        imagesc(flow, fhigh, mod2d');
+        colorbar; colormap(jet);
+        axis xy
+        set(gca, 'FontSize', 18);
+        title(['KL-MI 2d @ t = ' num2str(times(t)-30) ...
+            ' seconds from tone onset']);
+        set(gca,'XTick',2:2:14);
+        xlabel('Phase Frequency (Hz)');
+        ylabel('Amplitude Frequency (Hz)');
+        caxis(scale);
+        F(t)=getframe(gcf);
+    end
+    outputfile = ['KL_MIz2dvTime' datestr(now,30) '.avi'] %#ok<NOPRT>
 %     movie2avi(F,outputfile,'compression','None');
-% end
+v = VideoWriter(outputfile); 
+% Open the file for writing and write a 300-by-300 matrix of data to the file.
+open(v)
+writeVideo(v,F)
+% Close the file.
+close(v)
+end
 end
