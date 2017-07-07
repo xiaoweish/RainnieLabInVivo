@@ -22,7 +22,8 @@ disp('   running "git status"')
 if statout ~= 0
   keyboard
 end
-if ~contains(cmdout,'nothing to commit, working tree clean')
+if ~(contains(cmdout,'nothing to commit, working tree clean') || ...
+    contains(cmdout,'nothing to commit, working directory clean'))
   error('all changes to current branch must be committed first')
 end
 assert(startsWith(cmdout,'On branch '))
@@ -50,18 +51,18 @@ end
 % parse cmdout into table of branches (local & remote names), marked with
 % current (*), needs pull (behind), needs push (ahead)
 cmdoutchar = char(splitlines(cmdout));
-colI = [0 find(all(isspace(cmdoutchar),1),3,'first') size(cmdoutchar,2)];
-cmdoutstr = strip(string(mat2cell(cmdoutchar, ...   % splits character matrix into cells
+colI = [0 find(all(isspace(cmdoutchar),1),2,'first') size(cmdoutchar,2)];
+cmdoutstr = strip(string(mat2cell(cmdoutchar, ...   % splits character matrix into 3 columns of cells
   ones(1,size(cmdoutchar,1)), diff(colI))));  % then converts to string array, removing leading & trailing spaces
-assert(strcmp(devbranch,cmdoutstr(startsWith(cmdoutstr(:,1),'*'),2))) % verify current branch name 
+assert(strcmp(devbranch,cmdoutstr(startsWith(cmdoutstr(:,1),'*'),2))) % verify current branch name
 branchname = cmdoutstr(:,2);
 remotename = string(zeros(size(branchname)));
 needspull = false(size(branchname));
 needspush = false(size(branchname));
 omit = false(size(branchname));   % omit matched remotes from table
 for lbn = 1:numel(branchname)
-  if ~contains(branchname(lbn),'remotes/')
-    [message,delim] = split(cmdoutstr(lbn,4),{'[',': ',']'});
+  if ~contains(branchname(lbn),'remotes/')  % if not a remote branch
+    [message,delim] = split(cmdoutstr(lbn,3),{'[',': ',']'});
     if isempty(delim)
       remotename(lbn) = "";
       needspush(lbn) = true;
@@ -90,7 +91,7 @@ end
 branchT = table(branchname(~omit),remotename(~omit),needspull(~omit),needspush(~omit), ...
   'VariableNames',{'LocalBranch','RemoteBranch','NeedsPull','NeedsPush'});
 
-%% if master branch needs pull, do so, then update devbranch 
+%% if master branch needs pull, do so, then update devbranch
 
 devI = strcmp(branchT.LocalBranch,devbranch);
 masterI = strcmp(branchT.LocalBranch,'master');
@@ -98,48 +99,48 @@ masterI = strcmp(branchT.LocalBranch,'master');
 if branchT.NeedsPull(masterI)
   % more robust to conflicts if it's checked out
   disp('   running "git checkout master"')
-    [cmdout, statout] = git('checkout master')
-    if statout ~= 0
-      keyboard
-    end
-    % update local master branch with changes made on another computer
+  [cmdout, statout] = git('checkout master')
+  if statout ~= 0
+    keyboard
+  end
+  % update local master branch with changes made on another computer
   disp('   running "git pull -v -s recursive -Xpatience"')
   [cmdout, statout] = git('pull -v -s recursive -Xpatience')
   if statout ~= 0
     keyboard
   end
-      branchT.NeedsPull(masterI) = false;
-% if master branch requires push, do so 
-if branchT.NeedsPush(masterI)
-  disp('   running "git push -v"')
-  [cmdout, statout] = git('push -v')
+  branchT.NeedsPull(masterI) = false;
+  % if master branch requires push, do so
+  if branchT.NeedsPush(masterI)
+    disp('   running "git push -v"')
+    [cmdout, statout] = git('push -v')
+    if statout ~= 0
+      keyboard
+    end
+    branchT.NeedsPush(masterI) = false;
+  end
+  
+  % then return to devbranch
+  disp(['   running "git checkout ' devbranch '"'])
+  [cmdout, statout] = git(['checkout ' devbranch])
   if statout ~= 0
     keyboard
   end
-  branchT.NeedsPush(masterI) = false;
-end
-      
-      % then return to devbranch
-disp(['   running "git checkout ' devbranch '"'])
-[cmdout, statout] = git(['checkout ' devbranch])
-if statout ~= 0
-  keyboard
-end
 end
 
 %% update current WIP branch with any changes made to the master branch
 
-  disp('   running "git merge master -v -s recursive -Xpatience"')
-  [cmdout, statout] = git('merge master -v -s recursive -Xpatience')
-  if statout ~= 0
-    keyboard
-  end
+disp('   running "git merge master -v -s recursive -Xpatience"')
+[cmdout, statout] = git('merge master -v -s recursive -Xpatience')
+if statout ~= 0
+  keyboard
+end
 disp('   running "git push -v"')
-  [cmdout, statout] = git('push -v')
-  if statout ~= 0
-    keyboard
-  end
-  branchT.NeedsPush(devI) = false;
+[cmdout, statout] = git('push -v')
+if statout ~= 0
+  keyboard
+end
+branchT.NeedsPush(devI) = false;
 
 %% if master branch requires push, do so before merging devbranch
 
@@ -171,11 +172,11 @@ if ~strcmp(devbranch,'master')
       keyboard
     end
     disp('   running "git push -v"')
-  [cmdout, statout] = git('push -v')
-  if statout ~= 0
-    keyboard
-  end
-  branchT.NeedsPush(masterI) = false;
+    [cmdout, statout] = git('push -v')
+    if statout ~= 0
+      keyboard
+    end
+    branchT.NeedsPush(masterI) = false;
   end
 end
 
