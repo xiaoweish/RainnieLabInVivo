@@ -10,7 +10,7 @@ warning('on','backtrace')   % link to line where warning was generated
 
 opengl hardware             % doesn't work on remote desktop
 
-rng('shuffle')  % seeds the random number generator based on the current time, 
+rng('shuffle')  % seeds the random number generator based on the current time,
 % so it will always be different (default is to reset seed to 0 every time
 % Matlab restarts, so same sequence of random #s would be generated)
 
@@ -33,7 +33,21 @@ switch button
     warning('git status unknown')
     % included in maintainGit:
     cd([fileparts(userpath) filesep 'GitHub' filesep 'RainnieLabInVivo'])
-    ft_defaults   
+    ft_defaults
+end
+
+%% ask to open previous figures
+
+figfile = [fileparts(userpath) filesep 'MATLAB' filesep ...
+  'LastFigures.fig'];
+if exist(figfile,'file')
+  button = questdlg('Open figures from previous session?', ...
+    'Open figures?', 'Yes','No', 'No');
+  
+  if strcmp(button,'Yes')
+    disp(['Opening all figures from ' figfile])
+    openfig(figfile)
+  end
 end
 
 %% ask to load workspace variables
@@ -58,7 +72,7 @@ end
 %% this should be copied into a QuickAccess Shortcut (icon 1)
 
 % % Execute this file every time Matlab starts
-% % up to set debug defaults and offer to 
-% % refresh git and/or load previously saved 
+% % up to set debug defaults and offer to
+% % refresh git and/or load previously saved
 % % workspace variables
 % RUN_ME_FIRST

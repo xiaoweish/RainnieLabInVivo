@@ -182,9 +182,9 @@ end
 %% loop through remaining branches, pulling if needed & merging master into each
 
 for lbn = find(~devI & ~masterI)'
-  if isempty(branchT.LocalBranch(lbn))
+  if strcmp(branchT.LocalBranch(lbn),'')  % isempty doesn't work with string for some reason
     warning(['Skipping unmatched branch: ' char(branchT.RemoteBranch(lbn))])
-  elseif isempty(branchT.RemoteBranch(lbn))
+  elseif strcmp(branchT.RemoteBranch(lbn),'')
     warning(['Skipping unmatched branch: ' char(branchT.LocalBranch(lbn))])
   else
     disp(['   running "git checkout ' char(branchT.LocalBranch(lbn)) '"'])
