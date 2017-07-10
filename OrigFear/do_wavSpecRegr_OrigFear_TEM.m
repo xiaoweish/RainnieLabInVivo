@@ -50,10 +50,10 @@ end
 
 %% loop through main blocks, loading data
 
-freq = cell(3,15);                % 15 tones per recording (start on Habit #3)
-smtfreq = cell(size(freq));       % smoothed and downsampled time axis
-comptime = nan(size(freq,1),3);   % 3 steps:  prep data, run stats, plot results
-esttime = [51.7, 3539.3, 24.2];   % each step's estimated comptime (in s) per block
+freq      = cell(3,15);           % 15 tones per recording (start on Habit #3)
+smtfreq   = cell(size(freq));     % smoothed and downsampled time axis
+comptime  = nan(size(freq,1),3);  % 3 steps:  prep data, run stats, plot results
+esttime   = [1348, 1066, 372.6];   % each step's estimated comptime (s) per block
 
 for p = 1:3
   starttime = tic;
@@ -61,7 +61,7 @@ for p = 1:3
     ['Preparing ' phases{p} ' data for wavelet decomposition']);
   
   if p == 1
-    tones = 2:17;
+    tones = 3:17;
   else
     tones = 1:15;
   end
@@ -90,18 +90,20 @@ for p = 1:3
     
     freq{p,tr} = ft_checkdata(freq{p,tr},'cmbrepresentation','sparsewithpow');
     
-    %     %% plot wavelet spectrograms
-    %
-    %     cfg = [];
-    %     cfg.layout        = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
-    %     cfg.comment       = [stimuli{1} num2str(tn) 'of' phases{p}];
-    %     cfg.showscale     = 'no';
-    %     cfg.feedback      = 'no';
-    %     cfg.parameter     = 'powspctrm';
-    %     cfg.baseline      = [-inf -freq{p,tr}.cfg.wavlen(1)];
-    %     cfg.baselinetype  = 'db';
-    %     fig = figure(sum(expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
-    %     ft_multiplotTFR(cfg,freq{p,tr})
+%     %% plot wavelet spectrograms
+%     
+%     cfg = [];
+%     cfg.layout        = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
+%     cfg.comment       = [stimuli{1} num2str(tn) 'of' phases{p}];
+%     cfg.showscale     = 'no';
+%     cfg.feedback      = 'no';
+%     cfg.parameter     = 'powspctrm';
+%     cfg.baseline      = [-inf -freq{p,tr}.cfg.wavlen(1)];
+%     cfg.baselinetype  = 'db';
+%     cfg.zlim          = [-10 10];
+%     cfg.colormap      = jet;
+%     fig = figure(sum(expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
+%     ft_multiplotTFR(cfg,freq{p,tr})
     
     %% db transform
     
@@ -137,12 +139,7 @@ for p = 1:3
     end
   end
   
-  %% make sure all trials were done
-  
-  if any(cellfun(@isempty,freq(p,:)))
-    warning(['Skipping ' phases{p} ' because not all inputfiles were found.'])
-    continue  % to next blk
-  end
+  %% update estimate of time to complete analysis
   
   comptime(p,1) = toc(starttime);
   esttime(1) = nanmean([esttime(1); comptime(p,1)]); % average into estimate of how long each block should take
@@ -150,13 +147,22 @@ end
 
 %% run within-subject stats on power spectrograms
 
-stat = cell(size(freq,1),1);
+stat = cell(size(smtfreq,1),1);
 
-for p = 1:size(freq,1)
+for p = 1:size(smtfreq,1)
+  %% make sure all trials were done
+  
+  if any(cellfun(@isempty,smtfreq(p,:)))
+    warning(['Skipping ' phases{p} ' because not all inputfiles were found.'])
+    continue  % to next blk
+  end
+  
+  %% define & check for outputfile
+  
   cfg = [];
   cfg.outputfile  = [datafolder 'wavSpecRegr' filesep num2str(ratT.ratnums(r)) ...
     filesep phases{p} '_ICA_' num2str(ratT.ratnums(r)) ...
-    'stat_indepsamplesregrT_NPindiv_ordered.mat'];
+    'stat_indepsamplesregrT_NPindiv_nonordered.mat'];
   
   if existfile_TEM(cfg.outputfile)
     stat{p} = rmvlargefields_TEM(cfg.outputfile);
@@ -165,7 +171,7 @@ for p = 1:size(freq,1)
     
     cfg.statistic         = 'ft_statfun_indepsamplesregrT';
     
-    waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(freq,1)), wb, ...
+    waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(smtfreq,1)), wb, ...
       ['Running ' cfg.statistic ' on ' phases{p} ...
       ' wavelet spectrograms for rat #' num2str(ratT.ratnums(r))]);
     
@@ -178,27 +184,30 @@ for p = 1:size(freq,1)
     cfg.tail              = 0;
     cfg.clustertail       = 0;
     cfg.alpha             = 0.025;
-    cfg.numrandomization  = 200;
-    cfg.orderedstats      = 'yes';  % essential for reasonable thresholds!
+    cfg.numrandomization  = 500;
+    cfg.orderedstats      = 'no';  % essential for reasonable thresholds!
     cfg.neighbours        = neighbours;
     cfg.parameter         = 'powspctrm';
     
-    ntrls = size(freq,2);
+    ntrls = size(smtfreq,2);
     cfg.design  = 1:ntrls;
     
     cfg.ivar    = 1;  % uvar = ivar (between-UO)
     
-    stat{p} = ft_freqstatistics(cfg, freq{p,:});
+    stat{p} = ft_freqstatistics(cfg, smtfreq{p,:});
     comptime(p,2) = toc(starttime);
     esttime(2) = nanmean([esttime(2); comptime(p,2)]); % average into estimate of how long each block should take
   end
 end
 
+%%% PICKING UP WAY TOO MANY TINY CLUSTERS, BUT I WON'T DEBUG NOW,
+%%% other than trying non-ordered stats...
+
 %% print & plot (top 10/nearly) significant correlations of spectrograms & trl#s
 
-for p = 1:numel(stat)
+for p = find(~isempty(stat))'
   starttime = tic;
-  waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(freq,1)), wb, ...
+  waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(smtfreq,1)), wb, ...
     ['Plotting results of ' stat{p}.cfg.statistic ' on ' phases{p} ...
     ' wavelet spectrograms for rat #' num2str(ratT.ratnums(r))]);
   
@@ -220,16 +229,20 @@ for p = 1:numel(stat)
   end
   bestch = zeros(pos.n+neg.n+2,1);
   disp([newline 'Found clusters with significant positive (' ...
-    num2str(npos) ') and negative (' num2str(nneg) ')' newline ...
+    num2str(pos.n) ') and negative (' num2str(neg.n) ')' newline ...
     'correlations with trial #s within ' phases{p} newline])
+  trlns = nan(1,size(smtfreq,2));
+    
   cfg =[];
   cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
   cfg.parameter = 'stat';
   cfg.feedback  = 'no';
   cfg.gridscale = 2*numel(stat{p}.label) + 1;
-  %%% NEED TO FIX THIS WITH A LOOP OR WHATEVER TO WORK ACROSS CELLS %%%
-  %   timedecBLfreq = quantile(freq{p,:}.powspctrm,9,4);   % individual timebins take too much memory to use in histograms below
-  for n = 1:(pos.n + 1) % plot at least one that's not considered significant, if possible
+%   ft_clusterplot(cfg,stat{p});  % doesn't work unless freq or time is singleton
+
+%% visualize positive correlation clusters
+
+  for n = 1:(pos.n + 1)  % may plot one that's not considered significant
     if n > 10 || numel(pos.I) < n
       break  % out of for loop
     end
@@ -240,32 +253,47 @@ for p = 1:numel(stat)
     ch = unique(ch); f = unique(f); t = unique(t);  % have to use a block around these, rather than individual pixels, due to memory issues
     frange = [stat{p}.freq(min(f)) stat{p}.freq(max(f))];
     trange = [stat{p}.time(min(t)) stat{p}.time(max(t))];
-    %     voxpercActfreq = quantile(freq{p,2}.powspctrm(:,I),99,2);   % individual chan/freq/time bins take too much memory to use in histograms below
+    clustpowpertrl = nan(numel(I),size(smtfreq,2));   % aggregate cluster power over trials
+    for tr = 1:numel(trlns)
+      trlns(tr) = smtfreq{p,tr}.trialinfo(1,1);
+      clustpowpertrl(:,tr) = smtfreq{p,tr}.powspctrm(I);
+    end
+    
     fig = figure(p*100+n); clf; fig.WindowStyle = 'docked';
-    % plot mean +/- std across freqs for each chan w/in cluster
-    %       subplot(1,2,1); hold all
-    %       for chI = ch'
-    %         errorbar(freq{p,:}.trialinfo(:,1), ...
-    %           mean(freq{p,:}.powspctrm(:,chI,f(ch == chI)),3), ...
-    %           std(freq{p,:}.powspctrm(:,chI,f(ch == chI)),0,3))
-    %       end
-    title([strjoin(stat{p}.label(unique(ch))) newline ...
-      'have significant (p = ' num2str(stat{p}.posclusters(n).prob) ...
-      ') positive correlations' newline ...
-      'at ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz' newline ...
+    fig.PaperPositionMode = 'auto';
+    % plot mean +/- std across trials for each chan/freq/timebin w/in cluster
+    subplot(1,2,1); hold all
+    X = repmat(trlns,size(clustpowpertrl,1),1);
+    CC = corrcoef(X(:), clustpowpertrl(:));
+    [pc,ErrorEst] = polyfit(X(:), clustpowpertrl(:), 3);   % fit cubic model
+    pop_fit = polyval(pc,trlns,ErrorEst);
+    plot(X(:),clustpowpertrl(:),'+', trlns,mean(clustpowpertrl),'-', ...
+      trlns,pop_fit,'-'); 
+    axis tight
+    legend({'chan/time/freq bins','mean per trial','cubic fit'}, ...
+      'Location','Best')
+    
+    title([strjoin(stat{p}.label(ch)) newline ...
+      'have significant (p = ' num2str(stat{p}.posclusters(cI).prob) ...
+      ') positive correlations (overall coeff = ' num2str(CC(2)) ')' newline ...
+      'at ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz, from ' ...
+      num2str(trange(1)) ' - ' num2str(trange(2)) ' s' newline ...
       'with trial #s within ' phases{p} ':'])
+    
     % plot topographic extent of change in this time-freq cluster
     cfg.ylim = frange; cfg.xlim = trange;
-    %       subplot(1,2,2);
+    subplot(1,2,2);
     ft_topoplotER(cfg,stat{p});
     
-    fig.PaperPositionMode = 'auto';
-    print([figurefolder 'PowerIncr' num2str(n) phases{p} '_ICA_' ...
-      num2str(ratT.ratnums(r)) 'stat_indepsamplesregrT_NPindiv_ordered'], ...
+    print([figurefolder 'PosWavPowerCorr' num2str(n) phases{p} '_ICA_' ...
+      num2str(ratT.ratnums(r)) 'stat_indepsamplesregrT_NPindiv_nonordered'], ...
       '-dpng','-r0')
     close(fig)
   end
-  for n = 1:(neg.n + 1) % plot at least one that's not considered significant
+  
+  %% visualize negative correlation clusters
+  
+  for n = 1:(neg.n + 1) % may plot one that's not considered significant
     if n > 10 || numel(neg.I) < n
       break  % out of for loop
     end
@@ -276,28 +304,39 @@ for p = 1:numel(stat)
     ch = unique(ch); f = unique(f); t = unique(t);  % have to use a block around these, rather than individual pixels, due to memory issues
     frange = [stat{p}.freq(min(f)) stat{p}.freq(max(f))];
     trange = [stat{p}.time(min(t)) stat{p}.time(max(t))];
-    %     voxpercActfreq = quantile(freq{p,2}.powspctrm(:,I),99,2);   % individual chan/freq/time bins take too much memory to use in histograms below
+    clustpowpertrl = nan(numel(I),size(smtfreq,2));   % aggregate cluster power over trials
+    for tr = 1:numel(trlns)
+      clustpowpertrl(:,tr) = smtfreq{p,tr}.powspctrm(I);
+    end
+    
     fig = figure(p*100+n); clf; fig.WindowStyle = 'docked';
-    % plot mean +/- std across freqs for each chan w/in cluster
-    %       subplot(1,2,1); hold all
-    %       for chI = ch'
-    %         errorbar(freq{p,:}.trialinfo(:,1), ...
-    %           mean(freq{p,:}.powspctrm(:,chI,f(ch == chI)),3), ...
-    %           std(freq{p,:}.powspctrm(:,chI,f(ch == chI)),0,3))
-    %       end
-    title([strjoin(stat{p}.label(unique(ch))) newline ...
-      'have significant (p = ' num2str(stat{p}.negclusters(n).prob) ...
-      ') negative correlations' newline ...
-      'at ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz' newline ...
+    fig.PaperPositionMode = 'auto';
+    % plot mean +/- std across trials for each chan/freq/timebin w/in cluster
+    subplot(1,2,1); hold all
+    X = repmat(trlns,size(clustpowpertrl,1),1);
+    CC = corrcoef(X(:), clustpowpertrl(:));
+    [pc,ErrorEst] = polyfit(X(:), clustpowpertrl(:), 3);   % fit cubic model
+    pop_fit = polyval(pc,trlns,ErrorEst);
+    plot(X(:),clustpowpertrl(:),'+', trlns,mean(clustpowpertrl),'-', ...
+      trlns,pop_fit,'-');
+    axis tight
+    legend({'chan/time/freq bins','mean per trial','cubic fit'}, ...
+      'Location','Best')
+    
+    title([strjoin(stat{p}.label(ch)) newline ...
+      'have significant (p = ' num2str(stat{p}.negclusters(cI).prob) ...
+      ') negative correlations (overall coeff = ' num2str(CC(2)) ')' newline ...
+      'at ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz, from ' ...
+      num2str(trange(1)) ' - ' num2str(trange(2)) ' s' newline ...
       'with trial #s within ' phases{p} ':'])
+    
     % plot topographic extent of change in this time-freq cluster
     cfg.ylim = frange; cfg.xlim = trange;
-    %       subplot(1,2,2);
+    subplot(1,2,2);
     ft_topoplotER(cfg,stat{p});
     
-    fig.PaperPositionMode = 'auto';
-    print([figurefolder 'PowerDecr' num2str(n) phases{p} '_ICA_' ...
-      num2str(ratT.ratnums(r)) 'stat_indepsamplesregrT_NPindiv_ordered'], ...
+    print([figurefolder 'NegWavPowerCorr' num2str(n) phases{p} '_ICA_' ...
+      num2str(ratT.ratnums(r)) 'stat_indepsamplesregrT_NPindiv_nonordered'], ...
       '-dpng','-r0')
     close(fig)
   end
@@ -315,8 +354,8 @@ for p = 1:numel(stat)
   title(['Correlations with ' phases{p} ' Trial #s'])
   
   fig.PaperPositionMode = 'auto';
-  print([figurefolder 'CorrelationSpectrogram_' phases{p} '_ICA_' ...
-    num2str(ratT.ratnums(r)) 'stat_indepsamplesregrT_NPindiv_ordered'], ...
+  print([figurefolder 'WavPowerCorrSpectrogram_' phases{p} '_ICA_' ...
+    num2str(ratT.ratnums(r)) 'stat_indepsamplesregrT_NPindiv_nonordered'], ...
     '-dpng','-r0')
   close(fig)
   
