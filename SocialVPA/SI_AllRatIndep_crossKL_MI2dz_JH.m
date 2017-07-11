@@ -12,189 +12,217 @@ hx = waitbar(0,'Getting started...');
 
 %% set analysis parameters
 
-foi_phase = 1.5:1:16.5;   % central frequencies for phase modulation
-w_phase = 0.5;              % width of phase band (foi +/- w)
-foi_amp = 30:5:125;         % central frequencies for modulated amplitude
-w_amp = 5;                  % width of amplitude band (foi +/- w)
+foi_phase = 2:1.5:15.5;   % central frequencies for phase modulation
+w_phase = 1.5;              % width of phase band (foi +/- w)
+foi_amp = 30:10:120;         % central frequencies for modulated amplitude
+w_amp = 10;                  % width of amplitude band (foi +/- w)
 
 %% make 2d Cross-Frequency Modulation plots for each rat/session/interval
 
-for r = 1:numel(ratT.ratnums)
-  % Full, artifact-free interaction intervals marked with
-  % data.trialinfo(:,1) = original trial number, and
-  % data.trialinfo(:,2) = number representing condition
-  inputfile = [datafolder filesep 'LFPTrialData_4s_' ...
-    int2str(ratT.ratnums(r)) 'Merged.mat'];
-  
-  outputfile = [datafolder 'crossKL_MI2dz_'...
-    num2str(ratT.ratnums(r)) '_4s.mat'];
-  
-  if ~exist(inputfile,'file')
-    error('inputfile does not exist');
-  end
-  
-  if exist(outputfile,'file')
-    disp(['Data for Rat # ' int2str(ratT.ratnums(r)) ', ' ...
-      ' already analyzed!']);
+for r = 1:6
+    % Full, artifact-free interaction intervals marked with
+    % data.trialinfo(:,1) = original trial number, and
+    % data.trialinfo(:,2) = number representing condition
+    inputfile = [datafolder filesep 'LFPTrialData_4s_' ...
+        int2str(ratT.ratnums(r)) 'Merged.mat'];
+    
+    outputfile = [datafolder 'crossKL_MI2dz_'...
+        num2str(ratT.ratnums(r)) '_4s.mat'];
+    
+    if ~exist(inputfile,'file')
+        error('inputfile does not exist');
+    end
+    
+    if exist(outputfile,'file')
+        disp(['Data for Rat # ' int2str(ratT.ratnums(r)) ', ' ...
+            ' already analyzed!']);
+        if plt == 'y'
+            disp('Loading previous analysis results from file.');
+            load(outputfile);
+        end
+        
+    else
+        %% preallocate memory for variables
+        
+        zscore2d = cell(size(sessions,2),numel(phases),1);
+        pval2d = cell(size(sessions,2),numel(phases),1);
+        h2d = cell(size(sessions,2),numel(phases),1);
+        MI2d = cell(size(sessions,2),numel(phases),1);
+        phasepref2d = cell(size(sessions,2),numel(phases),1);
+        
+        cmax = 0;
+        
+        %% load data
+        
+        load(inputfile);
+        
+        chIdx = 1:16;
+        chNAc = chIdx(strcmp(data.label,ratT{r,4}));
+        chBLA = chIdx(strcmp(data.label,ratT{r,5}));
+        
+        %% extract trialinfo
+        
+        info = struct;
+        info.rat = ratT(r,:);
+        info.trialinfo = data.trialinfo;
+        info.time = data.time;
+        info.cfg = data.cfg;
+        info.triallength = data.cfg.length;
+        info.subtrial = cell(size(sessions,2),numel(phases),1);
+        % the starting and end trial number of the first, second and third 5 minute of each phase.
+        
+        info.subtrialts = cell(size(sessions,2),numel(phases),1);
+        
+        %% analyze data
+        
+        for s = 1:size(sessions,2)
+            for p = 1:numel(phases)
+                trials = find(data.trialinfo(:,2) == s & ...
+                    data.trialinfo(:,1) == p);
+                trialts = NaN(numel(trials),2); %col 1/2 start/end ts of each trial
+                
+                % find start& end timestamp for each trials
+                for ts = 1:numel(trials)
+                    trialts(ts,1) = info.time{1,trials(ts)}(1);
+                    trialts(ts,2) = info.time{1,trials(ts)}(end);
+                end
+                info.subtrialts{s,p} = trialts;
+                
+                % find the trial # of 1st/2nd/3rd 5 mins of the phase
+                for subt = 1:3 % Three 5 minutes of each 15 min phase
+                    info.subtrial{s,p}(subt,1) = find(trialts(:,1) >= 300*(subt-1),1);
+                    info.subtrial{s,p}(subt,2) = find(trialts(:,2) < 300*(subt)+1,1,'last');
+                end
+                
+                if isempty(trials)
+                    warning(['No data found for Rat # ' ...
+                        num2str(ratT.ratnums(r)) ', Day' int2str(s) ...
+                        ' Phase_' int2str(p) '.  Skipping.']);
+                else
+                    for t = 1:numel(trials)
+                        waitbar(t/numel(trials),hx,...
+                            {['Calculating 2d cross-region MI z-score for Rat # ' ...
+                            num2str(ratT.ratnums(r)) ',']; ...
+                            ['Day' int2str(s) ...
+                            ' Phase ' int2str(p) '.']});
+                        % compute CFC for all the trials within a phase
+                        [zscore2dtemp,pval2dtemp,h2dtemp,MI2dtemp,...
+                            phasepref2dtemp] = sig_crossKL_MI2d_TEM(...
+                            data.trial{trials(t)}(chNAc,:),...
+                            data.trial{trials(t)}(chBLA,:),...
+                            foi_phase,w_phase,foi_amp,w_amp);
+                        for pr = 1:2 % each phase modulating region
+                            for ar = 1:2 % each amp modulated region
+                                zscore2d{s,p}{pr,ar}(:,:,t) = ...
+                                    zscore2dtemp{pr,ar};
+                                pval2d{s,p}{pr,ar}(:,:,t) = ...
+                                    pval2dtemp{pr,ar};
+                                h2d{s,p}{pr,ar}(:,:,t) = ...
+                                    h2dtemp{pr,ar};
+                                MI2d{s,p}{pr,ar}(:,:,t) = ...
+                                    MI2dtemp{pr,ar};
+                                phasepref2d{s,p}{pr,ar}(:,:,t) = ...
+                                    phasepref2dtemp{pr,ar};
+                            end
+                        end
+                    end
+                    cmax = max(max(max(mean(...
+                        zscore2d{s,p}{pr,ar},3))),cmax);
+                end
+            end
+        end
+        
+        %% save analysis results
+        
+        disp(['writing results to file ' outputfile]);
+        save(outputfile, '*2d', 'cmax', 'foi*', 'w*', 'info', '-v6');
+        
+    end
+    
+    %% plot results
+    
     if plt == 'y'
-      disp('Loading previous analysis results from file.');
-      load(outputfile);
-    end
-    
-  else
-    %% preallocate memory for variables
-    
-    zscore2d = cell(size(sessions,2),numel(phases),1);
-    pval2d = cell(size(sessions,2),numel(phases),1);
-    h2d = cell(size(sessions,2),numel(phases),1);
-    MI2d = cell(size(sessions,2),numel(phases),1);
-    phasepref2d = cell(size(sessions,2),numel(phases),1);
-    
-    cmax = 0;
-    
-    %% load data
-    
-    load(inputfile);
-    
-    chIdx = 1:16;
-    chNAc = chIdx(strcmp(data.label,ratT{r,4}));
-    chBLA = chIdx(strcmp(data.label,ratT{r,5}));
-    
-    %% extract trialinfo
-    
-    info = struct;
-    info.rat = ratT(r,:);
-    info.trialinfo = data.trialinfo;
-    info.time = data.time;
-    info.cfg = data.cfg;
-    info.triallength = data.cfg.length;
-    
-    %% analyze data
-    
-    for s = 1:size(sessions,2)
-      for p = 1:numel(phases)
-        trials = find(data.trialinfo(:,2) == s & ...
-          data.trialinfo(:,1) == p);
-        if isempty(trials)
-          warning(['No data found for Rat # ' ...
-            num2str(ratT.ratnums(r)) ', Day' int2str(s) ...
-            ' Phase_' int2str(p) '.  Skipping.']);
-        else
-          for t = 1:numel(trials)
-            tic
-            waitbar(t/numel(trials),hx,...
-              {['Calculating 2d cross-region MI z-score for Rat # ' ...
-              num2str(ratT.ratnums(r)) ',']; ...
-              ['Day' int2str(s) ...
-              ' Phase ' int2str(p) '.']});
-            [zscore2dtemp,pval2dtemp,h2dtemp,MI2dtemp,...
-              phasepref2dtemp] = sig_crossKL_MI2d_TEM(...
-              data.trial{trials(t)}(chNAc,:),...
-              data.trial{trials(t)}(chBLA,:),...
-              foi_phase,w_phase,foi_amp,w_amp);
-            toc
-            for pr = 1:2 % each phase modulating region
-              for ar = 1:2 % each amp modulated region
-                zscore2d{s,p}{pr,ar}(:,:,t) = ...
-                  zscore2dtemp{pr,ar};
-                pval2d{s,p}{pr,ar}(:,:,t) = ...
-                  pval2dtemp{pr,ar};
-                h2d{s,p}{pr,ar}(:,:,t) = ...
-                  h2dtemp{pr,ar};
-                MI2d{s,p}{pr,ar}(:,:,t) = ...
-                  MI2dtemp{pr,ar};
-                phasepref2d{s,p}{pr,ar}(:,:,t) = ...
-                  phasepref2dtemp{pr,ar};
-              end
+        for s = 1:size(sessions,2)
+            for p = 1:numel(phases)
+                if isempty(zscore2d{int})
+                    warning(['No ' intervals{int} ...
+                        ' intervals found for Rat # ' ...
+                        num2str(ratT.ratnums(r)) ', Day' int2str(s) ...
+                        ' Phase_' int2str(p) '.  Skipping.']);
+                else
+                    for subt = 1:3 % first/second/third 5 mins of phase
+                        for pr = 1:2 % each phase modulating region
+                            if pr == 1
+                                prlabel = 'NAc';
+                            else
+                                prlabel = 'BLA';
+                            end
+                            
+                            for ar = 1:2 % each amp modulated region
+                                if ar == 1
+                                    arlabel = 'NAc';
+                                else
+                                    arlabel = 'BLA';
+                                end
+                                
+                                %% plot average z-score
+                                
+                                figure(pr+(ar-1)*2); clf;
+                                imagesc(foi_phase, foi_amp, mean(...
+                                    zscore2d{s,p}{pr,ar}(:,:,...
+                                    info.subtrial{s,p}(subt,1):...
+                                    info.subtrial{s,p}(subt,2)),3)');
+                                axis xy;
+                                set(gca, 'FontName', 'Arial', 'FontSize', 18);
+                                xlabel('Phase Frequency (Hz)');
+                                ylabel('Envelope Frequency (Hz)');
+                                title({['Rat # ' num2str(ratT.ratnums(r)) ', D' ...
+                                    int2str(s) 'P' char(phases(p)) ' ' ...
+                                    int2str(subt) '/3']; ...
+                                    [prlabel ' phase modulating ' ...
+                                    arlabel ' amplitude']; ...
+                                    ['Average of ' ...
+                                    num2str(info.subtrial{s,p}(subt,2)...
+                                    -info.subtrial{s,p}(subt,1)+1) ...
+                                    ' Interactions']});
+                                caxis([0 cmax]); colormap(jet); colorbar;
+                                set(gcf,'WindowStyle','docked');
+                                saveas(gcf,[figurefolder 'crossKL_MI2dz_'...
+                                    num2str(ratT.ratnums(r)) 'D' ...
+                                    int2str(s) 'P' char(phases(p)) '_' prlabel 'PhaseMod' ...
+                                    arlabel 'Amp' int2str(subt) '.png'])
+                                
+                                %% plot phase preference
+                                
+                                figure(pr+(ar-1)*2+4); clf;
+                                imagesc(foi_phase, foi_amp, circ_mean(circ_ang2rad(...
+                                    phasepref2d{int}{pr,ar}(:,:,...
+                                    info.subtrial{s,p}(subt,1):...
+                                    info.subtrial{s,p}(subt,2))),[],3)');
+                                axis xy;
+                                set(gca, 'FontName', 'Arial', 'FontSize', 18);
+                                xlabel('Phase Frequency (Hz)');
+                                ylabel('Envelope Frequency (Hz)');
+                                title({['Rat # ' num2str(ratT.ratnums(r)) ', ' ...
+                                    char(phases(p)) ', ' intervals{int}]; ...
+                                    [prlabel ' phase modulating ' ...
+                                    arlabel ' amplitude']; ...
+                                    ['Average of  ' ...
+                                    num2str(size(zscore2d{int}{pr,ar},3)) ...
+                                    ' Interactions']});
+                                caxis([-pi pi]); colormap(hsv); colorbar;
+                                set(gcf,'WindowStyle','docked');
+                                saveas(gcf,[figurefolder 'Phase_crossKL_MI2dz_'...
+                                    num2str(ratT.ratnums(r)) 'D' ...
+                                    int2str(s) 'P' char(phases(p)) '_' prlabel 'PhaseMod' ...
+                                    arlabel 'Amp' int2str(subt) '.png'])
+                                
+                            end
+                        end
+                    end
+                end
             end
-          end
-          cmax = max(max(max(mean(...
-            zscore2d{s,p}{pr,ar},3))),cmax);
         end
-      end
     end
-    
-    %% save analysis results
-    
-    disp(['writing results to file ' outputfile]);
-    save(outputfile, '*2d', 'cmax', 'foi*', 'w*', '-v6');
-    
-  end
-  
-  %% plot results
-  
-  if plt == 'y'
-    for int = 1:numel(intervals)
-      if isempty(zscore2d{int})
-        warning(['No ' intervals{int} ...
-          ' intervals found for Rat # ' ...
-          num2str(ratT.ratnums(r)) ', ' phases{p} ...
-          '.  Skipping.']);
-      else
-        for pr = 1:2 % each phase modulating region
-          if pr == 1
-            prlabel = 'NAc';
-          else
-            prlabel = 'BLA';
-          end
-          
-          for ar = 1:2 % each amp modulated region
-            if ar == 1
-              arlabel = 'NAc';
-            else
-              arlabel = 'BLA';
-            end
-            
-            %% plot average z-score
-            
-            figure(pr+(ar-1)*2); clf;
-            imagesc(foi_phase, foi_amp, mean(...
-              zscore2d{s,p}{pr,ar},3)');
-            axis xy;
-            set(gca, 'FontName', 'Arial', 'FontSize', 18);
-            xlabel('Phase Frequency (Hz)');
-            ylabel('Envelope Frequency (Hz)');
-            title({['Rat # ' num2str(ratT.ratnums(r)) ', ' ...
-              char(phases(p)) ', ' intervals{int}]; ...
-              [prlabel ' phase modulating ' ...
-              arlabel ' amplitude']; ...
-              ['Average of  ' ...
-              num2str(size(zscore2d{int}{pr,ar},3)) ...
-              ' Interactions']});
-            caxis([0 cmax]); colormap(jet); colorbar;
-            set(gcf,'WindowStyle','docked');
-            saveas(gcf,[figurefolder 'crossKL_MI2dz_'...
-              num2str(ratT.ratnums(r)) phases{p} '_' ...
-              intervals{int} '_' prlabel 'PhaseMod' ...
-              arlabel 'Amp_fullint.png'])
-            
-            %% plot phase preference
-            
-            figure(pr+(ar-1)*2+4); clf;
-            imagesc(foi_phase, foi_amp, circ_mean(circ_ang2rad(...
-              phasepref2d{int}{pr,ar}),[],3)');
-            axis xy;
-            set(gca, 'FontName', 'Arial', 'FontSize', 18);
-            xlabel('Phase Frequency (Hz)');
-            ylabel('Envelope Frequency (Hz)');
-            title({['Rat # ' num2str(ratT.ratnums(r)) ', ' ...
-              char(phases(p)) ', ' intervals{int}]; ...
-              [prlabel ' phase modulating ' ...
-              arlabel ' amplitude']; ...
-              ['Average of  ' ...
-              num2str(size(zscore2d{int}{pr,ar},3)) ...
-              ' Interactions']});
-            caxis([-pi pi]); colormap(hsv); colorbar;
-            set(gcf,'WindowStyle','docked');
-            saveas(gcf,[figurefolder 'crossKL_MI2dphase_'...
-              num2str(ratT.ratnums(r)) phases{p} '_' ...
-              intervals{int} '_' prlabel 'PhaseMod' ...
-              arlabel 'Amp_fullint.png'])
-            
-          end
-        end
-      end
-    end
-  end
 end
 close(hx)
