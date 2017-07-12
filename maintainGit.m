@@ -1,4 +1,11 @@
-%% maintain git repos
+function maintainGit
+% MAINTAINGIT updates both git repos (FieldTrip & RainnieLabInVivo) ...
+%   by pulling remote changes into current & master branches, merging master
+%   into current branch, and pushing all local changes to the remote servers.
+%   It also updates the Matlab path, in case the folder structure within the
+%   repo has changed.  It is intended for daily use by all developers.
+%
+% written by Teresa E. Madsen
 
 %% update FieldTrip
 
@@ -121,3 +128,4 @@ ft_defaults
 savepath([fileparts(userpath) filesep 'MATLAB' filesep 'pathdef.m'])
 
 disp('Matlab search path updated')
+end   % function
