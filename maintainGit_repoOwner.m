@@ -4,6 +4,11 @@ function maintainGit_repoOwner
 %   merges master into all other branches (as long as they are present both
 %   locally & on the repo server)
 
+%% suppress warning caused by editing this function while it's running
+
+w = warning;  % save current warnings to reinstate at end of function
+warning('off','MATLAB:lang:cannotClearExecutingFunction')
+
 %% fetch all & merge remote changes into current branch
 % On a Windows machine, "error: cannot stat 'filename': Permission denied"
 % may indicate that you have made local changes to the folder structure
@@ -270,4 +275,9 @@ else
     error(message)
   end
 end
+
+%% reinstate original warnings
+
+warning(w)
+
 end   % function
