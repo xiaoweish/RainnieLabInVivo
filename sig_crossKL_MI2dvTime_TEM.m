@@ -6,7 +6,7 @@ function [z3d,flow,fhigh,times,pval3d,MI3d,pref3d]=sig_crossKL_MI2dvTime_TEM(dat
 %
 %   Usage:
 %       [z3d,flow,fhigh,times,pval3d,MI3d,pref3d] = ...
-%           sig_crossKL_MI2dvTime_TEM(data1,data2,movingwin);
+%           sig_crossKL_MI2dvTime_TEM(data1,data2,movingwin,video);
 %
 %   Inputs:
 %       data1 & data2   = unfiltered time series, as row vectors (1xN),
@@ -30,7 +30,7 @@ function [z3d,flow,fhigh,times,pval3d,MI3d,pref3d]=sig_crossKL_MI2dvTime_TEM(dat
 %       flow    = The frequency axis for the lower phase frequencies.
 %       fhigh   = The frequency axis for the higher amplitude frequencies.
 %
-%       and if video = 'y'  VIDEO OPTION REMOVED FOR NOW
+%       and if video = 'y'
 %           An AVI video file representing that data, saved to the current
 %           directory and titled "KL_MIz2dvTime[yyyymmdd]T[HHMMSS].avi"
 %           with the current date and time.

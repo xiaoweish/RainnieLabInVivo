@@ -17,20 +17,21 @@ wb = waitbar(0,['Preparing for CFC on rat #' num2str(ratT.ratnums(r))]);
 
 %% define analysis parameters
 
-cfc = get_cfg_TEM('CFC', 'OrigFear');
+cfc = get_cfg_TEM('KL-MI', 'OrigFear');
 % cfc = 
 %   struct with fields:
 % 
-%         method: 'CFC'
-%         output: 'powandcsd'
+%        freqlow: [1×32 double]
+%       freqhigh: [1×35 double]
+%         method: 'mi'
 %     keeptrials: 'yes'
-%            pad: 32.7680
-%         foilim: [0.7000 300]
-%      tapsmofrq: 0.2500
 
-%% Load inputfile
+%% Load inputfile (coarsely calculated wavelet freq with fourier output)
 
-inputfile = [datafolder 'preproc' filesep num2str(ratT.ratnums(r)) filesep ...
-  'AllClean_shockt_ICA_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
+inputfile = [datafolder 'wavelet' filesep whatever '.mat'];
 
-data = rmvlargefields_TEM(inputfile);     % strip excess historical metadata
+freq = rmvlargefields_TEM(inputfile);     % strip excess historical metadata
+
+%% calculate MI (consider implementing shuffling procedure to convert to z-score)
+
+crossfreq = ft_crossfrequencyanalysis(cfg, freq);

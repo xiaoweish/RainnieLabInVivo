@@ -177,86 +177,87 @@ for b = 1:size(blktrlinfo,3)
       stat{b,cn} = ft_freqstatistics(cfg, blkfreq{b,cn});
     end
   end
-  
-  %% print & plot significant differences in power spectra
-  
-  for b = 1:size(blktrlinfo,3)
-    for cn = 1:numel(colnames)  % tone on/offset
-      npos = sum([stat{b,cn}.posclusters.prob] < 0.05);
-      nneg = sum([stat{b,cn}.negclusters.prob] < 0.05);
-      bestch = zeros(npos+nneg+2,1);
-      disp([newline 'Found clusters with significant positive (' ...
-        num2str(npos) ') and negative (' num2str(nneg) ')' newline ...
-        'correlations with trial #s within ' blks{b} ' Tone ' colnames{cn} ...
-        ':' newline])
-      cfg =[];
-      cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
-      cfg.parameter = 'stat';
-      cfg.feedback  = 'no';
-      for n = 1:(npos + 1) % plot at least one that's not considered significant
-        [ch,f] = find(stat{b,cn}.posclusterslabelmat == n);
-        bestch(n) = mode(ch);
-        frange = [stat{b,cn}.freq(min(f)) stat{b,cn}.freq(max(f))];
-        % plot mean +/- std across freqs for each chan w/in cluster
-        figure; subplot(1,2,1); hold all
-        for chI = unique(ch)'
-          errorbar(blkfreq{b,cn}.trialinfo(:,1), ...
-            mean(blkfreq{b,cn}.powspctrm(:,chI,f(ch == chI)),3), ...
-            std(blkfreq{b,cn}.powspctrm(:,chI,f(ch == chI)),0,3))
-        end
-        title([strjoin(stat{b,cn}.label(unique(ch))) newline ...
-          'have significant (p = ' num2str(stat{b,cn}.posclusters(n).prob) ...
-          ') positive correlations' newline ...
-          'at ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz' newline ...
-          'with trial #s within ' blks{b} ' Tone ' colnames{cn} ':'])
-        % plot topographic extent of correlation
-        cfg.xlim = frange; subplot(1,2,2); ft_topoplotER(cfg,stat{b,cn});
-      end
-      for n = 1:(nneg + 1) % plot at least one that's not considered significant
-        [ch,f] = find(stat{b,cn}.negclusterslabelmat == n);
-        bestch(npos + 1 + n) = mode(ch);
-        frange = [stat{b,cn}.freq(min(f)) stat{b,cn}.freq(max(f))];
-        % plot mean +/- std across freqs for each chan w/in cluster
-        figure; subplot(1,2,1); hold all
-        for chI = unique(ch)'
-          errorbar(blkfreq{b,cn}.trialinfo(:,1), ...
-            mean(blkfreq{b,cn}.powspctrm(:,chI,f(ch == chI)),3), ...
-            std(blkfreq{b,cn}.powspctrm(:,chI,f(ch == chI)),0,3))
-        end
-        title([strjoin(stat{b,cn}.label(unique(ch))) newline ...
-          'have significant (p = ' num2str(stat{b,cn}.negclusters(n).prob) ...
-          ') negative correlations' newline ...
-          'at ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz' newline ...
-          'with trial #s within ' blks{b} ' Tone ' colnames{cn} ':'])
-        % plot topographic extent of correlation
-        cfg.xlim = frange; subplot(1,2,2); ft_topoplotER(cfg,stat{b,cn});
-      end
-      cfg=[];
-      cfg.channel         = mode(bestch); % ratT.mPFC{r};
-      cfg.parameter       = 'stat';
-      cfg.maskparameter   = 'mask';
-      cfg.maskstyle       = 'box';
-      cfg.feedback        = 'no';
-      figure; subplot(2,2,1:2)
-      ft_singleplotER(cfg,stat{b,cn});
-      title([blks{b} ' Tone ' colnames{cn}])
-      f = stat{b,cn}.freq > 1.5 & stat{b,cn}.freq < 4; subplot(2,2,3); hold all
-      for ch = 1:numel(blkfreq{b,cn}.label)
+end
+
+%% print & plot significant differences in power spectra
+
+for b = 1:size(blktrlinfo,3)
+  for cn = 1:numel(colnames)  % tone on/offset
+    npos = sum([stat{b,cn}.posclusters.prob] < 0.05);
+    nneg = sum([stat{b,cn}.negclusters.prob] < 0.05);
+    bestch = zeros(npos+nneg+2,1);
+    disp([newline 'Found clusters with significant positive (' ...
+      num2str(npos) ') and negative (' num2str(nneg) ')' newline ...
+      'correlations with trial #s within ' blks{b} ' Tone ' colnames{cn} ...
+      ':' newline])
+    cfg =[];
+    cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
+    cfg.parameter = 'stat';
+    cfg.feedback  = 'no';
+    for n = 1:(npos + 1) % plot at least one that's not considered significant
+      [ch,f] = find(stat{b,cn}.posclusterslabelmat == n);
+      bestch(n) = mode(ch);
+      frange = [stat{b,cn}.freq(min(f)) stat{b,cn}.freq(max(f))];
+      % plot mean +/- std across freqs for each chan w/in cluster
+      figure; subplot(1,2,1); hold all
+      for chI = unique(ch)'
         errorbar(blkfreq{b,cn}.trialinfo(:,1), ...
-          mean(blkfreq{b,cn}.powspctrm(:,ch,f),3), ...
-          std(blkfreq{b,cn}.powspctrm(:,ch,f),0,3))
+          mean(blkfreq{b,cn}.powspctrm(:,chI,f(ch == chI)),3), ...
+          std(blkfreq{b,cn}.powspctrm(:,chI,f(ch == chI)),0,3))
       end
-      title('Delta')
-      f = stat{b,cn}.freq > 45 & stat{b,cn}.freq < 60; subplot(2,2,4); hold all
-      for ch = 1:numel(blkfreq{b,cn}.label)
-        errorbar(blkfreq{b,cn}.trialinfo(:,1), ...
-          mean(blkfreq{b,cn}.powspctrm(:,ch,f),3), ...
-          std(blkfreq{b,cn}.powspctrm(:,ch,f),0,3))
-      end
-      title('Mid-Gamma')
+      title([strjoin(stat{b,cn}.label(unique(ch))) newline ...
+        'have significant (p = ' num2str(stat{b,cn}.posclusters(n).prob) ...
+        ') positive correlations' newline ...
+        'at ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz' newline ...
+        'with trial #s within ' blks{b} ' Tone ' colnames{cn} ':'])
+      % plot topographic extent of correlation
+      cfg.xlim = frange; subplot(1,2,2); ft_topoplotER(cfg,stat{b,cn});
     end
+    for n = 1:(nneg + 1) % plot at least one that's not considered significant
+      [ch,f] = find(stat{b,cn}.negclusterslabelmat == n);
+      bestch(npos + 1 + n) = mode(ch);
+      frange = [stat{b,cn}.freq(min(f)) stat{b,cn}.freq(max(f))];
+      % plot mean +/- std across freqs for each chan w/in cluster
+      figure; subplot(1,2,1); hold all
+      for chI = unique(ch)'
+        errorbar(blkfreq{b,cn}.trialinfo(:,1), ...
+          mean(blkfreq{b,cn}.powspctrm(:,chI,f(ch == chI)),3), ...
+          std(blkfreq{b,cn}.powspctrm(:,chI,f(ch == chI)),0,3))
+      end
+      title([strjoin(stat{b,cn}.label(unique(ch))) newline ...
+        'have significant (p = ' num2str(stat{b,cn}.negclusters(n).prob) ...
+        ') negative correlations' newline ...
+        'at ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz' newline ...
+        'with trial #s within ' blks{b} ' Tone ' colnames{cn} ':'])
+      % plot topographic extent of correlation
+      cfg.xlim = frange; subplot(1,2,2); ft_topoplotER(cfg,stat{b,cn});
+    end
+    cfg=[];
+    cfg.channel         = mode(bestch); % ratT.mPFC{r};
+    cfg.parameter       = 'stat';
+    cfg.maskparameter   = 'mask';
+    cfg.maskstyle       = 'box';
+    cfg.feedback        = 'no';
+    figure; subplot(2,2,1:2)
+    ft_singleplotER(cfg,stat{b,cn});
+    title([blks{b} ' Tone ' colnames{cn}])
+    f = stat{b,cn}.freq > 1.5 & stat{b,cn}.freq < 4; subplot(2,2,3); hold all
+    for ch = 1:numel(blkfreq{b,cn}.label)
+      errorbar(blkfreq{b,cn}.trialinfo(:,1), ...
+        mean(blkfreq{b,cn}.powspctrm(:,ch,f),3), ...
+        std(blkfreq{b,cn}.powspctrm(:,ch,f),0,3))
+    end
+    title('Delta')
+    f = stat{b,cn}.freq > 45 & stat{b,cn}.freq < 60; subplot(2,2,4); hold all
+    for ch = 1:numel(blkfreq{b,cn}.label)
+      errorbar(blkfreq{b,cn}.trialinfo(:,1), ...
+        mean(blkfreq{b,cn}.powspctrm(:,ch,f),3), ...
+        std(blkfreq{b,cn}.powspctrm(:,ch,f),0,3))
+    end
+    title('Mid-Gamma')
   end
-  
-  %%
-  error('finish coding!')
-  
+end
+
+%%
+error('finish coding!')
+

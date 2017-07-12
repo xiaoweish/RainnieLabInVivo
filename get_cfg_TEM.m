@@ -10,10 +10,9 @@ switch expt
   case 'OrigFear'
     toilim      = [-60 60];   % time range of interest, in seconds, needs equal time before & after 0
     twinlim     = [0.2 30];   % min/max length of time window to fit within a tone
-    foilim      = [0.7 300];  % freq range of preamp
-    linef       = 60;         % line noise frequency
-    wlim        = [0.6 4];    % Hz, range of bandwidths for 0-60 Hz (f+/-w, for 3 tapers: 2/timwin)
-    assert(wlim(1) < foilim(1), 'requested smoothing would include DC')
+    foilim      = [0.7 300];  % full freq range of preamp, adjust later so foi(1) > wlim(1)
+    linef       = 60;         % line noise frequency, which we don't want included in narrow mid gamma band around 45-60 Hz
+    wlim        = [0.75 7.5]; % Hz, range of preferred bandwidths for 0-60 Hz (f+/-w, for 3 tapers: 2/timwin)
     flogres     = 20;         % log freq resolution in # of bins per power of 2
     fsample     = 1000;       % sampling frequency for LFPs
   otherwise
@@ -22,6 +21,7 @@ end
 
 %% create cfg for specific type of analysis 
 
+cfg = [];
 switch analysis
   case 'gen'  % general parameters defined under "switch expt"
     fields = setdiff(who,{'analysis','expt'});  % exclude input arguments
@@ -35,10 +35,17 @@ switch analysis
     cfg.output = 'fourier';
     cfg.keeptrials = 'yes';
     cfg.foi = 2.^(ceil(log2(foilim(1))*flogres)/flogres:(1/flogres):log2(foilim(end)));
-    cfg.width = floor(1/((cfg.foi(5)/cfg.foi(1))-1));   % separates foi by about 1 sf
-    % standard deviations:  sf = cfg.foi ./ cfg.width;   st = 1 ./ (2*pi .* sf);
-    cfg.gwidth = pi;  % makes the wavelet length = width # of periods for each foi
-    cfg.wavlen = (cfg.gwidth .* cfg.width) ./ (pi .* cfg.foi);
+    cfg.width = ceil(linef/wlim(2));  % smooths by +/-7.5 Hz at 60 Hz
+    % standard deviations:  
+    sf = cfg.foi ./ cfg.width;   st = 1 ./ (2*pi .* sf);
+    cfg.foi(cfg.foi - sf < 0) = [];   % requested smoothing would include DC
+    cfg.foi(cfg.foi + sf > foilim(end)) = [];   % would be smoothed beyond range of interest
+    cfg.gwidth = pi;  % increases time smoothing w/out affecting freq smoothing,
+    % pi here makes the wavelet length = width # of periods for each foi
+    cfg.wavlen = (cfg.gwidth .* cfg.width) ./ (pi .* cfg.foi);  % just FYI, not needed by ft_freqanalysis
+    if any(cfg.wavlen > twinlim(end))
+      error('wavelet(s) are longer than time period of interest')
+    end
     cfg.toi = toilim(1):min(cfg.wavlen)/2:toilim(2);  % time windows overlap by >= 50%
     cfg.pad = (2^nextpow2((range(cfg.toi)+max(cfg.wavlen))*fsample))/fsample;
      
@@ -102,6 +109,15 @@ switch analysis
     cfg.baselinetype  = 'z-score';
     cfg.transtype     = 'dB';
     cfg.transorder    = 'before';
+    
+    %% Cross-Frequency Coupling
+  case 'KL-MI'
+    cfg.freqlow    = foilim(1):wlim(1):20-wlim(1);      % phase frequencies
+    cfg.freqhigh   = 20+2*wlim(2):2*wlim(2):foilim(2);  % amplitude frequencies
+    cfg.method     = 'mi';    % KL Modulation Index, *NOT* z-score normalized
+    cfg.keeptrials = 'yes';   % must be short enough to lose the time axis in 
+% this calculation, i.e., whatever length of time we expect CFC to be stationary
+% as the output will have dimord = 'rpt_chan_freqlow_freqhigh'
     
   otherwise
     error('type not yet defined')
