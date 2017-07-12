@@ -23,7 +23,7 @@ cd([fileparts(userpath) filesep 'GitHub' filesep 'RainnieLabInVivo'])
 % check status of current branch
 disp('   running "git status"')
 [cmdout, statout] = git('status');
-disp(cmdout)
+disp([cmdout newline])
 if statout ~= 0
   keyboard
 end
@@ -39,7 +39,7 @@ devbranch = cmdout(11:strfind(cmdout,newline)-1);
 % the primary development branch, so take time to look closely at conflicts)
 disp('   running "git pull --all -v -s recursive -Xpatience"')
 [cmdout, statout] = git('pull --all -v -s recursive -Xpatience');
-disp(cmdout)
+disp([cmdout newline])
 if statout ~= 0
   keyboard
 end
@@ -50,7 +50,7 @@ end
 % branches, even if not matched locally
 disp('   running "git branch -avv"')
 [cmdout, statout] = git('branch -avv');
-disp(cmdout)
+disp([cmdout newline])
 if statout ~= 0
   keyboard
 end
@@ -107,14 +107,14 @@ if branchT.NeedsPull(masterI)
   % more robust to conflicts if it's checked out
   disp('   running "git checkout master"')
   [cmdout, statout] = git('checkout master');
-  disp(cmdout)
+  disp([cmdout newline])
   if statout ~= 0
     keyboard
   end
   % update local master branch with changes made on another computer
   disp('   running "git pull -v -s recursive -Xpatience"')
   [cmdout, statout] = git('pull -v -s recursive -Xpatience');
-  disp(cmdout)
+  disp([cmdout newline])
   if statout ~= 0
     keyboard
   end
@@ -123,7 +123,7 @@ if branchT.NeedsPull(masterI)
   if branchT.NeedsPush(masterI)
     disp('   running "git push -v"')
     [cmdout, statout] = git('push -v');
-    disp(cmdout)
+    disp([cmdout newline])
     if statout ~= 0
       keyboard
     end
@@ -133,7 +133,7 @@ if branchT.NeedsPull(masterI)
   % then return to devbranch
   disp(['   running "git checkout ' devbranch '"'])
   [cmdout, statout] = git(['checkout ' devbranch]);
-  disp(cmdout)
+  disp([cmdout newline])
   if statout ~= 0
     keyboard
   end
@@ -143,13 +143,13 @@ end
 
 disp('   running "git merge master -v -s recursive -Xpatience"')
 [cmdout, statout] = git('merge master -v -s recursive -Xpatience');
-disp(cmdout)
+disp([cmdout newline])
 if statout ~= 0
   keyboard
 end
 disp('   running "git push -v"')
 [cmdout, statout] = git('push -v');
-disp(cmdout)
+disp([cmdout newline])
 if statout ~= 0
   keyboard
 end
@@ -160,7 +160,7 @@ branchT.NeedsPush(devI) = false;
 if branchT.NeedsPush(masterI)
   disp('   running "git push origin master -v"')
   [cmdout, statout] = git('push origin master -v');
-  disp(cmdout)
+  disp([cmdout newline])
   if statout ~= 0
     keyboard
   end
@@ -176,20 +176,20 @@ if ~strcmp(devbranch,'master')
   if strcmp(button,'Yes')
     disp('   running "git checkout master"')
     [cmdout, statout] = git('checkout master');
-    disp(cmdout)
+    disp([cmdout newline])
     if statout ~= 0
       keyboard
     end
     % take time to look closely at conflicts
     disp(['   running "git merge ' devbranch ' -v -s recursive -Xpatience"'])
     [cmdout, statout] = git(['merge ' devbranch ' -v -s recursive -Xpatience']);
-    disp(cmdout)
+    disp([cmdout newline])
     if statout ~= 0
       keyboard
     end
     disp('   running "git push -v"')
     [cmdout, statout] = git('push -v');
-    disp(cmdout)
+    disp([cmdout newline])
     if statout ~= 0
       keyboard
     end
@@ -207,14 +207,14 @@ for lbn = find(~devI & ~masterI)'
   else
     disp(['   running "git checkout ' char(branchT.LocalBranch(lbn)) '"'])
     [cmdout, statout] = git(['checkout ' char(branchT.LocalBranch(lbn))]);
-    disp(cmdout)
+    disp([cmdout newline])
     if statout ~= 0
       keyboard
     end
     if branchT.NeedsPull(lbn)
       disp('   running "git pull -v"')
       [cmdout, statout] = git('pull -v');
-      disp(cmdout)
+      disp([cmdout newline])
       if statout ~= 0
         keyboard
       end
@@ -222,7 +222,7 @@ for lbn = find(~devI & ~masterI)'
     % prefer changes made in master when they conflict with this branch
     disp('   running "git merge master -v -s recursive -Xtheirs"')
     [cmdout, statout] = git('merge master -v -s recursive -Xtheirs');
-    disp(cmdout)
+    disp([cmdout newline])
     if statout ~= 0
       keyboard
     end
@@ -233,7 +233,7 @@ end
 
 disp(['   running "git checkout ' devbranch '"'])
 [cmdout, statout] = git(['checkout ' devbranch]);
-disp(cmdout)
+disp([cmdout newline])
 if statout ~= 0
   keyboard
 end
@@ -241,7 +241,7 @@ end
 % send changes on all branches to GitLab
 disp('   running "git push origin --all -v"')
 [cmdout, statout] = git('push origin --all -v');
-disp(cmdout)
+disp([cmdout newline])
 if statout ~= 0
   keyboard
 end
@@ -249,7 +249,7 @@ end
 % check status of current branch
 disp('   running "git status"')
 [cmdout, statout] = git('status');
-disp(cmdout)
+disp([cmdout newline])
 if statout ~= 0
   keyboard
 end
