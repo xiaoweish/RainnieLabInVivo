@@ -30,14 +30,16 @@ wb = waitbar(0, ['Preparing for wavelet spectrogram analysis on rat #' ...
 
 neighbfile = [configfolder 'neighb_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
 
-% if existfile_TEM(neighbfile)
-%   load(neighbfile)
-% else
-cfg = [];
-cfg.method        = 'distance';
-cfg.neighbourdist = 0.5;  % mm
-cfg.elecfile      = [configfolder 'elec_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
-neighbours        = ft_prepare_neighbours(cfg);
+if existfile_TEM(neighbfile)
+  load(neighbfile)
+else
+  cfg = [];
+  cfg.method        = 'distance';
+  cfg.neighbourdist = 0.5;  % mm
+  cfg.elecfile      = [configfolder 'elec_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
+  neighbours        = ft_prepare_neighbours(cfg);
+  save(neighbfile,'neighbours')
+end
 if any(cellfun(@numel,{neighbours(:).neighblabel}) < 3) || ...
     any(cellfun(@numel,{neighbours(:).neighblabel}) > 5)
   warning('unexpected # of neighbors')
@@ -47,17 +49,15 @@ if any(cellfun(@numel,{neighbours(:).neighblabel}) < 3) || ...
   ft_neighbourplot(cfg)
   keyboard
 end
-save(neighbfile,'neighbours')
-% end
 
 %% loop through main blocks, loading data
 
 freq      = cell(6,7);      % 7 tones per block:  begin & end of each recording
-smthfreq   = cell(size(freq));     % smoothed and downsampled time axis
+smthfreq   = cell(size(freq));    % smoothed and downsampled time axis
 comptime  = nan(size(freq,1),3);  % 3 steps:  prep data, run stats, plot results
-esttime   = [1348, 1066, 372.6];  % each step's estimated comptime (s) per block
+esttime   = [1098, 1066, 372.6];  % each step's estimated comptime (s) per block
 
-for b = 1:numel(blksof7names)
+for b = 2 %1:numel(blksof7names)
   starttime = tic;
   waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(freq,1)), wb, ...
     ['Preparing ' blksof7names{b} ' data for wavelet decomposition']);
@@ -117,11 +117,11 @@ for b = 1:numel(blksof7names)
     
     freq{b,tr} = ft_math(cfg,freq{b,tr});
     
-    assert(isequal(freq{b,tr}.dimord,freq{b,tr}.dimord,'chan_freq_time'))
+    assert(isequal(freq{b,tr}.dimord,'chan_freq_time'))
     
     %% replace acquisition powspctrm time/freq bins including shock time w/ NaNs
     
-    if p == 1 && tr > 10
+    if b == 2
       for f = 1:numel(freq{b,tr}.freq)
         badt = freq{b,tr}.time > 29.5 - wavlen(f) & ...
           freq{b,tr}.time < 30 + wavlen(f);
@@ -157,7 +157,7 @@ for b = 1:numel(blksof7names)
           size(freq{b,tr}.powspctrm,1),[]), 2,'omitnan');
       end
     end
-    if any(isnan(smthfreq{b,tr}.powspctrm))
+    if any(isnan(smthfreq{b,tr}.powspctrm(:)))
       findnans_TEM(smthfreq{b,tr},struct('plt',true))
       keyboard
     end
