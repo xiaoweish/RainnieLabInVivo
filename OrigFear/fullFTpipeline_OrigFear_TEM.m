@@ -7,32 +7,29 @@ wb = waitbar(0,'Initializing...');   % will display progress through loop
 
 info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 
-DataProcSteps = {'preprocLFPs', 'mtmconvol', '30s_mtmfft', '4s_mtmfft', ...
-  'preprocBehav', 'preprocSpikes'};
-NeuralMetrics = {'LFPpower','LFPcoherence','SFC','CFC'}; % spike-field coherence & cross-frequency coupling
-BehavMetrics = {'Freezing','OperantBehav','BSR'};
-RatTestSteps = {'indepsamplesT','indepsamplesZcoh','indepsamplesregrT'};
-%   'coherograms','ToneOnOffsetPower','power','connectivity','CFC','behavior','spikes'};
-GrpTestSteps = {'preproc','mtmconvol','mtmfft'};  % no aggregate stats or plots
+PreProcSteps = {'preprocLFPs'};  %,'preprocBehav','preprocSpikes'
+SigProcSteps = {'wavelet'};   %,'4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
+StatTestSteps = {'regrT_neuralVtrial'};  %,'regrT_neuralVbehav','T_neuralVbehav'
+AllSteps = [PreProcSteps, SigProcSteps, StatTestSteps];
 
 % preallocate for error messages, computation time, and completion flags
 % per rat (or group) and step
-errlog = cell(size(ratT,1)+1, numel(calcsteps));
+errlog = cell(size(ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
 done = false(size(errlog));
 % done(1,1:3) = true;
 
-outputs = cell(size(ratT,1)+1, numel(calcsteps));
+outputs = cell(size(ratT,1)+1, numel(AllSteps));
 
 %% loop through each step for each rat
 
 for r = find(~ratT.excluded)'
-  for s = 1:numel(calcsteps)
+  for s = 1:numel(AllSteps)
     waitbar(sum(done(:))/numel(done), wb, ...
-      ['Performing ' calcsteps{s} ' analysis for rat #' num2str(ratT.ratnums(r)) ...
+      ['Performing ' AllSteps{s} ' analysis for rat #' num2str(ratT.ratnums(r)) ...
       newline num2str(toc(starttime)/60) ' minutes elapsed so far'])
     
-    outputfolder = [datafolder calcsteps{s} filesep num2str(ratT.ratnums(r)) filesep];
+    outputfolder = [datafolder AllSteps{s} filesep num2str(ratT.ratnums(r)) filesep];
     
     %% check whether step was already completed
     
@@ -65,7 +62,7 @@ for r = find(~ratT.excluded)'
     %% perform this step for this rat
     
 %     try
-      fun = eval(['@do_' calcsteps{s} '_OrigFear_TEM']);
+      fun = eval(['@do_' AllSteps{s} '_OrigFear_TEM']);
       tic
       if nargout(fun) ~= 0
         outputs{r,s} = fun(r);
@@ -84,36 +81,37 @@ end   % for r = find(~ratT.excluded)'
 
 %% aggregate results across rats, run stats, & plot
 
-for s = find(~ismember(calcsteps,nogrpsteps))  
+for s = 1:numel(StatTestSteps)
   waitbar(sum(done(:))/numel(done), wb, ...
-    ['Performing group analysis of ' calcsteps{s} ...
+    ['Performing group analysis of ' StatTestSteps{s} ...
     newline num2str(toc(starttime)/60) ' minutes elapsed so far'])
   
   %% check whether step was already completed for group or each rat
   
-  if done(end,s)
-    errlog{end,s} = 'already marked complete';
+  sI = ismember(AllSteps,StatTestSteps{s});
+  if done(end,sI)
+    errlog{end,sI} = 'already marked complete';
     continue  % to next step
   end
   
-  if ~all(done(find(~ratT.excluded),s)) %#ok<FNDSB> different size
-    errlog{end,s} = ['not all rats marked complete for ' calcsteps{s}];
-    warning(errlog{end,s})
+  if ~all(done(find(~ratT.excluded),sI)) %#ok<FNDSB> different size
+    errlog{end,sI} = ['not all rats marked complete for ' StatTestSteps{s}];
+    warning(errlog{end,sI})
     continue  % to next step
   end
   
   %% perform the step
   
 % try
-    fun = eval(['@doGrp_' calcsteps{s} '_OrigFear_TEM']);
+    fun = eval(['@doGrp_' StatTestSteps{s} '_OrigFear_TEM']);
     tic
     if nargout(fun) ~= 0
-      outputs{end,s} = fun;
+      outputs{end,sI} = fun;
     else
       fun(r);
     end
-    comptime(end,s) = toc;
-    done(end,s) = true;   % mark complete if no errors
+    comptime(end,sI) = toc;
+    done(end,sI) = true;   % mark complete if no errors
 % catch ME
 %   warning(['error during group analysis of ' steps{s} ':' newline ME.message])
 %   errlog{end,s} = ME;

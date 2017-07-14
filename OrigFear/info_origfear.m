@@ -67,7 +67,7 @@ ratT = [ratT cell2table(cell(size(ratT,1),numel(regions)), ...
 goodchs = cell(size(ratT,1),1);  % cell array of strings can't be contained within one cell of a table
 notes = cell(size(ratT,1),numel(phases));
 toneTS = cell(size(ratT,1),numel(phases));  % needs to be preallocated so index doesn't exceed dimensions
-nexfile = cell(size(ratT,1),numel(phases));
+nexfile = cell(size(ratT,1),numel(phases),2);   % 3rd dim:  aligned LFPs (1) & sorted spikes (2)
 
 % any extra comments about each rat/session
 notes{1,3} = 'tone timestamps for 200''s Ext are in "toneTS{1,3}"';
@@ -75,7 +75,7 @@ notes{1,3} = 'tone timestamps for 200''s Ext are in "toneTS{1,3}"';
 % probably look back at these files at some point.
 toneTS{1,3} = [486759 863759 1204759 1420759 1628759 1976759 2142759 ...
   2350759 2673759 2906759 3088759 3459759 3731760 3981760 4294760];
-notes{2,3} = 'failed extinction';   % or really delayed
+notes{2,3} = 'failed extinction';   % or really delayed (3rd extinction session available)
 notes{3,2} = 'seizure-like activity in response to tones?'; % at least, lots of negatively skewed, spikey stuff
 notes{7,2} = 'lost headcap before recall';  % excluded
 notes{8,2} = 'failed to consolidate & express fear learning';   % not the latent inhibition rat (215)
@@ -311,120 +311,109 @@ ratT.finalch(13) = true;
 
 %% filenames
 
+LFPfolder = [tserver 'PlexonData Backup' filesep];
+spkfolder = [LFPfolder 'spike sorting-Orig Fear' filesep 'final' filesep];
+
 % Habituation & Acquisition (fear conditioning)
-nexfile{1,1} = {[tserver 'PlexonData Backup' filesep '200' filesep ...
-  '200_091003_0000-alignedLFPs.nex']; [tserver 'PlexonData Backup' ...
-  filesep '200' filesep '200_091003_0001-aligned.nex']};
+nexfile{1,1,1} = {[LFPfolder '200' filesep '200_091003_0000-alignedLFPs.nex']; ...
+  [LFPfolder '200' filesep '200_091003_0001-aligned.nex']};
 % Can't use PlexUtil or NeuroExplorer merged files because either FieldTrip
 % crashes or the timestamps are off after the merge.
 % FT_preproc_Fear_TEM.m can handle this cellstr.
-nexfile{2,1} = [tserver 'PlexonData Backup' filesep '202' filesep ...
-  '202_091005_0002-aligned.nex'];
-nexfile{3,1} = [tserver 'PlexonData Backup' filesep '203' filesep ...
-  '203_091204_0001-alignedLFPs.nex'];
-nexfile{4,1} = [tserver 'PlexonData Backup' filesep '204' filesep ...
-  '204_100313_0119-aligned.nex'];
-nexfile{5,1} = [tserver 'PlexonData Backup' filesep '205' filesep ...
-  '205_100311_0110-alignedLFPs.nex'];
-nexfile{6,1} = [tserver 'PlexonData Backup' filesep '210' filesep ...
-  '210_100611_0060-alignedLFPs.nex'];
-nexfile{7,1} = [tserver 'PlexonData Backup' filesep '211' filesep ...
-  '211_100514_0000-aligned.nex'];
-nexfile{8,1} = [tserver 'PlexonData Backup' filesep '212' filesep ...
-  '212_100604_0044-alignedLFPs.nex'];
-nexfile{9,1} = {[tserver 'PlexonData Backup' filesep '338' filesep ...
-  '338_150513_0000-aligned.nex']; [tserver 'PlexonData Backup' ...
-  filesep '338' filesep '338_150513_0001-aligned.nex']};
-nexfile{10,1} = {[tserver 'PlexonData Backup' filesep '339' filesep ...
-  '339_150513_0002-aligned.nex']; [tserver 'PlexonData Backup' ...
-  filesep '339' filesep '339_150513_0003-aligned.nex']};
-nexfile{11,1} = [tserver 'PlexonData Backup' filesep '341' filesep ...
-  '341_150624_0001-aligned.nex'];
-nexfile{12,1} = [tserver 'PlexonData Backup' filesep '342' filesep ...
-  '342_150624_0003-aligned.nex'];
-nexfile{13,1} = {[tserver 'PlexonData Backup' filesep '343' filesep ...
-  '343_150624_0005-aligned.nex']; [tserver 'PlexonData Backup' ...
-  filesep '343' filesep '343_150624_0006_continue-aligned.nex']};
+nexfile{1,1,2} = {[spkfolder 'Acq' filesep '200_091003_0000_1unit-03.nex']; ...   % missing???
+  [spkfolder '200_091003_0001_1unit-03.nex']};
+nexfile{2,1,1} = [LFPfolder '202' filesep '202_091005_0002-aligned.nex'];
+nexfile{2,1,2} = [spkfolder 'Acq' filesep '202_091005_0002_1unit-02.nex'];
+nexfile{3,1,1} = [LFPfolder '203' filesep '203_091204_0001-alignedLFPs.nex'];
+nexfile{3,1,2} = [spkfolder 'Acq' filesep '203_091204_0001_1unit-02.nex'];
+nexfile{4,1,1} = [LFPfolder '204' filesep '204_100313_0119-aligned.nex'];
+nexfile{4,1,2} = [spkfolder 'Acq' filesep '204_100313_0119_1unit-02.nex'];
+nexfile{5,1,1} = [LFPfolder '205' filesep '205_100311_0110-alignedLFPs.nex'];
+nexfile{5,1,2} = [spkfolder 'Acq' filesep '205_100311_0110_1unit-03.nex'];
+nexfile{6,1,1} = [LFPfolder '210' filesep '210_100611_0060-alignedLFPs.nex'];
+nexfile{6,1,2} = [spkfolder 'Acq' filesep '210_100611_0060_1unit-03.nex'];
+nexfile{7,1,1} = [LFPfolder '211' filesep '211_100514_0000-aligned.nex'];   % no spikes sorted because this rat is excluded anyway
+nexfile{8,1,1} = [LFPfolder '212' filesep '212_100604_0044-alignedLFPs.nex'];
+nexfile{8,1,2} = [spkfolder 'Acq' filesep '212_100604_0044_1unit-03.nex'];
+nexfile{9,1,1} = {[LFPfolder '338' filesep '338_150513_0000-aligned.nex']; ...
+  [LFPfolder '338' filesep '338_150513_0001-aligned.nex']};
+nexfile{9,1,2} = {[spkfolder 'Acq' filesep '338_150513_0000_1unit-03.nex']; ...   % missing???
+  [spkfolder 'Acq' filesep '338_150513_0001_1unit-03.nex']};
+nexfile{10,1,1} = {[LFPfolder '339' filesep '339_150513_0002-aligned.nex']; ...
+  [LFPfolder '339' filesep '339_150513_0003-aligned.nex']};   % no spikes sorted for this rat because there were no units found
+nexfile{11,1,1} = [LFPfolder '341' filesep '341_150624_0001-aligned.nex'];
+nexfile{11,1,2} = [spkfolder 'Acq' filesep '341_150624_0001_1unit-03.nex'];
+nexfile{12,1,1} = [LFPfolder '342' filesep '342_150624_0003-aligned.nex'];
+nexfile{12,1,2} = [spkfolder 'Acq' filesep '342_150624_0003_1unit-03.nex'];
+nexfile{13,1,1} = {[LFPfolder '343' filesep '343_150624_0005-aligned.nex']; ...
+  [LFPfolder '343' filesep '343_150624_0006_continue-aligned.nex']};
+nexfile{13,1,2} = {[spkfolder 'Acq' filesep '343_150624_0005_1unit-03.nex']; ...
+  [spkfolder 'Acq' filesep '343_150624_0006_1unit-03.nex']};  % missing???
 
 % Recall (extinction 1)
-nexfile{1,2} = [tserver 'PlexonData Backup' filesep '200' filesep ...
-  '200_091006_0001-aligned.nex'];
-nexfile{2,2} = [tserver 'PlexonData Backup' filesep '202' filesep ...
-  '202_091008_0000-aligned.nex'];
-nexfile{3,2} = [tserver 'PlexonData Backup' filesep '203' filesep ...
-  '203_091207_0000-aligned.nex'];
-nexfile{4,2} = [tserver 'PlexonData Backup' filesep '204' filesep ...
-  '204_100316_0127-aligned.nex'];
-nexfile{5,2} = [tserver 'PlexonData Backup' filesep '205' filesep ...
-  '205_100314_0121-aligned.nex'];
-nexfile{6,2} = [tserver 'PlexonData Backup' filesep '210' filesep ...
-  '210_100614_0066-aligned.nex'];
-nexfile{8,2} = [tserver 'PlexonData Backup' filesep '212' filesep ...
-  '212_100607_0049-aligned.nex'];
-nexfile{9,2} = [tserver 'PlexonData Backup' filesep '338' filesep ...
-  '338_150516_0001-aligned.nex'];
-nexfile{10,2} = [tserver 'PlexonData Backup' filesep '339' filesep ...
-  '339_150516_0000-aligned.nex'];
-nexfile{11,2} = [tserver 'PlexonData Backup' filesep '341' filesep ...
-  '341_150627_0000-aligned.nex'];
-nexfile{12,2} = [tserver 'PlexonData Backup' filesep '342' filesep ...
-  '342_150627_0001-aligned.nex'];
-nexfile{13,2} = [tserver 'PlexonData Backup' filesep '343' filesep ...
-  '343_150627_0003-aligned.nex'];
+nexfile{1,2,1} = [LFPfolder '200' filesep '200_091006_0001-aligned.nex'];
+nexfile{1,2,2} = [spkfolder 'Ext1' filesep '200_091006_0001_1unit-08.nex'];
+nexfile{2,2,1} = [LFPfolder '202' filesep '202_091008_0000-aligned.nex'];
+nexfile{2,2,2} = [spkfolder 'Ext1' filesep '202_091008_0000_1unit-07.nex'];
+nexfile{3,2,1} = [LFPfolder '203' filesep '203_091207_0000-aligned.nex'];
+nexfile{3,2,2} = [spkfolder 'Ext1' filesep '203_091207_0000_1unit-06.nex'];
+nexfile{4,2,1} = [LFPfolder '204' filesep '204_100316_0127-aligned.nex'];
+nexfile{4,2,2} = [spkfolder 'Ext1' filesep '204_100316_0127_1unit-07.nex'];
+nexfile{5,2,1} = [LFPfolder '205' filesep '205_100314_0121-aligned.nex'];
+nexfile{5,2,2} = [spkfolder 'Ext1' filesep '205_100314_0121_1unit-06.nex'];
+nexfile{6,2,1} = [LFPfolder '210' filesep '210_100614_0066-aligned.nex'];
+nexfile{6,2,2} = [spkfolder 'Ext1' filesep '210_100614_0066_1unit-05.nex'];
+nexfile{8,2,1} = [LFPfolder '212' filesep '212_100607_0049-aligned.nex'];
+nexfile{8,2,2} = [spkfolder 'Ext1' filesep '212_100607_0049_1unit-06.nex'];
+nexfile{9,2,1} = [LFPfolder '338' filesep '338_150516_0001-aligned.nex'];
+nexfile{9,2,2} = [spkfolder 'Ext1' filesep '338_150516_0001_1unit-05.nex'];
+nexfile{10,2,1} = [LFPfolder '339' filesep '339_150516_0000-aligned.nex'];  % no units found, so no spike sorting done
+nexfile{11,2,1} = [LFPfolder '341' filesep '341_150627_0000-aligned.nex'];
+nexfile{11,2,2} = [spkfolder 'Ext1' filesep '341_150627_0000_1unit-04.nex'];
+nexfile{12,2,1} = [LFPfolder '342' filesep '342_150627_0001-aligned.nex'];
+nexfile{12,2,2} = [spkfolder 'Ext1' filesep '342_150627_0001_1unit-04.nex'];
+nexfile{13,2,1} = [LFPfolder '343' filesep '343_150627_0003-aligned.nex'];
+nexfile{13,2,2} = [spkfolder 'Ext1' filesep '343_150627_0003_1unit-05.nex'];
 
 % Extinction (extinction 2)
-nexfile{1,3} = [tserver 'PlexonData Backup' filesep '200' filesep ...
-  '200_091007_0000-aligned.nex'];
-nexfile{2,3} = [tserver 'PlexonData Backup' filesep '202' filesep ...
-  '202_091009_0000-aligned.nex'];
-nexfile{3,3} = [tserver 'PlexonData Backup' filesep '203' filesep ...
-  '203_091208_0000-aligned.nex'];
-nexfile{4,3} = [tserver 'PlexonData Backup' filesep '204' filesep ...
-  '204_100317_0131-aligned.nex'];
-nexfile{5,3} = [tserver 'PlexonData Backup' filesep '205' filesep ...
-  '205_100315_0124-aligned.nex'];
-nexfile{6,3} = [tserver 'PlexonData Backup' filesep '210' filesep ...
-  '210_100615_0068-aligned.nex'];
-nexfile{8,3} = [tserver 'PlexonData Backup' filesep '212' filesep ...
-  '212_100608_0053-aligned.nex'];
-nexfile{9,3} = [tserver 'PlexonData Backup' filesep '338' filesep ...
-  '338_150517_0000-aligned.nex'];
-nexfile{10,3} = [tserver 'PlexonData Backup' filesep '339' filesep ...
-  '339_150517_0002-aligned.nex'];
-nexfile{11,3} = [tserver 'PlexonData Backup' filesep '341' filesep ...
-  '341_150628_0000_VideoLost-aligned.nex'];
-nexfile{13,3} = [tserver 'PlexonData Backup' filesep '343' filesep ...
-  '343_150628_0000-aligned.nex'];
+nexfile{1,3,1} = [LFPfolder '200' filesep '200_091007_0000-aligned.nex'];
+nexfile{1,3,2} = [spkfolder 'EXT2' filesep '200_091007_0000_1unit-03.nex'];
+nexfile{2,3,1} = [LFPfolder '202' filesep '202_091009_0000-aligned.nex'];
+nexfile{2,3,2} = [spkfolder 'EXT2' filesep '202_091009_0000_1unit-03.nex'];
+nexfile{3,3,1} = [LFPfolder '203' filesep '203_091208_0000-aligned.nex'];
+nexfile{3,3,2} = [spkfolder 'EXT2' filesep '203_091208_0000_1unit-03.nex'];
+nexfile{4,3,1} = [LFPfolder '204' filesep '204_100317_0131-aligned.nex'];
+nexfile{4,3,2} = [spkfolder 'EXT2' filesep '204_100317_0131_1unit-03.nex'];
+nexfile{5,3,1} = [LFPfolder '205' filesep '205_100315_0124-aligned.nex'];
+nexfile{5,3,2} = [spkfolder 'EXT2' filesep '205_100315_0124_1unit-03.nex'];
+nexfile{6,3,1} = [LFPfolder '210' filesep '210_100615_0068-aligned.nex'];
+nexfile{6,3,2} = [spkfolder 'EXT2' filesep '210_100615_0068_1unit-03.nex'];
+nexfile{8,3,1} = [LFPfolder '212' filesep '212_100608_0053-aligned.nex'];
+nexfile{8,3,2} = [spkfolder 'EXT2' filesep '212_100608_0053_1unit-03.nex'];
+nexfile{9,3,1} = [LFPfolder '338' filesep '338_150517_0000-aligned.nex'];
+nexfile{9,3,2} = [spkfolder 'EXT2' filesep '338_150517_0000_1unit-03.nex'];
+nexfile{10,3,1} = [LFPfolder '339' filesep '339_150517_0002-aligned.nex'];  % no units worth sorting
+nexfile{11,3,1} = [LFPfolder '341' filesep '341_150628_0000_VideoLost-aligned.nex'];
+nexfile{11,3,2} = [spkfolder 'EXT2' filesep '341_150628_0000_1unit-03.nex'];
+nexfile{13,3,1} = [LFPfolder '343' filesep '343_150628_0000-aligned.nex'];
+nexfile{13,3,2} = [spkfolder 'EXT2' filesep '343_150628_0000_1unit-04.nex'];
 
-% Baseline
-nexfile{1,4} = [tserver 'PlexonData Backup' filesep '200' filesep ...
-  '200_091002_0000-aligned.nex'];
-nexfile{2,4} = [tserver 'PlexonData Backup' filesep '202' filesep ...
-  '202_091004_0001-aligned.nex'];
-nexfile{3,4} = [tserver 'PlexonData Backup' filesep '203' filesep ...
-  '203_091203_0000-aligned.nex'];
-nexfile{4,4} = [tserver 'PlexonData Backup' filesep '204' filesep ...
-  '204_100312_0116-aligned.nex'];
-nexfile{5,4} = [tserver 'PlexonData Backup' filesep '205' filesep ...
-  '205_100310_0103-aligned.nex'];
-nexfile{6,4} = [tserver 'PlexonData Backup' filesep '210' filesep ...
-  '210_100610_0058-aligned.nex'];
-nexfile{7,4} = [tserver 'PlexonData Backup' filesep '211' filesep ...
-  '211_100513_0000-aligned.nex'];
-nexfile{8,4} = [tserver 'PlexonData Backup' filesep '212' filesep ...
-  '212_100603_0037-aligned.nex'];
-nexfile{9,4} = [tserver 'PlexonData Backup' filesep '338' filesep ...
-  '338_150512_0002-aligned.nex'];
-nexfile{10,4} = [tserver 'PlexonData Backup' filesep '339' filesep ...
-  '339_150512_0000-aligned.nex'];
-nexfile{11,4} = [tserver 'PlexonData Backup' filesep '341' filesep ...
-  '341_150623_0000_baseline-aligned.nex'];
-nexfile{12,4} = [tserver 'PlexonData Backup' filesep '342' filesep ...
-  '342_150623_0001-aligned.nex'];
-nexfile{13,4} = [tserver 'PlexonData Backup' filesep '343' filesep ...
-  '343_150623_0002-aligned.nex'];
+% Baseline (no spikes sorted)
+nexfile{1,4,1} = [LFPfolder '200' filesep '200_091002_0000-aligned.nex'];
+nexfile{2,4,1} = [LFPfolder '202' filesep '202_091004_0001-aligned.nex'];
+nexfile{3,4,1} = [LFPfolder '203' filesep '203_091203_0000-aligned.nex'];
+nexfile{4,4,1} = [LFPfolder '204' filesep '204_100312_0116-aligned.nex'];
+nexfile{5,4,1} = [LFPfolder '205' filesep '205_100310_0103-aligned.nex'];
+nexfile{6,4,1} = [LFPfolder '210' filesep '210_100610_0058-aligned.nex'];
+nexfile{7,4,1} = [LFPfolder '211' filesep '211_100513_0000-aligned.nex'];
+nexfile{8,4,1} = [LFPfolder '212' filesep '212_100603_0037-aligned.nex'];
+nexfile{9,4,1} = [LFPfolder '338' filesep '338_150512_0002-aligned.nex'];
+nexfile{10,4,1} = [LFPfolder '339' filesep '339_150512_0000-aligned.nex'];
+nexfile{11,4,1} = [LFPfolder '341' filesep '341_150623_0000_baseline-aligned.nex'];
+nexfile{12,4,1} = [LFPfolder '342' filesep '342_150623_0001-aligned.nex'];
+nexfile{13,4,1} = [LFPfolder '343' filesep '343_150623_0002-aligned.nex'];
 
-%% complete workflow
+%% complete workflow - MOST REPLACED BY fullFTpipeline_OrigFear.m script
 % 0) X align original .plx files, save as -aligned.nex
 % 1) X FT_preproc_OrigFear_TEM - Load all data from -aligned.nex files into
 %     FieldTrip format & merge into 1 dataset per rat, using new
