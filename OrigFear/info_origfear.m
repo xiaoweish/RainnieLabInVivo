@@ -2,7 +2,7 @@
 %#ok<*SNASGU> just provides background info for other analysis protocols
 
 global datafolder configfolder figurefolder ratT fsample stimuli phases ...
-  intervals blkedges blknames mainblocks expected
+  intervals blkedges blknames mainblocks blksof7names expected
 
 %% experiment metadata
 
@@ -53,6 +53,7 @@ blknames = {'Hab1','Hab2','Hab3','Acq1','Acq2','Rcl1', ...
 % verify lineup with [blknames'  num2cell(cumsum(diff(blkedges')))]
 mainblocks = [3 5 6 15];  % blocks to plot:  
 % late habituation, late acquisition, early recall, and late extinction
+blksof7names = {'Hab','Acq','Rcl','EarlyExt','ExtRcl','LateExt'};
 
 % each row # here corresponds to the numerical code that will represent
 % which region's data is being used for phase or amplitude source data

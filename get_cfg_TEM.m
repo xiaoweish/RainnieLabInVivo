@@ -39,7 +39,7 @@ switch analysis
       twinlim(end) = min(twinlim(end),cfg.pad-range(toilim));
     end
     cfg.foi = 2.^(ceil(log2(foilim(1))*flogres)/flogres:(1/flogres):log2(foilim(end)));
-    cfg.width = round(linef/wlim(2));  % smooths by +/-6.66 Hz at 60 Hz
+    cfg.width = round(linef/wlim(2));  % 9 smooths by +/-6.66 Hz at 60 Hz
     % standard deviations:
     sf = cfg.foi ./ cfg.width;   % st = 1 ./ (2*pi .* sf);
     cfg.foi(cfg.foi - sf < 0) = [];   % requested smoothing would include DC
@@ -69,28 +69,35 @@ switch analysis
     cfg.method = 'mtmfft';  % this gives the whole spectrum with same freq resolution
     cfg.output = 'powandcsd';   % if multiple channels are passed together
     cfg.keeptrials = 'yes';     % refers to any unique rows of data.trialinfo
-    cfg.pad = (2^nextpow2(twinlim*fsample))/fsample;
+    cfg.pad = (2^nextpow2(twinlim(end)*fsample))/fsample;
     cfg.foilim = [foilim(1) foilim(end)];   % full freq range of preamp filters
-    cfg.tapsmofrq = max(wlim(1), 2/twinlim);
+    cfg.tapsmofrq = max(wlim(1), 2/twinlim(end));
      
   case 'mtmconvol'  % input to ft_freqanalysis for their version of multi-taper time-frequency analysis
     cfg.method  = 'mtmconvol';
     cfg.output  = 'fourier';
     cfg.taper   = 'dpss';
+    cfg.pad = (2^nextpow2(range(toilim)*fsample))/fsample;
+    if cfg.pad-range(toilim) > twinlim(1)
+      twinlim(end) = min(twinlim(end),cfg.pad-range(toilim));
+    end
     % to use a linear relationship between frequency & freq smoothing (w):
     % w = m*f + b;      b = w - m*f = w0 - m*0;       m = (w-b)/f = (w60-b)/60;
-    b = wlim(1);            % 0.6 Hz smoothing at DC
-    m = (wlim(2)-b)/linef;  % 0.0567 Hz change in smoothing per Hz change in foi
-    cfg.foi = 2.^((round(log2(foilim(1))*flogres):round(log2(foilim(2))*flogres))./flogres);
+    b = wlim(1);            % 0.7 Hz smoothing at DC
+    m = (wlim(2)-b)/linef;  % 0.105 Hz change in smoothing per Hz change in foi
+    cfg.foi = 2.^(ceil(log2(foilim(1))*flogres)/flogres:(1/flogres):log2(foilim(end)));
     cfg.tapsmofrq = m.*cfg.foi + b;  % linear increase in smoothing between wlim(1) at DC & linefw(2) at 60 Hz
-%     % to use a linear relationship between frequency index & temporal smoothing, 
-%     % t = m*fI + b; b = t - m*fI = 2/w0 (- m*0?); m = (t-b)/f1 = (twinlim(1)-b)/numel(cfg.foi);
-%     b = 2/wlim(1);  % 4s window length at fI(0), for 3 tapers (K=3), T=2/W
-%     m = (twinlim(1)-b)/numel(cfg.foi); 	% -0.0216s change in winlen per element of foi
-%     cfg.t_ftimwin = m.*(1:numel(cfg.foi)) + b; 	% for 3 tapers (K=3), T=2/W
-    cfg.t_ftimwin = 4./cfg.tapsmofrq;   % same # of tapers per freq allows saving both trials & tapers
-    cfg.toi = toilim(1):twinlim(1)/2:toilim(2);   % time windows overlap by >= 50%
-    cfg.pad = (2^nextpow2((range(toilim)+cfg.t_ftimwin(1))*fsample))/fsample;
+    omit = cfg.foi - cfg.tapsmofrq <= 0;   % requested smoothing would include DC
+    omit = omit | cfg.foi + cfg.tapsmofrq > foilim(end);   % would be smoothed beyond range of interest
+    cfg.t_ftimwin = 4./cfg.tapsmofrq;   % same # of tapers (5) per freq allows saving both trials & tapers
+    omit = omit | cfg.t_ftimwin > twinlim(end);   % would require excessively long time windows
+    if any(omit)
+      cfg.foi(omit) = [];
+      cfg.tapsmofrq(omit) = [];
+      cfg.t_ftimwin(omit) = [];
+    end
+    tstep = floor(cfg.t_ftimwin(end)/2*fsample)/fsample;   % next smaller # of samples, from half the shortest wavelet length,
+    cfg.toi = toilim(1):tstep:toilim(2);  % allowing time windows to overlap by >= 50%
     
     %% BLnorm
   case 'FTdB'  % based on FieldTrip's cfg.baselinetype = 'dB';
