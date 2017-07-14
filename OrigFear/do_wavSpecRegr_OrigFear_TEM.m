@@ -36,9 +36,10 @@ neighbfile = [configfolder 'neighb_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
 cfg = [];
 cfg.method        = 'distance';
 cfg.neighbourdist = 0.5;  % mm
-cfg.elec          = [configfolder 'elec_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
+cfg.elecfile      = [configfolder 'elec_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
 neighbours        = ft_prepare_neighbours(cfg);
-if any(cellfun(@numel,{neighbours(:).neighblabel}) < 7)
+if any(cellfun(@numel,{neighbours(:).neighblabel}) < 3) || ...
+    any(cellfun(@numel,{neighbours(:).neighblabel}) > 5)
   warning('unexpected # of neighbors')
   cfg = [];
   cfg.neighbours = neighbours;
@@ -46,6 +47,7 @@ if any(cellfun(@numel,{neighbours(:).neighblabel}) < 7)
   ft_neighbourplot(cfg)
   keyboard
 end
+save(neighbfile,'neighbours')
 % end
 
 %% loop through main blocks, loading data
