@@ -75,58 +75,68 @@ for b = 1:numel(blksof7names)
     
     tn = tones(tr);   % trial # within phase
     
-    inputfile = [datafolder 'wavelet' filesep num2str(ratT.ratnums(r)) ...
+    inputfile2 = [datafolder 'wavelet' filesep num2str(ratT.ratnums(r)) ...
       filesep stimuli{1} num2str(tn) 'of' phases{p} '_ICA_' ...
-      num2str(ratT.ratnums(r)) 'waveletTFAfourier.mat'];
+      num2str(ratT.ratnums(r)) 'waveletTFAdB.mat'];
     
-    %% load inputfile, if it exists
+    %% load dB transformed inputfile, if it exists
     
-    if ~existfile_TEM(inputfile)
-      warning(['Skipping tone ' num2str(tn) ' of ' phases{p} ...
-        ' because inputfile (' inputfile(numel(datafolder):end) ') was not found.'])
-      continue  % to next tone
-    end
-    
-    freq{b,tr} = rmvlargefields_TEM(inputfile);
-    wavlen = freq{b,tr}.cfg.wavlen;
-    
-    %% convert to powspctrm
-    
-    freq{b,tr} = ft_checkdata(freq{b,tr},'cmbrepresentation','sparsewithpow');
-    
-    %     %% plot wavelet spectrograms
-    %
-    %     cfg = [];
-    %     cfg.layout        = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
-    %     cfg.comment       = [stimuli{1} num2str(tn) 'of' phases{p}];
-    %     cfg.showscale     = 'no';
-    %     cfg.feedback      = 'no';
-    %     cfg.parameter     = 'powspctrm';
-    %     cfg.baseline      = [-inf -freq{b,tr}.cfg.wavlen(1)];
-    %     cfg.baselinetype  = 'db';
-    %     cfg.zlim          = [-10 10];
-    %     cfg.colormap      = jet;
-    %     fig = figure(sum(expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
-    %     ft_multiplotTFR(cfg,freq{b,tr})
-    
-    %% db transform
-    
-    cfg = [];
-    cfg.parameter = 'powspctrm';
-    cfg.operation = '10*log10(x1)';
-    
-    freq{b,tr} = ft_math(cfg,freq{b,tr});
-    
-    assert(isequal(freq{b,tr}.dimord,'chan_freq_time'))
-    
-    %% replace acquisition powspctrm time/freq bins including shock time w/ NaNs
-    
-    if b == 2
-      for f = 1:numel(freq{b,tr}.freq)
-        badt = freq{b,tr}.time > 29.5 - wavlen(f) & ...
-          freq{b,tr}.time < 30 + wavlen(f);
-        freq{b,tr}.powspctrm(:,f,badt) = NaN;
+    if existfile_TEM(inputfile2)
+      freq{b,tr} = rmvlargefields_TEM(inputfile1);
+    else
+      %% load fourier inputfile & transform it
+      
+      inputfile1 = strrep(inputfile2,'dB','fourier');
+      
+      if ~existfile_TEM(inputfile1)
+        warning(['Skipping tone ' num2str(tn) ' of ' phases{p} ...
+          ' because inputfile (' inputfile1(numel(datafolder):end) ') was not found.'])
+        continue  % to next tone
       end
+      
+      freq{b,tr} = rmvlargefields_TEM(inputfile1);
+      wavlen = freq{b,tr}.cfg.wavlen;
+      
+      %% convert to powspctrm
+      
+      freq{b,tr} = ft_checkdata(freq{b,tr},'cmbrepresentation','sparsewithpow');
+      
+      assert(isequal(freq{b,tr}.dimord,'chan_freq_time'))
+      
+      %% replace acquisition powspctrm time/freq bins including shock time w/ NaNs
+      
+      if b == 2
+        for f = 1:numel(freq{b,tr}.freq)
+          badt = freq{b,tr}.time > 29.5 - wavlen(f) & ...
+            freq{b,tr}.time < 30 + wavlen(f);
+          freq{b,tr}.powspctrm(:,f,badt) = NaN;
+        end
+      end
+      
+      %     %% plot wavelet spectrograms
+      %
+      %     cfg = [];
+      %     cfg.layout        = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
+      %     cfg.comment       = [stimuli{1} num2str(tn) 'of' phases{p}];
+      %     cfg.showscale     = 'no';
+      %     cfg.feedback      = 'no';
+      %     cfg.parameter     = 'powspctrm';
+      %     cfg.baseline      = [-inf -freq{b,tr}.cfg.wavlen(1)];
+      %     cfg.baselinetype  = 'db';
+      %     cfg.zlim          = [-10 10];
+      %     cfg.colormap      = jet;
+      %     fig = figure(sum(expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
+      %     ft_multiplotTFR(cfg,freq{b,tr})
+      
+      %% db transform & save
+      
+      cfg = [];
+      cfg.parameter   = 'powspctrm';
+      cfg.operation   = '10*log10(x1)';
+      cfg.outputfile  = inputfile2;
+      
+      freq{b,tr} = ft_math(cfg,freq{b,tr});
+      
     end
     
     %% smooth & downsample time axis, use linear change in freq smoothing
@@ -180,10 +190,10 @@ for b = 1:size(smthfreq,1)
   
   omit = cellfun(@isempty,smthfreq(b,:));
   if sum(omit) > 1
-      warning([num2str(sum(omit)) ' trials'' data are missing from ' blksof7names{b}])
-      keyboard
+    warning([num2str(sum(omit)) ' trials'' data are missing from ' blksof7names{b}])
+    keyboard
   elseif sum(omit) == 1   % this will happen at least once & is fine
-      warning(['One trial''s data are missing from ' blksof7names{b}])
+    warning(['One trial''s data are missing from ' blksof7names{b}])
   end
   
   %% define & check for outputfile

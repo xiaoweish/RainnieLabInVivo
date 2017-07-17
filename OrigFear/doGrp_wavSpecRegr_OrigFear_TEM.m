@@ -23,7 +23,7 @@ error('finish coding')
 %% loop through main blocks, loading data
 
 freq      = cell(6,7);      % 7 tones per block:  begin & end of each recording
-smthfreq   = cell(size(freq));    % smoothed and downsampled time axis
+smthfreq  = cell(size(freq));     % smoothed and downsampled time axis
 comptime  = nan(size(freq,1),3);  % 3 steps:  prep data, run stats, plot results
 esttime   = [1098, 1066, 372.6];  % each step's estimated comptime (s) per block
 
@@ -161,14 +161,14 @@ for b = 1:size(smthfreq,1)
   cfg = [];
   cfg.outputfile  = [datafolder 'wavSpecRegr' filesep num2str(ratT.ratnums(r)) ...
     filesep blksof7names{b} '_ICA_' num2str(ratT.ratnums(r)) ...
-    'stat_indepsamplesregrT_NPindiv_ordered.mat'];
+    'stat_depsamplesregrT_NPindiv_ordered.mat'];
   
   if existfile_TEM(cfg.outputfile)
     stat{b} = rmvlargefields_TEM(cfg.outputfile);
   else
     starttime = tic;  % only time computation, not just loading files
     
-    cfg.statistic         = 'ft_statfun_indepsamplesregrT';
+    cfg.statistic         = 'ft_statfun_depsamplesregrT';
     
     waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(smthfreq,1)), wb, ...
       ['Running ' cfg.statistic ' on ' blksof7names{b} ...
@@ -190,7 +190,8 @@ for b = 1:size(smthfreq,1)
     
     cfg.design  = find(~omit);  % skips missing trial #s as appropriate
     
-    cfg.ivar    = 1;  % uvar = ivar (between-UO)
+    cfg.ivar    = 1;  % indep var = trial #
+    cfg.uvar    = 2;  % unit of obs = subject
     
     stat{b} = ft_freqstatistics(cfg, smthfreq{b,~omit});
     comptime(b,2) = toc(starttime);
@@ -284,7 +285,7 @@ for b = find(~isempty(stat))'
     ft_topoplotER(cfg,stat{b});
     
     print([figurefolder 'PosWavPowerCorr' num2str(n) blksof7names{b} '_ICA_' ...
-      num2str(ratT.ratnums(r)) 'stat_indepsamplesregrT_NPindiv_ordered'], ...
+      num2str(ratT.ratnums(r)) 'stat_depsamplesregrT_NPindiv_ordered'], ...
       '-dpng','-r0')
     close(fig)
   end
@@ -334,7 +335,7 @@ for b = find(~isempty(stat))'
     ft_topoplotER(cfg,stat{b});
     
     print([figurefolder 'NegWavPowerCorr' num2str(n) blksof7names{b} '_ICA_' ...
-      num2str(ratT.ratnums(r)) 'stat_indepsamplesregrT_NPindiv_ordered'], ...
+      num2str(ratT.ratnums(r)) 'stat_depsamplesregrT_NPindiv_ordered'], ...
       '-dpng','-r0')
     close(fig)
   end
@@ -353,7 +354,7 @@ for b = find(~isempty(stat))'
   
   fig.PaperPositionMode = 'auto';
   print([figurefolder 'WavPowerCorrSpectrogram_' blksof7names{b} '_ICA_' ...
-    num2str(ratT.ratnums(r)) 'stat_indepsamplesregrT_NPindiv_ordered'], ...
+    num2str(ratT.ratnums(r)) 'stat_depsamplesregrT_NPindiv_ordered'], ...
     '-dpng','-r0')
   close(fig)
   
