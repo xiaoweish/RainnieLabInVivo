@@ -2,7 +2,7 @@
 %#ok<*SNASGU> just provides background info for other analysis protocols
 
 global datafolder configfolder figurefolder ratT fsample stimuli phases ...
-  intervals blkedges blknames mainblocks blksof7names expected
+  intervals blkedges blknames mainblocks blksof7names expected regions
 
 %% experiment metadata
 

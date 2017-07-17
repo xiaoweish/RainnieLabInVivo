@@ -11,8 +11,7 @@ function [output] = doGrp_wavSpecRegr_OrigFear_TEM
 
 %% declare global variables
 
-global datafolder configfolder figurefolder ratT fsample stimuli phases  ...
-  intervals blkedges blknames mainblocks blksof7names expected
+global datafolder figurefolder ratT stimuli phases blksof7names expected regions
 
 %% create waitbar
 
@@ -125,9 +124,9 @@ end
 stat = cell(size(smthfreq,1),1);
 
 for b = 1:size(smthfreq,1)
-  %% make sure all trials were done
+  %% make sure all trials were done for all rats
   
-  omit = cellfun(@isempty,smthfreq(b,:));
+  omit = cellfun(@isempty,smthfreq(b,:,~ratT.excluded));
   if sum(omit) > 1
     warning([num2str(sum(omit)) ' trials'' data are missing from ' blksof7names{b}])
     keyboard
@@ -179,8 +178,6 @@ for b = 1:size(smthfreq,1)
     esttime(2) = nanmean([esttime(2); comptime(b,2)]); % average into estimate of how long each block should take
   end
 end
-
-error('finish coding')
 
 %% print & plot (top 10/nearly) significant correlations of spectrograms & trl#s
 

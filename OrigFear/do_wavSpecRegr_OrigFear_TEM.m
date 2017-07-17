@@ -55,7 +55,7 @@ end
 freq      = cell(6,7);      % 7 tones per block:  begin & end of each recording
 smthfreq   = cell(size(freq));    % smoothed and downsampled time axis
 comptime  = nan(size(freq,1),3);  % 3 steps:  prep data, run stats, plot results
-esttime   = [1098, 1066, 372.6];  % each step's estimated comptime (s) per block
+esttime   = [802, 1066, 372.6];  % each step's estimated comptime (s) per block
 
 for b = 1:numel(blksof7names)
   starttime = tic;
@@ -82,7 +82,7 @@ for b = 1:numel(blksof7names)
     %% load dB transformed inputfile, if it exists
     
     if existfile_TEM(inputfile2)
-      freq{b,tr} = rmvlargefields_TEM(inputfile1);
+      freq{b,tr} = rmvlargefields_TEM(inputfile2);
     else
       %% load fourier inputfile & transform it
       
@@ -238,9 +238,6 @@ for b = 1:size(smthfreq,1)
   end
 end
 
-%%% PICKING UP WAY TOO MANY TINY CLUSTERS, BUT I WON'T DEBUG NOW,
-%%% other than trying non-ordered stats...
-
 %% print & plot (top 10/nearly) significant correlations of spectrograms & trl#s
 
 for b = find(~isempty(stat))'
@@ -326,7 +323,7 @@ for b = find(~isempty(stat))'
     print([figurefolder 'PosWavPowerCorr' num2str(n) blksof7names{b} '_ICA_' ...
       num2str(ratT.ratnums(r)) 'stat_indepsamplesregrT_NPindiv_ordered'], ...
       '-dpng','-r0')
-    close(fig)
+%     close(fig)
   end
   
   %% visualize negative correlation clusters
@@ -376,9 +373,11 @@ for b = find(~isempty(stat))'
     print([figurefolder 'NegWavPowerCorr' num2str(n) blksof7names{b} '_ICA_' ...
       num2str(ratT.ratnums(r)) 'stat_indepsamplesregrT_NPindiv_ordered'], ...
       '-dpng','-r0')
-    close(fig)
+%     close(fig)
   end
-  % plot stat
+  
+  %% plot stat
+  
   fig = figure(b*100); clf; fig.WindowStyle = 'docked';
   cfg=[];
   cfg.channel         = mode(bestch(bestch ~= 0));
@@ -395,7 +394,7 @@ for b = find(~isempty(stat))'
   print([figurefolder 'WavPowerCorrSpectrogram_' blksof7names{b} '_ICA_' ...
     num2str(ratT.ratnums(r)) 'stat_indepsamplesregrT_NPindiv_ordered'], ...
     '-dpng','-r0')
-  close(fig)
+%   close(fig)
   
   comptime(b,3) = toc(starttime);
   esttime(3) = nanmean([esttime(3); comptime(b,3)]); % average into estimate of how long each block should take
