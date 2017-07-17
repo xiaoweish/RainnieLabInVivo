@@ -57,7 +57,7 @@ smthfreq   = cell(size(freq));    % smoothed and downsampled time axis
 comptime  = nan(size(freq,1),3);  % 3 steps:  prep data, run stats, plot results
 esttime   = [1098, 1066, 372.6];  % each step's estimated comptime (s) per block
 
-for b = 2 %1:numel(blksof7names)
+for b = 1:numel(blksof7names)
   starttime = tic;
   waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(freq,1)), wb, ...
     ['Preparing ' blksof7names{b} ' data for wavelet decomposition']);
@@ -157,9 +157,11 @@ for b = 2 %1:numel(blksof7names)
           size(freq{b,tr}.powspctrm,1),[]), 2,'omitnan');
       end
     end
-    if any(isnan(smthfreq{b,tr}.powspctrm(:)))
-      findnans_TEM(smthfreq{b,tr},struct('plt',true))
-      keyboard
+    if sum(isnan(smthfreq{b,tr}.powspctrm(:)))/numel(smthfreq{b,tr}.powspctrm) ...
+        >= 0.25  % 30s - could be whole before, during, or after tone period
+      warning(['trial #' num2str(tn) ' of ' phases{p} ...
+        ' skipped because more than 25% of the spectrogram is NaNs'])
+      smthfreq{b,tr} = [];
     end
   end
   
@@ -176,9 +178,12 @@ stat = cell(size(smthfreq,1),1);
 for b = 1:size(smthfreq,1)
   %% make sure all trials were done
   
-  if any(cellfun(@isempty,smthfreq(b,:)))
-    warning(['Skipping ' blksof7names{b} ' because not all inputfiles were found.'])
-    continue  % to next blk
+  omit = cellfun(@isempty,smthfreq(b,:));
+  if sum(omit) > 1
+      warning([num2str(sum(omit)) ' trials'' data are missing from ' blksof7names{b}])
+      keyboard
+  elseif sum(omit) == 1   % this will happen at least once & is fine
+      warning(['One trial''s data are missing from ' blksof7names{b}])
   end
   
   %% define & check for outputfile
@@ -213,12 +218,11 @@ for b = 1:size(smthfreq,1)
     cfg.neighbours        = neighbours;
     cfg.parameter         = 'powspctrm';
     
-    ntrls = size(smthfreq,2);
-    cfg.design  = 1:ntrls;
+    cfg.design  = find(~omit);  % skips missing trial #s as appropriate
     
     cfg.ivar    = 1;  % uvar = ivar (between-UO)
     
-    stat{b} = ft_freqstatistics(cfg, smthfreq{b,:});
+    stat{b} = ft_freqstatistics(cfg, smthfreq{b,~omit});
     comptime(b,2) = toc(starttime);
     esttime(2) = nanmean([esttime(2); comptime(b,2)]); % average into estimate of how long each block should take
   end
