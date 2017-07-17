@@ -18,11 +18,9 @@ global datafolder configfolder figurefolder ratT fsample stimuli phases  ...
 
 wb = waitbar(0, 'Preparing for group wavelet spectrogram analysis');
 
-error('finish coding')
-
 %% loop through main blocks, loading data
 
-freq      = cell(6,7);      % 7 tones per block:  begin & end of each recording
+freq      = cell(6,7,size(ratT,1));   % 7 tones per block:  begin & end of each recording
 smthfreq  = cell(size(freq));     % smoothed and downsampled time axis
 comptime  = nan(size(freq,1),3);  % 3 steps:  prep data, run stats, plot results
 esttime   = [1098, 1066, 372.6];  % each step's estimated comptime (s) per block
@@ -40,98 +38,79 @@ for b = 1:numel(blksof7names)
     tones = expected(p)-6:expected(p);  % last 7 of each recording
   end
   
-  for tr = 1:numel(tones)   % trial # within block
-    %% define trial inputfile
-    
-    tn = tones(tr);   % trial # within phase
-    
-    inputfile = [datafolder 'wavelet' filesep num2str(ratT.ratnums(r)) ...
-      filesep stimuli{1} num2str(tn) 'of' phases{p} '_ICA_' ...
-      num2str(ratT.ratnums(r)) 'waveletTFAfourier.mat'];
-    
-    %% load inputfile, if it exists
-    
-    if ~existfile_TEM(inputfile)
-      warning(['Skipping tone ' num2str(tn) ' of ' phases{p} ...
-        ' because inputfile (' inputfile(numel(datafolder):end) ') was not found.'])
-      continue  % to next tone
-    end
-    
-    freq{b,tr} = rmvlargefields_TEM(inputfile);
-    wavlen = freq{b,tr}.cfg.wavlen;
-    
-    %% convert to powspctrm
-    
-    freq{b,tr} = ft_checkdata(freq{b,tr},'cmbrepresentation','sparsewithpow');
-    
-    %     %% plot wavelet spectrograms
-    %
-    %     cfg = [];
-    %     cfg.layout        = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
-    %     cfg.comment       = [stimuli{1} num2str(tn) 'of' phases{p}];
-    %     cfg.showscale     = 'no';
-    %     cfg.feedback      = 'no';
-    %     cfg.parameter     = 'powspctrm';
-    %     cfg.baseline      = [-inf -freq{b,tr}.cfg.wavlen(1)];
-    %     cfg.baselinetype  = 'db';
-    %     cfg.zlim          = [-10 10];
-    %     cfg.colormap      = jet;
-    %     fig = figure(sum(expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
-    %     ft_multiplotTFR(cfg,freq{b,tr})
-    
-    %% db transform
-    
-    cfg = [];
-    cfg.parameter = 'powspctrm';
-    cfg.operation = '10*log10(x1)';
-    
-    freq{b,tr} = ft_math(cfg,freq{b,tr});
-    
-    assert(isequal(freq{b,tr}.dimord,'chan_freq_time'))
-    
-    %% replace acquisition powspctrm time/freq bins including shock time w/ NaNs
-    
-    if b == 2
-      for f = 1:numel(freq{b,tr}.freq)
-        badt = freq{b,tr}.time > 29.5 - wavlen(f) & ...
-          freq{b,tr}.time < 30 + wavlen(f);
-        freq{b,tr}.powspctrm(:,f,badt) = NaN;
+  for r = find(~ratT.excluded)'
+    for tr = 1:numel(tones)   % trial # within block
+      %% define trial inputfile
+      
+      tn = tones(tr);   % trial # within phase
+      
+      inputfile = [datafolder 'wavelet' filesep num2str(ratT.ratnums(r)) ...
+        filesep stimuli{1} num2str(tn) 'of' phases{p} '_ICA_' ...
+        num2str(ratT.ratnums(r)) 'waveletTFAdB.mat'];
+      
+      %% load inputfile, if it exists
+      
+      if ~existfile_TEM(inputfile)
+        warning(['Skipping tone ' num2str(tn) ' of ' phases{p} ...
+          ' because inputfile (' inputfile(numel(datafolder):end) ') was not found.'])
+        continue  % to next tone
       end
-    end
-    
-    %% smooth & downsample time axis, use linear change in freq smoothing
-    
-    mtmc = get_cfg_TEM('mtmconvol','OrigFear');
-    
-    smthfreq{b,tr} = freq{b,tr};
-    smthfreq{b,tr}.time = -60:0.25:60;
-    smthfreq{b,tr}.freq = mtmc.foi;
-    smthfreq{b,tr}.powspctrm = nan(size(freq{b,tr}.powspctrm,1), ...
-      numel(smthfreq{b,tr}.freq), numel(smthfreq{b,tr}.time));
-    for t = 1:numel(smthfreq{b,tr}.time)
-      tndx = abs(freq{b,tr}.time-smthfreq{b,tr}.time(t)) < ...
-        mean(diff(smthfreq{b,tr}.time));
-      if ~any(tndx)
-        warning('no times selected')
-        keyboard
-      end
-      for f = 1:numel(smthfreq{b,tr}.freq)
-        fndx = abs(freq{b,tr}.freq-smthfreq{b,tr}.freq(f)) < ...
-          mtmc.tapsmofrq(f);
-        if ~any(fndx)
-          warning('no frequencies selected')
+      
+      freq{b,tr,r} = rmvlargefields_TEM(inputfile);
+      
+      %% smooth & downsample time axis, use linear change in freq smoothing
+      
+      mtmc = get_cfg_TEM('mtmconvol','OrigFear');
+      
+      smthfreq{b,tr,r} = freq{b,tr,r};
+      smthfreq{b,tr,r}.time = -60:0.25:60;
+      smthfreq{b,tr,r}.freq = mtmc.foi;
+      smthfreq{b,tr,r}.powspctrm = nan(size(freq{b,tr,r}.powspctrm,1), ...
+        numel(smthfreq{b,tr,r}.freq), numel(smthfreq{b,tr,r}.time));
+      for t = 1:numel(smthfreq{b,tr,r}.time)
+        tndx = abs(freq{b,tr,r}.time-smthfreq{b,tr,r}.time(t)) < ...
+          mean(diff(smthfreq{b,tr,r}.time));  % 50% overlap in time bins
+        if ~any(tndx)
+          warning('no times selected')
           keyboard
         end
-        smthfreq{b,tr}.powspctrm(:,f,t) = median(...  % to preserve sharp changes & avoid biasing by skew
-          reshape(freq{b,tr}.powspctrm(:,fndx,tndx), ...
-          size(freq{b,tr}.powspctrm,1),[]), 2,'omitnan');
+        for f = 1:numel(smthfreq{b,tr,r}.freq)
+          fndx = abs(freq{b,tr,r}.freq-smthfreq{b,tr,r}.freq(f)) < ...
+            mtmc.tapsmofrq(f);  % linear increase in smoothing from 0.7 Hz at DC to 7 Hz at 60 Hz 
+          if ~any(fndx)
+            warning('no frequencies selected')
+            keyboard
+          end
+          smthfreq{b,tr,r}.powspctrm(:,f,t) = median(...  % to preserve sharp changes & avoid biasing by skew
+            reshape(freq{b,tr,r}.powspctrm(:,fndx,tndx), ...
+            size(freq{b,tr,r}.powspctrm,1),[]), 2,'omitnan');
+        end
       end
-    end
-    if sum(isnan(smthfreq{b,tr}.powspctrm(:)))/numel(smthfreq{b,tr}.powspctrm) ...
-        >= 0.25  % 30s - could be whole before, during, or after tone period
-      warning(['trial #' num2str(tn) ' of ' phases{p} ...
-        ' skipped because more than 25% of the spectrogram is NaNs'])
-      smthfreq{b,tr} = [];
+      
+      %% select best 2 region-representative channels
+      
+      cfg = [];
+      cfg.channel = [ratT.mPFC(r) ratT.BLA(r)];  % keep in their cells!
+      
+      smthfreq{b,tr,r} = ft_selectdata(cfg,smthfreq{b,tr,r});
+      
+      %% rename each channel to the region it represents
+        
+        for rrc = 1:numel(regions)
+          if ~strcmp(ratT.(regions{rrc}){r},'none')   % don't pad w/ NaNs, as this will cause the stats to come out NaNs
+            freq.label{ismember(freq.label, ratT.(regions{rrc}){r})} = ...
+              regions{rrc};
+          end
+        end
+        
+      %% check for too many NaNs
+      
+      if sum(isnan(smthfreq{b,tr,r}.powspctrm(:)))/numel(smthfreq{b,tr,r}.powspctrm) ...
+          >= 0.25  % 30s - could be whole before, during, or after tone period
+        warning(['trial #' num2str(tn) ' of ' phases{p} ...
+          ' skipped because more than 25% of the spectrogram is NaNs'])
+        smthfreq{b,tr,r} = [];
+      end
     end
   end
   
@@ -141,7 +120,7 @@ for b = 1:numel(blksof7names)
   esttime(1) = nanmean([esttime(1); comptime(b,1)]); % average into estimate of how long each block should take
 end
 
-%% run within-subject stats on power spectrograms
+%% run group stats on power spectrograms
 
 stat = cell(size(smthfreq,1),1);
 
@@ -150,18 +129,17 @@ for b = 1:size(smthfreq,1)
   
   omit = cellfun(@isempty,smthfreq(b,:));
   if sum(omit) > 1
-      warning([num2str(sum(omit)) ' trials'' data are missing from ' blksof7names{b}])
-      keyboard
+    warning([num2str(sum(omit)) ' trials'' data are missing from ' blksof7names{b}])
+    keyboard
   elseif sum(omit) == 1   % this will happen at least once & is fine
-      warning(['One trial''s data are missing from ' blksof7names{b}])
+    warning(['One trial''s data are missing from ' blksof7names{b}])
   end
   
   %% define & check for outputfile
   
   cfg = [];
-  cfg.outputfile  = [datafolder 'wavSpecRegr' filesep num2str(ratT.ratnums(r)) ...
-    filesep blksof7names{b} '_ICA_' num2str(ratT.ratnums(r)) ...
-    'stat_depsamplesregrT_NPindiv_ordered.mat'];
+  cfg.outputfile  = [datafolder 'wavSpecRegr' filesep blksof7names{b} ...
+    '_ICA_stat_depsamplesregrT_NPindiv_ordered.mat'];
   
   if existfile_TEM(cfg.outputfile)
     stat{b} = rmvlargefields_TEM(cfg.outputfile);
@@ -172,7 +150,7 @@ for b = 1:size(smthfreq,1)
     
     waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(smthfreq,1)), wb, ...
       ['Running ' cfg.statistic ' on ' blksof7names{b} ...
-      ' wavelet spectrograms for rat #' num2str(ratT.ratnums(r))]);
+      ' wavelet spectrograms for all rats']);
     
     cfg.method            = 'montecarlo';
     cfg.correctm          = 'cluster';
@@ -185,22 +163,24 @@ for b = 1:size(smthfreq,1)
     cfg.alpha             = 0.025;
     cfg.numrandomization  = 500;
     cfg.orderedstats      = 'yes';  % essential for reasonable thresholds!
-    cfg.neighbours        = neighbours;
+    cfg.neighbours        = [];   % use time/freq info only in determining clusters
     cfg.parameter         = 'powspctrm';
     
-    cfg.design  = find(~omit);  % skips missing trial #s as appropriate
+    trlns = find(~any(cellfun(@isempty,smthfreq(b,:,~ratT.excluded))));  % skips missing trial #s as appropriate
+    ratns = 1:sum(~ratT.excluded);  % must be 1 to the # of subjects
     
+    cfg.design  = [repmat(trlns,1,numel(ratns)); ...  % 1 2 3 1 2 3 1 2 3
+      reshape(repmat(ratns,numel(trlns),1),1,[])];    % 1 1 1 2 2 2 3 3 3
     cfg.ivar    = 1;  % indep var = trial #
-    cfg.uvar    = 2;  % unit of obs = subject
+    cfg.uvar    = 2;  % unit of obs = rat
     
-    stat{b} = ft_freqstatistics(cfg, smthfreq{b,~omit});
+    stat{b} = ft_freqstatistics(cfg, smthfreq{b,trlns,~ratT.excluded});
     comptime(b,2) = toc(starttime);
     esttime(2) = nanmean([esttime(2); comptime(b,2)]); % average into estimate of how long each block should take
   end
 end
 
-%%% PICKING UP WAY TOO MANY TINY CLUSTERS, BUT I WON'T DEBUG NOW,
-%%% other than trying non-ordered stats...
+error('finish coding')
 
 %% print & plot (top 10/nearly) significant correlations of spectrograms & trl#s
 
@@ -254,8 +234,8 @@ for b = find(~isempty(stat))'
     trange = [stat{b}.time(min(t)) stat{b}.time(max(t))];
     clustpowpertrl = nan(numel(I),size(smthfreq,2));   % aggregate cluster power over trials
     for tr = 1:numel(trlns)
-      trlns(tr) = smthfreq{b,tr}.trialinfo(1,1);
-      clustpowpertrl(:,tr) = smthfreq{b,tr}.powspctrm(I);
+      trlns(tr) = smthfreq{b,tr,r}.trialinfo(1,1);
+      clustpowpertrl(:,tr) = smthfreq{b,tr,r}.powspctrm(I);
     end
     
     fig = figure(b*100+n); clf; fig.WindowStyle = 'docked';
@@ -305,7 +285,7 @@ for b = find(~isempty(stat))'
     trange = [stat{b}.time(min(t)) stat{b}.time(max(t))];
     clustpowpertrl = nan(numel(I),size(smthfreq,2));   % aggregate cluster power over trials
     for tr = 1:numel(trlns)
-      clustpowpertrl(:,tr) = smthfreq{b,tr}.powspctrm(I);
+      clustpowpertrl(:,tr) = smthfreq{b,tr,r}.powspctrm(I);
     end
     
     fig = figure(b*100+n); clf; fig.WindowStyle = 'docked';
