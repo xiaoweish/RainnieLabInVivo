@@ -17,7 +17,7 @@ AllSteps = [PreProcSteps, SigProcSteps, StatTestSteps];
 errlog = cell(size(ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
 done = false(size(errlog));
-done(1,1:2) = true;
+done(1,:) = true;
 
 outputs = cell(size(ratT,1)+1, numel(AllSteps));
 
