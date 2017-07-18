@@ -52,10 +52,11 @@ end
 
 %% loop through main blocks, loading data
 
-freq      = cell(6,7);      % 7 tones per block:  begin & end of each recording
-smthfreq   = cell(size(freq));    % smoothed and downsampled time axis
+freq      = cell(6,10);   % 7-10 tones per block:  begin & end of each recording
+smthfreq  = cell(size(freq));     % smoothed and downsampled time axis
 comptime  = nan(size(freq,1),3);  % 3 steps:  prep data, run stats, plot results
-esttime   = [802, 1066, 372.6];  % each step's estimated comptime (s) per block
+esttime   = [802, 1935, 16.1];    % each step's estimated comptime (s) per block
+% esttime = nanmean(comptime,1);  % average of past calculations
 
 for b = 1:numel(blksof7names)
   starttime = tic;
@@ -65,7 +66,7 @@ for b = 1:numel(blksof7names)
   p = ceil(b/2);  % convert block to phase
   
   if rem(b,2) == 1  % odd #s
-    tones = 1:7;                        % 1st 7 of each recording
+    tones = 1:10;                       % 1st 10 of each recording
   else              % even #s
     tones = expected(p)-6:expected(p);  % last 7 of each recording
   end
@@ -144,20 +145,20 @@ for b = 1:numel(blksof7names)
     mtmc = get_cfg_TEM('mtmconvol','OrigFear');
     
     smthfreq{b,tr} = freq{b,tr};
-    smthfreq{b,tr}.time = -60:0.25:60;
-    smthfreq{b,tr}.freq = mtmc.foi;
+    smthfreq{b,tr}.time = -60:0.5:60;   % 5s windows shifting by 0.5s
+    smthfreq{b,tr}.freq = mtmc.foi(mtmc.foi-mtmc.tapsmofrq > freq{b,tr}.freq(1) ...
+      & mtmc.foi+mtmc.tapsmofrq < freq{b,tr}.freq(end));  % where full range is available to average
     smthfreq{b,tr}.powspctrm = nan(size(freq{b,tr}.powspctrm,1), ...
       numel(smthfreq{b,tr}.freq), numel(smthfreq{b,tr}.time));
     for t = 1:numel(smthfreq{b,tr}.time)
-      tndx = abs(freq{b,tr}.time-smthfreq{b,tr}.time(t)) < ...
-        mean(diff(smthfreq{b,tr}.time));
+      tndx = abs(freq{b,tr}.time-smthfreq{b,tr}.time(t)) < 2.5;   % +/-2.5s
       if ~any(tndx)
         warning('no times selected')
         keyboard
       end
       for f = 1:numel(smthfreq{b,tr}.freq)
         fndx = abs(freq{b,tr}.freq-smthfreq{b,tr}.freq(f)) < ...
-          mtmc.tapsmofrq(f);
+          mtmc.tapsmofrq(f);  % +/-w
         if ~any(fndx)
           warning('no frequencies selected')
           keyboard
@@ -211,7 +212,7 @@ for b = 1:size(smthfreq,1)
     cfg.statistic         = 'ft_statfun_indepsamplesregrT';
     
     waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(smthfreq,1)), wb, ...
-      ['Running ' cfg.statistic ' on ' blksof7names{b} ...
+      ['Running ' cfg.statistic(12:end) ' on ' blksof7names{b} ...
       ' wavelet spectrograms for rat #' num2str(ratT.ratnums(r))]);
     
     cfg.method            = 'montecarlo';
@@ -219,7 +220,7 @@ for b = 1:size(smthfreq,1)
     cfg.clusteralpha      = 0.025;
     cfg.clusterstatistic  = 'maxsum';
     cfg.clusterthreshold  = 'nonparametric_individual';   % essential for reasonable thresholds!
-    cfg.minnbchan         = 1;
+    cfg.minnbchan         = 2;
     cfg.tail              = 0;
     cfg.clustertail       = 0;
     cfg.alpha             = 0.025;
@@ -240,7 +241,7 @@ end
 
 %% print & plot (top 10/nearly) significant correlations of spectrograms & trl#s
 
-for b = find(~isempty(stat))'
+for b = find(~cellfun(@isempty,stat))'
   starttime = tic;
   waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(smthfreq,1)), wb, ...
     ['Plotting results of ' stat{b}.cfg.statistic ' on ' blksof7names{b} ...
@@ -266,7 +267,6 @@ for b = find(~isempty(stat))'
   disp([newline 'Found clusters with significant positive (' ...
     num2str(pos.n) ') and negative (' num2str(neg.n) ')' newline ...
     'correlations with trial #s within ' blksof7names{b} newline])
-  trlns = nan(1,size(smthfreq,2));
   
   cfg =[];
   cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
@@ -288,11 +288,14 @@ for b = find(~isempty(stat))'
     ch = unique(ch); f = unique(f); t = unique(t);  % have to use a block around these, rather than individual pixels, due to memory issues
     frange = [stat{b}.freq(min(f)) stat{b}.freq(max(f))];
     trange = [stat{b}.time(min(t)) stat{b}.time(max(t))];
+    trlns = nan(1,size(smthfreq,2));
     clustpowpertrl = nan(numel(I),size(smthfreq,2));   % aggregate cluster power over trials
-    for tr = 1:numel(trlns)
+    for tr = find(~cellfun(@isempty,smthfreq(b,:)))
       trlns(tr) = smthfreq{b,tr}.trialinfo(1,1);
       clustpowpertrl(:,tr) = smthfreq{b,tr}.powspctrm(I);
     end
+    clustpowpertrl(:,isnan(trlns)) = [];
+    trlns(isnan(trlns)) = [];
     
     fig = figure(b*100+n); clf; fig.WindowStyle = 'docked';
     fig.PaperPositionMode = 'auto';
@@ -339,10 +342,14 @@ for b = find(~isempty(stat))'
     ch = unique(ch); f = unique(f); t = unique(t);  % have to use a block around these, rather than individual pixels, due to memory issues
     frange = [stat{b}.freq(min(f)) stat{b}.freq(max(f))];
     trange = [stat{b}.time(min(t)) stat{b}.time(max(t))];
+    trlns = nan(1,size(smthfreq,2));
     clustpowpertrl = nan(numel(I),size(smthfreq,2));   % aggregate cluster power over trials
-    for tr = 1:numel(trlns)
+    for tr = find(~cellfun(@isempty,smthfreq(b,:)))
+      trlns(tr) = smthfreq{b,tr}.trialinfo(1,1);
       clustpowpertrl(:,tr) = smthfreq{b,tr}.powspctrm(I);
     end
+    clustpowpertrl(:,isnan(trlns)) = [];
+    trlns(isnan(trlns)) = [];
     
     fig = figure(b*100+n); clf; fig.WindowStyle = 'docked';
     fig.PaperPositionMode = 'auto';
