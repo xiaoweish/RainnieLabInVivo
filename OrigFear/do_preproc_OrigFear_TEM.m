@@ -118,14 +118,20 @@ else
   
   [~, artifact.large] = ft_artifact_zvalue(cfg,data);
   
-  %% remove shock time/large/clipping artifacts, & any NaNs (which break the ICA)
+  %% preview & then remove shock time/large/clipping artifacts, & any NaNs 
+  % (which break the ICA)
   
   cfg = [];
   cfg.artfctdef.shock.artifact  = artifact.shock;
   cfg.artfctdef.clip.artifact   = artifact.clip;
   cfg.artfctdef.large.artifact  = artifact.large;
   cfg.artfctdef.nan.artifact    = artifact_nan_TEM(data);
-  % ft_databrowser(cfg,data)  % preview if desired
+  
+  cfg = ft_databrowser(cfg,data);  % preview if desired
+  artifact = cfg.artfctdef;   % copy all, including any added visual artifacts
+  
+  cfg = [];
+  cfg.artfctdef                 = artifact;
   cfg.artfctdef.reject          = 'partial';
   cfg.artfctdef.minaccepttim    = 4;
   cfg.outputfile                = outputfile;

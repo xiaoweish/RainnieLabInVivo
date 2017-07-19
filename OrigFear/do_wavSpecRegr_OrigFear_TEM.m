@@ -55,13 +55,13 @@ end
 freq      = cell(6,10);   % 7-10 tones per block:  begin & end of each recording
 smthfreq  = cell(size(freq));     % smoothed and downsampled time axis
 comptime  = nan(size(freq,1),3);  % 3 steps:  prep data, run stats, plot results
-esttime   = [802, 1935, 16.1];    % each step's estimated comptime (s) per block
+esttime   = [802, 454, 11.6];     % each step's estimated comptime (s) per block
 % esttime = nanmean(comptime,1);  % average of past calculations
 
 for b = 1:numel(blksof7names)
   starttime = tic;
   waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(freq,1)), wb, ...
-    ['Preparing ' blksof7names{b} ' data for wavelet decomposition']);
+    ['Preparing ' blksof7names{b} ' wavelet spectrograms for regression analysis']);
   
   p = ceil(b/2);  % convert block to phase
   
@@ -190,11 +190,9 @@ for b = 1:size(smthfreq,1)
   %% make sure all trials were done
   
   omit = cellfun(@isempty,smthfreq(b,:));
-  if sum(omit) > 1
-    warning([num2str(sum(omit)) ' trials'' data are missing from ' blksof7names{b}])
+  if sum(~omit) < 6
+    warning([blksof7names{b} ' only has ' num2str(sum(~omit)) ' trials'])
     keyboard
-  elseif sum(omit) == 1   % this will happen at least once & is fine
-    warning(['One trial''s data are missing from ' blksof7names{b}])
   end
   
   %% define & check for outputfile
@@ -204,9 +202,9 @@ for b = 1:size(smthfreq,1)
     filesep blksof7names{b} '_ICA_' num2str(ratT.ratnums(r)) ...
     'stat_indepsamplesregrT_NPindiv_ordered.mat'];
   
-  if existfile_TEM(cfg.outputfile)
-    stat{b} = rmvlargefields_TEM(cfg.outputfile);
-  else
+%   if existfile_TEM(cfg.outputfile)
+%     stat{b} = rmvlargefields_TEM(cfg.outputfile);
+%   else
     starttime = tic;  % only time computation, not just loading files
     
     cfg.statistic         = 'ft_statfun_indepsamplesregrT';
@@ -236,7 +234,7 @@ for b = 1:size(smthfreq,1)
     stat{b} = ft_freqstatistics(cfg, smthfreq{b,~omit});
     comptime(b,2) = toc(starttime);
     esttime(2) = nanmean([esttime(2); comptime(b,2)]); % average into estimate of how long each block should take
-  end
+%   end
 end
 
 %% print & plot (top 10/nearly) significant correlations of spectrograms & trl#s
