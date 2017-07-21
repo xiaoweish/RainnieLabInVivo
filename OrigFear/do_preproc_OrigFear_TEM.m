@@ -220,24 +220,34 @@ clearvars timax merged_ic_data
 %% visualize results in the frequency domain
 
 cfg = []; cfg.toilim = [-65 65]; ic_data = ft_redefinetrial(cfg,ic_data);
+ic_data.trial = {[ic_data.trial{:}]};   % concatenate into 1 trial
+ic_data.time = {(1:size(ic_data.trial{1},2))/1000};   % reconstruct time axis
 cfg = get_cfg_TEM('wav','OrigFear');
-cfg.output = 'pow'; cfg.keeptrials = 'no';
+cfg.output = 'pow'; cfg.keeptrials = 'no'; cfg.pad = 'nextpow2';
+cfg.gwidth = 3*pi;  % increases time smoothing w/out affecting freq smoothing,
+cfg.wavlen = (cfg.gwidth .* cfg.width) ./ (pi .* cfg.foi);  % just FYI, not needed by ft_freqanalysis
+tstep = floor(cfg.wavlen(end)/2*fsample)/fsample;   % next smaller # of samples, from half the shortest wavelet length,
+cfg.toi = ic_data.time{1}(1):tstep:ic_data.time{1}(end);  % allowing time windows to overlap by >= 50%
+if numel(cfg.toi) > 1.4177e+06  % max size of time dim in complex array w/ 16 components & 167 frequencies
+  error('will run out of memory')
+end
 cfg_math = []; cfg_math.parameter = 'powspctrm'; 
 cfg_math.operation = '10*log10(x1)';
 cfg_plot = []; cfg_plot.colormap = jet;
 cfg_plot.showlabels = 'yes'; cfg_plot.layout = 'ordered'; 
-freqtime = nan(size(data.trial));
-for tr = 1:numel(data.trial)
-  tic
-  cfg.trials = find(ismember(ic_data.trialinfo,data.trialinfo(tr,:),'rows'));
+% freqtime = nan(size(data.trial));
+% for tr = 1:numel(data.trial)
+%   tic
+%   cfg.trials = find(ismember(ic_data.trialinfo,data.trialinfo(tr,:),'rows'));
   freq = ft_math(cfg_math,ft_freqanalysis(cfg,ic_data));
   cfg_plot.zlim = quantile(freq.powspctrm(:), ...
-    [1/numel(freq.label) 1-1/numel(freq.time)]);
-  fig = figure(100+tr); clf; fig.WindowStyle = 'docked';
-  title(num2str(data.trialinfo(tr,:)));
-  ft_multiplotTFR(cfg_plot,freq); colorbar
+    [1/numel(freq.label) 1-1/numel(freq.label)]);
+for c = 1:numel(ic_data.label)
+  fig = figure(100+c); clf; fig.WindowStyle = 'docked';
+  cfg_plot.channel = ic_data.label{c};
+  ft_singleplotTFR(cfg_plot,freq); colorbar
   [~,sys] = memory;
-  freqtime(tr) = toc  % 256s/trial for 1st 8 trials w/ mtmconvol, 85s/trial for 1st 3 trials w/ wavelet
+%   freqtime(c) = toc  % 256s/trial for 1st 8 trials w/ mtmconvol, 85s/trial for 1st 3 trials w/ wavelet
   if sys.PhysicalMemory.Available < sys.PhysicalMemory.Total/2
     warning('high memory usage')
     keyboard % make some decisions & close some figures
