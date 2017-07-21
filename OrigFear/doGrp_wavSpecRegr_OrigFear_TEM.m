@@ -37,7 +37,7 @@ for b = 1:numel(blksof7names)
     tones = expected(p)-6:expected(p);  % last 7 of each recording
   end
   
-  for r = find(~ratT.excluded)'
+  for r = 1:3 % find(~ratT.excluded)'
     for tr = 1:numel(tones)   % trial # within block
       %% define trial inputfile
       
@@ -105,9 +105,9 @@ for b = 1:numel(blksof7names)
       %% check for too many NaNs
       
       if sum(isnan(smthfreq{b,tr,r}.powspctrm(:)))/numel(smthfreq{b,tr,r}.powspctrm) ...
-          >= 0.25  % 30s - could be whole before, during, or after tone period
+          >= 0.2  % 24s - could be most of a before, during, or after tone period
         warning(['trial #' num2str(tn) ' of ' phases{p} ...
-          ' skipped because more than 25% of the spectrogram is NaNs'])
+          ' skipped because more than 20% of the spectrogram is NaNs'])
         smthfreq{b,tr,r} = [];
       end
     end
