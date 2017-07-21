@@ -13,13 +13,17 @@ function [output] = doGrp_wavSpecRegr_OrigFear_TEM
 
 global datafolder figurefolder ratT stimuli phases blksof7names expected regions
 
+if isempty(ratT)
+  info_origfear
+end
+
 %% create waitbar
 
 wb = waitbar(0, 'Preparing for group wavelet spectrogram analysis');
 
 %% loop through main blocks, loading data
 
-freq      = cell(6,7,size(ratT,1));   % 7 tones per block:  begin & end of each recording
+freq      = cell(6,7,3); % size(ratT,1));   % 7 tones per block:  begin & end of each recording
 smthfreq  = cell(size(freq));     % smoothed and downsampled time axis
 comptime  = nan(size(freq,1),3);  % 3 steps:  prep data, run stats, plot results
 esttime   = [1098, 1066, 372.6];  % each step's estimated comptime (s) per block
@@ -32,7 +36,7 @@ for b = 1:numel(blksof7names)
   p = ceil(b/2);  % convert block to phase
   
   if rem(b,2) == 1  % odd #s
-    tones = 1:7;                        % 1st 7 of each recording
+    tones = 1:10;                       % 1st 10 of each recording
   else              % even #s
     tones = expected(p)-6:expected(p);  % last 7 of each recording
   end
@@ -97,7 +101,8 @@ for b = 1:numel(blksof7names)
       
       for rrc = 1:numel(regions)
         if ~strcmp(ratT.(regions{rrc}){r},'none')   % don't pad w/ NaNs, as this will cause the stats to come out NaNs
-          freq.label{ismember(freq.label, ratT.(regions{rrc}){r})} = ...
+          smthfreq{b,tr,r}.label{ ...
+            ismember(smthfreq{b,tr,r}.label, ratT.(regions{rrc}){r})} = ...
             regions{rrc};
         end
       end
@@ -126,11 +131,11 @@ stat = cell(size(smthfreq,1),1);
 for b = 1:size(smthfreq,1)
   %% make sure all trials were done for all rats
   
-  omit = cellfun(@isempty,smthfreq(b,:,~ratT.excluded));
-  if sum(omit) > 1
-    warning([num2str(sum(omit)) ' trials'' data are missing from ' blksof7names{b}])
+  omit = cellfun(@isempty,smthfreq(b,:,:)); %~ratT.excluded));
+  if sum(omit(:)) > 1
+    warning([num2str(sum(omit(:))) ' trials'' data are missing from ' blksof7names{b}])
     keyboard
-  elseif sum(omit) == 1   % this will happen at least once & is fine
+  elseif sum(omit(:)) == 1   % this will happen at least once & is fine
     warning(['One trial''s data are missing from ' blksof7names{b}])
   end
   
@@ -165,15 +170,15 @@ for b = 1:size(smthfreq,1)
     cfg.neighbours        = [];   % use time/freq info only in determining clusters
     cfg.parameter         = 'powspctrm';
     
-    trlns = find(~any(cellfun(@isempty,smthfreq(b,:,~ratT.excluded))));  % skips missing trial #s as appropriate
-    ratns = 1:sum(~ratT.excluded);  % must be 1 to the # of subjects
+    trlns = find(~any(cellfun(@isempty,smthfreq(b,:,:)))); %~ratT.excluded))));  % skips missing trial #s as appropriate
+    ratns = 1:3; %sum(~ratT.excluded);  % must be 1 to the # of subjects
     
     cfg.design  = [repmat(trlns,1,numel(ratns)); ...  % 1 2 3 1 2 3 1 2 3
       reshape(repmat(ratns,numel(trlns),1),1,[])];    % 1 1 1 2 2 2 3 3 3
     cfg.ivar    = 1;  % indep var = trial #
     cfg.uvar    = 2;  % unit of obs = rat
     
-    stat{b} = ft_freqstatistics(cfg, smthfreq{b,trlns,~ratT.excluded});
+    stat{b} = ft_freqstatistics(cfg, smthfreq{b,trlns,:}); %~ratT.excluded});
     comptime(b,2) = toc(starttime);
     esttime(2) = nanmean([esttime(2); comptime(b,2)]); % average into estimate of how long each block should take
   end
