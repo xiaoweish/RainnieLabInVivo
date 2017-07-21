@@ -209,24 +209,26 @@ fig = figure(c+1); clf; fig.WindowStyle = 'docked';
 % subplot(3,1,1); imagesc(cmeans'); colormap(jet); colorbar;
 ax = subplot(2,1,1); imagesc(cstds'); colormap(jet); colorbar; 
 ax.CLim = quantile(cstds(:),[1/size(cstds,1) 1-1/size(cstds,1)]);
-ax.XTick = find(duringtrls);
+ax.XTick = find(duringtrls); title('Component Standard Deviations')
 ax.XTickLabel = cellstr(num2str(merged_ic_data.trialinfo(duringtrls,1)));
 ax = subplot(2,1,2); imagesc(cskews'); colormap(jet); colorbar;
 ax.CLim = quantile(cskews(:),[1/size(cskews,1) 1-1/size(cskews,1)]);
-ax.XTick = find(duringtrls);
+ax.XTick = find(duringtrls); title('Component Skews')
 ax.XTickLabel = cellstr(num2str(merged_ic_data.trialinfo(duringtrls,1)));
 clearvars timax merged_ic_data
 
 %% visualize results in the frequency domain
 
 cfg = []; cfg.toilim = [-65 65]; ic_data = ft_redefinetrial(cfg,ic_data);
-cfg = get_cfg_TEM('mtmconvol','OrigFear');
-cfg.output = 'pow';
+cfg = get_cfg_TEM('wav','OrigFear');
+cfg.output = 'pow'; cfg.keeptrials = 'no';
 cfg_math = []; cfg_math.parameter = 'powspctrm'; 
 cfg_math.operation = '10*log10(x1)';
 cfg_plot = []; cfg_plot.colormap = jet;
 cfg_plot.showlabels = 'yes'; cfg_plot.layout = 'ordered'; 
+freqtime = nan(size(data.trial));
 for tr = 1:numel(data.trial)
+  tic
   cfg.trials = find(ismember(ic_data.trialinfo,data.trialinfo(tr,:),'rows'));
   freq = ft_math(cfg_math,ft_freqanalysis(cfg,ic_data));
   cfg_plot.zlim = quantile(freq.powspctrm(:), ...
@@ -235,6 +237,7 @@ for tr = 1:numel(data.trial)
   title(num2str(data.trialinfo(tr,:)));
   ft_multiplotTFR(cfg_plot,freq); colorbar
   [~,sys] = memory;
+  freqtime(tr) = toc  % 256s/trial for 1st 8 trials w/ mtmconvol, 85s/trial for 1st 3 trials w/ wavelet
   if sys.PhysicalMemory.Available < sys.PhysicalMemory.Total/2
     warning('high memory usage')
     keyboard % make some decisions & close some figures
