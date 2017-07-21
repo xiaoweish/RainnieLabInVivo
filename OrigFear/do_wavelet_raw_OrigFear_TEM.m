@@ -43,7 +43,7 @@ inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
 data = rmvlargefields_TEM(inputfile);   % strip excess historical metadata
 
 comptime = nan(numel(data.trial),1);
-esttime = 7644;  % in s, based on 1st run:  sum(comptime)
+esttime = 1589;  % in s, based on 1st run:  sum(comptime)
 
 if ~isfield(data,'fsample') || isempty(data.fsample)
   data.fsample = fsample;
