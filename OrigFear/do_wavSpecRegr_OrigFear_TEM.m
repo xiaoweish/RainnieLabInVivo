@@ -108,8 +108,8 @@ for b = 1:numel(blksof7names)
       
       if b == 2
         for f = 1:numel(freq{b,tr}.freq)
-          badt = freq{b,tr}.time > 29.5 - wavlen(f) & ...
-            freq{b,tr}.time < 30 + wavlen(f);
+          badt = freq{b,tr}.time > 29 - wavlen(f) & ...
+            freq{b,tr}.time < 32 + wavlen(f);
           freq{b,tr}.powspctrm(:,f,badt) = NaN;
         end
       end
@@ -169,7 +169,7 @@ for b = 1:numel(blksof7names)
       end
     end
     if sum(isnan(smthfreq{b,tr}.powspctrm(:)))/numel(smthfreq{b,tr}.powspctrm) ...
-        >= 0.25  % 30s - could be whole before, during, or after tone period
+        >= 0.2  % 24s - could be most of a before, during, or after tone period
       warning(['trial #' num2str(tn) ' of ' phases{p} ...
         ' skipped because more than 25% of the spectrogram is NaNs'])
       smthfreq{b,tr} = [];
