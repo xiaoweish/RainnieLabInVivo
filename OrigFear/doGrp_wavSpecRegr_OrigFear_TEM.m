@@ -57,41 +57,35 @@ for b = 1:numel(blksof7names)
       
       freq{b,tr,r} = rmvlargefields_TEM(inputfile);
       
-    %% smooth & downsample time axis, use linear change in freq smoothing
-    
-    mtmc = get_cfg_TEM('mtmconvol','OrigFear');
-    
-    smthfreq{b,tr} = freq{b,tr};
-    smthfreq{b,tr}.time = -60:0.5:60;   % 5s windows shifting by 0.5s
-    smthfreq{b,tr}.freq = mtmc.foi(mtmc.foi-mtmc.tapsmofrq > freq{b,tr}.freq(1) ...
-      & mtmc.foi+mtmc.tapsmofrq < freq{b,tr}.freq(end));  % where full range is available to average
-    smthfreq{b,tr}.powspctrm = nan(size(freq{b,tr}.powspctrm,1), ...
-      numel(smthfreq{b,tr}.freq), numel(smthfreq{b,tr}.time));
-    for t = 1:numel(smthfreq{b,tr}.time)
-      tndx = abs(freq{b,tr}.time-smthfreq{b,tr}.time(t)) < 2.5;   % +/-2.5s
-      if ~any(tndx)
-        warning('no times selected')
-        keyboard
-      end
-      for f = 1:numel(smthfreq{b,tr}.freq)
-        fndx = abs(freq{b,tr}.freq-smthfreq{b,tr}.freq(f)) < ...
-          mtmc.tapsmofrq(f);  % +/-w
-        if ~any(fndx)
-          warning('no frequencies selected')
+      %% smooth & downsample time axis, use linear change in freq smoothing
+      
+      mtmc = get_cfg_TEM('mtmconvol','OrigFear');
+      
+      smthfreq{b,tr,r} = freq{b,tr,r};
+      smthfreq{b,tr,r}.time = -60:0.5:60;   % 5s windows shifting by 0.5s
+      smthfreq{b,tr,r}.freq = mtmc.foi(mtmc.foi-mtmc.tapsmofrq > freq{b,tr,r}.freq(1) ...
+        & mtmc.foi+mtmc.tapsmofrq < freq{b,tr,r}.freq(end));  % where full range is available to average
+      smthfreq{b,tr,r}.powspctrm = nan(size(freq{b,tr,r}.powspctrm,1), ...
+        numel(smthfreq{b,tr,r}.freq), numel(smthfreq{b,tr,r}.time));
+      for t = 1:numel(smthfreq{b,tr,r}.time)
+        tndx = abs(freq{b,tr,r}.time-smthfreq{b,tr,r}.time(t)) < 2.5;   % +/-2.5s
+        if ~any(tndx)
+          warning('no times selected')
           keyboard
         end
-        smthfreq{b,tr}.powspctrm(:,f,t) = median(...  % to preserve sharp changes & avoid biasing by skew
-          reshape(freq{b,tr}.powspctrm(:,fndx,tndx), ...
-          size(freq{b,tr}.powspctrm,1),[]), 2,'omitnan');
+        for f = 1:numel(smthfreq{b,tr,r}.freq)
+          fndx = abs(freq{b,tr,r}.freq-smthfreq{b,tr,r}.freq(f)) < ...
+            mtmc.tapsmofrq(f);  % +/-w
+          if ~any(fndx)
+            warning('no frequencies selected')
+            keyboard
+          end
+          smthfreq{b,tr,r}.powspctrm(:,f,t) = median(...  % to preserve sharp changes & avoid biasing by skew
+            reshape(freq{b,tr,r}.powspctrm(:,fndx,tndx), ...
+            size(freq{b,tr,r}.powspctrm,1),[]), 2,'omitnan');
+        end
       end
-    end
-    if sum(isnan(smthfreq{b,tr}.powspctrm(:)))/numel(smthfreq{b,tr}.powspctrm) ...
-        >= 0.25  % 30s - could be whole before, during, or after tone period
-      warning(['trial #' num2str(tn) ' of ' phases{p} ...
-        ' skipped because more than 25% of the spectrogram is NaNs'])
-      smthfreq{b,tr} = [];
-    end
-  
+      
       %% select best 2 region-representative channels
       
       cfg = [];
@@ -100,14 +94,14 @@ for b = 1:numel(blksof7names)
       smthfreq{b,tr,r} = ft_selectdata(cfg,smthfreq{b,tr,r});
       
       %% rename each channel to the region it represents
-        
-        for rrc = 1:numel(regions)
-          if ~strcmp(ratT.(regions{rrc}){r},'none')   % don't pad w/ NaNs, as this will cause the stats to come out NaNs
-            freq.label{ismember(freq.label, ratT.(regions{rrc}){r})} = ...
-              regions{rrc};
-          end
+      
+      for rrc = 1:numel(regions)
+        if ~strcmp(ratT.(regions{rrc}){r},'none')   % don't pad w/ NaNs, as this will cause the stats to come out NaNs
+          freq.label{ismember(freq.label, ratT.(regions{rrc}){r})} = ...
+            regions{rrc};
         end
-        
+      end
+      
       %% check for too many NaNs
       
       if sum(isnan(smthfreq{b,tr,r}.powspctrm(:)))/numel(smthfreq{b,tr,r}.powspctrm) ...

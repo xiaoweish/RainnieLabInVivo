@@ -171,7 +171,7 @@ for b = 1:numel(blksof7names)
     if sum(isnan(smthfreq{b,tr}.powspctrm(:)))/numel(smthfreq{b,tr}.powspctrm) ...
         >= 0.2  % 24s - could be most of a before, during, or after tone period
       warning(['trial #' num2str(tn) ' of ' phases{p} ...
-        ' skipped because more than 25% of the spectrogram is NaNs'])
+        ' skipped because more than 20% of the spectrogram is NaNs'])
       smthfreq{b,tr} = [];
     end
   end
