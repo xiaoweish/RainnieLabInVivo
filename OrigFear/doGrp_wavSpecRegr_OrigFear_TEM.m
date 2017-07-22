@@ -173,7 +173,7 @@ for b = 1:size(smthfreq,1)
     trlns = find(~any(cellfun(@isempty,smthfreq(b,:,:)))); %~ratT.excluded))));  % skips missing trial #s as appropriate
     ratns = 1:3; %sum(~ratT.excluded);  % must be 1 to the # of subjects
     
-    cfg.design  = [repmat(trlns,1,numel(ratns)); ...  % 1 2 3 1 2 3 1 2 3
+    cfg.design  = [repmat(trlns(:)',1,numel(ratns)); ...  % 1 2 3 1 2 3 1 2 3
       reshape(repmat(ratns,numel(trlns),1),1,[])];    % 1 1 1 2 2 2 3 3 3
     cfg.ivar    = 1;  % indep var = trial #
     cfg.uvar    = 2;  % unit of obs = rat

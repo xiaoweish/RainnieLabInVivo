@@ -82,9 +82,9 @@ for b = 1:numel(blksof7names)
     
     %% load dB transformed inputfile, if it exists
     
-    if existfile_TEM(inputfile2)
-      freq{b,tr} = rmvlargefields_TEM(inputfile2);
-    else
+%     if existfile_TEM(inputfile2)
+%       freq{b,tr} = rmvlargefields_TEM(inputfile2);
+%     else
       %% load fourier inputfile & transform it
       
       inputfile1 = strrep(inputfile2,'dB','fourier');
@@ -138,7 +138,7 @@ for b = 1:numel(blksof7names)
       
       freq{b,tr} = ft_math(cfg,freq{b,tr});
       
-    end
+%     end
     
     %% smooth & downsample time axis, use linear change in freq smoothing
     
