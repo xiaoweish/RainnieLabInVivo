@@ -31,7 +31,7 @@ esttime   = [1098, 1066, 372.6];  % each step's estimated comptime (s) per block
 for b = 1:numel(blksof7names)
   starttime = tic;
   waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(freq,1)), wb, ...
-    ['Preparing ' blksof7names{b} ' data for wavelet decomposition']);
+    ['Preparing ' blksof7names{b} ' wavelet spectrograms for regression analysis']);
   
   p = ceil(b/2);  % convert block to phase
   
@@ -170,7 +170,7 @@ for b = 1:size(smthfreq,1)
     cfg.neighbours        = [];   % use time/freq info only in determining clusters
     cfg.parameter         = 'powspctrm';
     
-    trlns = find(~any(cellfun(@isempty,smthfreq(b,:,:)))); %~ratT.excluded))));  % skips missing trial #s as appropriate
+    trlns = find(~any(cellfun(@isempty,smthfreq(b,:,:)),3)); %~ratT.excluded))));  % skips missing trial #s as appropriate
     ratns = 1:3; %sum(~ratT.excluded);  % must be 1 to the # of subjects
     
     cfg.design  = [repmat(trlns(:)',1,numel(ratns)); ...  % 1 2 3 1 2 3 1 2 3
