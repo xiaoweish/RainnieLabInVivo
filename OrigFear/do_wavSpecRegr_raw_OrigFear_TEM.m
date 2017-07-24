@@ -206,39 +206,39 @@ for b = 1:size(smthfreq,1)
     filesep blksof7names{b} '_raw_' num2str(ratT.ratnums(r)) ...
     'stat_indepsamplesregrT_NPindiv_ordered.mat'];
   
-  %   if existfile_TEM(cfg.outputfile)
-  %     stat{b} = rmvlargefields_TEM(cfg.outputfile);
-  %   else
-  starttime = tic;  % only time computation, not just loading files
-  
-  cfg.statistic         = 'ft_statfun_indepsamplesregrT';
-  
-  waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(smthfreq,1)), wb, ...
-    ['Running ' cfg.statistic(12:end) ' on ' blksof7names{b} ...
-    ' wavelet spectrograms for rat #' num2str(ratT.ratnums(r))]);
-  
-  cfg.method            = 'montecarlo';
-  cfg.correctm          = 'cluster';
-  cfg.clusteralpha      = 0.025;
-  cfg.clusterstatistic  = 'maxsum';
-  cfg.clusterthreshold  = 'nonparametric_individual';   % essential for reasonable thresholds!
-  cfg.minnbchan         = 2;
-  cfg.tail              = 0;
-  cfg.clustertail       = 0;
-  cfg.alpha             = 0.025;
-  cfg.numrandomization  = 500;
-  cfg.orderedstats      = 'yes';  % essential for reasonable thresholds!
-  cfg.neighbours        = neighbours;
-  cfg.parameter         = 'powspctrm';
-  
-  cfg.design  = find(~omit);  % skips missing trial #s as appropriate
-  
-  cfg.ivar    = 1;  % uvar = ivar (between-UO)
-  
-  stat{b} = ft_freqstatistics(cfg, smthfreq{b,~omit});
-  comptime(b,2) = toc(starttime);
-  esttime(2) = nanmean([esttime(2); comptime(b,2)]); % average into estimate of how long each block should take
-  %   end
+  if existfile_TEM(cfg.outputfile)
+    stat{b} = rmvlargefields_TEM(cfg.outputfile);
+  else
+    starttime = tic;  % only time computation, not just loading files
+    
+    cfg.statistic         = 'ft_statfun_indepsamplesregrT';
+    
+    waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(smthfreq,1)), wb, ...
+      ['Running ' cfg.statistic(12:end) ' on ' blksof7names{b} ...
+      ' wavelet spectrograms for rat #' num2str(ratT.ratnums(r))]);
+    
+    cfg.method            = 'montecarlo';
+    cfg.correctm          = 'cluster';
+    cfg.clusteralpha      = 0.025;
+    cfg.clusterstatistic  = 'maxsum';
+    cfg.clusterthreshold  = 'nonparametric_individual';   % essential for reasonable thresholds!
+    cfg.minnbchan         = 2;
+    cfg.tail              = 0;
+    cfg.clustertail       = 0;
+    cfg.alpha             = 0.025;
+    cfg.numrandomization  = 500;
+    cfg.orderedstats      = 'yes';  % essential for reasonable thresholds!
+    cfg.neighbours        = neighbours;
+    cfg.parameter         = 'powspctrm';
+    
+    cfg.design  = find(~omit);  % skips missing trial #s as appropriate
+    
+    cfg.ivar    = 1;  % uvar = ivar (between-UO)
+    
+    stat{b} = ft_freqstatistics(cfg, smthfreq{b,~omit});
+    comptime(b,2) = toc(starttime);
+    esttime(2) = nanmean([esttime(2); comptime(b,2)]); % average into estimate of how long each block should take
+  end
 end
 
 %% print & plot (top 10/nearly) significant correlations of spectrograms & trl#s
