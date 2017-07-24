@@ -131,12 +131,16 @@ stat = cell(size(smthfreq,1),1);
 for b = 1:size(smthfreq,1)
   %% make sure all trials were done for all rats
   
-  omit = cellfun(@isempty,smthfreq(b,:,:)); %~ratT.excluded));
-  if sum(omit(:)) > 1
-    warning([num2str(sum(omit(:))) ' trials'' data are missing from ' blksof7names{b}])
-    keyboard
-  elseif sum(omit(:)) == 1   % this will happen at least once & is fine
-    warning(['One trial''s data are missing from ' blksof7names{b}])
+  omit = squeeze(cellfun(@isempty,smthfreq(b,:,:))); %~ratT.excluded));
+  if any(omit(:))
+    omitrats = all(omit,1);   % rats for which all trials are missing
+    omittrls = any(omit(~omitrats,:),2);  % trials for which any non-omitted rats are missing
+    warning([num2str(sum(omitrats)) ' rats'' and ' num2str(sum(omittrls)) ...
+      ' trials'' data are missing from ' blksof7names{b}])
+    if sum(omitrats) > 1 || ...   % 1 rat will be missing all data from last 2 blocks
+        sum(omittrls) > 4   % 3 trials will be missing from every even#ed block, plus one missing from acquisition
+      keyboard  % if more than that, pause and check
+    end
   end
   
   %% define & check for outputfile
@@ -153,7 +157,7 @@ for b = 1:size(smthfreq,1)
     cfg.statistic         = 'ft_statfun_depsamplesregrT';
     
     waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(smthfreq,1)), wb, ...
-      ['Running ' cfg.statistic ' on ' blksof7names{b} ...
+      ['Running ' cfg.statistic(12:end) ' on ' blksof7names{b} ...
       ' wavelet spectrograms for all rats']);
     
     cfg.method            = 'montecarlo';
@@ -170,15 +174,15 @@ for b = 1:size(smthfreq,1)
     cfg.neighbours        = [];   % use time/freq info only in determining clusters
     cfg.parameter         = 'powspctrm';
     
-    trlns = find(~any(squeeze(cellfun(@isempty,smthfreq(b,:,:))),2)); %~ratT.excluded))));  % skips missing trial #s as appropriate
-    ratns = 1:3; %sum(~ratT.excluded);  % must be 1 to the # of subjects
+    trlns = find(~omittrls);    % skips missing trial #s as appropriate
+    ratns = 1:sum(~omitrats);   % must be 1 to the # of subjects
     
     cfg.design  = [repmat(trlns(:)',1,numel(ratns)); ...  % 1 2 3 1 2 3 1 2 3
       reshape(repmat(ratns,numel(trlns),1),1,[])];    % 1 1 1 2 2 2 3 3 3
     cfg.ivar    = 1;  % indep var = trial #
     cfg.uvar    = 2;  % unit of obs = rat
     
-    stat{b} = ft_freqstatistics(cfg, smthfreq{b,trlns,:}); %~ratT.excluded});
+    stat{b} = ft_freqstatistics(cfg, smthfreq{b,~omittrls,~omitrats});
     comptime(b,2) = toc(starttime);
     esttime(2) = nanmean([esttime(2); comptime(b,2)]); % average into estimate of how long each block should take
   end
