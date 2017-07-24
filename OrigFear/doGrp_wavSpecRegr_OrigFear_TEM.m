@@ -170,7 +170,7 @@ for b = 1:size(smthfreq,1)
     cfg.neighbours        = [];   % use time/freq info only in determining clusters
     cfg.parameter         = 'powspctrm';
     
-    trlns = find(~any(cellfun(@isempty,smthfreq(b,:,:)),3)); %~ratT.excluded))));  % skips missing trial #s as appropriate
+    trlns = find(~any(squeeze(cellfun(@isempty,smthfreq(b,:,:))),2)); %~ratT.excluded))));  % skips missing trial #s as appropriate
     ratns = 1:3; %sum(~ratT.excluded);  % must be 1 to the # of subjects
     
     cfg.design  = [repmat(trlns(:)',1,numel(ratns)); ...  % 1 2 3 1 2 3 1 2 3
