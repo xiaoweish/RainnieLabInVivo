@@ -48,9 +48,12 @@ assert(isfield(freq, chnames), 'channel name field is not present in freq')
 if ischar(cfg.channel) && strcmp(cfg.channel,'all')
   chsel = 1:size(freq.(chnames),1);
 elseif ~isnumeric(cfg.channel)
-  [~,chsel] = ismember(join(cfg.channel), join(freq.(chnames)));
+  [~,chsel] = ismember(join(cfg.channel,1), join(freq.(chnames),2));  % join columns into single string per row
 else  % assume they're indices
   chsel = cfg.channel;
+end
+if isempty(chsel) || chsel == 0
+  error('no channels selected')
 end
 
 %% verify dimord & make data selections

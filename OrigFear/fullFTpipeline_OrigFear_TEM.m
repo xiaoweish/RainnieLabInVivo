@@ -106,7 +106,7 @@ for s = 1:numel(StatTestSteps)
     fun = eval(['@doGrp_' StatTestSteps{s} '_OrigFear_TEM']);
     tic
     if nargout(fun) ~= 0
-      outputs{end,sI} = fun;
+      outputs{end,sI} = fun();
     else
       fun(r);
     end

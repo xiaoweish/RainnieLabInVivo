@@ -138,7 +138,7 @@ for b = 1:size(smthfreq,1)
     omittrls = any(omit(:,~omitrats),2);  % trials missing for any non-omitted rats
     warning([num2str(sum(omitrats)) ' rats'' and ' num2str(sum(omittrls)) ...
       ' trials'' data are missing from ' blksof7names{b}])
-    if sum(omitrats) > 1 || ...   % 1 rat will be missing all data from last 2 blocks
+    if sum(omitrats) > 2 || ...   % 1 rat is excluded completely & 1 rat will be missing all data from last 2 blocks
         sum(omittrls) > 4   % 3 trials will be missing from every even#ed block, plus one missing from acquisition
       keyboard  % if more than that, pause and check
     end
@@ -150,9 +150,9 @@ for b = 1:size(smthfreq,1)
   cfg.outputfile  = [datafolder 'wavSpecRegr' filesep blksof7names{b} ...
     '_ICA_stat_depsamplesregrT_NPindiv_ordered.mat'];
   
-  if existfile_TEM(cfg.outputfile)
-    stat{b} = rmvlargefields_TEM(cfg.outputfile);
-  else
+%   if existfile_TEM(cfg.outputfile)
+%     stat{b} = rmvlargefields_TEM(cfg.outputfile);
+%   else
     starttime = tic;  % only time computation, not just loading files
     
     cfg.statistic         = 'ft_statfun_depsamplesregrT';
@@ -186,7 +186,7 @@ for b = 1:size(smthfreq,1)
     stat{b} = ft_freqstatistics(cfg, smthfreq{b,~omittrls,~omitrats});
     comptime(b,2) = toc(starttime);
     esttime(2) = nanmean([esttime(2); comptime(b,2)]); % average into estimate of how long each block should take
-  end
+%   end
 end
 
 %% print & plot (top 10/nearly) significant correlations of spectrograms & trl#s

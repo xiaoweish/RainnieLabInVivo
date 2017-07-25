@@ -42,13 +42,13 @@ for b = 1:numel(blksof7names)
     tones = expected(p)-6:expected(p);  % last 7 of each recording
   end
   
-  for r = 1:3 % find(~ratT.excluded)'
+  for r = find(~ratT.excluded)'
     for tr = 1:numel(tones)   % trial # within block
       %% define trial inputfile
       
       tn = tones(tr);   % trial # within phase
       
-      inputfile = [datafolder 'wavelet' filesep num2str(ratT.ratnums(r)) ...
+      inputfile = [datafolder 'wavelet_raw' filesep num2str(ratT.ratnums(r)) ...
         filesep stimuli{1} num2str(tn) 'of' phases{p} '_raw_' ...
         num2str(ratT.ratnums(r)) 'waveletTFAdB.mat'];
       
@@ -138,7 +138,7 @@ for b = 1:size(smthfreq,1)
     omittrls = any(omit(:,~omitrats),2);  % trials missing for any non-omitted rats
     warning([num2str(sum(omitrats)) ' rats'' and ' num2str(sum(omittrls)) ...
       ' trials'' data are missing from ' blksof7names{b}])
-    if sum(omitrats) > 1 || ...   % 1 rat will be missing all data from last 2 blocks
+    if sum(omitrats) > 2 || ...   % 1 rat is excluded completely & 1 rat will be missing all data from last 2 blocks
         sum(omittrls) > 4   % 3 trials will be missing from every even#ed block, plus one missing from acquisition
       keyboard  % if more than that, pause and check
     end
