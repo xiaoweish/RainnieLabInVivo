@@ -52,7 +52,7 @@ elseif ~isnumeric(cfg.channel)
 else  % assume they're indices
   chsel = cfg.channel;
 end
-if isempty(chsel) || chsel == 0
+if isempty(chsel) || all(chsel == 0)
   error('no channels selected')
 end
 

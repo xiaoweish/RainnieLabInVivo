@@ -150,9 +150,9 @@ for b = 1:size(smthfreq,1)
   cfg.outputfile  = [datafolder 'wavSpecRegr_raw' filesep blksof7names{b} ...
     '_raw_stat_depsamplesregrT_NPindiv_ordered.mat'];
   
-  if existfile_TEM(cfg.outputfile)
-    stat{b} = rmvlargefields_TEM(cfg.outputfile);
-  else
+%   if existfile_TEM(cfg.outputfile)
+%     stat{b} = rmvlargefields_TEM(cfg.outputfile);
+%   else
     starttime = tic;  % only time computation, not just loading files
     
     cfg.statistic         = 'ft_statfun_depsamplesregrT';
@@ -186,7 +186,7 @@ for b = 1:size(smthfreq,1)
     stat{b} = ft_freqstatistics(cfg, smthfreq{b,~omittrls,~omitrats});
     comptime(b,2) = toc(starttime);
     esttime(2) = nanmean([esttime(2); comptime(b,2)]); % average into estimate of how long each block should take
-  end
+%   end
 end
 
 %% print & plot (top 10/nearly) significant correlations of spectrograms & trl#s

@@ -42,21 +42,50 @@ inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
 
 data = rmvlargefields_TEM(inputfile);   % strip excess historical metadata
 
-comptime = nan(numel(data.trial),1);
-esttime = 1589;  % in s, based on 1st run:  sum(comptime)
-
 if ~isfield(data,'fsample') || isempty(data.fsample)
   data.fsample = fsample;
 end
 
+data = ft_datatype_raw(data,'hassampleinfo','yes');   % reconstruct if necessary
+
+%% redefine trials to include at least 75s before & after each tone onset
+% will allow equal data lengths for activation vs. baseline comparison, assumed
+% for later wavSpecRegr stats
+
+% establish current trial definition
+if isfield(data.cfg,'trl')
+  trl = data.cfg.trl;
+else
+  trl = [data.sampleinfo round(cellfun(@min,data.time)'*data.fsample) ...
+    data.trialinfo];
+end
+
+cfg = [];
+cfg.trl = trl;
+for tr = find(cfg.trl(:,4) ~= 1)'  % skip 1st trial of any recording session
+  if cfg.trl(tr,3) > -75*data.fsample
+    adjust = cfg.trl(tr,3) + 75*data.fsample;   % # of samples to shift trials by
+    cfg.trl(tr-1,2) = cfg.trl(tr-1,2) - adjust;
+    cfg.trl(tr,[1 3]) = cfg.trl(tr,[1 3]) - adjust;
+  end
+end
+
+if ~isequal(cfg.trl,trl)  % if different from current trial definition
+  cfg.outputfile = inputfile;   % save back to original filename
+  data = ft_redefinetrial(cfg,data);
+end
+
 %% define baseline outputfile
+
+comptime = nan(numel(data.trial),1);
+esttime = 1589;  % in s, total based on 1st run:  sum(comptime)
 
 outputfile = [datafolder 'wavelet_raw' filesep num2str(ratT.ratnums(r)) ...
   filesep 'Baseline_raw_' num2str(ratT.ratnums(r)) 'waveletTFAfourier.mat'];
 
 %% check if it exists
 
-if ~existfile_TEM(outputfile)
+% if ~existfile_TEM(outputfile)
   %% separate baseline
   
   tic
@@ -106,7 +135,7 @@ if ~existfile_TEM(outputfile)
   
   clearvars freq
   comptime(end) = toc;
-end
+% end
 
 %% trim tone-trials to core wav.pad time
 
@@ -135,9 +164,12 @@ for tr = 1:size(trlinfo,1)  % trial # across all phases
     filesep stimuli{s} num2str(tn) 'of' phases{p} '_raw_' ...
     num2str(ratT.ratnums(r)) 'waveletTFAfourier.mat'];
   
-  %% check if it exists
-  
-  if ~existfile_TEM(outputfile)
+%   %% check if it exists
+%   
+%   if existfile_TEM(outputfile)
+%     continue  % to next trial
+%   end
+
     %% calculate trial spectrogram
     
   tic
@@ -157,8 +189,9 @@ for tr = 1:size(trlinfo,1)  % trial # across all phases
     comptime(tr) = toc;
     esttime = (numel(comptime)+19)*sum(comptime,'omitnan')/(20+tr);
 
-  end
 end
+
+%% clean up
 
 output = comptime;
 close(wb)
