@@ -11,7 +11,8 @@ function [output] = doGrp_wavSpecRegr_OrigFear_TEM
 
 %% declare global variables
 
-global datafolder figurefolder ratT stimuli phases blksof7names expected regions
+global datafolder configfolder figurefolder ratT fsample stimuli phases ...
+  intervals blkedges blknames mainblocks blksof7names expected regions
 
 if isempty(ratT)
   info_origfear
@@ -23,7 +24,7 @@ wb = waitbar(0, 'Preparing for group wavelet spectrogram analysis');
 
 %% loop through main blocks, loading data
 
-freq      = cell(6,7,3); % size(ratT,1));   % 7 tones per block:  begin & end of each recording
+freq      = cell(6,10,3); % size(ratT,1));   % 7-10 tones per block:  begin & end of each recording
 smthfreq  = cell(size(freq));     % smoothed and downsampled time axis
 comptime  = nan(size(freq,1),3);  % 3 steps:  prep data, run stats, plot results
 esttime   = [1098, 1066, 372.6];  % each step's estimated comptime (s) per block
@@ -129,12 +130,12 @@ end
 stat = cell(size(smthfreq,1),1);
 
 for b = 1:size(smthfreq,1)
-  %% make sure all trials were done for all rats
+  %% determine which trials & rats to omit from stats due to missing data
   
-  omit = squeeze(cellfun(@isempty,smthfreq(b,:,:))); %~ratT.excluded));
+  omit = squeeze(cellfun(@isempty,smthfreq(b,:,:)));
   if any(omit(:))
     omitrats = all(omit,1);   % rats for which all trials are missing
-    omittrls = any(omit(~omitrats,:),2);  % trials for which any non-omitted rats are missing
+    omittrls = any(omit(:,~omitrats),2);  % trials missing for any non-omitted rats
     warning([num2str(sum(omitrats)) ' rats'' and ' num2str(sum(omittrls)) ...
       ' trials'' data are missing from ' blksof7names{b}])
     if sum(omitrats) > 1 || ...   % 1 rat will be missing all data from last 2 blocks
@@ -165,7 +166,7 @@ for b = 1:size(smthfreq,1)
     cfg.clusteralpha      = 0.025;
     cfg.clusterstatistic  = 'maxsum';
     cfg.clusterthreshold  = 'nonparametric_individual';   % essential for reasonable thresholds!
-    cfg.minnbchan         = 1;
+    cfg.minnbchan         = 0;  % required when there are no neighbors given
     cfg.tail              = 0;
     cfg.clustertail       = 0;
     cfg.alpha             = 0.025;
@@ -193,11 +194,11 @@ end
 for b = find(~isempty(stat))'
   starttime = tic;
   waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(smthfreq,1)), wb, ...
-    ['Plotting results of ' stat{b}.cfg.statistic ' on ' blksof7names{b} ...
+    ['Plotting results of ' stat{b}.cfg.statistic(12:end) ' on ' blksof7names{b} ...
     ' wavelet spectrograms for rat #' num2str(ratT.ratnums(r))]);
   
   pos = [];
-  if isempty(stat{b}.posclusters)
+  if ~isfield(stat{b},'posclusters') || isempty(stat{b}.posclusters)
     pos.n = 0;
     pos.I = [];  % no index because there are no clusters
   else
@@ -205,7 +206,7 @@ for b = find(~isempty(stat))'
     pos.n = find(pos.p > 0.025,1,'first') - 1;
   end
   neg = [];
-  if isempty(stat{b}.negclusters)
+  if ~isfield(stat{b},'negclusters') || isempty(stat{b}.negclusters)
     neg.n = 0;
     neg.I = [];  % no index because there are no clusters
   else
@@ -247,7 +248,7 @@ for b = find(~isempty(stat))'
     fig = figure(b*100+n); clf; fig.WindowStyle = 'docked';
     fig.PaperPositionMode = 'auto';
     % plot mean +/- std across trials for each chan/freq/timebin w/in cluster
-    subplot(1,2,1); hold all
+    hold all
     X = repmat(trlns,size(clustpowpertrl,1),1);
     CC = corrcoef(X(:), clustpowpertrl(:));
     [pc,ErrorEst] = polyfit(X(:), clustpowpertrl(:), 3);   % fit cubic model
@@ -265,15 +266,10 @@ for b = find(~isempty(stat))'
       num2str(trange(1)) ' - ' num2str(trange(2)) ' s' newline ...
       'with trial #s within ' blksof7names{b} ':'])
     
-    % plot topographic extent of change in this time-freq cluster
-    cfg.ylim = frange; cfg.xlim = trange;
-    subplot(1,2,2);
-    ft_topoplotER(cfg,stat{b});
-    
     print([figurefolder 'PosWavPowerCorr' num2str(n) blksof7names{b} '_ICA_' ...
       num2str(ratT.ratnums(r)) 'stat_depsamplesregrT_NPindiv_ordered'], ...
       '-dpng','-r0')
-    close(fig)
+    %     close(fig)
   end
   
   %% visualize negative correlation clusters
@@ -297,7 +293,7 @@ for b = find(~isempty(stat))'
     fig = figure(b*100+n); clf; fig.WindowStyle = 'docked';
     fig.PaperPositionMode = 'auto';
     % plot mean +/- std across trials for each chan/freq/timebin w/in cluster
-    subplot(1,2,1); hold all
+    hold all
     X = repmat(trlns,size(clustpowpertrl,1),1);
     CC = corrcoef(X(:), clustpowpertrl(:));
     [pc,ErrorEst] = polyfit(X(:), clustpowpertrl(:), 3);   % fit cubic model
@@ -315,38 +311,40 @@ for b = find(~isempty(stat))'
       num2str(trange(1)) ' - ' num2str(trange(2)) ' s' newline ...
       'with trial #s within ' blksof7names{b} ':'])
     
-    % plot topographic extent of change in this time-freq cluster
-    cfg.ylim = frange; cfg.xlim = trange;
-    subplot(1,2,2);
-    ft_topoplotER(cfg,stat{b});
-    
     print([figurefolder 'NegWavPowerCorr' num2str(n) blksof7names{b} '_ICA_' ...
       num2str(ratT.ratnums(r)) 'stat_depsamplesregrT_NPindiv_ordered'], ...
       '-dpng','-r0')
-    close(fig)
+    %     close(fig)
   end
-  % plot stat
+  
+  %% plot stat
+  
   fig = figure(b*100); clf; fig.WindowStyle = 'docked';
-  cfg=[];
-  cfg.channel         = mode(bestch(bestch ~= 0));
-  if isempty(cfg.channel);    cfg.channel = ratT.mPFC{r};     end
-  cfg.zlim            = quantile(stat{b}.stat(:),[0.025 0.975]);
-  cfg.parameter       = 'stat';
-  cfg.maskparameter   = 'mask';
-  cfg.maskstyle       = 'outline';
-  cfg.feedback        = 'no';
-  plotFTmatrix_TEM(cfg,stat{b});
-  title(['Correlations with ' blksof7names{b} ' Trial #s'])
+  for rrc = 1:numel(regions)
+    subplot(1,2,rrc);
+    cfg=[];
+    cfg.channel         = regions{rrc};
+    cfg.zlim            = quantile(stat{b}.stat(:),[0.025 0.975]);
+    cfg.parameter       = 'stat';
+    cfg.maskparameter   = 'mask';
+    cfg.maskstyle       = 'outline';
+    cfg.feedback        = 'no';
+    plotFTmatrix_TEM(cfg,stat{b});
+    title([regions{rrc} ' Correlations with ' blksof7names{b} ' Trial #s'])
+  end
   
   fig.PaperPositionMode = 'auto';
   print([figurefolder 'WavPowerCorrSpectrogram_' blksof7names{b} '_ICA_' ...
     num2str(ratT.ratnums(r)) 'stat_depsamplesregrT_NPindiv_ordered'], ...
     '-dpng','-r0')
-  close(fig)
+  %   close(fig)
   
   comptime(b,3) = toc(starttime);
   esttime(3) = nanmean([esttime(3); comptime(b,3)]); % average into estimate of how long each block should take
 end
+
+%% clean up
+
 output = comptime;
 close(wb);
 end
