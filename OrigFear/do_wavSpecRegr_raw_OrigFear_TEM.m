@@ -61,12 +61,12 @@ esttime   = [802, 454, 11.6];     % each step's estimated comptime (s) per block
 for b = 1:numel(blksof7names)
   starttime = tic;
   waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(freq,1)), wb, ...
-    ['Preparing ' blksof7names{b} ' wavelet spectrograms for regression analysis']);
+    ['Preparing ' blksof7names{b} ' rawWavSpecs for regrT analysis']);
   
   p = ceil(b/2);  % convert block to phase
   
   if rem(b,2) == 1  % odd #s
-    tones = 1:10;                       % 1st 10 of each recording
+    tones = 1:expected(p)-7;            % 1st 8-10 of each recording
   else              % even #s
     tones = expected(p)-6:expected(p);  % last 7 of each recording
   end
@@ -91,7 +91,8 @@ for b = 1:numel(blksof7names)
       
       if ~existfile_TEM(inputfile1)
         warning(['Skipping tone ' num2str(tn) ' of ' phases{p} ...
-          ' because inputfile (' inputfile1(numel(datafolder):end) ') was not found.'])
+          ' because inputfile (' inputfile1(numel(datafolder):end) ...
+          ') was not found.'])
         continue  % to next tone
       end
       
@@ -104,12 +105,12 @@ for b = 1:numel(blksof7names)
       
       assert(isequal(freq{b,tr}.dimord,'chan_freq_time'))
       
-      %% replace acquisition powspctrm time/freq bins including shock time w/ NaNs
+      %% replace acq powspctrm time/freq bins including shock artifact w/ NaNs
       
       if b == 2
         for f = 1:numel(freq{b,tr}.freq)
           badt = freq{b,tr}.time > 29 - wavlen(f) & ...
-            freq{b,tr}.time < 32 + wavlen(f);
+            freq{b,tr}.time < 34 + wavlen(f);   % 5s so no smoothed time bins will include both before & after shock times
           freq{b,tr}.powspctrm(:,f,badt) = NaN;
         end
       end
@@ -146,8 +147,8 @@ for b = 1:numel(blksof7names)
     
     smthfreq{b,tr} = freq{b,tr};
     smthfreq{b,tr}.time = -60:0.5:60;   % 5s windows shifting by 0.5s
-    smthfreq{b,tr}.freq = mtmc.foi(mtmc.foi-mtmc.tapsmofrq > freq{b,tr}.freq(1) ...
-      & mtmc.foi+mtmc.tapsmofrq < freq{b,tr}.freq(end));  % where full range is available to average
+    smthfreq{b,tr}.freq = mtmc.foi(mtmc.foi > freq{b,tr}.freq(1) ...
+      & mtmc.foi < freq{b,tr}.freq(end));  % where central freq is available
     smthfreq{b,tr}.powspctrm = nan(size(freq{b,tr}.powspctrm,1), ...
       numel(smthfreq{b,tr}.freq), numel(smthfreq{b,tr}.time));
     for t = 1:numel(smthfreq{b,tr}.time)
