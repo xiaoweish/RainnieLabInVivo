@@ -30,7 +30,7 @@ comptime  = nan(size(freq,1),3);  % 3 steps:  prep data, run stats, plot results
 esttime   = [803, 1066, 372.6];   % each step's estimated comptime (s) per block
 
 datfile = [datafolder 'wavSpecRegr' filesep 'ICA_pre-stat-data.mat'];
-if existfileTEM(datfile)
+if existfile_TEM(datfile)
   load(datfile)
 else
   for b = 1:numel(blksof7names)

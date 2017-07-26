@@ -82,9 +82,9 @@ for b = 1:numel(blksof7names)
     
     %% load dB transformed inputfile, if it exists
     
-    if existfile_TEM(inputfile2)
-      freq{b,tr} = rmvlargefields_TEM(inputfile2);
-    else
+%     if existfile_TEM(inputfile2)
+%       freq{b,tr} = rmvlargefields_TEM(inputfile2);
+%     else
       %% load fourier inputfile & transform it
       
       inputfile1 = strrep(inputfile2,'dB','fourier');
@@ -138,7 +138,7 @@ for b = 1:numel(blksof7names)
       
       freq{b,tr} = ft_math(cfg,freq{b,tr});
       
-    end
+%     end
     
     %% smooth & downsample time axis, use linear change in freq smoothing
     
@@ -206,9 +206,9 @@ for b = 1:size(smthfreq,1)
     filesep blksof7names{b} '_raw_' num2str(ratT.ratnums(r)) ...
     'stat_indepsamplesregrT_NPindiv_ordered.mat'];
   
-  if existfile_TEM(cfg.outputfile)
-    stat{b} = rmvlargefields_TEM(cfg.outputfile);
-  else
+%   if existfile_TEM(cfg.outputfile)
+%     stat{b} = rmvlargefields_TEM(cfg.outputfile);
+%   else
     starttime = tic;  % only time computation, not just loading files
     
     cfg.statistic         = 'ft_statfun_indepsamplesregrT';
@@ -238,7 +238,7 @@ for b = 1:size(smthfreq,1)
     stat{b} = ft_freqstatistics(cfg, smthfreq{b,~omit});
     comptime(b,2) = toc(starttime);
     esttime(2) = nanmean([esttime(2); comptime(b,2)]); % average into estimate of how long each block should take
-  end
+%   end
 end
 
 %% print & plot (top 10/nearly) significant correlations of spectrograms & trl#s
