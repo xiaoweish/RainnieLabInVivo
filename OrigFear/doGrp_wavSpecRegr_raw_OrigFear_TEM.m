@@ -28,7 +28,7 @@ smthfreq  = cell(6,10,size(ratT,1));  % 7-10 tones per block:  begin & end of ea
 comptime  = nan(size(smthfreq,1),3);  % 3 steps:  prep data, run stats, plot results
 esttime   = [573, 160, 15];   % each step's estimated comptime (s) per block
 
-datfile = [datafolder 'wavSpecRegr_raw' filesep 'ICA_pre-stat-data.mat'];
+datfile = [datafolder 'wavSpecRegr_raw' filesep 'raw_pre-stat-data.mat'];
 if existfile_TEM(datfile)
   load(datfile)
 else
@@ -37,12 +37,12 @@ else
     
     starttime = tic;
     waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(smthfreq,1)), wb, ...
-      ['Preparing ' blksof7names{b} ' wavelet spectrograms for regression analysis']);
+      ['Preparing all rats'' ' blksof7names{b} ' rawWavSpecs for regrT analysis']);
     
     p = ceil(b/2);  % convert block to phase
     
     if rem(b,2) == 1  % odd #s
-      tones = 1:10;                       % 1st 10 of each recording
+      tones = 1:expected(p)-7;            % 1st 8-10 of each recording
     else              % even #s
       tones = expected(p)-6:expected(p);  % last 7 of each recording
     end
@@ -57,8 +57,8 @@ else
         
         tn = tones(tr);   % trial # within phase
         
-        inputfile = [datafolder 'wavelet' filesep num2str(ratT.ratnums(r)) ...
-          filesep stimuli{1} num2str(tn) 'of' phases{p} '_ICA_' ...
+        inputfile = [datafolder 'wavelet_raw' filesep num2str(ratT.ratnums(r)) ...
+          filesep stimuli{1} num2str(tn) 'of' phases{p} '_raw_' ...
           num2str(ratT.ratnums(r)) 'waveletTFAdB.mat'];
         
         %% load inputfile, if it exists
@@ -82,7 +82,7 @@ else
         smthfreq{b,tr,r}.powspctrm = nan(size(freq{tr,r}.powspctrm,1), ...
           numel(smthfreq{b,tr,r}.freq), numel(smthfreq{b,tr,r}.time));
         for t = 1:numel(smthfreq{b,tr,r}.time)
-          tndx = abs(freq{tr,r}.time-smthfreq{b,tr,r}.time(t)) < 2.5;   % +/-2.5s
+          tndx = abs(freq{tr,r}.time-smthfreq{b,tr,r}.time(t)) < 2.5;  % +/-2.5s
           if ~any(tndx)
             warning('no times selected')
             keyboard
@@ -212,7 +212,7 @@ for b = find(~cellfun(@isempty,stat))'
   starttime = tic;
   waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(smthfreq,1)), wb, ...
     ['Plotting results of ' stat{b}.cfg.statistic(12:end) ' on ' blksof7names{b} ...
-    ' wavelet spectrograms for rat #' num2str(ratT.ratnums(r))]);
+    ' wavSpecs for all rats']);
   
   pos = [];
   if ~isfield(stat{b},'posclusters') || isempty(stat{b}.posclusters)
