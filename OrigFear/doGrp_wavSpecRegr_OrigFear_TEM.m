@@ -26,7 +26,7 @@ wb = waitbar(0, 'Preparing for group wavelet spectrogram analysis');
 
 smthfreq  = cell(6,10,3); % size(ratT,1));   % 7-10 tones per block:  begin & end of each recording
 comptime  = nan(size(smthfreq,1),3);  % 3 steps:  prep data, run stats, plot results
-esttime   = [573, 1066, 372.6];   % each step's estimated comptime (s) per block
+esttime   = [573, 160, 15];   % each step's estimated comptime (s) per block
 
 datfile = [datafolder 'wavSpecRegr' filesep 'ICA_pre-stat-data.mat'];
 if existfile_TEM(datfile)
