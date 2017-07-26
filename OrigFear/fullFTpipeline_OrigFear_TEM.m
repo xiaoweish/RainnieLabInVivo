@@ -17,7 +17,7 @@ AllSteps = [PreProcSteps, SigProcSteps, StatTestSteps];
 errlog = cell(size(ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
 done = false(size(errlog));
-% done(find(~ratT.excluded),:) = true; %#ok<FNDSB> different size variables
+done(find(~ratT.excluded),1) = true; %#ok<FNDSB> different size variables
 
 outputs = cell(size(ratT,1)+1, numel(AllSteps));
 

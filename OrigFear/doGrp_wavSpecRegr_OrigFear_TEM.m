@@ -26,7 +26,7 @@ wb = waitbar(0, 'Preparing for group wavelet spectrogram analysis');
 
 smthfreq  = cell(6,10,3); % size(ratT,1));   % 7-10 tones per block:  begin & end of each recording
 comptime  = nan(size(smthfreq,1),3);  % 3 steps:  prep data, run stats, plot results
-esttime   = [803, 1066, 372.6];   % each step's estimated comptime (s) per block
+esttime   = [573, 1066, 372.6];   % each step's estimated comptime (s) per block
 
 datfile = [datafolder 'wavSpecRegr' filesep 'ICA_pre-stat-data.mat'];
 if existfile_TEM(datfile)
@@ -129,18 +129,18 @@ else
     end
     
     %% clear freq to free up memory
-
+    
     clearvars freq
-
+    
     %% update estimate of time to complete analysis
     
     comptime(b,1) = toc(starttime);
     esttime(1) = nanmean([esttime(1); comptime(b,1)]); % average into estimate of how long each block should take
   end
   
-  disp('saving temp data')
+  disp(['saving temp data to ' datfile])
   save(datfile,'smthfreq','comptime','esttime')
-
+  
 end
 
 %% run group stats on power spectrograms
@@ -208,7 +208,7 @@ end
 
 %% print & plot (top 10/nearly) significant correlations of spectrograms & trl#s
 
-for b = find(~isempty(stat))'
+for b = find(~cellfun(@isempty,stat))'
   starttime = tic;
   waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(smthfreq,1)), wb, ...
     ['Plotting results of ' stat{b}.cfg.statistic(12:end) ' on ' blksof7names{b} ...
@@ -236,13 +236,6 @@ for b = find(~isempty(stat))'
     'correlations with trial #s within ' blksof7names{b} newline])
   trlns = nan(1,size(smthfreq,2));
   
-  cfg =[];
-  cfg.layout = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
-  cfg.parameter = 'stat';
-  cfg.feedback  = 'no';
-  cfg.gridscale = 2*numel(stat{b}.label) + 1;
-  %   ft_clusterplot(cfg,stat{b});  % doesn't work unless freq or time is singleton
-  
   %% visualize positive correlation clusters
   
   for n = 1:(pos.n + 1)  % may plot one that's not considered significant
@@ -258,20 +251,31 @@ for b = find(~isempty(stat))'
     trange = [stat{b}.time(min(t)) stat{b}.time(max(t))];
     clustpowpertrl = nan(numel(I),size(smthfreq,2));   % aggregate cluster power over trials
     for tr = 1:numel(trlns)
-      trlns(tr) = smthfreq{b,tr,r}.trialinfo(1,1);
-      clustpowpertrl(:,tr) = smthfreq{b,tr,r}.powspctrm(I);
+      if ~any(cellfun(@isempty,smthfreq(b,tr,:)),3)
+        trlns(tr) = smthfreq{b,tr,1}.trialinfo(1,1);  % same for all rats
+        for r = 1:size(smthfreq,3)
+          if ~isempty(smthfreq(b,tr,r))   % in case of omitted rats
+            clustpowpertrl(:,tr,r) = smthfreq{b,tr,r}.powspctrm(I);
+          end
+        end
+      end
     end
     
     fig = figure(b*100+n); clf; fig.WindowStyle = 'docked';
     fig.PaperPositionMode = 'auto';
-    % plot mean +/- std across trials for each chan/freq/timebin w/in cluster
+    % plot mean per rat across trials for each chan/freq/timebin w/in cluster
     hold all
-    X = repmat(trlns,size(clustpowpertrl,1),1);
-    CC = corrcoef(X(:), clustpowpertrl(:));
-    [pc,ErrorEst] = polyfit(X(:), clustpowpertrl(:), 3);   % fit cubic model
-    pop_fit = polyval(pc,trlns,ErrorEst);
-    plot(X(:),clustpowpertrl(:),'+', trlns,mean(clustpowpertrl),'-', ...
-      trlns,pop_fit,'-');
+    for r = 1:size(smthfreq,3)
+      if ~isempty(smthfreq(b,tr,r))   % in case of omitted rats
+        X = repmat(trlns,size(clustpowpertrl,1),1);
+        Y = clustpowpertrl(:,:,r);
+        CC = corrcoef(X(:), Y(:));
+        [pc,ErrorEst] = polyfit(X(:), Y(:), 3);   % fit cubic model
+        pop_fit = polyval(pc,trlns,ErrorEst);
+        plot(X(:),Y(:),'+', trlns,mean(Y),'-', ...
+          trlns,pop_fit,'--');
+      end
+    end
     axis tight
     legend({'chan/time/freq bins','mean per trial','cubic fit'}, ...
       'Location','Best')
@@ -283,15 +287,14 @@ for b = find(~isempty(stat))'
       num2str(trange(1)) ' - ' num2str(trange(2)) ' s' newline ...
       'with trial #s within ' blksof7names{b} ':'])
     
-    print([figurefolder 'PosWavPowerCorr' num2str(n) blksof7names{b} '_ICA_' ...
-      num2str(ratT.ratnums(r)) 'stat_depsamplesregrT_NPindiv_ordered'], ...
-      '-dpng','-r0')
+    print([figurefolder 'PosWavPowerCorr' num2str(n) blksof7names{b} ...
+      '_ICA_stat_depsamplesregrT_NPindiv_ordered'], '-dpng','-r0')
     %     close(fig)
   end
   
   %% visualize negative correlation clusters
   
-  for n = 1:(neg.n + 1) % may plot one that's not considered significant
+  for n = 1:(neg.n + 1)  % may plot one that's not considered significant
     if n > 10 || numel(neg.I) < n
       break  % out of for loop
     end
@@ -304,19 +307,31 @@ for b = find(~isempty(stat))'
     trange = [stat{b}.time(min(t)) stat{b}.time(max(t))];
     clustpowpertrl = nan(numel(I),size(smthfreq,2));   % aggregate cluster power over trials
     for tr = 1:numel(trlns)
-      clustpowpertrl(:,tr) = smthfreq{b,tr,r}.powspctrm(I);
+      if ~any(cellfun(@isempty,smthfreq(b,tr,:)),3)
+        trlns(tr) = smthfreq{b,tr,1}.trialinfo(1,1);  % same for all rats
+        for r = 1:size(smthfreq,3)
+          if ~isempty(smthfreq(b,tr,r))   % in case of omitted rats
+            clustpowpertrl(:,tr,r) = smthfreq{b,tr,r}.powspctrm(I);
+          end
+        end
+      end
     end
     
     fig = figure(b*100+n); clf; fig.WindowStyle = 'docked';
     fig.PaperPositionMode = 'auto';
-    % plot mean +/- std across trials for each chan/freq/timebin w/in cluster
+    % plot mean per rat across trials for each chan/freq/timebin w/in cluster
     hold all
-    X = repmat(trlns,size(clustpowpertrl,1),1);
-    CC = corrcoef(X(:), clustpowpertrl(:));
-    [pc,ErrorEst] = polyfit(X(:), clustpowpertrl(:), 3);   % fit cubic model
-    pop_fit = polyval(pc,trlns,ErrorEst);
-    plot(X(:),clustpowpertrl(:),'+', trlns,mean(clustpowpertrl),'-', ...
-      trlns,pop_fit,'-');
+    for r = 1:size(smthfreq,3)
+      if ~isempty(smthfreq(b,tr,r))   % in case of omitted rats
+        X = repmat(trlns,size(clustpowpertrl,1),1);
+        Y = clustpowpertrl(:,:,r);
+        CC = corrcoef(X(:), Y(:));
+        [pc,ErrorEst] = polyfit(X(:), Y(:), 3);   % fit cubic model
+        pop_fit = polyval(pc,trlns,ErrorEst);
+        plot(X(:),Y(:),'+', trlns,mean(Y),'-', ...
+          trlns,pop_fit,'--');
+      end
+    end
     axis tight
     legend({'chan/time/freq bins','mean per trial','cubic fit'}, ...
       'Location','Best')
@@ -328,9 +343,8 @@ for b = find(~isempty(stat))'
       num2str(trange(1)) ' - ' num2str(trange(2)) ' s' newline ...
       'with trial #s within ' blksof7names{b} ':'])
     
-    print([figurefolder 'NegWavPowerCorr' num2str(n) blksof7names{b} '_ICA_' ...
-      num2str(ratT.ratnums(r)) 'stat_depsamplesregrT_NPindiv_ordered'], ...
-      '-dpng','-r0')
+    print([figurefolder 'NegWavPowerCorr' num2str(n) blksof7names{b} ...
+      '_ICA_stat_depsamplesregrT_NPindiv_ordered'], '-dpng','-r0')
     %     close(fig)
   end
   
