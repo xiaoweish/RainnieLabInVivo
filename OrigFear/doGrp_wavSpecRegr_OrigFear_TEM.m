@@ -350,9 +350,8 @@ for b = find(~cellfun(@isempty,stat))'
   
   %% plot stat
   
-  fig = figure(b*100); clf; fig.WindowStyle = 'docked';
   for rrc = 1:numel(regions)
-    subplot(1,2,rrc);
+    fig = figure(b*100+rrc*30); clf; fig.WindowStyle = 'docked';
     cfg=[];
     cfg.channel         = regions{rrc};
     cfg.zlim            = quantile(stat{b}.stat(:),[0.025 0.975]);
@@ -362,13 +361,12 @@ for b = find(~cellfun(@isempty,stat))'
     cfg.feedback        = 'no';
     plotFTmatrix_TEM(cfg,stat{b});
     title([regions{rrc} ' Correlations with ' blksof7names{b} ' Trial #s'])
-  end
-  
+    
   fig.PaperPositionMode = 'auto';
   print([figurefolder 'WavPowerCorrSpectrogram_' blksof7names{b} '_ICA_' ...
-    num2str(ratT.ratnums(r)) 'stat_depsamplesregrT_NPindiv_ordered'], ...
-    '-dpng','-r0')
+    regions{rrc} '_stat_depsamplesregrT_NPindiv_ordered'], '-dpng','-r0')
   %   close(fig)
+  end
   
   comptime(b,3) = toc(starttime);
   esttime(3) = nanmean([esttime(3); comptime(b,3)]); % average into estimate of how long each block should take
