@@ -24,9 +24,8 @@ wb = waitbar(0, 'Preparing for group wavelet spectrogram analysis');
 
 %% loop through main blocks, loading data
 
-freq      = cell(6,10,3); % size(ratT,1));   % 7-10 tones per block:  begin & end of each recording
-smthfreq  = cell(size(freq));     % smoothed and downsampled time axis
-comptime  = nan(size(freq,1),3);  % 3 steps:  prep data, run stats, plot results
+smthfreq  = cell(6,10,3); % size(ratT,1));   % 7-10 tones per block:  begin & end of each recording
+comptime  = nan(size(smthfreq,1),3);  % 3 steps:  prep data, run stats, plot results
 esttime   = [803, 1066, 372.6];   % each step's estimated comptime (s) per block
 
 datfile = [datafolder 'wavSpecRegr' filesep 'ICA_pre-stat-data.mat'];
@@ -34,8 +33,10 @@ if existfile_TEM(datfile)
   load(datfile)
 else
   for b = 1:numel(blksof7names)
+    %% set up block
+    
     starttime = tic;
-    waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(freq,1)), wb, ...
+    waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(smthfreq,1)), wb, ...
       ['Preparing ' blksof7names{b} ' wavelet spectrograms for regression analysis']);
     
     p = ceil(b/2);  % convert block to phase
@@ -45,6 +46,10 @@ else
     else              % even #s
       tones = expected(p)-6:expected(p);  % last 7 of each recording
     end
+    
+    freq = cell(numel(tones),size(smthfreq,3));  % preallocate by block - gets too big otherwise
+    
+    %% loop through rats & trials to collect data, smooth, & downsample
     
     for r = 1:3 % find(~ratT.excluded)'
       for tr = 1:numel(tones)   % trial # within block
@@ -64,34 +69,34 @@ else
           continue  % to next tone
         end
         
-        freq{b,tr,r} = rmvlargefields_TEM(inputfile);
+        freq{tr,r} = rmvlargefields_TEM(inputfile);
         
         %% smooth & downsample time axis, use linear change in freq smoothing
         
         mtmc = get_cfg_TEM('mtmconvol','OrigFear');
         
-        smthfreq{b,tr,r} = freq{b,tr,r};
+        smthfreq{b,tr,r} = freq{tr,r};
         smthfreq{b,tr,r}.time = -60:0.5:60;   % 5s windows shifting by 0.5s
-        smthfreq{b,tr,r}.freq = mtmc.foi(mtmc.foi-mtmc.tapsmofrq > freq{b,tr,r}.freq(1) ...
-          & mtmc.foi+mtmc.tapsmofrq < freq{b,tr,r}.freq(end));  % where full range is available to average
-        smthfreq{b,tr,r}.powspctrm = nan(size(freq{b,tr,r}.powspctrm,1), ...
+        smthfreq{b,tr,r}.freq = mtmc.foi(mtmc.foi-mtmc.tapsmofrq > freq{tr,r}.freq(1) ...
+          & mtmc.foi+mtmc.tapsmofrq < freq{tr,r}.freq(end));  % where full range is available to average
+        smthfreq{b,tr,r}.powspctrm = nan(size(freq{tr,r}.powspctrm,1), ...
           numel(smthfreq{b,tr,r}.freq), numel(smthfreq{b,tr,r}.time));
         for t = 1:numel(smthfreq{b,tr,r}.time)
-          tndx = abs(freq{b,tr,r}.time-smthfreq{b,tr,r}.time(t)) < 2.5;   % +/-2.5s
+          tndx = abs(freq{tr,r}.time-smthfreq{b,tr,r}.time(t)) < 2.5;   % +/-2.5s
           if ~any(tndx)
             warning('no times selected')
             keyboard
           end
           for f = 1:numel(smthfreq{b,tr,r}.freq)
-            fndx = abs(freq{b,tr,r}.freq-smthfreq{b,tr,r}.freq(f)) < ...
+            fndx = abs(freq{tr,r}.freq-smthfreq{b,tr,r}.freq(f)) < ...
               mtmc.tapsmofrq(f);  % +/-w
             if ~any(fndx)
               warning('no frequencies selected')
               keyboard
             end
             smthfreq{b,tr,r}.powspctrm(:,f,t) = median(...  % to preserve sharp changes & avoid biasing by skew
-              reshape(freq{b,tr,r}.powspctrm(:,fndx,tndx), ...
-              size(freq{b,tr,r}.powspctrm,1),[]), 2,'omitnan');
+              reshape(freq{tr,r}.powspctrm(:,fndx,tndx), ...
+              size(freq{tr,r}.powspctrm,1),[]), 2,'omitnan');
           end
         end
         
@@ -123,18 +128,20 @@ else
       end
     end
     
+    %% clear freq to free up memory
+
+    clearvars freq
+
     %% update estimate of time to complete analysis
     
     comptime(b,1) = toc(starttime);
     esttime(1) = nanmean([esttime(1); comptime(b,1)]); % average into estimate of how long each block should take
   end
+  
   disp('saving temp data')
-  save(datfile,'freq','smthfreq','comptime','esttime')
+  save(datfile,'smthfreq','comptime','esttime')
+
 end
-
-%% clear freq to free up memory
-
-clearvars freq
 
 %% run group stats on power spectrograms
 
