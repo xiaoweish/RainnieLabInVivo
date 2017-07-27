@@ -53,7 +53,7 @@ end
 
 %% loop through main blocks, loading data
 
-freq      = cell(6,10);   % 7-10 tones per block:  begin & end of each recording
+freq      = cell(6,10);   % 8-10 tones per block:  begin & end of each recording
 smthfreq  = cell(size(freq));     % smoothed and downsampled time axis
 comptime  = nan(size(freq,1),3);  % 3 steps:  prep data, run stats, plot results
 esttime   = [802, 454, 11.6];     % each step's estimated comptime (s) per block
@@ -100,65 +100,42 @@ for b = 1:numel(blksof7names)
       freq{b,tr} = rmvlargefields_TEM(inputfile1);
       wavlen = freq{b,tr}.cfg.wavlen;
       
-      %% normalize to pre-tone period using dB method & ft_freqbaseline
-      
-      cfg = [];
-      cfg.baselinetype = 'dB';
-      cfg.baseline = [-inf -wavlen(1)];   % no data after t=0 was used in calc of these bins
-      cfg.outputfile = inputfile2;
-      
-      freq{b,tr} = ft_freqbaseline(cfg,freq{b,tr});
-      
       %% convert to powspctrm
       
       freq{b,tr} = ft_checkdata(freq{b,tr},'cmbrepresentation','sparsewithpow');
       
       assert(isequal(freq{b,tr}.dimord,'chan_freq_time'))
       
+      %% normalize to pre-tone period using dB method & ft_freqbaseline
+      
+      cfg = [];
+      cfg.baselinetype = 'db';
+      cfg.baseline = [-inf -wavlen(1)];   % no data after t=0 was used in calc of these bins
+      cfg.outputfile = inputfile2;
+      
+      freq{b,tr} = ft_freqbaseline(cfg,freq{b,tr});
+      assert(~any(isnan(freq{b,tr}.powspctrm(:))),'NaNs in normalized powspctrm')
+      % plotFTmatrix_TEM(struct('zlim','max-max'),freq{b,tr})
+      
       %% replace acq powspctrm time/freq bins including shock artifact w/ NaNs
       
       if b == 2
         for f = 1:numel(freq{b,tr}.freq)
-          badt = freq{b,tr}.time > 29 - wavlen(f) & ...
-            freq{b,tr}.time < 34 + wavlen(f);   % 5s so no smoothed time bins will include both before & after shock times
+          badt = freq{b,tr}.time > 29.5 - max([wavlen(f) 2.5]) & ...
+            freq{b,tr}.time < 30 + max([wavlen(f) 2.5]);   % so no smoothed time bins will include both before & after shock times
           freq{b,tr}.powspctrm(:,f,badt) = NaN;
         end
       end
-      
-      %     %% plot wavelet spectrograms
-      %
-      %     cfg = [];
-      %     cfg.layout        = [configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat'];
-      %     cfg.comment       = [stimuli{1} num2str(tn) 'of' phases{p}];
-      %     cfg.showscale     = 'no';
-      %     cfg.feedback      = 'no';
-      %     cfg.parameter     = 'powspctrm';
-      %     cfg.baseline      = [-inf -freq{b,tr}.cfg.wavlen(1)];
-      %     cfg.baselinetype  = 'db';
-      %     cfg.zlim          = [-10 10];
-      %     cfg.colormap      = jet;
-      %     fig = figure(sum(expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
-      %     ft_multiplotTFR(cfg,freq{b,tr})
-      
-      %% db transform & save
-      
-      cfg = [];
-      cfg.parameter   = 'powspctrm';
-      cfg.operation   = '10*log10(x1)';
-      cfg.outputfile  = inputfile2;
-      
-      freq{b,tr} = ft_math(cfg,freq{b,tr});
-      
-%     end
+    end
     
     %% smooth & downsample time axis, use linear change in freq smoothing
     
     mtmc = get_cfg_TEM('mtmconvol','OrigFear');
     
     smthfreq{b,tr} = freq{b,tr};
-    smthfreq{b,tr}.time = -60:0.5:60;   % 5s windows shifting by 0.5s
+    smthfreq{b,tr}.time = -60:0.5:60;   % 241 5s windows shifting by 0.5s
     smthfreq{b,tr}.freq = mtmc.foi(mtmc.foi > freq{b,tr}.freq(1) ...
-      & mtmc.foi < freq{b,tr}.freq(end));  % where central freq is available
+      & mtmc.foi < freq{b,tr}.freq(end));  % 169 frequencies on a log scale within range used for wavelet analysis
     smthfreq{b,tr}.powspctrm = nan(size(freq{b,tr}.powspctrm,1), ...
       numel(smthfreq{b,tr}.freq), numel(smthfreq{b,tr}.time));
     for t = 1:numel(smthfreq{b,tr}.time)
@@ -169,7 +146,7 @@ for b = 1:numel(blksof7names)
       end
       for f = 1:numel(smthfreq{b,tr}.freq)
         fndx = abs(freq{b,tr}.freq-smthfreq{b,tr}.freq(f)) < ...
-          mtmc.tapsmofrq(f);  % +/-w
+          mtmc.tapsmofrq(f);  % +/-w (from 0.78 to 28.5 Hz)
         if ~any(fndx)
           warning('no frequencies selected')
           keyboard
@@ -183,7 +160,12 @@ for b = 1:numel(blksof7names)
         >= 0.2  % 24s - could be most of a before, during, or after tone period
       warning(['trial #' num2str(tn) ' of ' phases{p} ...
         ' skipped because more than 20% of the spectrogram is NaNs'])
-      smthfreq{b,tr} = [];
+      if b == 2 && r == 1 && tr == 2
+        smthfreq{b,tr} = [];
+      else
+        plotFTmatrix_TEM(struct('zlim','max-max'),freq{b,tr})
+        keyboard  % verify first
+      end
     end
   end
   
@@ -217,9 +199,9 @@ for b = 1:size(smthfreq,1)
     filesep blksof7names{b} '_preToneNorm_raw_' num2str(ratT.ratnums(r)) ...
     'stat_indepsamplesregrT_NPindiv_ordered.mat'];
   
-%   if existfile_TEM(cfg.outputfile)
-%     stat{b} = rmvlargefields_TEM(cfg.outputfile);
-%   else
+  if existfile_TEM(cfg.outputfile)
+    stat{b} = rmvlargefields_TEM(cfg.outputfile);
+  else
     starttime = tic;  % only time computation, not just loading files
     
     cfg.statistic         = 'ft_statfun_indepsamplesregrT';
@@ -249,7 +231,7 @@ for b = 1:size(smthfreq,1)
     stat{b} = ft_freqstatistics(cfg, smthfreq{b,~omit});
     comptime(b,2) = toc(starttime);
     esttime(2) = nanmean([esttime(2); comptime(b,2)]); % average into estimate of how long each block should take
-%   end
+  end
 end
 
 %% print & plot (top 10/nearly) significant correlations of spectrograms & trl#s

@@ -257,6 +257,28 @@ if numel(cfg.cticks) < 3
     cfg.cticks = (min(srcr(:,1)):max(srcr(:,2)))*scale;
   else
     cfg.cticks = [];  % let Matlab decide
+    if ischar(cfg.zlim)
+      switch cfg.zlim
+        case 'maxmin'
+          cfg.zlim = [min(freq.(cfg.parameter)(:)) max(freq.(cfg.parameter)(:))];
+        case 'maxabs'
+          cfg.zlim = [-max(abs(freq.(cfg.parameter)(:))) max(freq.(cfg.parameter)(:))];
+        case 'zeromax'
+          cfg.zlim = [0 max(freq.(cfg.parameter)(:))];
+        case 'minzero'
+          cfg.zlim = [min(freq.(cfg.parameter)(:)) 0];
+        case 'max-max'  % for when positive values are more interesting than negative skew
+          cfg.zlim = [-max(freq.(cfg.parameter)(:)) max(freq.(cfg.parameter)(:))];
+        otherwise   % percent to trim from each end of distribution
+          pct = str2double(cfg.zlim(1:strfind(cfg.zlim,'%')-1));
+          if isempty(pct)
+            warning('zlim value not understood, reverting to Matlab''s default')
+            cfg.zlim = [];
+          else
+            cfg.zlim = quantile(freq.(cfg.parameter)(:),[pct/100 1-pct/100]);
+          end
+      end
+    end
   end
 end
 
