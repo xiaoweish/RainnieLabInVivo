@@ -15,6 +15,22 @@ function [cfg] = plotFTmatrix_TEM(cfg, freq)
 
 %% check inputs / assign defaults
 
+if nargin == 1 || isempty(freq)
+  if isstruct(cfg) 
+    if isfield(cfg,'inputfile')
+      freq = rmvlargefields_TEM(cfg.inputfile);
+    else  % assume freq struct was accidentally given as cfg
+      freq = cfg;
+      cfg = [];
+    end
+  elseif ~isempty(cfg) && isnumeric(cfg)  % assume freq matrix was given as cfg
+    freq.powspctrm = cfg;
+    cfg = [];
+  else
+    error('no freq data to plot')
+  end
+end
+
 if isempty(cfg) || ~isfield(cfg,'channel') || isempty(cfg.channel)
   cfg.channel = 'all';
 end
