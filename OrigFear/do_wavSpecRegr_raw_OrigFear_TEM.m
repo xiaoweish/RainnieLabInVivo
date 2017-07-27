@@ -52,9 +52,8 @@ end
 
 %% loop through main blocks, loading data
 
-freq      = cell(6,10);   % 7-10 tones per block:  begin & end of each recording
-smthfreq  = cell(size(freq));     % smoothed and downsampled time axis
-comptime  = nan(size(freq,1),3);  % 3 steps:  prep data, run stats, plot results
+smthfreq  = cell(6,10);   % 7-10 tones per block:  begin & end of each recording
+comptime  = nan(size(smthfreq,1),3);  % 3 steps:  prep data, run stats, plot results
 esttime   = [802, 454, 11.6];     % each step's estimated comptime (s) per block
 % esttime = nanmean(comptime,1);  % average of past calculations
 
@@ -83,7 +82,7 @@ for b = 1:numel(blksof7names)
     %% load dB transformed inputfile, if it exists
     
 %     if existfile_TEM(inputfile2)
-%       freq{b,tr} = rmvlargefields_TEM(inputfile2);
+%       freq = rmvlargefields_TEM(inputfile2);
 %     else
       %% load fourier inputfile & transform it
       
@@ -96,22 +95,22 @@ for b = 1:numel(blksof7names)
         continue  % to next tone
       end
       
-      freq{b,tr} = rmvlargefields_TEM(inputfile1);
-      wavlen = freq{b,tr}.cfg.wavlen;
+      freq = rmvlargefields_TEM(inputfile1);
+      wavlen = freq.cfg.wavlen;
       
       %% convert to powspctrm
       
-      freq{b,tr} = ft_checkdata(freq{b,tr},'cmbrepresentation','sparsewithpow');
+      freq = ft_checkdata(freq,'cmbrepresentation','sparsewithpow');
       
-      assert(isequal(freq{b,tr}.dimord,'chan_freq_time'))
+      assert(isequal(freq.dimord,'chan_freq_time'))
       
       %% replace acq powspctrm time/freq bins including shock artifact w/ NaNs
       
       if b == 2
-        for f = 1:numel(freq{b,tr}.freq)
-          badt = freq{b,tr}.time > 29 - wavlen(f) & ...
-            freq{b,tr}.time < 34 + wavlen(f);   % 5s so no smoothed time bins will include both before & after shock times
-          freq{b,tr}.powspctrm(:,f,badt) = NaN;
+        for f = 1:numel(freq.freq)
+          badt = freq.time > 29 - wavlen(f) & ...
+            freq.time < 34 + wavlen(f);   % 5s so no smoothed time bins will include both before & after shock times
+          freq.powspctrm(:,f,badt) = NaN;
         end
       end
       
@@ -123,12 +122,12 @@ for b = 1:numel(blksof7names)
       %     cfg.showscale     = 'no';
       %     cfg.feedback      = 'no';
       %     cfg.parameter     = 'powspctrm';
-      %     cfg.baseline      = [-inf -freq{b,tr}.cfg.wavlen(1)];
+      %     cfg.baseline      = [-inf -freq.cfg.wavlen(1)];
       %     cfg.baselinetype  = 'db';
       %     cfg.zlim          = [-10 10];
       %     cfg.colormap      = jet;
       %     fig = figure(sum(expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
-      %     ft_multiplotTFR(cfg,freq{b,tr})
+      %     ft_multiplotTFR(cfg,freq)
       
       %% db transform & save
       
@@ -137,7 +136,7 @@ for b = 1:numel(blksof7names)
       cfg.operation   = '10*log10(x1)';
       cfg.outputfile  = inputfile2;
       
-      freq{b,tr} = ft_math(cfg,freq{b,tr});
+      freq = ft_math(cfg,freq);
       
 %     end
     
@@ -145,28 +144,28 @@ for b = 1:numel(blksof7names)
     
     mtmc = get_cfg_TEM('mtmconvol','OrigFear');
     
-    smthfreq{b,tr} = freq{b,tr};
+    smthfreq{b,tr} = freq;
     smthfreq{b,tr}.time = -60:0.5:60;   % 5s windows shifting by 0.5s
-    smthfreq{b,tr}.freq = mtmc.foi(mtmc.foi > freq{b,tr}.freq(1) ...
-      & mtmc.foi < freq{b,tr}.freq(end));  % where central freq is available
-    smthfreq{b,tr}.powspctrm = nan(size(freq{b,tr}.powspctrm,1), ...
+    smthfreq{b,tr}.freq = mtmc.foi(mtmc.foi > freq.freq(1) ...
+      & mtmc.foi < freq.freq(end));  % where central freq is available
+    smthfreq{b,tr}.powspctrm = nan(size(freq.powspctrm,1), ...
       numel(smthfreq{b,tr}.freq), numel(smthfreq{b,tr}.time));
     for t = 1:numel(smthfreq{b,tr}.time)
-      tndx = abs(freq{b,tr}.time-smthfreq{b,tr}.time(t)) < 2.5;   % +/-2.5s
+      tndx = abs(freq.time-smthfreq{b,tr}.time(t)) < 2.5;   % +/-2.5s
       if ~any(tndx)
         warning('no times selected')
         keyboard
       end
       for f = 1:numel(smthfreq{b,tr}.freq)
-        fndx = abs(freq{b,tr}.freq-smthfreq{b,tr}.freq(f)) < ...
+        fndx = abs(freq.freq-smthfreq{b,tr}.freq(f)) < ...
           mtmc.tapsmofrq(f);  % +/-w
         if ~any(fndx)
           warning('no frequencies selected')
           keyboard
         end
         smthfreq{b,tr}.powspctrm(:,f,t) = median(...  % to preserve sharp changes & avoid biasing by skew
-          reshape(freq{b,tr}.powspctrm(:,fndx,tndx), ...
-          size(freq{b,tr}.powspctrm,1),[]), 2,'omitnan');
+          reshape(freq.powspctrm(:,fndx,tndx), ...
+          size(freq.powspctrm,1),[]), 2,'omitnan');
       end
     end
     if sum(isnan(smthfreq{b,tr}.powspctrm(:)))/numel(smthfreq{b,tr}.powspctrm) ...

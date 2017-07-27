@@ -46,9 +46,7 @@ else
     else              % even #s
       tones = expected(p)-6:expected(p);  % last 7 of each recording
     end
-    
-    freq = cell(numel(tones),size(smthfreq,3));  % preallocate by block - gets too big otherwise
-    
+        
     %% loop through rats & trials to collect data, smooth, & downsample
     
     for r = find(~ratT.excluded)'
@@ -69,34 +67,35 @@ else
           continue  % to next tone
         end
         
-        freq{tr,r} = rmvlargefields_TEM(inputfile);
+        freq = rmvlargefields_TEM(inputfile);
+        % figure; plotFTmatrix_TEM(struct('zlim','maxmin'),freq)
         
         %% smooth & downsample time axis, use linear change in freq smoothing
         
         mtmc = get_cfg_TEM('mtmconvol','OrigFear');
         
-        smthfreq{b,tr,r} = freq{tr,r};
+        smthfreq{b,tr,r} = freq;
         smthfreq{b,tr,r}.time = -60:0.5:60;   % 5s windows shifting by 0.5s
-        smthfreq{b,tr,r}.freq = mtmc.foi(mtmc.foi-mtmc.tapsmofrq > freq{tr,r}.freq(1) ...
-          & mtmc.foi+mtmc.tapsmofrq < freq{tr,r}.freq(end));  % where full range is available to average
-        smthfreq{b,tr,r}.powspctrm = nan(size(freq{tr,r}.powspctrm,1), ...
+        smthfreq{b,tr,r}.freq = mtmc.foi(mtmc.foi-mtmc.tapsmofrq > freq.freq(1) ...
+          & mtmc.foi+mtmc.tapsmofrq < freq.freq(end));  % where full range is available to average
+        smthfreq{b,tr,r}.powspctrm = nan(size(freq.powspctrm,1), ...
           numel(smthfreq{b,tr,r}.freq), numel(smthfreq{b,tr,r}.time));
         for t = 1:numel(smthfreq{b,tr,r}.time)
-          tndx = abs(freq{tr,r}.time-smthfreq{b,tr,r}.time(t)) < 2.5;  % +/-2.5s
+          tndx = abs(freq.time-smthfreq{b,tr,r}.time(t)) < 2.5;  % +/-2.5s
           if ~any(tndx)
             warning('no times selected')
             keyboard
           end
           for f = 1:numel(smthfreq{b,tr,r}.freq)
-            fndx = abs(freq{tr,r}.freq-smthfreq{b,tr,r}.freq(f)) < ...
+            fndx = abs(freq.freq-smthfreq{b,tr,r}.freq(f)) < ...
               mtmc.tapsmofrq(f);  % +/-w
             if ~any(fndx)
               warning('no frequencies selected')
               keyboard
             end
             smthfreq{b,tr,r}.powspctrm(:,f,t) = median(...  % to preserve sharp changes & avoid biasing by skew
-              reshape(freq{tr,r}.powspctrm(:,fndx,tndx), ...
-              size(freq{tr,r}.powspctrm,1),[]), 2,'omitnan');
+              reshape(freq.powspctrm(:,fndx,tndx), ...
+              size(freq.powspctrm,1),[]), 2,'omitnan');
           end
         end
         
@@ -123,14 +122,20 @@ else
             >= 0.2  % 24s - could be most of a before, during, or after tone period
           warning(['trial #' num2str(tn) ' of ' phases{p} ...
             ' skipped because more than 20% of the spectrogram is NaNs'])
-          smthfreq{b,tr,r} = [];
+          if b == 2 && r == 1 && tr == 2
+            smthfreq{b,tr,r} = [];
+          else
+            figure; plotFTmatrix_TEM(struct('zlim','max-max'),smthfreq{b,tr,r})
+            keyboard  % verify first
+          end
         end
-      end
-    end
-    
+        
     %% clear freq to free up memory
     
     clearvars freq
+    
+      end
+    end
     
     %% update estimate of time to complete analysis
     

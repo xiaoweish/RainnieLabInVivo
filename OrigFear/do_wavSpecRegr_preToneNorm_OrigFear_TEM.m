@@ -24,7 +24,7 @@ global datafolder configfolder figurefolder ratT fsample stimuli phases  ...
 
 %% create waitbar
 
-wb = waitbar(0, ['Preparing to run wavSpecRegr_preToneNorm on rat #' ...
+wb = waitbar(0, ['Preparing to run wavSpecRegr preToneNorm on rat #' ...
   num2str(ratT.ratnums(r))]);
 
 %% prepare_neighbours determines what sensors may form clusters
@@ -105,7 +105,10 @@ for b = 1:numel(blksof7names)
       freq{b,tr} = ft_checkdata(freq{b,tr},'cmbrepresentation','sparsewithpow');
       
       assert(isequal(freq{b,tr}.dimord,'chan_freq_time'))
-      assert(~any(isnan(freq{b,tr}.powspctrm(:))),'NaNs in converted powspctrm')
+      if any(isnan(freq{b,tr}.powspctrm(:))) && ~(b == 2 && r == 1 && tr == 2)
+        warning('NaNs in converted powspctrm')
+        figure; plotFTmatrix_TEM(struct('zlim','max-max'),freq{b,tr})
+      end
       
 %       %% normalize to pre-tone period using dB transform of bin/median(baseline)
 %       
@@ -142,16 +145,16 @@ for b = 1:numel(blksof7names)
         keyboard
       end
       for f = 1:numel(normfreq{b,tr}.freq)
-        %         fndx = abs(freq{b,tr}.freq-smthfreq{b,tr}.freq(f)) < ...
-        %           smthfreq{b,tr}.freq(f)/9;  % +/-w (from 0.09 to 29.4 Hz)
+        %         fndx = abs(freq{b,tr}.freq-normfreq{b,tr}.freq(f)) < ...
+        %           normfreq{b,tr}.freq(f)/9;  % +/-w (from 0.09 to 29.4 Hz)
         % %           mtmc.tapsmofrq(f);  % +/-w (from 0.78 to 28.5 Hz)
         %         if ~any(fndx)
         %           warning('no frequencies selected')
         %           keyboard
         %         end
-        baselineT = normfreq{b,tr}.time < wavlen(f);
+        baselineT = freq{b,tr}.time < wavlen(f);
         normfreq{b,tr}.powspctrm(:,f,t) = 10*log10(...  % convert power ratio to dB
-          median(freq{b,tr}.powspctrm(:,f,tndx),3,'omitnan') / ...  % to preserve sharp changes & avoid biasing by skew
+          median(freq{b,tr}.powspctrm(:,f,tndx),3,'omitnan') ./ ...  % to preserve sharp changes & avoid biasing by skew
           median(freq{b,tr}.powspctrm(:,f,baselineT),3,'omitnan'));
         %       reshape(freq{b,tr}.powspctrm(:,fndx,tndx), ...
         %           size(freq{b,tr}.powspctrm,1),[]), 2,'omitnan');
@@ -164,7 +167,7 @@ for b = 1:numel(blksof7names)
       if b == 2 && r == 1 && tr == 2
         normfreq{b,tr} = [];
       else
-        plotFTmatrix_TEM(struct('zlim','max-max'),normfreq{b,tr})
+        figure; plotFTmatrix_TEM(struct('zlim','max-max'),normfreq{b,tr})
         keyboard  % verify first
       end
     end
