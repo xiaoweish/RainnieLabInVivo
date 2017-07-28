@@ -325,7 +325,10 @@ for ch = 1:numplot
     yticks(ftickI)
     yticklabels(cellstr(num2str(cfg.fticks')));
   end
-  xticks(cfg.tticks); set(gca,'TickDir','out')
+  if ~isempty(cfg.cticks)
+    xticks(cfg.tticks); 
+  end
+  set(gca,'TickDir','out')
   title(strjoin({freq.(chnames){ch,:}},' vs. '))
   xlabel('Time from Tone Onset (s)')
   ylabel('Frequency (Hz)')
