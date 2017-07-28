@@ -59,7 +59,7 @@ esttime   = [802, 454, 11.6];     % each step's estimated comptime (s) per block
 
 for b = 1:numel(blksof7names)
   starttime = tic;
-  waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(freq,1)), wb, ...
+  waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(smthfreq,1)), wb, ...
     ['Preparing ' blksof7names{b} ' rawWavSpecs for regrT analysis']);
   
   p = ceil(b/2);  % convert block to phase

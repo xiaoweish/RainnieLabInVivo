@@ -53,15 +53,14 @@ end
 
 %% loop through main blocks, loading data
 
-freq      = cell(6,10);   % 8-10 tones per block:  begin & end of each recording
-normfreq  = cell(size(freq));     % pre-tone normalized, smoothed and downsampled time axis
-comptime  = nan(size(freq,1),3);  % 3 steps:  prep data, run stats, plot results
-esttime   = [802, 454, 11.6];     % each step's estimated comptime (s) per block
+normfreq  = cell(6,10);   % 8-10 tones per block:  begin & end of each recording
+comptime  = nan(size(normfreq,1),3);  % 3 steps:  prep data, run stats, plot results
+esttime   = [342, 550, 16.3];     % each step's estimated comptime (s) per block
 % esttime = nanmean(comptime,1);  % average of past calculations
 
 for b = 1:numel(blksof7names)
   starttime = tic;
-  waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(freq,1)), wb, ...
+  waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(normfreq,1)), wb, ...
     ['Normalizing ' blksof7names{b} ' rawWavSpecs before regrT analysis']);
   
   p = ceil(b/2);  % convert block to phase
@@ -84,7 +83,7 @@ for b = 1:numel(blksof7names)
 %     %% load pre-tone normalized inputfile, if it exists
 %     
 %     if existfile_TEM(inputfile2)
-%       freq{b,tr} = rmvlargefields_TEM(inputfile2);
+%       freq = rmvlargefields_TEM(inputfile2);
 %     else
       %% load fourier inputfile & transform it
       
@@ -97,67 +96,60 @@ for b = 1:numel(blksof7names)
         continue  % to next tone
       end
       
-      freq{b,tr} = rmvlargefields_TEM(inputfile1);
-      wavlen = freq{b,tr}.cfg.wavlen;
+      freq = rmvlargefields_TEM(inputfile1);
+      wavlen = freq.cfg.wavlen;
       
       %% convert to powspctrm
       
-      freq{b,tr} = ft_checkdata(freq{b,tr},'cmbrepresentation','sparsewithpow');
+      freq = ft_checkdata(freq,'cmbrepresentation','sparsewithpow');
       
-      assert(isequal(freq{b,tr}.dimord,'chan_freq_time'))
-      if any(isnan(freq{b,tr}.powspctrm(:))) && ~(b == 2 && r == 1 && tr == 2)
+      assert(isequal(freq.dimord,'chan_freq_time'))
+      if any(isnan(freq.powspctrm(:))) && ~(b == 2 && r == 1 && tr == 2)
         warning('NaNs in converted powspctrm')
-        figure; plotFTmatrix_TEM(struct('zlim','max-max'),freq{b,tr})
+        figure; plotFTmatrix_TEM(struct('zlim','zeromax'),freq)
+        keyboard  % pause to verify
       end
       
-%       %% normalize to pre-tone period using dB transform of bin/median(baseline)
-%       
-%       cfg = [];
-%       cfg.baseline = [-inf -wavlen(1)];   % no data after t=0 was used in calc of these bins
-%       cfg.baselinetype = 'db';
-%       cfg.outputfile = inputfile2;
-%       
-%       freq{b,tr} = ft_freqbaseline(cfg,freq{b,tr});
-%     end
-%     
     %% replace acq powspctrm time/freq bins including shock artifact w/ NaNs
     
     if b == 2
-      for f = 1:numel(freq{b,tr}.freq)
-        badt = freq{b,tr}.time > 29.5 - max([wavlen(f) 2.5]) & ...
-          freq{b,tr}.time < 30 + max([wavlen(f) 2.5]);   % so no smoothed time bins will include both before & after shock times
-        freq{b,tr}.powspctrm(:,f,badt) = NaN;
+      for f = 1:numel(freq.freq)
+        badt = freq.time > 29.5 - wavlen(f)/2 & ...
+          freq.time < 30 + wavlen(f)/2;   % so no time bins will include shock time
+        freq.powspctrm(:,f,badt) = NaN;
       end
     end
-    % plotFTmatrix_TEM(struct('zlim','max-max'),freq{b,tr})
+    % figure; plotFTmatrix_TEM(struct('zlim','zeromax'),freq)
     
-    %% smooth & downsample time axis, normalizing by median of pre-tone period
+    %% smooth & downsample time axis, dB normalize by median of pre-tone period
     
-    normfreq{b,tr} = freq{b,tr};
-    normfreq{b,tr}.time = -60:0.5:60;   % 241 5s windows shifting by 0.5s
-    normfreq{b,tr}.powspctrm = nan(size(freq{b,tr}.powspctrm,1), ...
+    twin = 10;
+    tshift = 1;
+    normfreq{b,tr} = freq;
+    normfreq{b,tr}.time = -60:tshift:60;   % 121 10s windows shifting by 1s
+    normfreq{b,tr}.powspctrm = nan(size(freq.powspctrm,1), ...
       numel(normfreq{b,tr}.freq), numel(normfreq{b,tr}.time));
     
     for t = 1:numel(normfreq{b,tr}.time)
-      tndx = abs(freq{b,tr}.time-normfreq{b,tr}.time(t)) < 2.5;   % +/-2.5s
+      tndx = abs(freq.time-normfreq{b,tr}.time(t)) < twin/2;   % +/-5s
       if ~any(tndx)
         warning('no times selected')
         keyboard
       end
       for f = 1:numel(normfreq{b,tr}.freq)
-        %         fndx = abs(freq{b,tr}.freq-normfreq{b,tr}.freq(f)) < ...
+        %         fndx = abs(freq.freq-normfreq{b,tr}.freq(f)) < ...
         %           normfreq{b,tr}.freq(f)/9;  % +/-w (from 0.09 to 29.4 Hz)
         % %           mtmc.tapsmofrq(f);  % +/-w (from 0.78 to 28.5 Hz)
         %         if ~any(fndx)
         %           warning('no frequencies selected')
         %           keyboard
         %         end
-        baselineT = freq{b,tr}.time < wavlen(f);
+        baselineT = freq.time < -wavlen(f);   % only using data before t=0
         normfreq{b,tr}.powspctrm(:,f,t) = 10*log10(...  % convert power ratio to dB
-          median(freq{b,tr}.powspctrm(:,f,tndx),3,'omitnan') ./ ...  % to preserve sharp changes & avoid biasing by skew
-          median(freq{b,tr}.powspctrm(:,f,baselineT),3,'omitnan'));
-        %       reshape(freq{b,tr}.powspctrm(:,fndx,tndx), ...
-        %           size(freq{b,tr}.powspctrm,1),[]), 2,'omitnan');
+          median(freq.powspctrm(:,f,tndx),3,'includenan') ./ ...  % to preserve sharp changes & avoid biasing by skew
+          median(freq.powspctrm(:,f,baselineT),3,'includenan'));  % include nan so no time periods overlap shock
+        %       reshape(freq.powspctrm(:,fndx,tndx), ...
+        %           size(freq.powspctrm,1),[]), 2,'omitnan');
       end
     end
     if sum(isnan(normfreq{b,tr}.powspctrm(:)))/numel(normfreq{b,tr}.powspctrm) ...
@@ -171,6 +163,10 @@ for b = 1:numel(blksof7names)
         keyboard  % verify first
       end
     end
+    %% clear freq to conserve memory
+    
+    clearvars freq
+    
   end
   
   %% update estimate of time to complete analysis
@@ -203,9 +199,9 @@ for b = 1:size(normfreq,1)
     filesep blksof7names{b} '_preToneNorm_raw_' num2str(ratT.ratnums(r)) ...
     'stat_indepsamplesregrT_NPindiv_ordered.mat'];
   
-  if existfile_TEM(cfg.outputfile)
-    stat{b} = rmvlargefields_TEM(cfg.outputfile);
-  else
+%   if existfile_TEM(cfg.outputfile)
+%     stat{b} = rmvlargefields_TEM(cfg.outputfile);
+%   else
     starttime = tic;  % only time computation, not just loading files
     
     cfg.statistic         = 'ft_statfun_indepsamplesregrT';
@@ -235,7 +231,7 @@ for b = 1:size(normfreq,1)
     stat{b} = ft_freqstatistics(cfg, normfreq{b,~omit});
     comptime(b,2) = toc(starttime);
     esttime(2) = nanmean([esttime(2); comptime(b,2)]); % average into estimate of how long each block should take
-  end
+%   end
 end
 
 %% print & plot (top 10/nearly) significant correlations of spectrograms & trl#s
@@ -405,6 +401,7 @@ for b = find(~cellfun(@isempty,stat))'
   comptime(b,3) = toc(starttime);
   esttime(3) = nanmean([esttime(3); comptime(b,3)]); % average into estimate of how long each block should take
 end
+
 output = comptime;
 close(wb);
 end
