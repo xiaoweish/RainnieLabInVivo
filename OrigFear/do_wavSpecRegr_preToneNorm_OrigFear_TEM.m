@@ -208,7 +208,7 @@ for b = 1:size(normfreq,1)
     
     waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(normfreq,1)), wb, ...
       ['Running ' cfg.statistic(12:end) ' on ' blksof7names{b} ...
-      ' wavelet spectrograms for rat #' num2str(ratT.ratnums(r))]);
+      ' preToneNormWavSpecs for rat #' num2str(ratT.ratnums(r))]);
     
     cfg.method            = 'montecarlo';
     cfg.correctm          = 'cluster';
@@ -240,7 +240,7 @@ for b = find(~cellfun(@isempty,stat))'
   starttime = tic;
   waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(normfreq,1)), wb, ...
     ['Plotting results of ' stat{b}.cfg.statistic ' on ' blksof7names{b} ...
-    ' wavelet spectrograms for rat #' num2str(ratT.ratnums(r))]);
+    ' preToneNormWavSpecs for rat #' num2str(ratT.ratnums(r))]);
   
   pos = [];
   if isempty(stat{b}.posclusters)
