@@ -185,11 +185,11 @@ if numel(cfg.fticks) < 3
       while numel(P) > nticks(2)
         P = P(1:2:end);
       end
-      cfg.fticks = unique(round(2.^P));
+      cfg.fticks = unique(round(2.^P,3,'significant'));
     else  % linearly space nticks indices throughout freq.freq
       ftickI = round(linspace(nearest(freq.freq,1),numel(freq.freq), ...
         round(mean(nticks))));
-      cfg.fticks = unique(round(freq.freq(ftickI)));
+      cfg.fticks = unique(round(freq.freq(ftickI),3,'significant'));
     end
   end
 else  % if ticks have been predefined
@@ -200,7 +200,7 @@ ftickI = zeros(size(cfg.fticks));
 for f = 1:numel(cfg.fticks)
   ftickI(f) = nearest(freq.freq,cfg.fticks(f));
 end
-cfg.fticks = unique(round(freq.freq(ftickI)));
+cfg.fticks = unique(round(freq.freq(ftickI),3,'significant'));
 ftickI = unique(ftickI);
 
 %% choose ticks for time axis
@@ -208,7 +208,11 @@ ftickI = unique(ftickI);
 if numel(cfg.tticks) < 3
   nticks = cfg.tticks;
   if freq.time(1) < 0 && freq.time(end) > 0   % 0 should be a tick
-    t = gcd(round(freq.time(end)),round(-freq.time(1)));  % might be stimulus duration
+    if ~isfield(cfg,'tlabel')
+      cfg.tlabel = 'Time from Tone Onset (s)';
+    end
+    t = gcd(round(freq.time(end),3,'significant'), ...
+      round(-freq.time(1),3,'significant'));  % might be stimulus duration
     if range(freq.time)/t < (nticks(2) - 1)  % should also be a tick
       if range(freq.time)/t < (nticks(1) - 1)
         td = floor(t/(range(freq.time)/(nticks(2) - 1)));
@@ -219,23 +223,25 @@ if numel(cfg.tticks) < 3
       end
       cfg.tticks = (ceil(freq.time(1)/t):floor(freq.time(end)/t))*t;
     else
-      cfg.tticks = unique(round(linspace(0,round(freq.time(end)), ...
-        round(mean(nticks)*freq.time(end)/range(freq.time)))));
-      cfg.tticks = unique(round([0:-mean(diff(cfg.tticks)):round(freq.time(1)) ...
-        cfg.tticks]));
+      cfg.tticks = unique(round(linspace(0,round(freq.time(end),3,'significant'), ...
+        round(mean(nticks)*freq.time(end)/range(freq.time),3,'significant')), ...
+        3,'significant'));
+      cfg.tticks = unique(round(...
+        [0:-mean(diff(cfg.tticks)):round(freq.time(1),3,'significant') ...
+        cfg.tticks],3,'significant'));
     end
   else
-    trange = round(range(freq.time));
+    trange = round(range(freq.time),3,'significant');
     tfac = unique([1 factor(trange) trange].*[1; factor(trange)'; trange]);
     nt = tfac(tfac >= nticks(1)-1 & tfac < nticks(2));  % need to add one for linspace
-    try
-      nt = nt(rem(trange,nt) == 0);  % #s within ntick range that divide evenly into trange
-      nt = nt(round(median(1:numel(nt))));  % choose the middle #, if multiple
-      cfg.tticks = unique(round(linspace(round(freq.time(1)), ...
-        round(freq.time(end)), nt+1)));
-    catch ME  % in case nothing meets the criteria for nt
+    nt = nt(rem(trange,nt) == 0);  % #s within ntick range that divide evenly into trange
+    if isempty(nt)  % in case nothing meets the criteria for nt
       warning(['unable to select ticks for time axis - ' ME.message])
       cfg.tticks = [];  % let Matlab decide
+    else
+      nt = nt(round(median(1:numel(nt))));  % choose the middle #, if multiple
+      cfg.tticks = unique(round(linspace(round(freq.time(1),3,'significant'), ...
+        round(freq.time(end),3,'significant'), nt+1),3,'significant'));
     end
   end
 end
@@ -325,12 +331,16 @@ for ch = 1:numplot
     yticks(ftickI)
     yticklabels(cellstr(num2str(cfg.fticks')));
   end
-  if ~isempty(cfg.cticks)
+  if ~isempty(cfg.tticks)
     xticks(cfg.tticks); 
   end
   set(gca,'TickDir','out')
   title(strjoin({freq.(chnames){ch,:}},' vs. '))
-  xlabel('Time from Tone Onset (s)')
+  if isfield(cfg,'tlabel')
+    xlabel(cfg.tlabel)
+  else
+    xlabel('Time (s)')
+  end
   ylabel('Frequency (Hz)')
   switch nrows
     case 1;     set(gca,'FontSize',10)

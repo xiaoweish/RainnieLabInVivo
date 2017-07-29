@@ -25,8 +25,8 @@ wb = waitbar(0, 'Preparing for group wavelet spectrogram analysis');
 %% loop through main blocks, loading data
 
 smthfreq  = cell(6,10,size(ratT,1));  % 7-10 tones per block:  begin & end of each recording
-comptime  = nan(size(smthfreq,1),3);  % 3 steps:  prep data, run stats, plot results
-esttime   = [573, 160, 15];   % each step's estimated comptime (s) per block
+comptime  = nan(size(smthfreq,1),5);  % 5 steps:  prep data, run stats (x2 channels), plot results (x2 channels)
+esttime   = [1846, 234, 234, 15, 15];   % each step's estimated comptime (s) per block/channel
 
 datfile = [datafolder 'wavSpecRegr_raw' filesep 'raw_pre-stat-data.mat'];
 if existfile_TEM(datfile)
@@ -46,7 +46,7 @@ else
     else              % even #s
       tones = expected(p)-6:expected(p);  % last 7 of each recording
     end
-        
+    
     %% loop through rats & trials to collect data, smooth, & downsample
     
     for r = find(~ratT.excluded)'
@@ -130,10 +130,10 @@ else
           end
         end
         
-    %% clear freq to free up memory
-    
-    clearvars freq
-    
+        %% clear freq to free up memory
+        
+        clearvars freq
+        
       end
     end
     
@@ -150,95 +150,104 @@ end
 
 %% run group stats on power spectrograms
 
-stat = cell(size(smthfreq,1),1);
+stat = cell(size(smthfreq,1),numel(regions));
 
 for b = 1:size(smthfreq,1)
-  %% determine which trials & rats to omit from stats due to missing data
-  
-  omitrats = all(cellfun(@isempty,smthfreq(b,:,:)),2);   % rats for which all trials are missing
-  omittrls = any(cellfun(@isempty,smthfreq(b,:,~omitrats)),3);  % trials missing for any non-omitted rats
-  if any(omitrats) || any(omittrls)
-    warning([num2str(sum(omitrats)) ' rats'' and ' num2str(sum(omittrls)) ...
-      ' trials'' data are missing from ' blksof7names{b}])
-    if sum(omitrats) > 2 || ...   % 1 rat is excluded completely & 1 rat will be missing all data from last 2 blocks
-        sum(omittrls) > 4   % 3 trials will be missing from every even#ed block, plus one missing from acquisition
-      keyboard  % if more than that, pause and check
+  for rrc = 1:numel(regions)
+    %% determine which trials & rats to omit from stats due to missing data
+    
+    omitrats = all(cellfun(@isempty,smthfreq(b,:,:)),2);   % rats for which all trials are missing
+    for r = find(~omitrats)'
+      if ~ismember(regions{rrc},smthfreq{b,1,r}.label)  % this rat lacks this channel (all trials should be the same)
+        omitrats(r) = true;
+      end
+    end
+    omittrls = any(cellfun(@isempty,smthfreq(b,:,~omitrats)),3);  % trials missing for any non-omitted rats
+    if any(omitrats) || any(omittrls)
+      warning([num2str(sum(omitrats)) ' rats'' and ' num2str(sum(omittrls)) ...
+        ' trials'' ' regions{rrc} ' data are missing from ' blksof7names{b}])
+      if sum(omitrats) > 3 || ...   % 1 rat is excluded completely, 1 rat is missing a channel, & 1 rat will be missing all data from last 2 blocks
+          sum(omittrls) > 4   % 3 trials will be missing from every even#ed block, plus one missing from acquisition
+        keyboard  % if more than that, pause and check
+      end
+    end
+    
+    %% define & check for outputfile
+    
+    cfg = [];
+    cfg.outputfile  = [datafolder 'wavSpecRegr_raw' filesep blksof7names{b} ...
+      '_' regions{rrc} '_raw_stat_depsamplesregrT_NPindiv_ordered.mat'];
+    
+    if existfile_TEM(cfg.outputfile)
+      stat{b,rrc} = rmvlargefields_TEM(cfg.outputfile);
+    else
+      starttime = tic;  % only time computation, not just loading files
+      
+      cfg.statistic         = 'ft_statfun_depsamplesregrT';
+      
+      waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(smthfreq,1)), wb, ...
+        ['Running ' cfg.statistic(12:end) ' on ' blksof7names{b} ...
+        ' ' regions{rrc} ' rawWavSpecs for all rats']);
+      
+      cfg.method            = 'montecarlo';
+      cfg.correctm          = 'cluster';
+      cfg.clusteralpha      = 0.025;
+      cfg.clusterstatistic  = 'maxsum';
+      cfg.clusterthreshold  = 'nonparametric_individual';   % essential for reasonable thresholds!
+      cfg.minnbchan         = 0;  % required when there are no neighbors given
+      cfg.tail              = 0;
+      cfg.clustertail       = 0;
+      cfg.alpha             = 0.025;
+      cfg.numrandomization  = 500;
+      cfg.orderedstats      = 'yes';  % essential for reasonable thresholds!
+      cfg.neighbours        = [];   % use time/freq info only in determining clusters
+      cfg.parameter         = 'powspctrm';
+      cfg.channel           = regions{rrc};
+      
+      trlns = find(~omittrls);    % skips missing trial #s as appropriate
+      ratns = 1:sum(~omitrats);   % must be 1 to the # of subjects
+      
+      cfg.design  = [repmat(trlns(:)',1,numel(ratns)); ...  % 1 2 3 1 2 3 1 2 3
+        reshape(repmat(ratns,numel(trlns),1),1,[])];    % 1 1 1 2 2 2 3 3 3
+      cfg.ivar    = 1;  % indep var = trial #
+      cfg.uvar    = 2;  % unit of obs = rat
+      
+      stat{b,rrc} = ft_freqstatistics(cfg, smthfreq{b,~omittrls,~omitrats});
+      comptime(b,rrc+1) = toc(starttime);
+      esttime(rrc+1) = nanmean([esttime(rrc+1); comptime(b,rrc+1)]); % average into estimate of how long each block/channel should take
     end
   end
-  
-  %% define & check for outputfile
-  
-  cfg = [];
-  cfg.outputfile  = [datafolder 'wavSpecRegr_raw' filesep blksof7names{b} ...
-    '_raw_stat_depsamplesregrT_NPindiv_ordered.mat'];
-  
-  %   if existfile_TEM(cfg.outputfile)
-  %     stat{b} = rmvlargefields_TEM(cfg.outputfile);
-  %   else
-  starttime = tic;  % only time computation, not just loading files
-  
-  cfg.statistic         = 'ft_statfun_depsamplesregrT';
-  
-  waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(smthfreq,1)), wb, ...
-    ['Running ' cfg.statistic(12:end) ' on ' blksof7names{b} ...
-    ' wavelet spectrograms for all rats']);
-  
-  cfg.method            = 'montecarlo';
-  cfg.correctm          = 'cluster';
-  cfg.clusteralpha      = 0.025;
-  cfg.clusterstatistic  = 'maxsum';
-  cfg.clusterthreshold  = 'nonparametric_individual';   % essential for reasonable thresholds!
-  cfg.minnbchan         = 0;  % required when there are no neighbors given
-  cfg.tail              = 0;
-  cfg.clustertail       = 0;
-  cfg.alpha             = 0.025;
-  cfg.numrandomization  = 500;
-  cfg.orderedstats      = 'yes';  % essential for reasonable thresholds!
-  cfg.neighbours        = [];   % use time/freq info only in determining clusters
-  cfg.parameter         = 'powspctrm';
-  
-  trlns = find(~omittrls);    % skips missing trial #s as appropriate
-  ratns = 1:sum(~omitrats);   % must be 1 to the # of subjects
-  
-  cfg.design  = [repmat(trlns(:)',1,numel(ratns)); ...  % 1 2 3 1 2 3 1 2 3
-    reshape(repmat(ratns,numel(trlns),1),1,[])];    % 1 1 1 2 2 2 3 3 3
-  cfg.ivar    = 1;  % indep var = trial #
-  cfg.uvar    = 2;  % unit of obs = rat
-  
-  stat{b} = ft_freqstatistics(cfg, smthfreq{b,~omittrls,~omitrats});
-  comptime(b,2) = toc(starttime);
-  esttime(2) = nanmean([esttime(2); comptime(b,2)]); % average into estimate of how long each block should take
-  %   end
 end
 
 %% print & plot (top 10/nearly) significant correlations of spectrograms & trl#s
 
-for b = find(~cellfun(@isempty,stat))'
+for bI = find(~cellfun(@isempty,stat))'
+  [b,rrc] = ind2sub(size(stat),bI);
   starttime = tic;
   waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(smthfreq,1)), wb, ...
-    ['Plotting results of ' stat{b}.cfg.statistic(12:end) ' on ' blksof7names{b} ...
-    ' wavSpecs for all rats']);
+    ['Plotting results of ' stat{b,rrc}.cfg.statistic(12:end) ' on ' blksof7names{b} ...
+    ' ' regions{rrc} ' wavSpecs for all rats']);
   
   pos = [];
-  if ~isfield(stat{b},'posclusters') || isempty(stat{b}.posclusters)
+  if ~isfield(stat{b,rrc},'posclusters') || isempty(stat{b,rrc}.posclusters)
     pos.n = 0;
     pos.I = [];  % no index because there are no clusters
   else
-    [pos.p,pos.I] = sort([stat{b}.posclusters.prob]);
+    [pos.p,pos.I] = sort([stat{b,rrc}.posclusters.prob]);
     pos.n = find(pos.p > 0.025,1,'first') - 1;
   end
   neg = [];
-  if ~isfield(stat{b},'negclusters') || isempty(stat{b}.negclusters)
+  if ~isfield(stat{b,rrc},'negclusters') || isempty(stat{b,rrc}.negclusters)
     neg.n = 0;
     neg.I = [];  % no index because there are no clusters
   else
-    [neg.p,neg.I] = sort([stat{b}.negclusters.prob]);
+    [neg.p,neg.I] = sort([stat{b,rrc}.negclusters.prob]);
     neg.n = find(neg.p > 0.025,1,'first') - 1;
   end
   bestch = zeros(pos.n+neg.n+2,1);
   disp([newline 'Found clusters with significant positive (' ...
     num2str(pos.n) ') and negative (' num2str(neg.n) ')' newline ...
-    'correlations with trial #s within ' blksof7names{b} newline])
+    'correlations with trial #s within ' blksof7names{b} ' ' regions{rrc} newline])
   trlns = nan(1,size(smthfreq,2));
   
   %% visualize positive correlation clusters
@@ -248,21 +257,19 @@ for b = find(~cellfun(@isempty,stat))'
       break  % out of for loop
     end
     cI = pos.I(n);  % cluster index
-    I = find(stat{b}.posclusterslabelmat == cI);
-    [ch,f,t] = ind2sub(size(stat{b}.posclusterslabelmat),I);
+    I = find(stat{b,rrc}.posclusterslabelmat == cI);
+    [ch,f,t] = ind2sub(size(stat{b,rrc}.posclusterslabelmat),I);
     bestch(n) = mode(ch);
     ch = unique(ch); f = unique(f); t = unique(t);  % have to use a block around these, rather than individual pixels, due to memory issues
-    frange = [stat{b}.freq(min(f)) stat{b}.freq(max(f))];
-    trange = [stat{b}.time(min(t)) stat{b}.time(max(t))];
-    clustpowpertrl = nan(numel(I),size(smthfreq,2));   % aggregate cluster power over trials
-    for tr = 1:numel(trlns)
-      if ~any(cellfun(@isempty,smthfreq(b,tr,:)),3)
-        trlns(tr) = smthfreq{b,tr,1}.trialinfo(1,1);  % same for all rats
-        for r = 1:size(smthfreq,3)
-          if ~isempty(smthfreq(b,tr,r))   % in case of omitted rats
-            clustpowpertrl(:,tr,r) = smthfreq{b,tr,r}.powspctrm(I);
-          end
-        end
+    frange = [stat{b,rrc}.freq(min(f)) stat{b,rrc}.freq(max(f))];
+    trange = [stat{b,rrc}.time(min(t)) stat{b,rrc}.time(max(t))];
+    clustpowpertrl = nan(numel(I),size(smthfreq,2),size(smthfreq,3));   % aggregate cluster power over trials & rats
+    omitrats = all(cellfun(@isempty,smthfreq(b,:,:)),2);   % rats for which all trials are missing
+    omittrls = any(cellfun(@isempty,smthfreq(b,:,~omitrats)),3);  % trials missing for any non-omitted rats
+    for tr = find(~omittrls)
+      trlns(tr) = smthfreq{b,tr,1}.trialinfo(1,1);  % same for all rats
+      for r = find(~omitrats)'
+        clustpowpertrl(:,tr,r) = smthfreq{b,tr,r}.powspctrm(I);
       end
     end
     
@@ -270,29 +277,27 @@ for b = find(~cellfun(@isempty,stat))'
     fig.PaperPositionMode = 'auto';
     % plot mean per rat across trials for each chan/freq/timebin w/in cluster
     hold all
-    for r = 1:size(smthfreq,3)
-      if ~isempty(smthfreq(b,tr,r))   % in case of omitted rats
-        X = repmat(trlns,size(clustpowpertrl,1),1);
-        Y = clustpowpertrl(:,:,r);
-        CC = corrcoef(X(:), Y(:));
-        [pc,ErrorEst] = polyfit(X(:), Y(:), 3);   % fit cubic model
-        pop_fit = polyval(pc,trlns,ErrorEst);
-        plot(X(:),Y(:),'+', trlns,mean(Y),'-', ...
-          trlns,pop_fit,'--');
-      end
+    for r = find(~omitrats)'
+      X = repmat(trlns,size(clustpowpertrl,1),1);
+      Y = clustpowpertrl(:,:,r);
+      CC = corrcoef(X(:), Y(:));
+      [pc,ErrorEst] = polyfit(X(:), Y(:), 3);   % fit cubic model
+      pop_fit = polyval(pc,trlns,ErrorEst);
+      plot(X(:),Y(:),'+', trlns,mean(Y),'-', ...
+        trlns,pop_fit,'--');
     end
     axis tight
     legend({'chan/time/freq bins','mean per trial','cubic fit'}, ...
       'Location','Best')
     
-    title([strjoin(stat{b}.label(ch)) newline ...
-      'have significant (p = ' num2str(stat{b}.posclusters(cI).prob) ...
+    title([strjoin(stat{b,rrc}.label(ch)) newline ...
+      'have significant (p = ' num2str(stat{b,rrc}.posclusters(cI).prob) ...
       ') positive correlations (overall coeff = ' num2str(CC(2)) ')' newline ...
       'at ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz, from ' ...
       num2str(trange(1)) ' - ' num2str(trange(2)) ' s' newline ...
-      'with trial #s within ' blksof7names{b} ':'])
+      'with trial #s within ' blksof7names{b} ' ' regions{rrc} ':'])
     
-    print([figurefolder 'PosWavPowerCorr' num2str(n) blksof7names{b} ...
+    print([figurefolder 'PosWavPowerCorr' num2str(n) blksof7names{b} '_' regions{rrc} ...
       '_raw_stat_depsamplesregrT_NPindiv_ordered'], '-dpng','-r0')
     %     close(fig)
   end
@@ -304,21 +309,19 @@ for b = find(~cellfun(@isempty,stat))'
       break  % out of for loop
     end
     cI = neg.I(n);  % cluster index
-    I = find(stat{b}.negclusterslabelmat == cI);
-    [ch,f,t] = ind2sub(size(stat{b}.negclusterslabelmat),I);
+    I = find(stat{b,rrc}.negclusterslabelmat == cI);
+    [ch,f,t] = ind2sub(size(stat{b,rrc}.negclusterslabelmat),I);
     bestch(n) = mode(ch);
     ch = unique(ch); f = unique(f); t = unique(t);  % have to use a block around these, rather than individual pixels, due to memory issues
-    frange = [stat{b}.freq(min(f)) stat{b}.freq(max(f))];
-    trange = [stat{b}.time(min(t)) stat{b}.time(max(t))];
-    clustpowpertrl = nan(numel(I),size(smthfreq,2));   % aggregate cluster power over trials
-    for tr = 1:numel(trlns)
-      if ~any(cellfun(@isempty,smthfreq(b,tr,:)),3)
-        trlns(tr) = smthfreq{b,tr,1}.trialinfo(1,1);  % same for all rats
-        for r = 1:size(smthfreq,3)
-          if ~isempty(smthfreq(b,tr,r))   % in case of omitted rats
-            clustpowpertrl(:,tr,r) = smthfreq{b,tr,r}.powspctrm(I);
-          end
-        end
+    frange = [stat{b,rrc}.freq(min(f)) stat{b,rrc}.freq(max(f))];
+    trange = [stat{b,rrc}.time(min(t)) stat{b,rrc}.time(max(t))];
+    clustpowpertrl = nan(numel(I),size(smthfreq,2),size(smthfreq,3));   % aggregate cluster power over trials & rats
+    omitrats = all(cellfun(@isempty,smthfreq(b,:,:)),2);   % rats for which all trials are missing
+    omittrls = any(cellfun(@isempty,smthfreq(b,:,~omitrats)),3);  % trials missing for any non-omitted rats
+    for tr = find(~omittrls)
+      trlns(tr) = smthfreq{b,tr,1}.trialinfo(1,1);  % same for all rats
+      for r = find(~omitrats)'
+        clustpowpertrl(:,tr,r) = smthfreq{b,tr,r}.powspctrm(I);
       end
     end
     
@@ -326,59 +329,57 @@ for b = find(~cellfun(@isempty,stat))'
     fig.PaperPositionMode = 'auto';
     % plot mean per rat across trials for each chan/freq/timebin w/in cluster
     hold all
-    for r = 1:size(smthfreq,3)
-      if ~isempty(smthfreq(b,tr,r))   % in case of omitted rats
-        X = repmat(trlns,size(clustpowpertrl,1),1);
-        Y = clustpowpertrl(:,:,r);
-        CC = corrcoef(X(:), Y(:));
-        [pc,ErrorEst] = polyfit(X(:), Y(:), 3);   % fit cubic model
-        pop_fit = polyval(pc,trlns,ErrorEst);
-        plot(X(:),Y(:),'+', trlns,mean(Y),'-', ...
-          trlns,pop_fit,'--');
-      end
+    for r = find(~omitrats)'
+      X = repmat(trlns,size(clustpowpertrl,1),1);
+      Y = clustpowpertrl(:,:,r);
+      CC = corrcoef(X(:), Y(:));
+      [pc,ErrorEst] = polyfit(X(:), Y(:), 3);   % fit cubic model
+      pop_fit = polyval(pc,trlns,ErrorEst);
+      plot(X(:),Y(:),'+', trlns,mean(Y),'-', ...
+        trlns,pop_fit,'--');
     end
     axis tight
     legend({'chan/time/freq bins','mean per trial','cubic fit'}, ...
       'Location','Best')
     
-    title([strjoin(stat{b}.label(ch)) newline ...
-      'have significant (p = ' num2str(stat{b}.negclusters(cI).prob) ...
+    title([strjoin(stat{b,rrc}.label(ch)) newline ...
+      'have significant (p = ' num2str(stat{b,rrc}.negclusters(cI).prob) ...
       ') negative correlations (overall coeff = ' num2str(CC(2)) ')' newline ...
       'at ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz, from ' ...
       num2str(trange(1)) ' - ' num2str(trange(2)) ' s' newline ...
-      'with trial #s within ' blksof7names{b} ':'])
+      'with trial #s within ' blksof7names{b} ' ' regions{rrc} ':'])
     
-    print([figurefolder 'NegWavPowerCorr' num2str(n) blksof7names{b} ...
+    print([figurefolder 'NegWavPowerCorr' num2str(n) blksof7names{b} '_' regions{rrc} ...
       '_raw_stat_depsamplesregrT_NPindiv_ordered'], '-dpng','-r0')
     %     close(fig)
   end
   
   %% plot stat
   
-  for rrc = 1:numel(regions)
-    fig = figure(b*100+rrc*30); clf; fig.WindowStyle = 'docked';
-    cfg=[];
-    cfg.channel         = regions{rrc};
-    cfg.zlim            = quantile(stat{b}.stat(:),[0.025 0.975]);
-    cfg.parameter       = 'stat';
-    cfg.maskparameter   = 'mask';
-    cfg.maskstyle       = 'outline';
-    cfg.feedback        = 'no';
-    plotFTmatrix_TEM(cfg,stat{b});
-    title([regions{rrc} ' Correlations with ' blksof7names{b} ' Trial #s'])
-    
+  fig = figure(b*100+rrc*30); clf; fig.WindowStyle = 'docked';
+  cfg=[];
+  cfg.channel         = regions{rrc};
+  cfg.zlim            = quantile(stat{b,rrc}.stat(:),[0.025 0.975]);
+  cfg.parameter       = 'stat';
+  cfg.maskparameter   = 'mask';
+  cfg.maskstyle       = 'outline';
+  cfg.feedback        = 'no';
+  plotFTmatrix_TEM(cfg,stat{b,rrc});
+  title([regions{rrc} ' Correlations with ' blksof7names{b} ' ' regions{rrc} ' Trial #s'])
+  
   fig.PaperPositionMode = 'auto';
-  print([figurefolder 'WavPowerCorrSpectrogram_' blksof7names{b} '_raw_' ...
+  print([figurefolder 'WavPowerCorrSpectrogram_' blksof7names{b} '_' regions{rrc} '_raw_' ...
     regions{rrc} '_stat_depsamplesregrT_NPindiv_ordered'], '-dpng','-r0')
   %   close(fig)
-  end
   
-  comptime(b,3) = toc(starttime);
-  esttime(3) = nanmean([esttime(3); comptime(b,3)]); % average into estimate of how long each block should take
+  comptime(b,1+numel(regions)+rrc) = toc(starttime);
+  esttime(1+numel(regions)+rrc) = nanmean([esttime(1+numel(regions)+rrc); ...
+    comptime(b,1+numel(regions)+rrc)]); % average into estimate of how long each block/channel should take
 end
 
 %% clean up
 
 output = comptime;
 close(wb);
+close all
 end

@@ -32,20 +32,42 @@ wavlen = BLfreq.cfg.wavlen;
       
 BLfreq = ft_checkdata(BLfreq,'cmbrepresentation','sparsewithpow');
       
-assert(isequal(BLfreq.dimord,'chan_freq_time'))
+%% merge all time into one trial, if necessary
+
+switch BLfreq.dimord
+  case 'rpt_chan_freq_time'
+    BLfreq.powspctrm = reshape(shiftdim(BLfreq.powspctrm,1), ...
+      numel(BLfreq.label),numel(BLfreq.freq),[]);
+    BLfreq.time = cumsum([BLfreq.time(1) repmat(mean(diff(BLfreq.time)), ...
+      [1 size(BLfreq.powspctrm,3)-1])]);
+    BLfreq.dimord = 'chan_freq_time';
+  case 'chan_freq_time'
+    % okay, do nothing
+  otherwise
+    warning('unexpected dimord')
+    keyboard  % pause & check
+end
+
 if any(isnan(BLfreq.powspctrm(:)))
   warning('NaNs in converted powspctrm')
-  figure; plotFTmatrix_TEM(struct('zlim','zeromax'),BLfreq)
+  figure; plotFTmatrix_TEM(struct('zlim','maxmin'),BLfreq)
   keyboard  % pause to verify
 end
 
-%% quantify baseline power distribution per frequency
+%% loop through channels & frequencies
 
+for ch = 1:numel(BLfreq.label)
+  for f = 1:numel(BLfreq.freq)
+    %% quantify baseline power distribution per channel & frequency
 
+    temp = quantile(squeeze(BLfreq.powspctrm(ch,f,:)),0:0.001:1);
 
-%% quantify temporal correlation per frequency
+    %% quantify temporal correlation per channel & frequency
 
-
+    [acf,lags,bounds] = autocorr(10*log10(squeeze(BLfreq.powspctrm(ch,f,:))), ...
+      numel(BLfreq.time)-1);
+  end
+end
 
 %% loop through each trial, normalizing to baseline
 
