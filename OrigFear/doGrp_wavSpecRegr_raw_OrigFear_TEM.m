@@ -22,6 +22,32 @@ end
 
 wb = waitbar(0, 'Preparing for group wavelet spectrogram analysis');
 
+%% choose best channels based on individual rat stats
+          
+for r = find(~ratT.excluded)'
+  for b = 1:numel(blksof7names)
+
+      cfg = [];
+      cfg.inputfile       = [datafolder 'wavSpecRegr_raw' filesep ...
+        num2str(ratT.ratnums(r)) filesep blksof7names{b} '_raw_' ...
+        num2str(ratT.ratnums(r)) 'stat_indepsamplesregrT_NPindiv_ordered.mat'];
+      cfg.layout          = [configfolder 'layout_' ratT.MWA{r} '_' ...
+                            ratT.side{r} '.mat'];
+      cfg.parameter       = 'stat';
+      cfg.maskparameter   = 'mask';
+      cfg.maskstyle       = 'outline';
+      cfg.showlabels      = 'yes';
+      cfg.showoutline     = 'no';
+      cfg.showscale       = 'no';
+      cfg.showcomment     = 'yes';
+
+      fig = figure(b); clf; fig.WindowStyle = 'docked';
+      ft_multiplotTFR(cfg);
+      
+  end
+  keyboard  % select channels
+end
+      
 %% loop through main blocks, loading data
 
 smthfreq  = cell(6,10,size(ratT,1));  % 7-10 tones per block:  begin & end of each recording
@@ -100,7 +126,7 @@ datfile = [datafolder 'wavSpecRegr_raw' filesep 'raw_pre-stat-data.mat'];
         end
         
         %% select best 2 region-representative channels
-        
+                
         cfg = [];
         cfg.channel = [ratT.mPFC(r) ratT.BLA(r)];  % keep in their cells!
         
