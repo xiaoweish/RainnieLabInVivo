@@ -29,9 +29,9 @@ comptime  = nan(size(smthfreq,1),5);  % 5 steps:  prep data, run stats (x2 chann
 esttime   = [1846, 234, 234, 15, 15];   % each step's estimated comptime (s) per block/channel
 
 datfile = [datafolder 'wavSpecRegr_raw' filesep 'raw_pre-stat-data.mat'];
-if existfile_TEM(datfile)
-  load(datfile)
-else
+% if existfile_TEM(datfile)
+%   load(datfile)
+% else
   for b = 1:numel(blksof7names)
     %% set up block
     
@@ -146,7 +146,7 @@ else
   disp(['saving temp data to ' datfile])
   save(datfile,'smthfreq','comptime','esttime')
   
-end
+% end
 
 %% run group stats on power spectrograms
 
@@ -178,9 +178,9 @@ for b = 1:size(smthfreq,1)
     cfg.outputfile  = [datafolder 'wavSpecRegr_raw' filesep blksof7names{b} ...
       '_' regions{rrc} '_raw_stat_depsamplesregrT_NPindiv_ordered.mat'];
     
-    if existfile_TEM(cfg.outputfile)
-      stat{b,rrc} = rmvlargefields_TEM(cfg.outputfile);
-    else
+%     if existfile_TEM(cfg.outputfile)
+%       stat{b,rrc} = rmvlargefields_TEM(cfg.outputfile);
+%     else
       starttime = tic;  % only time computation, not just loading files
       
       cfg.statistic         = 'ft_statfun_depsamplesregrT';
@@ -215,7 +215,7 @@ for b = 1:size(smthfreq,1)
       stat{b,rrc} = ft_freqstatistics(cfg, smthfreq{b,~omittrls,~omitrats});
       comptime(b,rrc+1) = toc(starttime);
       esttime(rrc+1) = nanmean([esttime(rrc+1); comptime(b,rrc+1)]); % average into estimate of how long each block/channel should take
-    end
+%     end
   end
 end
 

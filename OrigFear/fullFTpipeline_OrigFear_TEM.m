@@ -19,7 +19,7 @@ comptime = NaN(size(errlog));
 esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
 done = false(size(errlog));   done(ratT.excluded,:) = true;   % count as done
 done(size(ratT,1)+1,1:numel([PreProcSteps,SigProcSteps])) = true;   % not needed for group
-done(1:9,1:2) = true;   % completed earlier
+done(1:13,:) = true;   % completed earlier
 
 outputs = cell(size(ratT,1)+1, numel(AllSteps));
 
