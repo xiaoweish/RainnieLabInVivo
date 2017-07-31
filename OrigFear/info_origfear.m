@@ -173,7 +173,7 @@ else
     cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
     
     % calculate sensor positions & define layout
-    MWAlayout(cfg,[MWA '_Right'],configfolder);
+    MWAlayout_TEM(cfg,[MWA '_Right'],configfolder);
   end
   
   MWA = 'NewBatchOldFear';  % append suffix _Left or _Right for filenames
@@ -198,7 +198,7 @@ else
     cfg.side = {'Right';'Right'}; % which side of the brain each probe was on
     
     % calculate sensor positions & define layout
-    MWAlayout(cfg,[MWA '_Right'],configfolder);
+    MWAlayout_TEM(cfg,[MWA '_Right'],configfolder);
     
     %% for rats implanted on left side of brain
     
@@ -206,7 +206,7 @@ else
     cfg.side = {'Left';'Left'};   % which side of the brain each probe was on
     
     % calculate sensor positions & define layout
-    MWAlayout(cfg,[MWA '_Left'],configfolder);
+    MWAlayout_TEM(cfg,[MWA '_Left'],configfolder);
   end
 end
 

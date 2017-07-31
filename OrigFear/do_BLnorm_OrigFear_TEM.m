@@ -29,24 +29,8 @@ inputfile = [datafolder 'wavelet_raw' filesep num2str(ratT.ratnums(r)) ...
 
 BLfreq = rmvlargefields_TEM(inputfile);
 wavlen = BLfreq.cfg.wavlen;
-      
-BLfreq = ft_checkdata(BLfreq,'cmbrepresentation','sparsewithpow');
-      
-%% merge all time into one trial, if necessary
 
-switch BLfreq.dimord
-  case 'rpt_chan_freq_time'
-    BLfreq.powspctrm = reshape(shiftdim(BLfreq.powspctrm,1), ...
-      numel(BLfreq.label),numel(BLfreq.freq),[]);
-    BLfreq.time = cumsum([BLfreq.time(1) repmat(mean(diff(BLfreq.time)), ...
-      [1 size(BLfreq.powspctrm,3)-1])]);
-    BLfreq.dimord = 'chan_freq_time';
-  case 'chan_freq_time'
-    % okay, do nothing
-  otherwise
-    warning('unexpected dimord')
-    keyboard  % pause & check
-end
+BLfreq = ft_checkdata(BLfreq,'cmbrepresentation','sparsewithpow');
 
 if any(isnan(BLfreq.powspctrm(:)))
   warning('NaNs in converted powspctrm')
@@ -58,14 +42,43 @@ end
 
 for ch = 1:numel(BLfreq.label)
   for f = 1:numel(BLfreq.freq)
-    %% quantify baseline power distribution per channel & frequency
-
-    temp = quantile(squeeze(BLfreq.powspctrm(ch,f,:)),0:0.001:1);
-
     %% quantify temporal correlation per channel & frequency
-
-    [acf,lags,bounds] = autocorr(10*log10(squeeze(BLfreq.powspctrm(ch,f,:))), ...
-      numel(BLfreq.time)-1);
+    
+    switch BLfreq.dimord
+      case 'rpt_chan_freq_time'
+        %% calculate temporal correlation by trial & average
+        
+        acf = NaN(numel(BLfreq.time)-1, size(BLfreq.powspctrm,1));
+        lags = NaN(numel(BLfreq.time)-1, size(BLfreq.powspctrm,1));
+        bounds = NaN(2, size(BLfreq.powspctrm,1));
+        for tr = 1:size(BLfreq.powspctrm,1)
+          [acf(:,tr),lags(:,tr),bounds(:,tr)] = autocorr(10*log10(squeeze(...
+            BLfreq.powspctrm(tr,ch,f,:))), numel(BLfreq.time)-1);
+        end
+        meanacf = mean(acf,2);
+        stdacf = std(acf,[],2);
+        
+        %% then merge all time into one trial
+        
+        BLfreq.powspctrm = reshape(shiftdim(BLfreq.powspctrm,1), ...
+          numel(BLfreq.label),numel(BLfreq.freq),[]);
+        BLfreq.time = cumsum([BLfreq.time(1) repmat(mean(diff(BLfreq.time)), ...
+          [1 size(BLfreq.powspctrm,3)-1])]);
+        BLfreq.dimord = 'chan_freq_time';
+        
+      case 'chan_freq_time'
+        [acf,lags,bounds] = autocorr(10*log10(squeeze(...
+          BLfreq.powspctrm(ch,f,:))), numel(BLfreq.time)-1);
+      otherwise
+        warning('unexpected dimord')
+        keyboard  % pause & check
+    end
+    figure; plot(lags,acf,'b',[lags(1,:) lags(end,:)],bounds,'r')
+    
+    %% quantify baseline power distribution per channel & frequency
+    q = 0:0.001:1;
+    BLpowerdist = quantile(squeeze(BLfreq.powspctrm(ch,f,:)),q);
+    figure; plot(q,BLpowerdist)
   end
 end
 
@@ -95,36 +108,36 @@ for b = 1:numel(blksof7names)
       filesep stimuli{1} num2str(tn) 'of' phases{p} '_raw_' ...
       num2str(ratT.ratnums(r)) 'waveletTFApreToneNorm_dB.mat'];
     
-%     %% load pre-tone normalized inputfile, if it exists
-%     
-%     if existfile_TEM(inputfile2)
-%       freq = rmvlargefields_TEM(inputfile2);
-%     else
-      %% load fourier inputfile & transform it
-      
-      inputfile1 = strrep(inputfile2,'preToneNorm_dB','fourier');
-      
-      if ~existfile_TEM(inputfile1)
-        warning(['Skipping tone ' num2str(tn) ' of ' phases{p} ...
-          ' because inputfile (' inputfile1(numel(datafolder):end) ...
-          ') was not found.'])
-        continue  % to next tone
-      end
-      
-      freq = rmvlargefields_TEM(inputfile1);
-      wavlen = freq.cfg.wavlen;
-      
-      %% convert to powspctrm
-      
-      freq = ft_checkdata(freq,'cmbrepresentation','sparsewithpow');
-      
-      assert(isequal(freq.dimord,'chan_freq_time'))
-      if any(isnan(freq.powspctrm(:))) && ~(b == 2 && r == 1 && tr == 2)
-        warning('NaNs in converted powspctrm')
-        figure; plotFTmatrix_TEM(struct('zlim','zeromax'),freq)
-        keyboard  % pause to verify
-      end
-      
+    %     %% load pre-tone normalized inputfile, if it exists
+    %
+    %     if existfile_TEM(inputfile2)
+    %       freq = rmvlargefields_TEM(inputfile2);
+    %     else
+    %% load fourier inputfile & transform it
+    
+    inputfile1 = strrep(inputfile2,'preToneNorm_dB','fourier');
+    
+    if ~existfile_TEM(inputfile1)
+      warning(['Skipping tone ' num2str(tn) ' of ' phases{p} ...
+        ' because inputfile (' inputfile1(numel(datafolder):end) ...
+        ') was not found.'])
+      continue  % to next tone
+    end
+    
+    freq = rmvlargefields_TEM(inputfile1);
+    wavlen = freq.cfg.wavlen;
+    
+    %% convert to powspctrm
+    
+    freq = ft_checkdata(freq,'cmbrepresentation','sparsewithpow');
+    
+    assert(isequal(freq.dimord,'chan_freq_time'))
+    if any(isnan(freq.powspctrm(:))) && ~(b == 2 && r == 1 && tr == 2)
+      warning('NaNs in converted powspctrm')
+      figure; plotFTmatrix_TEM(struct('zlim','zeromax'),freq)
+      keyboard  % pause to verify
+    end
+    
     %% replace acq powspctrm time/freq bins including shock artifact w/ NaNs
     
     if b == 2
@@ -214,39 +227,39 @@ for b = 1:size(normfreq,1)
     filesep blksof7names{b} '_preToneNorm_raw_' num2str(ratT.ratnums(r)) ...
     'stat_indepsamplesregrT_NPindiv_ordered.mat'];
   
-%   if existfile_TEM(cfg.outputfile)
-%     stat{b} = rmvlargefields_TEM(cfg.outputfile);
-%   else
-    starttime = tic;  % only time computation, not just loading files
-    
-    cfg.statistic         = 'ft_statfun_indepsamplesregrT';
-    
-    waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(normfreq,1)), wb, ...
-      ['Running ' cfg.statistic(12:end) ' on ' blksof7names{b} ...
-      ' preToneNormWavSpecs for rat #' num2str(ratT.ratnums(r))]);
-    
-    cfg.method            = 'montecarlo';
-    cfg.correctm          = 'cluster';
-    cfg.clusteralpha      = 0.025;
-    cfg.clusterstatistic  = 'maxsum';
-    cfg.clusterthreshold  = 'nonparametric_individual';   % essential for reasonable thresholds!
-    cfg.minnbchan         = 2;
-    cfg.tail              = 0;
-    cfg.clustertail       = 0;
-    cfg.alpha             = 0.025;
-    cfg.numrandomization  = 500;
-    cfg.orderedstats      = 'yes';  % essential for reasonable thresholds!
-    cfg.neighbours        = neighbours;
-    cfg.parameter         = 'powspctrm';
-    
-    cfg.design  = find(~omit);  % skips missing trial #s as appropriate
-    
-    cfg.ivar    = 1;  % uvar = ivar (between-UO)
-    
-    stat{b} = ft_freqstatistics(cfg, normfreq{b,~omit});
-    comptime(b,2) = toc(starttime);
-    esttime(2) = nanmean([esttime(2); comptime(b,2)]); % average into estimate of how long each block should take
-%   end
+  %   if existfile_TEM(cfg.outputfile)
+  %     stat{b} = rmvlargefields_TEM(cfg.outputfile);
+  %   else
+  starttime = tic;  % only time computation, not just loading files
+  
+  cfg.statistic         = 'ft_statfun_indepsamplesregrT';
+  
+  waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(normfreq,1)), wb, ...
+    ['Running ' cfg.statistic(12:end) ' on ' blksof7names{b} ...
+    ' preToneNormWavSpecs for rat #' num2str(ratT.ratnums(r))]);
+  
+  cfg.method            = 'montecarlo';
+  cfg.correctm          = 'cluster';
+  cfg.clusteralpha      = 0.025;
+  cfg.clusterstatistic  = 'maxsum';
+  cfg.clusterthreshold  = 'nonparametric_individual';   % essential for reasonable thresholds!
+  cfg.minnbchan         = 2;
+  cfg.tail              = 0;
+  cfg.clustertail       = 0;
+  cfg.alpha             = 0.025;
+  cfg.numrandomization  = 500;
+  cfg.orderedstats      = 'yes';  % essential for reasonable thresholds!
+  cfg.neighbours        = neighbours;
+  cfg.parameter         = 'powspctrm';
+  
+  cfg.design  = find(~omit);  % skips missing trial #s as appropriate
+  
+  cfg.ivar    = 1;  % uvar = ivar (between-UO)
+  
+  stat{b} = ft_freqstatistics(cfg, normfreq{b,~omit});
+  comptime(b,2) = toc(starttime);
+  esttime(2) = nanmean([esttime(2); comptime(b,2)]); % average into estimate of how long each block should take
+  %   end
 end
 
 %% print & plot (top 10/nearly) significant correlations of spectrograms & trl#s

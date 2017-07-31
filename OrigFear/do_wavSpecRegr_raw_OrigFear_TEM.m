@@ -1,6 +1,8 @@
 function [output] = do_wavSpecRegr_raw_OrigFear_TEM( r )
 % DO_WAVSPECREGR_RAW_ORIGFEAR_TEM tests for linear trends btwn specgrams & trl#,
-% one block of 7-15 trials at a time, using raw data
+% using raw data, one block of 7-15 trials at a time (but I wonder if the
+% significance would make more sense testing across blocks with dependent
+% samples?)
 %
 %   This function is for within-subject visualization & stats using
 %   ft_statfun_indepsamplesregrT on the output of wavelet (power spectrograms).

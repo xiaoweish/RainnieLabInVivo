@@ -40,6 +40,7 @@ for r = find(~ratT.excluded)'
       cfg.showoutline     = 'no';
       cfg.showscale       = 'no';
       cfg.showcomment     = 'yes';
+      cfg.zlim            = [-3 3];
 
       fig = figure(b); clf; fig.WindowStyle = 'docked';
       ft_multiplotTFR(cfg);
