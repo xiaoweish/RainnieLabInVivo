@@ -8,9 +8,9 @@ wb = waitbar(0,'Initializing...');   % will display progress through loop
 info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 
 PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
-SigProcSteps = {'wavelet_coarse'};   %,'4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
-PostProcSteps = {'smoothT'};   %'BLnorm',
-StatTestSteps = {'wavSpecBlkCompare'};  %,'regrT_neuralVbehav','T_neuralVbehav'
+SigProcSteps = {'coarseWav','sharpWav'};   %,'4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
+PostProcSteps = {'smoothT','fRidge'};   %'BLnorm',
+StatTestSteps = {'coarseWavSpecBlkCompare','sharpWavSpecRidgeVbehav'};
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
 
 % preallocate for error messages, computation time, and completion flags
