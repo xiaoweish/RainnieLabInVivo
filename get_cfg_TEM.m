@@ -54,6 +54,33 @@ switch analysis
     tstep = floor(cfg.wavlen(end)/2*fsample)/fsample;   % next smaller # of samples, from half the shortest wavelet length,
     cfg.toi = toilim(1):tstep:toilim(2);  % allowing time windows to overlap by >= 50%
      
+  case 'coarseWav'  % input to ft_freqanalysis for wavelet-based time-freq analysis
+    cfg.method = 'wavelet';   % need to compare speed & result with 'tfr'
+    cfg.output = 'fourier';
+    cfg.keeptrials = 'yes';
+    cfg.pad = (2^nextpow2(range(toilim)*fsample))/fsample;
+    if cfg.pad-range(toilim) > twinlim(1)
+      twinlim(end) = min(twinlim(end),cfg.pad-range(toilim));
+    end
+    cfg.foi = 2.^(ceil(log2(foilim(1))*flogres)/flogres:(1/flogres):log2(foilim(end)));
+    cfg.width = 3;  % smooths by +/-1Hz @ 3Hz, +/-20Hz @ 60Hz, +/-50Hz @ 150Hz
+    % standard deviations:
+    sf = cfg.foi ./ cfg.width;   % st = 1 ./ (2*pi .* sf);
+    cfg.foi(cfg.foi - sf < 0) = [];   % requested smoothing would include DC
+    cfg.foi(cfg.foi + sf > foilim(end)) = [];   % would be smoothed beyond range of interest
+    cfg.gwidth = 8;  % increases time smoothing w/out affecting freq smoothing,
+    % pi here makes the wavelet length = width # of periods for each foi, must be >= 3
+    cfg.wavlen = (cfg.gwidth .* cfg.width) ./ (pi .* cfg.foi);  % just FYI, not needed by ft_freqanalysis
+    if any(cfg.wavlen > twinlim(end))   % requested smoothing would require excessively long wavelets
+      cfg.foi(cfg.wavlen > twinlim(end)) = [];
+      cfg.wavlen(cfg.wavlen > twinlim(end)) = [];
+    end
+    tstep = floor(cfg.wavlen(end)/2*fsample)/fsample;   % starting from half the
+    while rem(range(toilim),tstep) ~= 0         % shortest wavelet length, tstep
+      tstep = tstep - 1/fsample;      % should be the next smaller # of samples,
+    end                     % that divides evenly into the time range, allowing
+    cfg.toi = toilim(1):tstep:toilim(2);  % time windows to overlap by >= 50%
+     
   case 'mtmfft_movwin'  % input to custom function mtmfft_movwin_TEM.m for Chronux-like spectrograms & coherograms
     cfg.movwin = [2 0.2];   % window length & shift size (data is restructured into overlapping trials)
     cfg.method = 'mtmfft';  % this gives the whole spectrum with same freq resolution
