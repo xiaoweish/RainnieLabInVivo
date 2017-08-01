@@ -7,10 +7,10 @@ wb = waitbar(0,'Initializing...');   % will display progress through loop
 
 info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 
-PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection
-SigProcSteps = {'wavelet_raw'};   %,'4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
-PostProcSteps = {'BLnorm','smoothT'};   
-StatTestSteps = {'wavSpecRegr_BLT'};  %,'regrT_neuralVbehav','T_neuralVbehav'
+PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
+SigProcSteps = {'wavelet_coarse'};   %,'4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
+PostProcSteps = {'smoothT'};   %'BLnorm',
+StatTestSteps = {'wavSpecBlkCompare'};  %,'regrT_neuralVbehav','T_neuralVbehav'
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
 
 % preallocate for error messages, computation time, and completion flags
@@ -20,7 +20,7 @@ comptime = NaN(size(errlog));
 esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
 done = false(size(errlog));   done(ratT.excluded,:) = true;   % count as done
 done(size(ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
-done(1:10,1) = true;   % completed earlier
+% done(1:10,1) = true;   % completed earlier
 
 outputs = cell(size(ratT,1)+1, numel(AllSteps));
 
