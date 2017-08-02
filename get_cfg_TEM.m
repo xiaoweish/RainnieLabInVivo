@@ -42,6 +42,9 @@ switch analysis
     cfg.width = round(linef/wlim(2));  % 9 smooths by +/-6.66 Hz at 60 Hz
     % standard deviations:
     sf = cfg.foi ./ cfg.width;   % st = 1 ./ (2*pi .* sf);
+    if any(sf(2:end) < diff(cfg.foi))
+      error('higher resolution of cfg.foi values needed for this cfg.width')
+    end
     cfg.foi(cfg.foi - sf < 0) = [];   % requested smoothing would include DC
     cfg.foi(cfg.foi + sf > foilim(end)) = [];   % would be smoothed beyond range of interest
     cfg.gwidth = pi;  % increases time smoothing w/out affecting freq smoothing,
@@ -66,9 +69,42 @@ switch analysis
     cfg.width = 3;  % smooths by +/-1Hz @ 3Hz, +/-20Hz @ 60Hz, +/-50Hz @ 150Hz
     % standard deviations:
     sf = cfg.foi ./ cfg.width;   % st = 1 ./ (2*pi .* sf);
+    if any(sf(2:end) < diff(cfg.foi))
+      error('higher resolution of cfg.foi values needed for this cfg.width')
+    end
     cfg.foi(cfg.foi - sf < 0) = [];   % requested smoothing would include DC
     cfg.foi(cfg.foi + sf > foilim(end)) = [];   % would be smoothed beyond range of interest
     cfg.gwidth = 8;  % increases time smoothing w/out affecting freq smoothing,
+    % pi here makes the wavelet length = width # of periods for each foi, must be >= 3
+    cfg.wavlen = (cfg.gwidth .* cfg.width) ./ (pi .* cfg.foi);  % just FYI, not needed by ft_freqanalysis
+    if any(cfg.wavlen > twinlim(end))   % requested smoothing would require excessively long wavelets
+      cfg.foi(cfg.wavlen > twinlim(end)) = [];
+      cfg.wavlen(cfg.wavlen > twinlim(end)) = [];
+    end
+    tstep = floor(cfg.wavlen(end)/2*fsample)/fsample;   % starting from half the
+    while rem(range(toilim),tstep) ~= 0         % shortest wavelet length, tstep
+      tstep = tstep - 1/fsample;      % should be the next smaller # of samples,
+    end                     % that divides evenly into the time range, allowing
+    cfg.toi = toilim(1):tstep:toilim(2);  % time windows to overlap by >= 50%
+     
+  case 'medWav'  % medium frequency smoothing (close to defaults)
+    cfg.method = 'wavelet';   % need to compare speed & result with 'tfr'
+    cfg.output = 'fourier';
+    cfg.keeptrials = 'yes';
+    cfg.pad = (2^nextpow2(range(toilim)*fsample))/fsample;
+    if cfg.pad-range(toilim) > twinlim(1)
+      twinlim(end) = min(twinlim(end),cfg.pad-range(toilim));
+    end
+    cfg.foi = 2.^(ceil(log2(foilim(1))*flogres)/flogres:(1/flogres):log2(foilim(end)));
+    cfg.width = 6;  % smooths by +/-0.25Hz @ 1.5Hz, +/-10Hz @ 60Hz, +/-40Hz @ 240Hz
+    % standard deviations:
+    sf = cfg.foi ./ cfg.width;   % st = 1 ./ (2*pi .* sf);  % this still seems to be the real temporal smoothing factor
+    if any(sf(2:end) < diff(cfg.foi))
+      error('higher resolution of cfg.foi values needed for this cfg.width')
+    end
+    cfg.foi(cfg.foi - sf < 0) = [];   % requested smoothing would include DC
+    cfg.foi(cfg.foi + sf > foilim(end)) = [];   % would be smoothed beyond range of interest
+    cfg.gwidth = 4;  % increases time smoothing (slightly??) w/out affecting freq smoothing,
     % pi here makes the wavelet length = width # of periods for each foi, must be >= 3
     cfg.wavlen = (cfg.gwidth .* cfg.width) ./ (pi .* cfg.foi);  % just FYI, not needed by ft_freqanalysis
     if any(cfg.wavlen > twinlim(end))   % requested smoothing would require excessively long wavelets

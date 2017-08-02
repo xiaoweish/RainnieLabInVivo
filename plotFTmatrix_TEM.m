@@ -9,7 +9,9 @@ function [cfg] = plotFTmatrix_TEM(cfg, freq)
 %   cticks  = color axis values where tick marks should be placed (>= 3 elements)
 %     or any of the above can be replaced by a 1x2 vector of integers
 %     representing the min & max # of tick marks to be generated automatically
-%     (default depends on # of subplots)
+%     (defaults depend on # of subplots)
+%   dBtransform   = boolean flag for whether to transform power into dB
+%                   (default false)
 %
 % written 5/3/17 by Teresa E. Madsen, Ph.D.
 
@@ -51,6 +53,10 @@ end
 
 if ~isreal(freq.(cfg.parameter))
   freq.(cfg.parameter) = abs(freq.(cfg.parameter));
+end
+
+if isfield(cfg,'dBtransform') && ~isempty(cfg.dBtransform) && cfg.dBtransform
+  freq.(cfg.parameter) = 10*log10(freq.(cfg.parameter));
 end
 
 if ismember(cfg.parameter,{'cohspctrm','crsspctrm'})
