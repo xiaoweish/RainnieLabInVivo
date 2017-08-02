@@ -190,7 +190,7 @@ for tr = 1:size(trlinfo,1)  % trial # across all phases
     cfg.outputfile  = outputfile;
     
     freq = ft_freqanalysis(cfg,tmpdat);
-    % figure; ft_multiplotTFR([],freq)
+    % figure; ft_multiplotTFR(struct('layout',[configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat']),ft_checkdata(freq,'cmbrepresentation','sparsewithpow'))
 
     %% clear memory
     
