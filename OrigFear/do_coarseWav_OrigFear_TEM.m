@@ -11,6 +11,13 @@ function [output] = do_coarseWav_OrigFear_TEM( r )
 
 global datafolder ratT fsample stimuli phases
 
+%% check inputs
+
+if nargin < 1 || isempty(ratT)
+  info_origfear
+  r = 1;
+end
+  
 %% create waitbar
 
 wb = waitbar(0,['Preparing for coarseWav TFA on raw data from rat #' ...
@@ -130,6 +137,7 @@ if ~existfile_TEM(outputfile)
   cfg.outputfile  = outputfile;
   
   freq = ft_freqanalysis(cfg, tmpdat);
+  % figure; ft_multiplotTFR(struct('layout',[configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat']),ft_checkdata(freq,'cmbrepresentation','sparsewithpow'))
   
   %% clear memory
   
@@ -182,7 +190,8 @@ for tr = 1:size(trlinfo,1)  % trial # across all phases
     cfg.outputfile  = outputfile;
     
     freq = ft_freqanalysis(cfg,tmpdat);
-    
+    % figure; ft_multiplotTFR([],freq)
+
     %% clear memory
     
     clearvars freq
