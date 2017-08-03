@@ -1,7 +1,8 @@
 function do_spikes_OrigFear_TEM( r )
 % DO_SPIKES_ORIGFEAR_TEM analyses spiking activity alone & in relation to LFPs
 %
-%   Preprocesses spikes first.
+%   Preprocesses spikes first.  Final sorted versions here:
+% S:\Teresa\PlexonData Backup\spike sorting-Orig Fear\final\
 %
 %   Depends on global variables defined in info_origfear.
 %
