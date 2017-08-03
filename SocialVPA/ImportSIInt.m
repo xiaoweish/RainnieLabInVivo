@@ -120,22 +120,22 @@ for r = 1:size(SI_noErr,1)
     end
 end
 
-SI_TS_tgt_clean = SI_TS_tgt_nopsv;
-SI_ts = struct;
-SI_ts.PsvInclud = SI_TS_tgt_psv;
-SI_ts.PsvNotInclud = SI_TS_tgt_clean;
-SI_ts.MetaInfo = {'Rat#'; 'Day'; 'Phase';'Target'};
-SI_ts.Rat = ratT{:,1}';
-SI_ts.Day = {1;2};
-SI_ts.Phase = {'Empty','Interaction','Empty'};
-SI_ts.Target = {'nose in R';'nose in L';'sniffing on R';'sniffing on L'};
+SI_tgt_clean = SI_TS_tgt_nopsv;
+SItimeStamp = struct;
+SItimeStamp.wPassive = SI_TS_tgt_psv;
+SItimeStamp.woPassive = SI_TS_tgt_clean;
+SItimeStamp.metaInfo = {'Rat#'; 'Day'; 'Phase';'Target'};
+SItimeStamp.rat = ratT{:,1}';
+SItimeStamp.day = {1;2};
+SItimeStamp.phase = {'Empty','Interaction','Empty'};
+SItimeStamp.target = {'nose in R';'nose in L';'sniffing on R';'sniffing on L'};
 
 RatName = {'361';'362';'363';'364';'377';'378';'379';'380'};
 Day1 = {'R';'R';'L';'L';'L';'R';'R';'L'};
 Day2 = {'L';'L';'R';'R';'R';'L';'L';'R'};
-SI_ts.IntTarget = table(Day1,Day2,'RowNames',RatName);
+SItimeStamp.intTarget = table(Day1,Day2,'RowNames',RatName);
 
-save([datafolder 'SI_ts.mat'], 'SI_ts');
+save([datafolder filesep 'SItimeStamp.mat'], 'SItimeStamp');
 save('361_380_SIts_clean.mat', 'SI_TS_tgt_clean', 'SI_TS_tgt_psv')
 
 %% Calculate Frame Length
