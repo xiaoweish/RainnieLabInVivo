@@ -30,15 +30,15 @@ cwav = get_cfg_TEM('coarseWav', 'OrigFear');
 % cwav = 
 %   struct with fields:
 % 
+%          width: 3
+%         gwidth: 21
 %         method: 'wavelet'
 %         output: 'fourier'
 %     keeptrials: 'yes'
-%            pad: 131.0720
-%            foi: [1×167 double]    % 0.7-222 Hz w/ log spacing
-%          width: 3                 % sf = 0.24-74.3 Hz
-%         gwidth: 8                 % st = 2-675 ms
-%         wavlen: [1×167 double]    % 0.034-10.8 s
-%            toi: [1×7501 double]   % -60:0.016:60
+%            foi: [1×167 double]
+%            pad: 262.1440
+%         wavlen: [1×167 double]
+%            toi: [1×3001 double]   % -60:0.016:60
 
 %% Load inputfile
 

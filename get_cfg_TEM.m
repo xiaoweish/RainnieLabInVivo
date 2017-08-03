@@ -38,7 +38,7 @@ switch analysis
     
   case 'coarseWav'  % very coarse smoothing for averaging across trials & rats
     cfg.width = 3;  % smooths by +/-0.7 @ 2.1Hz, +/-20 @ 60Hz, +/-75 @ 225Hz
-    cfg.gwidth = 'trimfoi';  % solve for largest integer that will fit within tone, trimming low freqs if necessary
+    cfg.gwidth = [];  % solve for largest integer that will fit within tone, increasing padding if necessary
     cfg = wavparams(cfg);
     
   case 'medWav'  % medium frequency smoothing (FT defaults)
@@ -147,8 +147,10 @@ end
         cfg.pad = (2^nextpow2(range(toilim)*fsample))/fsample;  % start from toi only, no assumption of min wavlen
         maxwavlen = min([cfg.pad - range(toilim), twinlim(end)]);   % no longer than twinlim(end)
         cfg.foi(maxwavlen < (3 .* cfg.width) ./ (pi .* cfg.foi)) = [];   % shortest possible wavelet would be longer than available padding buffer
+        maxwavlen = (3 .* cfg.width) ./ (pi .* cfg.foi(1));   % longest wavelength with minimal gwidth at lowest freq
+      else
+        maxwavlen = max([twinlim(end),(3 .* cfg.width) ./ (pi .* cfg.foi(1))]);   % or tone if longer, just for determining padding
       end
-      maxwavlen = (3 .* cfg.width) ./ (pi .* cfg.foi(1));   % longest wavelength with minimal gwidth at lowest freq
       cfg.pad = (2^nextpow2((range(toilim)+maxwavlen)*fsample))/fsample;
       maxwavlen = min([cfg.pad - range(toilim), twinlim(end)]);   % no longer than twinlim(end)
       cfg.gwidth = floor(maxwavlen .* pi .* cfg.foi(1) ./ cfg.width);  % round down for an easy to report integer
