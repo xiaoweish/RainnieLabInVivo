@@ -9,7 +9,8 @@ function [output] = do_coarseWav_OrigFear_TEM( r )
 
 %% declare global variables
 
-global datafolder ratT fsample stimuli phases
+global datafolder configfolder figurefolder ratT fsample stimuli phases ...
+  intervals blkedges blknames mainblocks blksof7names expected regions
 
 %% check inputs
 
@@ -30,15 +31,15 @@ cwav = get_cfg_TEM('coarseWav', 'OrigFear');
 % cwav = 
 %   struct with fields:
 % 
-%          width: 3
-%         gwidth: 21
+%          width: 3                 % sf = 0.2357 - 74.287 Hz
+%         gwidth: 21                % st = 2 - 675 ms
 %         method: 'wavelet'
 %         output: 'fourier'
 %     keeptrials: 'yes'
-%            foi: [1×167 double]
+%            foi: [1×167 double]    % 0.7071 - 222.86 Hz, log spaced
 %            pad: 262.1440
-%         wavlen: [1×167 double]
-%            toi: [1×3001 double]   % -60:0.016:60
+%         wavlen: [1×167 double]    % 0.09 - 28.36 s
+%            toi: [1×3001 double]   % -60:0.04:60
 
 %% Load inputfile
 
@@ -106,7 +107,7 @@ if ~existfile_TEM(outputfile)
   
   assert(~any(any(isnan([tmpdat.trial{:}]))))
   
-  %% break baseline data into 20 sub-trials of length cwav.pad
+  %% break baseline data into sub-trials of length cwav.pad
   
   cfg = [];
   cfg.length    = cwav.pad;
@@ -115,7 +116,7 @@ if ~existfile_TEM(outputfile)
   tmpdat = ft_redefinetrial(cfg, tmpdat);
   
   cfg = [];
-  cfg.trials  = 1:20; 	% all rats have at least 20
+  cfg.trials  = 1:floor(131.072*20/cwav.pad); 	% all rats have at least 20 of the original pad length
   
   tmpdat = ft_selectdata(cfg, tmpdat);
   

@@ -9,7 +9,8 @@ function [output] = do_medWav_OrigFear_TEM( r )
 
 %% declare global variables
 
-global datafolder ratT fsample stimuli phases
+global datafolder configfolder figurefolder ratT fsample stimuli phases ...
+  intervals blkedges blknames mainblocks blksof7names expected regions
 
 %% check inputs
 
