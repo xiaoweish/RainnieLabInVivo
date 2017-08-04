@@ -8,6 +8,7 @@ close all force; clearvars; clc;  % clean slate
 info_VPA_SI                       % load all background info (filenames, etc)
 load([datafolder 'SItimeStamp.mat']);
 foi = [2 4; 8 12;60 120];
+
 %% preallocate space
 ratSideTime = cell(numel(ratT(:,1)),numel(sessions),numel(phases));
 emptySideTime = cell(numel(ratT(:,1)),numel(sessions),numel(phases));
@@ -86,6 +87,7 @@ for r = 1:numel(ratT(:,1))
     end
 end
 
+save([datafolder filesep 'siTargetTimeStamp.mat'], 'ratSideTime', 'emptySideTime','timeStampErrorIndex');
 
 %% extract data
 
@@ -103,8 +105,9 @@ for r = 1:numel(ratT(:,1))
             for p = 1:numel(phases)
                 inputfile = [datafolder filesep 'mtmconvol_SpecCoherograms_' ...
                     int2str(ratT.ratnums(r)) 'D' int2str(s) '_P' int2str(p) '.mat'];
-                
+                tic
                 load(inputfile)
+                toc
                 % extract time indices for interaction intervals
                 for iInt = 1:size(ratSideTime{r,s,p},1)
                     tempIdx = find(freq.time(1,:)>=ratSideTime{1,1,1}(iInt,1) & ...
@@ -194,3 +197,9 @@ for r = 1:numel(ratT(:,1))
             end
         end
     end
+end
+
+save([datafolder filesep 'siPowCoh.mat'], 'ratPowNAc', 'emptyPowNAc', ...
+    'ratPowBLA', 'emptyPowBLA', 'ratMeanPowNAc', 'emptyMeanPowNAc', ...
+    'ratMeanPowBLA', 'emptyMeanPowBLA', 'ratCoh', 'emptyCoh', ...
+    'ratMeanCoh', 'emptyMeanCoh');
