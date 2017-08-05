@@ -192,9 +192,9 @@ for tr = 1:size(trlinfo,1)  % trial # across all phases
     
     freq = ft_freqanalysis(cfg,tmpdat);
     
-%     if tr > 9 && tr < 26  % plot 16 example tones that likely show fear
-%       figure; plotFTmatrix_TEM(struct('dBtransform',true, 'zlim',[30 70], 'layout',[configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat']),ft_checkdata(freq,'cmbrepresentation','sparsewithpow'))
-%     end
+    if tr > 9 && tr < 26  % plot 16 example tones that likely show fear
+      figure; plotFTmatrix_TEM(struct('dBtransform',true, 'zlim',[30 70], 'layout',[configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat']),ft_checkdata(freq,'cmbrepresentation','sparsewithpow'))
+    end
     
     %% clear memory
     

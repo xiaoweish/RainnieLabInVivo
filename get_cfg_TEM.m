@@ -30,15 +30,17 @@ switch analysis
     end
     
     %% ft_freqanalysis
-  case 'wav'  % input to ft_freqanalysis for wavelet-based time-freq analysis
+  case 'wav'  % input to ft_freqanalysis for wavelet-based time-freq analysis (original)
     cfg.width = round(linef/wlim(2));  % 9 smooths by +/-0.3@2.7Hz, +/-6.66@60Hz, +/-30@270Hz
     cfg.gwidth = pi;  % increases time smoothing w/out affecting freq smoothing,
     % pi here makes the wavelet length = width # of periods for each foi, must be >= 3
+    cfg.pad = 'min';  % trim foi if necessary
     cfg = wavparams(cfg);
     
   case 'coarseWav'  % very coarse smoothing for averaging across trials & rats
     cfg.width = 3;  % smooths by +/-0.7 @ 2.1Hz, +/-20 @ 60Hz, +/-75 @ 225Hz
     cfg.gwidth = [];  % solve for largest integer that will fit within tone, increasing padding if necessary
+    cfg.pad = 'ok2incr';  % maximize gwidth
     cfg = wavparams(cfg);
     
   case 'medWav'  % medium frequency smoothing (FT defaults)
@@ -132,9 +134,16 @@ switch analysis
     error('type not yet defined')
 end
 
-%% end main function - subfunction for wavelet parameters
+%% end main function - begin subfunction for wavelet parameters
+% only requires:
+%   cfg.width = scalar, freq smoothing factor such that:
+%                             sf = cfg.foi ./ cfg.width; st = 1 ./ (2*pi .* sf);
+%   cfg.gwidth = scalar or [] to solve for highest integer, given other limits
+% 	cfg.pad = scalar or string:
+%                 'min' to trim foi if necessary, or 
+%                 'ok2incr' to keep more foi or increase gwidth to twinlim(end)
 
-  function cfg = wavparams(cfg)   % only requires width (scalar) & gwidth (can be scalar, 'max' or 'min')
+  function cfg = wavparams(cfg)   
     cfg.method = 'wavelet';   % need to compare speed & result with 'tfr'
     cfg.output = 'fourier';
     cfg.keeptrials = 'yes';

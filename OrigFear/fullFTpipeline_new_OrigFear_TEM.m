@@ -18,7 +18,7 @@ AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
 errlog = cell(size(ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
 % esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
-esttime = [2121, 2121];   % based on 1st rat's 1st step only
+esttime = [2121, 2121, 2121];   % based on 1st rat's 1st step only
 done = false(size(errlog));   done(ratT.excluded,:) = true;   % count as done
 done(size(ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
 done(1,1) = true;   % completed earlier

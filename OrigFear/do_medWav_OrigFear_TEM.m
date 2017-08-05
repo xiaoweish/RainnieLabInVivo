@@ -31,15 +31,15 @@ mwav = get_cfg_TEM('medWav', 'OrigFear');
 % mwav = 
 %   struct with fields:
 % 
+%          width: 7                 % sf = 0.101 - 36.6 Hz, 8.53 @ 59.7Hz
+%         gwidth: 3                 % st = 0.0044 - 1.58 s
 %         method: 'wavelet'
 %         output: 'fourier'
 %     keeptrials: 'yes'
+%            foi: [1×171 double]    % 0.707 - 256 Hz, log spacing
+%         wavlen: [1×171 double]    % 0.026 - 9.45 s
 %            pad: 131.0720
-%            foi: [1×167 double]    % 0.7-222 Hz w/ log spacing
-%          width: 3                 % sf = 0.24-74.3 Hz
-%         gwidth: 8                 % st = 2-675 ms
-%         wavlen: [1×167 double]    % 0.034-10.8 s
-%            toi: [1×7501 double]   % -60:0.016:60
+%            toi: [1×10001 double]  % -60:0.012:60
 
 %% Load inputfile
 
