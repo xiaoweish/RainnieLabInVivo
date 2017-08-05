@@ -31,15 +31,15 @@ swav = get_cfg_TEM('sharpWav', 'OrigFear');
 % swav = 
 %   struct with fields:
 % 
-%          width: 7                 % sf = 0.101 - 36.6 Hz, 8.53 @ 59.7Hz
-%         gwidth: 3                 % st = 0.0044 - 1.58 s
+%          width: 21                % sf = ? Hz, ? @ 59.7Hz
+%         gwidth: 3                 % st = ? s
 %         method: 'wavelet'
 %         output: 'fourier'
 %     keeptrials: 'yes'
-%            foi: [1×171 double]    % 0.707 - 256 Hz, log spacing
-%         wavlen: [1×171 double]    % 0.026 - 9.45 s
-%            pad: 131.0720
-%            toi: [1×10001 double]  % -60:0.012:60
+%            foi: [1×171 double]    % ? Hz, log spacing
+%         wavlen: [1×171 double]    % ? s
+%            pad: 262.1440
+%            toi: [1×10001 double]  % ?
 
 %% Load inputfile
 
@@ -107,7 +107,7 @@ if ~existfile_TEM(outputfile)
   
   assert(~any(any(isnan([tmpdat.trial{:}]))))
   
-  %% break baseline data into 20 sub-trials of length mwav.pad
+  %% break baseline data into sub-trials of length swav.pad
   
   cfg = [];
   cfg.length    = swav.pad;
@@ -116,7 +116,7 @@ if ~existfile_TEM(outputfile)
   tmpdat = ft_redefinetrial(cfg, tmpdat);
   
   cfg = [];
-  cfg.trials  = 1:20; 	% all rats have at least 20
+  cfg.trials  = 1:floor(131.072*20/swav.pad); 	% all rats have at least 20 of the original pad length
   
   tmpdat = ft_selectdata(cfg, tmpdat);
   
@@ -146,7 +146,7 @@ if ~existfile_TEM(outputfile)
   comptime(end) = toc;
 end
 
-%% trim tone-trials to core mwav.pad time
+%% trim tone-trials to core swav.pad time
 
 cfg = [];
 cfg.trials  = data.trialinfo(:,2) == 1;   % wherever there's a CS+
