@@ -1,0 +1,158 @@
+function [output] = do_smoothT_OrigFear_TEM( spectype, r )
+% DO_SMOOTHT_ORIGFEAR_TEM smooths and downsamples the time axis of any TFA,
+% specified by spectype.
+%
+%   Depends on global variables defined in info_origfear.
+%
+% written 8/6/17 by Teresa E. Madsen, Ph.D.
+
+%% check for input
+
+if nargin == 0  % like when I just hit "Run and Time" in the Editor tab
+  info_origfear;  % metadata may not have been already loaded by master script
+  spectype  = 'coarseWav';  % freq output of do_[spectype]_origfear_TEM
+  r         = 1;            % poster rat
+end
+
+%% declare global variables
+
+global datafolder configfolder figurefolder ratT fsample stimuli phases  ...
+  intervals blkedges blknames mainblocks blksof7names expected
+
+%% create waitbar
+
+wb = waitbar(0, ['Preparing to smooth and downsample time axes of ' spectype ...
+  ' for rat #' num2str(ratT.ratnums(r))]);
+
+%% loop through all .mat files in spectype folder
+
+listing = dir([datafolder spectype filesep num2str(ratT.ratnums(r)) filesep ...
+  '*.mat']);
+comptime  = nan(size(listing));   % for each file
+esttime   = 50;                   % estimated comptime (s) per file
+% esttime = nanmean(comptime);    % average of past calculations
+
+for fn = 1:numel(listing)
+  starttime = tic;
+  waitbar(sum(comptime(:),'omitnan')/(esttime.*numel(comptime)), wb, ...
+    ['smoothing & downsampling time axis of ' listing(fn).name]);
+  
+  %% load inputfile
+  
+  filename = [listing(fn).folder filesep listing(fn).name];
+  freq = rmvlargefields_TEM(filename);
+  wavlen = freq.cfg.wavlen;
+  
+  %% convert to powspctrm if necessary
+  
+  if contains(listing(fn).name,'fourier')
+    filename = strrep(filename,'fourier','powspctrm');
+    if existfile_TEM(filename)
+      continue  % skip to next file, as it has probably already been through this process
+    end
+    freq = ft_checkdata(freq,'cmbrepresentation','sparsewithpow');
+  end
+  
+  switch freq.dimord
+    case 'rpt_chan_freq_time'
+      freq.powspctrm = shiftdim(freq.powspctrm,1);  % wrap trial dim to end
+      freq.dimord = 'chan_freq_time';
+      if contains(listing(fn).name,'Baseline')
+        freq.time = freq.time(1):mean(diff(freq.time)): ...
+          (freq.time(end)*size(freq.powspctrm,4));  % extrapolate time axis out (probably longer than necessary)
+        freq.powspctrm = reshape(freq.powspctrm, ...
+          size(freq.powspctrm,1),size(freq.powspctrm,2),[]);  % concatenate all time into 1 trial
+        freq.time = freq.time(1:size(freq.powspctrm,3));  % trim to correct number of samples
+      else
+        assert(size(freq.powspctrm,4) == 1, 'multiple trials not expected except during baseline')
+      end
+    case 'chan_freq_time'
+      % okay, do nothing
+    otherwise
+      error('unexpected dimord')
+  end
+  
+  %% convert to dB if necessary
+  
+  if ~any(freq.powspctrm(:) <= 0) && skewness(freq.powspctrm(:)) > 5
+    filename = strrep(filename,'.mat','_dB.mat');
+    if existfile_TEM(filename)
+      continue  % skip to next file, as it has probably already been through this process
+    end
+    
+    cfg = [];
+    cfg.parameter = 'powspctrm';
+    cfg.operation = '10*log10(x1)';
+    cfg.outputfile = filename;
+    
+    freq = ft_math(cfg,freq);
+  end
+  
+  if any(isnan(freq.powspctrm(:))) && ...
+      ~regexp(listing(fn).name,'CS\+12ofConditioning\w*200\w*\.mat')
+    warning('NaNs in converted powspctrm')
+    figure; plotFTmatrix_TEM(struct('zlim','zeromax'),freq)
+    keyboard  % pause to verify
+  end
+  
+  %% replace acq powspctrm time/freq bins including shock artifact w/ NaNs
+  
+  if regexp(listing(fn).name,'CS\+1[1-7]ofConditioning\w*\.mat')
+    for f = 1:numel(freq.freq)
+      badt = freq.time > 29.5 - wavlen(f)/2 & ...
+        freq.time < 30 + wavlen(f)/2;   % so no time bins will include shock time
+      freq.powspctrm(:,f,badt) = NaN;
+    end
+  end
+  % figure; plotFTmatrix_TEM(struct('zlim','zeromax'),freq)
+  
+  %% smooth & downsample time axis
+  
+  twin = 10;
+  tshift = 1;
+  smthfreq = freq;
+  smthfreq.time = -60:tshift:60;   % 121 10s windows shifting by 1s
+  smthfreq.powspctrm = nan(size(freq.powspctrm,1), ...
+    numel(smthfreq.freq), numel(smthfreq.time));
+  
+  for t = 1:numel(smthfreq.time)
+    tndx = abs(freq.time-smthfreq.time(t)) < twin/2;   % +/-5s
+    if ~any(tndx)
+      warning('no times selected')
+      keyboard
+    end
+    for f = 1:numel(smthfreq.freq)
+      baselineT = freq.time < -wavlen(f);   % only using data before t=0
+      smthfreq.powspctrm(:,f,t) = 10*log10(...  % convert power ratio to dB, using median of baseline period
+        median(freq.powspctrm(:,f,tndx),3,'includenan') ./ ...  % to preserve sharp changes & avoid biasing by skew,
+        median(freq.powspctrm(:,f,baselineT),3,'includenan'));  % include nan so no time periods overlap shock
+    end
+  end
+  % figure; plotFTmatrix_TEM(struct('zlim','zeromax'),smthfreq)
+  filename = strrep(filename,[filesep spectype filesep],...
+    [filesep 'smoothT' filesep]);   % change folder
+  filename = strrep(filename,'.mat','_spectype_smoothT.mat');  % and filename
+  if existfile_TEM(filename)
+    warning(['outputfile already exists: ' filename(numel(datafolder):end)])
+    keyboard  % check before overwriting
+  end
+  
+  %% save smoothed file
+  
+  freq = smthfreq;
+  disp(['saving freq to ' filename(numel(datafolder):end)])
+  save(filename,'freq');
+  
+  %% clear freq to conserve memory
+  
+  clearvars freq smthfreq
+
+%% update estimate of time to complete analysis
+
+comptime(fn) = toc(starttime);
+esttime = nanmean([esttime; comptime(fn)]); % average into estimate of how long each file should take
+end
+
+output = comptime;
+close(wb);
+end

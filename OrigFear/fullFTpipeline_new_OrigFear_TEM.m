@@ -9,7 +9,7 @@ info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 
 PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
 SigProcSteps = {'coarseWav','medWav','sharpWav'};   %'4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
-PostProcSteps = {};   %'smoothT','fRidge','BLnorm',
+PostProcSteps = {'smoothT'};   %,'fRidge','BLnorm',
 StatTestSteps = {};   %'coarseWavSpecBlkCompare','sharpWavSpecRidgeVbehav'
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
 
@@ -17,11 +17,11 @@ AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
 % per rat (or group) and step
 errlog = cell(size(ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
-% esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
-esttime = [2121, 2121, 2121];   % based on 1st rat's 1st step only
+esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
+esttime(1:3) = [1892, 1732, 2021];
 done = false(size(errlog));   done(ratT.excluded,:) = true;   % count as done
 done(size(ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
-done(1,1) = true;   % completed earlier
+done(~ratT.excluded,1:3) = true;   % completed earlier
 
 outputs = cell(size(ratT,1)+1, numel(AllSteps));
 
@@ -69,7 +69,14 @@ for r = find(~ratT.excluded)'
       fun = eval(['@do_' AllSteps{s} '_OrigFear_TEM']);
       steptime = tic;
       if nargout(fun) ~= 0
-        outputs{r,s} = fun(r);
+        if ismember(AllSteps{s},PostProcSteps)      % post-processing steps must
+          outputs{r,s} = cell(size(SigProcSteps));  % be repeated for each
+          for sps = 1:numel(SigProcSteps)           % signal processing step
+            outputs{r,s}{sps} = fun(SigProcSteps{sps},r);
+          end
+        else
+          outputs{r,s} = fun(r);
+        end
       else
         fun(r);
       end
@@ -82,6 +89,7 @@ for r = find(~ratT.excluded)'
 %       errlog{r,s} = ME;
 %     end
   end   % for s = 1:numel(steps)
+  close all   % close any figures produced by the function
 end   % for r = find(~ratT.excluded)'
 
 %% aggregate results across rats, run stats, & plot
