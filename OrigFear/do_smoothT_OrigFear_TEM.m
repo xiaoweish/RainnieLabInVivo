@@ -111,22 +111,26 @@ for fn = 1:numel(listing)
   twin = 10;
   tshift = 1;
   smthfreq = freq;
-  smthfreq.time = -60:tshift:60;   % 121 10s windows shifting by 1s
+  smthfreq.time = (floor(freq.time(1)/tshift):ceil(freq.time(end)/tshift)) ...
+    *tshift;   % 121 10s windows shifting by 1s
   smthfreq.powspctrm = nan(size(freq.powspctrm,1), ...
     numel(smthfreq.freq), numel(smthfreq.time));
   
-  for t = 1:numel(smthfreq.time)
-    tndx = abs(freq.time-smthfreq.time(t)) < twin/2;   % +/-5s
-    if ~any(tndx)
-      warning('no times selected')
-      keyboard
-    end
-    for f = 1:numel(smthfreq.freq)
-      baselineT = freq.time < -wavlen(f);   % only using data before t=0
-      smthfreq.powspctrm(:,f,t) = 10*log10(...  % convert power ratio to dB, using median of baseline period
-        median(freq.powspctrm(:,f,tndx),3,'includenan') ./ ...  % to preserve sharp changes & avoid biasing by skew,
-        median(freq.powspctrm(:,f,baselineT),3,'includenan'));  % include nan so no time periods overlap shock
-    end
+  for f = 1:numel(smthfreq.freq)  % use median to preserve sharp changes & avoid biasing by skew,
+    for t = 1:numel(smthfreq.time)
+      tndx = abs(freq.time-smthfreq.time(t)) < twin/2;   % +/-5s
+      if ~any(tndx)
+        warning('no times selected')
+        keyboard
+      end
+      smthfreq.powspctrm(:,f,t) = median(freq.powspctrm(:,f,tndx),3,'includenan');
+    end  % include nan so no time periods overlap shock
+    % fig = figure; fig.WindowStyle = 'docked';
+    % histfit(reshape(freq.powspctrm(:,f,:),[],1)); 
+    % title(['f = ' num2str(round(freq.freq(f),3,'significant')) ' Hz, skew = ' num2str(skewness(freq.powspctrm(:,f,:))) ', before smoothing'])
+    % fig = figure; fig.WindowStyle = 'docked';
+    % histfit(reshape(smthfreq.powspctrm(:,f,:),[],1));
+    % title(['f = ' num2str(round(smthfreq.freq(f),3,'significant')) ' Hz, skew = ' num2str(skewness(smthfreq.powspctrm(:,f,:))) ', after smoothing'])
   end
   % figure; plotFTmatrix_TEM(struct('zlim','zeromax'),smthfreq)
   filename = strrep(filename,[filesep spectype filesep],...
