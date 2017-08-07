@@ -164,7 +164,7 @@ for fn = 1:numel(listing)
   outputfile = strrep(inputfile,[filesep spectype filesep],...
     [filesep 'smoothT' filesep]);   % change folder and filename
   outputfile = strrep(outputfile,'.mat',['_' spectype '_smoothT.mat']);
-  if existfile_TEM(inputfile)
+  if existfile_TEM(outputfile)
     warning(['outputfile already exists: ' outputfile(numel(datafolder):end)])
     keyboard  % check before overwriting
   end
