@@ -28,9 +28,10 @@ wb = waitbar(0, ['Preparing to smooth and downsample time axes of ' spectype ...
 
 listing = dir([datafolder spectype filesep num2str(ratT.ratnums(r)) filesep ...
   '*.mat']);
-comptime  = nan(size(listing));   % for each file
-esttime   = 50;                   % estimated comptime (s) per file
-% esttime = nanmean(comptime);    % average of past calculations
+comptime  = nan(size(listing));     % for each file
+esttime   = 50;                     % estimated comptime (s) per file
+% esttime = nanmean(comptime);      % average of past calculations
+output    = nan(numel(listing),2);  % skewness before/after dB conversion
 
 for fn = 1:numel(listing)
   starttime = tic;
@@ -99,7 +100,8 @@ for fn = 1:numel(listing)
   
   %% convert to dB if necessary
   
-  if ~any(freq.powspctrm(:) <= 0) && skewness(freq.powspctrm(:)) > 4
+  if ~any(freq.powspctrm(:) <= 0) % && skewness(freq.powspctrm(:)) > 4
+    output(fn,1) = skewness(freq.powspctrm(:));
     inputfile = strrep(inputfile,'.mat','_dB.mat');
     
     cfg = [];
@@ -109,7 +111,10 @@ for fn = 1:numel(listing)
     
     freq = ft_math(cfg,freq);
     
-    assert(abs(skewness(freq.powspctrm(:))) < 4, 'dB conversion may have made distribution *less* normal')
+    output(fn,2) = skewness(freq.powspctrm(:));
+    if abs(output(fn,2)) > output(fn)
+      warning('dB conversion may have made distribution *less* normal')
+    end
   end
   
   if any(isnan(freq.powspctrm(:))) && ...
@@ -185,6 +190,6 @@ for fn = 1:numel(listing)
   esttime = nanmean([esttime; comptime(fn)]); % average into estimate of how long each file should take
 end
 
-outputfile = comptime;
+% output = comptime;
 close(wb);
 end
