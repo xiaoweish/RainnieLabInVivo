@@ -153,7 +153,7 @@ for fn = 1:numel(listing)
     % fig = figure; fig.WindowStyle = 'docked';
     % subplot(1,2,1); histfit(squeeze(freq.powspctrm(ch,f,:)));
     % title(['f = ' num2str(round(freq.freq(f),3,'significant')) ' Hz, skew = ' num2str(skewness(squeeze(freq.powspctrm(ch,f,:)))) ', before smoothing'])
-    % subplot(1,2,2); autocorr(squeeze(freq.powspctrm(ch,f,:)),30000)
+    % subplot(1,2,2); autocorr(squeeze(freq.powspctrm(ch,f,:)),find(freq.time - freq.time(1) > 30,1,'first'))
     % fig = figure; fig.WindowStyle = 'docked';
     % subplot(1,2,1); histfit(squeeze(smthfreq.powspctrm(ch,f,:)));
     % title(['f = ' num2str(round(smthfreq.freq(f),3,'significant')) ' Hz, skew = ' num2str(skewness(squeeze(smthfreq.powspctrm(ch,f,:)))) ', after smoothing'])
