@@ -1,4 +1,4 @@
-function [output] = do_smoothT_OrigFear_TEM( spectype, r )
+function [outputfile] = do_smoothT_OrigFear_TEM( spectype, r )
 % DO_SMOOTHT_ORIGFEAR_TEM smooths and downsamples the time axis of any TFA,
 % specified by spectype.
 %
@@ -37,19 +37,44 @@ for fn = 1:numel(listing)
   waitbar(sum(comptime(:),'omitnan')/(esttime.*numel(comptime)), wb, ...
     ['smoothing & downsampling time axis of ' listing(fn).name]);
   
-  %% load inputfile
+  %% load inputfile, skipping to dB version if available
   
-  filename = [listing(fn).folder filesep listing(fn).name];
-  freq = rmvlargefields_TEM(filename);
-  wavlen = freq.cfg.wavlen;
+  inputfile = [listing(fn).folder filesep listing(fn).name];
+  if contains(inputfile,'fourier') && ...
+      existfile_TEM(strrep(inputfile,'fourier','powspctrm_dB'))
+    inputfile = strrep(inputfile,'fourier','powspctrm_dB');
+  elseif existfile_TEM(strrep(inputfile,'.mat','_dB.mat'))
+    inputfile = strrep(inputfile,'.mat','_dB.mat');
+  end
+  outputfile = strrep(inputfile,[filesep spectype filesep],...
+    [filesep 'smoothT' filesep]);   % change folder and filename
+  outputfile = strrep(outputfile,'.mat',['_' spectype '_smoothT.mat']);
+  if existfile_TEM(outputfile)
+    warning(['outputfile already exists: ' outputfile(numel(datafolder):end)])
+    continue  % skip to next file
+  end 
+  
+  freq = rmvlargefields_TEM(inputfile);
+  tmpcfg = freq.cfg;
+  while ~isfield(tmpcfg,'wavlen')
+    if isfield(tmpcfg,'previous')
+      if isstruct(tmpcfg.previous)
+        tmpcfg = tmpcfg.previous;
+      elseif iscell(tmpcfg.previous)
+        tmpcfg = tmpcfg.previous{1};
+      else
+        error('unexpected datatype of tmpcfg.previous')
+      end
+    else
+      error('wavlen not found in nested cfgs')
+    end
+  end
+  wavlen = tmpcfg.wavlen;
   
   %% convert to powspctrm if necessary
   
   if contains(listing(fn).name,'fourier')
-    filename = strrep(filename,'fourier','powspctrm');
-    if existfile_TEM(filename)
-      continue  % skip to next file, as it has probably already been through this process
-    end
+    inputfile = strrep(inputfile,'fourier','powspctrm');
     freq = ft_checkdata(freq,'cmbrepresentation','sparsewithpow');
   end
   
@@ -75,17 +100,16 @@ for fn = 1:numel(listing)
   %% convert to dB if necessary
   
   if ~any(freq.powspctrm(:) <= 0) && skewness(freq.powspctrm(:)) > 5
-    filename = strrep(filename,'.mat','_dB.mat');
-    if existfile_TEM(filename)
-      continue  % skip to next file, as it has probably already been through this process
-    end
+    inputfile = strrep(inputfile,'.mat','_dB.mat');
     
     cfg = [];
     cfg.parameter = 'powspctrm';
     cfg.operation = '10*log10(x1)';
-    cfg.outputfile = filename;
+    cfg.outputfile = inputfile;
     
     freq = ft_math(cfg,freq);
+    
+    assert(abs(skewness(freq.powspctrm(:))) < 5, 'dB conversion may have made distribution *less* normal')
   end
   
   if any(isnan(freq.powspctrm(:))) && ...
@@ -133,19 +157,19 @@ for fn = 1:numel(listing)
     % title(['f = ' num2str(round(smthfreq.freq(f),3,'significant')) ' Hz, skew = ' num2str(skewness(smthfreq.powspctrm(:,f,:))) ', after smoothing'])
   end
   % figure; plotFTmatrix_TEM(struct('zlim','zeromax'),smthfreq)
-  filename = strrep(filename,[filesep spectype filesep],...
+  outputfile = strrep(inputfile,[filesep spectype filesep],...
     [filesep 'smoothT' filesep]);   % change folder
-  filename = strrep(filename,'.mat','_spectype_smoothT.mat');  % and filename
-  if existfile_TEM(filename)
-    warning(['outputfile already exists: ' filename(numel(datafolder):end)])
+  outputfile = strrep(outputfile,'.mat','_spectype_smoothT.mat');  % and filename
+  if existfile_TEM(inputfile)
+    warning(['outputfile already exists: ' outputfile(numel(datafolder):end)])
     keyboard  % check before overwriting
   end
   
   %% save smoothed file
   
   freq = smthfreq;
-  disp(['saving freq to ' filename(numel(datafolder):end)])
-  save(filename,'freq');
+  disp(['saving freq to ' outputfile(numel(datafolder):end)])
+  save(outputfile,'freq');
   
   %% clear freq to conserve memory
   
@@ -157,6 +181,6 @@ comptime(fn) = toc(starttime);
 esttime = nanmean([esttime; comptime(fn)]); % average into estimate of how long each file should take
 end
 
-output = comptime;
+outputfile = comptime;
 close(wb);
 end
