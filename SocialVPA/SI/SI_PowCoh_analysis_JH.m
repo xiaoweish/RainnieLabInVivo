@@ -189,7 +189,8 @@ for r = 1:numel(ratT(:,1))
                         nanmean(squeeze(rawCoh(1,foiIdx{iFoi,1},emptyIntIdx{r,s,p})));
                     
                     ratMeanCoh(r,s,p,iFoi) = ...
-                        nanmean(ratCoh{r,s,p,iFoi});
+                        nan
+                    mean(ratCoh{r,s,p,iFoi});
                     emptyMeanCoh(r,s,p,iFoi) = ...
                         nanmean(emptyCoh{r,s,p,iFoi});
                     
