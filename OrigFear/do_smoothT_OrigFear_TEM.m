@@ -52,7 +52,7 @@ for fn = 1:numel(listing)
   if existfile_TEM(outputfile)
     warning(['outputfile already exists: ' outputfile(numel(datafolder):end)])
     continue  % skip to next file
-  end 
+  end
   
   freq = rmvlargefields_TEM(inputfile);
   tmpcfg = freq.cfg;
@@ -149,14 +149,16 @@ for fn = 1:numel(listing)
       end
       smthfreq.powspctrm(:,f,t) = median(freq.powspctrm(:,f,tndx),3,'includenan');
     end  % include nan so no time periods overlap shock
+    % for ch = 1:numel(smthfreq.label)
     % fig = figure; fig.WindowStyle = 'docked';
-    % subplot(1,2,1); histfit(reshape(freq.powspctrm(:,f,:),[],1)); 
-    % title(['f = ' num2str(round(freq.freq(f),3,'significant')) ' Hz, skew = ' num2str(skewness(reshape(freq.powspctrm(:,f,:),[],1))) ', before smoothing'])
-    % subplot(1,2,2); autocorr(reshape(shiftdim(freq.powspctrm(:,f,:),1),[],1),30000)
+    % subplot(1,2,1); histfit(squeeze(freq.powspctrm(ch,f,:)));
+    % title(['f = ' num2str(round(freq.freq(f),3,'significant')) ' Hz, skew = ' num2str(skewness(squeeze(freq.powspctrm(ch,f,:)))) ', before smoothing'])
+    % subplot(1,2,2); autocorr(squeeze(freq.powspctrm(ch,f,:)),30000)
     % fig = figure; fig.WindowStyle = 'docked';
-    % subplot(1,2,1); histfit(reshape(smthfreq.powspctrm(:,f,:),[],1));
-    % title(['f = ' num2str(round(smthfreq.freq(f),3,'significant')) ' Hz, skew = ' num2str(skewness(reshape(smthfreq.powspctrm(:,f,:),[],1))) ', after smoothing'])
-    % subplot(1,2,2); autocorr(reshape(shiftdim(smthfreq.powspctrm(:,f,:),1),[],1),30)
+    % subplot(1,2,1); histfit(squeeze(smthfreq.powspctrm(ch,f,:)));
+    % title(['f = ' num2str(round(smthfreq.freq(f),3,'significant')) ' Hz, skew = ' num2str(skewness(squeeze(smthfreq.powspctrm(ch,f,:)))) ', after smoothing'])
+    % subplot(1,2,2); autocorr(squeeze(smthfreq.powspctrm(ch,f,:)),30)
+    % end
   end
   % figure; plotFTmatrix_TEM(struct('zlim','zeromax'),smthfreq)
   outputfile = strrep(inputfile,[filesep spectype filesep],...
@@ -176,11 +178,11 @@ for fn = 1:numel(listing)
   %% clear freq to conserve memory
   
   clearvars freq smthfreq
-
-%% update estimate of time to complete analysis
-
-comptime(fn) = toc(starttime);
-esttime = nanmean([esttime; comptime(fn)]); % average into estimate of how long each file should take
+  
+  %% update estimate of time to complete analysis
+  
+  comptime(fn) = toc(starttime);
+  esttime = nanmean([esttime; comptime(fn)]); % average into estimate of how long each file should take
 end
 
 outputfile = comptime;
