@@ -150,16 +150,18 @@ for fn = 1:numel(listing)
       smthfreq.powspctrm(:,f,t) = median(freq.powspctrm(:,f,tndx),3,'includenan');
     end  % include nan so no time periods overlap shock
     % fig = figure; fig.WindowStyle = 'docked';
-    % histfit(reshape(freq.powspctrm(:,f,:),[],1)); 
-    % title(['f = ' num2str(round(freq.freq(f),3,'significant')) ' Hz, skew = ' num2str(skewness(freq.powspctrm(:,f,:))) ', before smoothing'])
+    % subplot(1,2,1); histfit(reshape(freq.powspctrm(:,f,:),[],1)); 
+    % title(['f = ' num2str(round(freq.freq(f),3,'significant')) ' Hz, skew = ' num2str(skewness(reshape(freq.powspctrm(:,f,:),[],1))) ', before smoothing'])
+    % subplot(1,2,2); autocorr(reshape(shiftdim(freq.powspctrm(:,f,:),1),[],1),30000)
     % fig = figure; fig.WindowStyle = 'docked';
-    % histfit(reshape(smthfreq.powspctrm(:,f,:),[],1));
-    % title(['f = ' num2str(round(smthfreq.freq(f),3,'significant')) ' Hz, skew = ' num2str(skewness(smthfreq.powspctrm(:,f,:))) ', after smoothing'])
+    % subplot(1,2,1); histfit(reshape(smthfreq.powspctrm(:,f,:),[],1));
+    % title(['f = ' num2str(round(smthfreq.freq(f),3,'significant')) ' Hz, skew = ' num2str(skewness(reshape(smthfreq.powspctrm(:,f,:),[],1))) ', after smoothing'])
+    % subplot(1,2,2); autocorr(reshape(shiftdim(smthfreq.powspctrm(:,f,:),1),[],1),30)
   end
   % figure; plotFTmatrix_TEM(struct('zlim','zeromax'),smthfreq)
   outputfile = strrep(inputfile,[filesep spectype filesep],...
-    [filesep 'smoothT' filesep]);   % change folder
-  outputfile = strrep(outputfile,'.mat','_spectype_smoothT.mat');  % and filename
+    [filesep 'smoothT' filesep]);   % change folder and filename
+  outputfile = strrep(outputfile,'.mat',['_' spectype '_smoothT.mat']);
   if existfile_TEM(inputfile)
     warning(['outputfile already exists: ' outputfile(numel(datafolder):end)])
     keyboard  % check before overwriting
