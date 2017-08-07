@@ -98,25 +98,25 @@ emptyIntIdx = cell(numel(ratT(:,1)),numel(sessions),numel(phases));
 foiIdx = cell(size(foi,1),1);
 
 
-for r = 1:numel(ratT(:,1))
+for r = 7:numel(ratT(:,1))
     for s = 1:numel(sessions)
-        if r == 6 && s == 1
+        if r == 6 
         else
             for p = 1:numel(phases)
                 inputfile = [datafolder filesep 'mtmconvol_SpecCoherograms_' ...
                     int2str(ratT.ratnums(r)) 'D' int2str(s) '_P' int2str(p) '.mat'];
-                tic
+                
                 load(inputfile)
-                toc
+                disp(['Status: Rat#' int2str(ratT{r,1}) ' Session ' int2str(s) ' Phase ' int2str(p)])
                 % extract time indices for interaction intervals
                 for iInt = 1:size(ratSideTime{r,s,p},1)
-                    tempIdx = find(freq.time(1,:)>=ratSideTime{1,1,1}(iInt,1) & ...
-                        freq.time(1,:)<=ratSideTime{1,1,1}(iInt,2));
+                    tempIdx = find(freq.time(1,:)>=ratSideTime{r,s,p}(iInt,1) & ...
+                        freq.time(1,:)<=ratSideTime{r,s,p}(iInt,2));
                     ratIntIdx{r,s,p} = [ratIntIdx{r,s,p} tempIdx];
                 end
                 for iInt = 1:size(emptySideTime{r,s,p},1)
-                    tempIdx = find(freq.time(1,:)>=emptySideTime{1,1,1}(iInt,1) & ...
-                        freq.time(1,:)<=emptySideTime{1,1,1}(iInt,2));
+                    tempIdx = find(freq.time(1,:)>=emptySideTime{r,s,p}(iInt,1) & ...
+                        freq.time(1,:)<=emptySideTime{r,s,p}(iInt,2));
                     emptyIntIdx{r,s,p} = [emptyIntIdx{r,s,p} tempIdx];
                 end
                 
@@ -184,9 +184,9 @@ for r = 1:numel(ratT(:,1))
                 for iFoi = 1:size(foi,1)
                     
                     ratCoh{r,s,p,iFoi} = ...
-                        nanmean(squeeze(rawCoh(1,foiIdx{iFoi,1},ratIntIdx{r,s,p})));
+                        nanmean(squeeze(rawCoh(foiIdx{iFoi,1},ratIntIdx{r,s,p})));
                     emptyCoh{r,s,p,iFoi} = ...
-                        nanmean(squeeze(rawCoh(1,foiIdx{iFoi,1},emptyIntIdx{r,s,p})));
+                        nanmean(squeeze(rawCoh(foiIdx{iFoi,1},emptyIntIdx{r,s,p})));
                     
                     ratMeanCoh(r,s,p,iFoi) = ...
                         nanmean(ratCoh{r,s,p,iFoi});
