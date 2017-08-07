@@ -99,7 +99,7 @@ for fn = 1:numel(listing)
   
   %% convert to dB if necessary
   
-  if ~any(freq.powspctrm(:) <= 0) && skewness(freq.powspctrm(:)) > 5
+  if ~any(freq.powspctrm(:) <= 0) && skewness(freq.powspctrm(:)) > 4
     inputfile = strrep(inputfile,'.mat','_dB.mat');
     
     cfg = [];
@@ -109,7 +109,7 @@ for fn = 1:numel(listing)
     
     freq = ft_math(cfg,freq);
     
-    assert(abs(skewness(freq.powspctrm(:))) < 5, 'dB conversion may have made distribution *less* normal')
+    assert(abs(skewness(freq.powspctrm(:))) < 4, 'dB conversion may have made distribution *less* normal')
   end
   
   if any(isnan(freq.powspctrm(:))) && ...
