@@ -2,7 +2,8 @@
 %#ok<*SNASGU> just provides background info for other analysis protocols
 
 global datafolder configfolder figurefolder ratT fsample stimuli phases ...
-  intervals blkedges blknames mainblocks blksof7names expected regions
+  intervals blkedges blknames mainblocks blksof7names expected regions ...
+  operantfolder freezefolder aggbehavfile
 
 %% experiment metadata
 
@@ -413,6 +414,16 @@ nexfile{10,4,1} = [LFPfolder '339' filesep '339_150512_0000-aligned.nex'];
 nexfile{11,4,1} = [LFPfolder '341' filesep '341_150623_0000_baseline-aligned.nex'];
 nexfile{12,4,1} = [LFPfolder '342' filesep '342_150623_0001-aligned.nex'];
 nexfile{13,4,1} = [LFPfolder '343' filesep '343_150623_0002-aligned.nex'];
+
+%% behavior files
+
+operantfolder = [tserver filesep 'Behavior' filesep 'ABETdata' filesep ...
+  'RawDataExports' filesep];  % all rats together
+freezefolder = [tserver filesep 'Behavior' filesep 'FreezeScan' filesep];
+  % each rat in separate subfolder, unless I don't have their raw data, in which
+  % case the best source may be the latest aggregate file:
+aggbehavfile = [tserver filesep 'Behavior' filesep 'Fear Data' filesep ...
+  'Combined_BSR_Freezing_JH-TEM.xlsx'];
 
 %% complete workflow - MOST REPLACED BY fullFTpipeline_OrigFear.m script
 % 0) X align original .plx files, save as -aligned.nex
