@@ -69,10 +69,12 @@ for r = find(~ratT.excluded)'
       fun = eval(['@do_' AllSteps{s} '_OrigFear_TEM']);
       steptime = tic;
       if nargout(fun) ~= 0
-        if ismember(AllSteps{s},PostProcSteps)      % post-processing steps must
-          outputs{r,s} = cell(size(SigProcSteps));  % be repeated for each
-          for sps = 1:numel(SigProcSteps)           % signal processing step
-            outputs{r,s}{sps} = fun(SigProcSteps{sps},r);
+        if ismember(AllSteps{s},PostProcSteps)        % post-processing steps
+          outputs{r,s} = cell(numel(SigProcSteps),2); % must be repeated for each
+          for sps = 1:numel(SigProcSteps)             % signal processing step
+            substeptime = tic;
+            outputs{r,s}{sps,1} = fun(SigProcSteps{sps},r);
+            outputs{r,s}{sps,2} = toc(substeptime);
           end
         else
           outputs{r,s} = fun(r);

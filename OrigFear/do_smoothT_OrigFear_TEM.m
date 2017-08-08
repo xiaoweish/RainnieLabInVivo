@@ -1,4 +1,4 @@
-function [outputfile] = do_smoothT_OrigFear_TEM( spectype, r )
+function [output] = do_smoothT_OrigFear_TEM( spectype, r )
 % DO_SMOOTHT_ORIGFEAR_TEM smooths and downsamples the time axis of any TFA,
 % specified by spectype.
 %
