@@ -31,7 +31,7 @@ listing = dir([operantfolder '*.csv']);
 for fn = 1:numel(listing)
   filename = [listing(fn).folder filesep listing(fn).name];
   ds = datastore(filename);
-  header = importCSVfilehdr_TEM(filename, 1, ds.NumHeaderLines);
+  header = importCSVfilehdr_TEM(filename, 1, ds.NumHeaderLines-1);  % last 1 is variable names, included in ds
   tt = tall(ds);
 end
 

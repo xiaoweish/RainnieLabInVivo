@@ -104,11 +104,15 @@ for fn = 1:numel(listing)
     output(fn,1) = skewness(freq.powspctrm(:));
     inputfile = strrep(inputfile,'.mat','_dB.mat');
     
+    % faster to do this in two steps, otherwise it runs it one element at a time
     cfg = [];
-    cfg.parameter = 'powspctrm';
-    cfg.operation = '10*log10(x1)';
-    cfg.outputfile = inputfile;
+    cfg.parameter   = 'powspctrm';
+    cfg.operation   = 'log10';  
+    freq = ft_math(cfg,freq);
     
+    cfg.operation   = 'multiply';
+    cfg.scalar      = 10;
+    cfg.outputfile  = inputfile;
     freq = ft_math(cfg,freq);
     
     output(fn,2) = skewness(freq.powspctrm(:));
