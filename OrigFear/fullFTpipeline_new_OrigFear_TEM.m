@@ -8,7 +8,7 @@ wb = waitbar(0,'Initializing...');   % will display progress through loop
 info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 
 PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
-SigProcSteps = {'coarseWav','medWav','sharpWav'};   %'4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
+SigProcSteps = {'coarseWav','sharpWav'};   %'medWav','4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
 PostProcSteps = {'smoothT'};   %,'fRidge','BLnorm',
 StatTestSteps = {};   %'coarseWavSpecBlkCompare','sharpWavSpecRidgeVbehav'
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
@@ -18,10 +18,11 @@ AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
 errlog = cell(size(ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
 esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
-esttime(1:3) = [1892, 1732, 2021];
+esttime = [1892, 2021, 9871];   % medWav: 1732, est for smoothT based on 2/3 of average comptime for 1st 4 rats, who went through all 3 substeps (14807), 
 done = false(size(errlog));   done(ratT.excluded,:) = true;   % count as done
 done(size(ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
-done(~ratT.excluded,1:3) = true;   % completed earlier
+done(~ratT.excluded,1:2) = true;   % completed earlier
+done(1:4,3) = true;   % completed earlier
 
 outputs = cell(size(ratT,1)+1, numel(AllSteps));
 
