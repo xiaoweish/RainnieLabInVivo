@@ -121,10 +121,10 @@ for fn = 1:numel(listing)
     end
   end
   
-  if any(isnan(freq.powspctrm(:))) && ...
-      ~all(cellfun(@isempty,regexp(listing(fn).name, ...
-      {'CS\+12ofConditioning\w*200\w*\.mat', ...
-      'CS\+12ofConditioning\w*338\w*\.mat'}, 'once')))
+  if any(isnan(freq.powspctrm(:))) && ...             % when there are any NaNs,
+      all(cellfun(@isempty,regexp(listing(fn).name, ...   % and the filename
+      {'CS\+12ofConditioning\w*200\w*\.mat', ...      % doesn't match either of
+      'CS\+12ofConditioning\w*338\w*\.mat'}, 'once')))  % these known exceptions
     warning('NaNs in converted powspctrm')
     figure; plotFTmatrix_TEM(struct('zlim','zeromax'),freq)
     keyboard  % pause to verify
