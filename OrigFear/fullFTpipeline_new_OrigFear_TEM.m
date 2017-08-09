@@ -18,11 +18,11 @@ AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
 errlog = cell(size(ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
 esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
-esttime = [1892, 2021, 4553];   % medWav: 1732, est for smoothT based on average comptime of only 2 rats running only coarse & medWav
+esttime = [1892, 2021, 3239];   % medWav: 1732, est for smoothT based on average comptime of only 1 rat running only med & sharpWav
 done = false(size(errlog));   done(ratT.excluded,:) = true;   % count as done
 done(size(ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
 done(~ratT.excluded,1:2) = true;   % completed earlier
-done(1:4,3) = true;   % completed earlier
+done(1:8,3) = true;   % completed earlier
 
 outputs = cell(size(ratT,1)+1, numel(AllSteps));
 
