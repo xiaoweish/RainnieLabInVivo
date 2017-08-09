@@ -30,9 +30,12 @@ listing = dir([operantfolder '*.csv']);
 
 for fn = 1:numel(listing)
   filename = [listing(fn).folder filesep listing(fn).name];
-  ds = datastore(filename);
-  header = importCSVfilehdr_TEM(filename, 1, ds.NumHeaderLines-1);  % last 1 is variable names, included in ds
+  % numerical columns read as double (%f),	text columns as categorical (%C)
+  formatSpec = {'%f','%f','%C','%C','%C','%f','%f', ...   % event info
+    '%C','%f','%C','%f','%C','%f','%C','%f','%C','%f'};   % Arg Name/Value pairs
+  ds = datastore(filename, 'TextscanFormats',formatSpec);
   tt = tall(ds);
+  header = importCSVfilehdr_TEM(filename, ds.NumHeaderLines-1);  % last 1 is variable names, included in ds
 end
 
 end
