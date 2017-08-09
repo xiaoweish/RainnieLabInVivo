@@ -100,7 +100,7 @@ for fn = 1:numel(listing)
   
   %% convert to dB if necessary
   
-  if ~any(freq.powspctrm(:) <= 0) % && skewness(freq.powspctrm(:)) > 4
+  if ~any(freq.powspctrm(:) <= 0) % && skewness(freq.powspctrm(:)) > 3
     output(fn,1) = skewness(freq.powspctrm(:));
     inputfile = strrep(inputfile,'.mat','_dB.mat');
     
@@ -122,7 +122,8 @@ for fn = 1:numel(listing)
   end
   
   if any(isnan(freq.powspctrm(:))) && ...
-      ~regexp(listing(fn).name,'CS\+12ofConditioning\w*200\w*\.mat')
+      ~isempty(regexp(listing(fn).name,{'CS\+12ofConditioning\w*200\w*\.mat',...
+      'CS\+12ofConditioning\w*338\w*\.mat'},'once'))
     warning('NaNs in converted powspctrm')
     figure; plotFTmatrix_TEM(struct('zlim','zeromax'),freq)
     keyboard  % pause to verify
@@ -130,7 +131,7 @@ for fn = 1:numel(listing)
   
   %% replace acq powspctrm time/freq bins including shock artifact w/ NaNs
   
-  if regexp(listing(fn).name,'CS\+1[1-7]ofConditioning\w*\.mat')
+  if ~isempty(regexp(listing(fn).name,'CS\+1[1-7]ofConditioning\w*\.mat','once'))
     for f = 1:numel(freq.freq)
       badt = freq.time > 29.5 - wavlen(f)/2 & ...
         freq.time < 30 + wavlen(f)/2;   % so no time bins will include shock time
