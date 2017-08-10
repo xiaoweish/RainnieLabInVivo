@@ -16,12 +16,13 @@ function [ stat ] = powridges_TEM( cfg,freq )
 %
 % OUTPUT:
 %   stat  = struct of ft_datatype_timelock, with fields:
-%     label, time, trialinfo from freq input
+%     label, time, freq, trialinfo from freq input
 %     dimord  = 'rpt_chan_time' for all following
 %     fridge  = peak frequency (Hz) by timebin
 %     rpow    = sum of raw power within +/-w of the ridge frequency by timebin
 %     rprom   = rpow ./ total raw spectral power per timebin
 %     rtun    = rpow ./ sum of raw power in same size bands above & below ridge
+%     w       = bandwidth per frequency, as used in calculation of r*
 
 %% load input variable, if necessary
 
@@ -92,9 +93,9 @@ end   % otherwise, assume it already contains numeric indices
 
 dimsiz = [numel(cfg.trials) numel(cfg.channel) numel(freq.time)];
 
-stat = struct('time',freq.time, 'trialinfo',freq.trialinfo(cfg.trials,:), ...
-  'dimord','rpt_chan_time', 'fridge',NaN(dimsiz), 'rpow',NaN(dimsiz), ...
-  'rprom',NaN(dimsiz), 'rtun',NaN(dimsiz));
+stat = struct('time',freq.time, 'freq',freq.freq, 'w',w, ...
+  'trialinfo',freq.trialinfo(cfg.trials,:), 'dimord','rpt_chan_time', ...
+  'fridge',NaN(dimsiz), 'rpow',NaN(dimsiz), 'rprom',NaN(dimsiz), 'rtun',NaN(dimsiz));
 stat.label = freq.label(cfg.channel);  % cell array included above makes stat into a non-scalar structure
 
 %% extract ridges

@@ -31,7 +31,6 @@ listing = dir([datafolder spectype filesep num2str(ratT.ratnums(r)) filesep ...
 comptime  = nan(size(listing));     % for each file
 esttime   = 50;                     % estimated comptime (s) per file
 % esttime = nanmean(comptime);      % average of past calculations
-% output    = nan(numel(listing),2);  % skewness before/after dB conversion
 
 for fn = 1:numel(listing)
   starttime = tic;
@@ -44,10 +43,10 @@ for fn = 1:numel(listing)
   if contains(inputfile,'dB')
     continue  % to next file, fridge needs raw power
   end
-%   if contains(inputfile,'fourier') && ...
-%       existfile_TEM(strrep(inputfile,'fourier','powspctrm'))
-%     inputfile = strrep(inputfile,'fourier','powspctrm');
-%   end
+  if contains(inputfile,'fourier') && ...
+      existfile_TEM(strrep(inputfile,'fourier','powspctrm'))
+    inputfile = strrep(inputfile,'fourier','powspctrm');
+  end
   outputfile = strrep(inputfile,[filesep spectype filesep],...
     [filesep 'fRidge' filesep]);   % change folder and filename
   outputfile = strrep(outputfile,'.mat',['_' spectype '_fRidge.mat']);
@@ -57,49 +56,26 @@ for fn = 1:numel(listing)
   end
   
   freq = rmvlargefields_TEM(inputfile);
-  tmpcfg = freq.cfg;
-  while ~isfield(tmpcfg,'wavlen')
-    if isfield(tmpcfg,'previous')
-      if isstruct(tmpcfg.previous)
-        tmpcfg = tmpcfg.previous;
-      elseif iscell(tmpcfg.previous)
-        tmpcfg = tmpcfg.previous{1};
-      else
-        error('unexpected datatype of tmpcfg.previous')
-      end
-    else
-      error('wavlen not found in nested cfgs')
-    end
-  end
-  wavlen = tmpcfg.wavlen;
   
   %% convert to powspctrm if necessary
   
-%   if contains(listing(fn).name,'fourier')
-%     inputfile = strrep(inputfile,'fourier','powspctrm');
-%     freq = ft_checkdata(freq,'cmbrepresentation','sparsewithpow');
-%   end
+  if contains(inputfile,'fourier')
+    inputfile = strrep(inputfile,'fourier','powspctrm');
+    freq = ft_checkdata(freq,'cmbrepresentation','sparsewithpow');
+  end
 
-if isfield(freq,'powspctrm')
-  parameter = 'powspctrm';
-elseif isfield(freq,'fourierspctrm')
-  parameter = 'fourierspctrm';
-else
-  error('unknown parameter')
-end
-  
   switch freq.dimord
     case {'rpt_chan_freq_time','rpttap_chan_freq_time'}
-      freq.(parameter) = shiftdim(freq.(parameter),1);  % wrap trial dim to end
+      freq.powspctrm = shiftdim(freq.powspctrm,1);  % wrap trial dim to end
       freq.dimord = 'chan_freq_time';
       if contains(listing(fn).name,'Baseline')
         freq.time = freq.time(1):mean(diff(freq.time)): ...
-          (freq.time(end)*size(freq.(parameter),4));  % extrapolate time axis out (probably longer than necessary)
-        freq.(parameter) = reshape(freq.(parameter), ...
-          size(freq.(parameter),1),size(freq.(parameter),2),[]);  % concatenate all time into 1 trial
-        freq.time = freq.time(1:size(freq.(parameter),3));  % trim to correct number of samples
+          (freq.time(end)*size(freq.powspctrm,4));  % extrapolate time axis out (probably longer than necessary)
+        freq.powspctrm = reshape(freq.powspctrm, ...
+          size(freq.powspctrm,1),size(freq.powspctrm,2),[]);  % concatenate all time into 1 trial
+        freq.time = freq.time(1:size(freq.powspctrm,3));  % trim to correct number of samples
       else
-        assert(size(freq.(parameter),4) == 1, 'multiple trials not expected except during baseline')
+        assert(size(freq.powspctrm,4) == 1, 'multiple trials not expected except during baseline')
       end
     case 'chan_freq_time'
       % okay, do nothing
@@ -107,60 +83,98 @@ end
       error('unexpected dimord')
   end
   
-  if any(isnan(freq.(parameter)(:))) && ...             % when there are any NaNs,
+  if any(isnan(freq.powspctrm(:))) && ...             % when there are any NaNs,
       all(cellfun(@isempty,regexp(listing(fn).name, ...   % and the filename
       {'CS\+12ofConditioning\w*200\w*\.mat', ...      % doesn't match either of
       'CS\+12ofConditioning\w*338\w*\.mat'}, 'once')))  % these known exceptions
-    warning('NaNs in converted (parameter)')
+    warning('NaNs in converted powspctrm')
     figure; plotFTmatrix_TEM(struct('zlim','zeromax'),freq)
     keyboard  % pause to verify
   end
-  
-  %% replace acq (parameter) time/freq bins including shock artifact w/ NaNs
-  
-  if ~isempty(regexp(listing(fn).name,'CS\+1[1-7]ofConditioning\w*\.mat','once'))
-    for f = 1:numel(freq.freq)
-      badt = freq.time > 29.5 - wavlen(f)/2 & ...
-        freq.time < 30 + wavlen(f)/2;   % so no time bins will include shock time
-      freq.(parameter)(:,f,badt) = NaN;
-    end
-  end
-  % figure; plotFTmatrix_TEM(struct('zlim','zeromax'),freq)
+  % don't replace shock artifact with NaNs, as it will be easier to tell where
+  % the artifact screws up the ridge detection without them (always drops to the
+  % bottom few frequencies)
   
   %% detect frequency ridges
   
-  cfg = [];
-  cfg.parameter = parameter;
-  stat = powridges_TEM(cfg,freq);
+  stat = powridges_TEM([],freq);
+  
+  %% visualize & save plots
+  
   t30 = find(stat.time - stat.time(1) > 30,1,'first');
+  tnan = isnan(squeeze(stat.fridge(1,1,:)));
+  clim = [0 10.*log10(median(max(stat.rpow(1,:,...
+    [1:find(stat.time > 15,1,'first') find(stat.time > 45,1,'first'):end]),[],3)))];
   parameter = {'fridge','rpow','rprom','rtun'};
+  figfiles = strrep(inputfile, ...
+    [datafolder spectype filesep num2str(ratT.ratnums(r)) filesep], ...
+    figurefolder);
+  figfiles = strrep(figfiles, '.mat', ['_' spectype '_fRidge_chname']);
+  rf = unique(2.^fix(log2(freq.freq)));   % rounded to next power of 2 closer to 2^0
+  rfi = zeros(size(rf));
+  for f = 1:numel(rf)
+    [~,rfi(f)] = min(abs(freq.freq - rf(f)));  % rounded frequency index
+  end
+  wndx = zeros(numel(freq.freq),2);  % upper & lower bounds of bandwidth, as indices into freq.freq
+  for f = 1:numel(freq.freq)
+    [~,wndx(f,1)] = min(abs(freq.freq - (freq.freq(f) - stat.w(f))));
+    [~,wndx(f,2)] = min(abs(freq.freq - (freq.freq(f) + stat.w(f))));
+  end    
   for ch = 1:numel(stat.label)
-    paramchmat = [squeeze(stat.(parameter{1})(1,ch,:)), squeeze(stat.(parameter{2})(1,ch,:)), squeeze(stat.(parameter{3})(1,ch,:)), squeeze(stat.(parameter{4})(1,ch,:))];
+    paramchmat = [squeeze(stat.(parameter{1})(1,ch,~tnan)), squeeze(stat.(parameter{2})(1,ch,~tnan)), squeeze(stat.(parameter{3})(1,ch,~tnan)), squeeze(stat.(parameter{4})(1,ch,~tnan))];
     [R,P] = corrcoef(paramchmat);
     fig = figure(ch); clf; fig.WindowStyle = 'docked'; 
-    subplot(numel(parameter)+1,2,1:2:numel(parameter)*2);
+    subplot(numel(parameter)+2,3,1:3:numel(parameter)*3);
     [S,AX,BigAx,H,HAx] = plotmatrix(paramchmat);
     for param = 1:numel(parameter)
+      H(param).NumBins = 15;
       AX(1,param).Title.String = parameter{param};
       AX(param,1).YLabel.String = parameter{param};
-      for p2 = find(P(param,:) < 0.025/(numel(stat.label)*numel(P))) % two-tailed w/ Bonferroni correction for multiple comparisons
-        AX(param,p2); 
-        legend(S(param,p2),['R = ' num2str(R(param,p2),2)], 'Location','North');
+      for p2 = 1:numel(parameter)
+        axis(AX(param,p2),'tight');
+        AX(param,p2).FontSize = 8; 
+        if P(param,:) < 0.025/(numel(stat.label)*numel(P)) % two-tailed w/ Bonferroni correction for multiple comparisons
+        lgd = legend(S(param,p2),['R = ' num2str(R(param,p2),2)]);
+        lgd.FontSize = 7;
+        lgd.Location = 'northwest';
+        lgd.Position = lgd.Position + [-0.0203 0.0222 0 0];
+        end
       end
-      H(param).NumBins = 15;
-      subplot(numel(parameter)+1,2,param*2); 
+      acax = subplot(numel(parameter)+2,3,param*3-1); 
       autocorr(paramchmat(:,param),t30); axis tight
-      acax = gca;
+      acax.FontSize = 8;
       acax.XTick = linspace(0,t30,7);
       acax.XTickLabel = 0:5:30;
-      acax.YLabel = [];
+      acax.XLabel.String = 'Lag (s)';
+      acax.YLabel.String = 'AutoCorr';
+      acax.Title = [];
+      tpax = subplot(numel(parameter)+2,3,param*3); 
+      plot(stat.time(~tnan),paramchmat(:,param)); axis tight
+      tpax.FontSize = 8;
+      if stat.time(end) < 70  % assume this is a tone-triggered trial
+        tpax.XLabel.String = 'Time from Tone Onset (s)';
+        tpax.XTick = -60:15:60;
+      end
+      tpax.YLabel.String = parameter{param};
     end
-    subplot(numel(parameter)+1,2,numel(parameter)*2+1:(numel(parameter)+1)*2);
-    imagesc(10.*log10(abs(squeeze(freq.(cfg.parameter)(ch,:,:))).^2));
-    colormap(jet); axis xy;
-    spcax = gca;
-    spcax.YTick = nearest(freq.freq,2.^(0:nextpow2(freq.freq(end))-1))
+    spcax = subplot(numel(parameter)+2,3,numel(parameter)*3+1:(numel(parameter)+2)*3);  % figure;
+    imagesc(freq.time,1:numel(freq.freq),10.*log10(squeeze(freq.(cfg.parameter)(ch,:,:))),clim);
+    colormap(jet); colorbar; axis xy;
+    spcax.FontSize = 10;
+    spcax.YTick = rfi;
+    spcax.YTickLabel = rf;  % converts to char, so this can't be used in place of rf
+    spcax.YLabel.String = 'Frequency (Hz)';
+    if stat.time(end) < 70  % assume this is a tone-triggered trial
+      spcax.XLabel.String = 'Time from Tone Onset (s)';
+      spcax.XTick = -60:15:60;
+    end
+    [~,fndx] = ismember(squeeze(stat.fridge(1,ch,~tnan)),freq.freq);
+    hold all; plot(stat.time(~tnan),wndx(fndx,:),'w')
+    print(strrep(figfiles, 'chname', stat.label{ch}),'-dpng')
   end
+  
+  %% save tfRidge file
+  
   outputfile = strrep(inputfile,[filesep spectype filesep],...
     [filesep 'fRidge' filesep]);   % change folder and filename
   outputfile = strrep(outputfile,'.mat',['_' spectype '_fRidge.mat']);
@@ -168,8 +182,6 @@ end
     warning(['outputfile already exists: ' outputfile(numel(datafolder):end)])
     keyboard  % check before overwriting
   end
-  
-  %% save tfRidge file
   
   disp(['saving stat to ' outputfile(numel(datafolder):end)])
   save(outputfile,'stat');
