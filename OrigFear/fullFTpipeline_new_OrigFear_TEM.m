@@ -8,8 +8,8 @@ wb = waitbar(0,'Initializing...');   % will display progress through loop
 info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 
 PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
-SigProcSteps = {'coarseWav'};   %,'medWav','sharpWav','4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
-PostProcSteps = {'smoothT'};   %,'fRidge','BLnorm',
+SigProcSteps = {'coarseWav','medWav','sharpWav'};   %,'4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
+PostProcSteps = {'fRidge'};   %,'smoothT','BLnorm',
 StatTestSteps = {};   %'coarseWavSpecBlkCompare','sharpWavSpecRidgeVbehav'
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
 
@@ -17,12 +17,11 @@ AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
 % per rat (or group) and step
 errlog = cell(size(ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
-esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
-esttime = [1892, 2198];   % medWav: 1732, sharpWav: 2021, est for smoothT based on average comptime of 6 rats running only med & sharpWav
+% esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
+esttime = [1892, 1732, 2021, 3000];   % arbitrary est for fridge
 done = false(size(errlog));   done(ratT.excluded,:) = true;   % count as done
 done(size(ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
-done(~ratT.excluded,1) = true;   % completed earlier
-done(1:4,2) = true;   % completed earlier
+done(~ratT.excluded,1:3) = true;   % completed earlier
 
 outputs = cell(size(ratT,1)+1, numel(AllSteps));
 
@@ -135,10 +134,10 @@ for s = 1:numel(StatTestSteps)
 % end
 end   % for s = each step requiring aggregate stats and/or plots
 
-%% save errlog
+%% save outputs & errlog with time in filenames, to avoid overwriting
 
-save([datafolder 'errlog' datestr(now,30) ... % with time, to avoid overwriting
-  '_fullFTpipeline_new_OrigFear_TEM'], 'errlog')
+save([datafolder 'outputs' datestr(now,30) '_fullFTpipeline_new_OrigFear_TEM'], 'outputs')
+save([datafolder 'errlog' datestr(now,30) '_fullFTpipeline_new_OrigFear_TEM'], 'errlog')
 
 waitbar(1, wb, ['Done!  Total time: ' ...
   num2str(toc(starttime)/60) ' minutes']);

@@ -6,7 +6,7 @@ function [ stat ] = powridges_TEM( cfg,freq )
 %
 % INPUTS:
 %   cfg   = struct of configuration parameters, optional, may contain fields:
-%     inputfile, outputfile, channel, trials
+%     inputfile, outputfile, channel, trials, parameter
 %   freq  = struct of ft_datatype_freq, with required fields:
 %     dimord, trialinfo, label, time, freq
 %     powspctrm   = must be raw (unnormalized)
@@ -15,7 +15,7 @@ function [ stat ] = powridges_TEM( cfg,freq )
 %       bandwidth (w)
 %
 % OUTPUT:
-%   stat  = struct of ft_dataype_timelock, with fields:
+%   stat  = struct of ft_datatype_timelock, with fields:
 %     label, time, trialinfo from freq input
 %     dimord  = 'rpt_chan_time' for all following
 %     fridge  = peak frequency (Hz) by timebin
@@ -35,7 +35,20 @@ end
 
 %% check config
 
+if isempty(cfg) || ~isfield(cfg,'parameter') || isempty(cfg.parameter)
+  if isfield(freq,'powspctrm')
+    cfg.parameter = 'powspctrm';
+  elseif isfield(freq,'fourierspctrm')
+    cfg.parameter = 'fourierspctrm';
+  else
+    error('please provide cfg.parameter')
+  end
+end
+
 w = ft_findcfg(freq.cfg,'tapsmofrq');   % finds field w/in nested previous cfgs
+if isempty(w)
+  w = freq.freq / ft_findcfg(freq.cfg,'width');   % for wavelets
+end
 % FIXME:  expand this to work with other methods of ft_freqanalysis
 
 dimord = strsplit(freq.dimord,'_');
@@ -47,13 +60,13 @@ if ~any(strcmpi(dimord,'chan'))
     'multiple channels are named, but not specified in dimord')
   cfg.channel = 1;
   dimord = [{'chan'} dimord];
-  freq.powspctrm = shiftdim(freq.powspctrm,-1);   % adds singleton dimension
+  freq.(cfg.parameter) = shiftdim(freq.(cfg.parameter),-1);   % adds singleton dimension
 end
 
 if ~any(strcmpi(dimord,'rpt'))
   cfg.trials = 1;
   dimord = [{'rpt'} dimord];
-  freq.powspctrm = shiftdim(freq.powspctrm,-1);   % adds singleton dimension
+  freq.(cfg.parameter) = shiftdim(freq.(cfg.parameter),-1);   % adds singleton dimension
 end
 
 assert(strcmpi(strjoin(dimord,'_'),'rpt_chan_freq_time'),'dimord is not as expected')
@@ -69,7 +82,7 @@ end   % otherwise, assume it already contains numeric indices
 
 if isempty(cfg) || ~isfield(cfg,'trials') || isempty(cfg.trials) ...
     || strcmpi(cfg.trials,'all')
-  cfg.trials = 1:size(freq.powspctrm,1);
+  cfg.trials = 1:size(freq.(cfg.parameter),1);
 elseif islogical(cfg.trials) || ...
     (any(cfg.trials == 0) && all(cfg.trials == 0 || cfg.trials == 1))
   cfg.trials = find(cfg.trials);
@@ -88,7 +101,7 @@ stat.label = freq.label(cfg.channel);  % cell array included above makes stat in
 
 for tr = 1:numel(cfg.trials)
   for ch = 1:numel(cfg.channel)
-    tfm = abs(squeeze(freq.powspctrm(cfg.trials(tr),cfg.channel(ch),:,:)));
+    tfm = abs(squeeze(freq.(cfg.parameter)(cfg.trials(tr),cfg.channel(ch),:,:)));
     tnan = any(isnan(tfm),1);
     
     if sum(~tnan) <= 1  % input to tfridge won't be a vector

@@ -12,11 +12,13 @@ function do_preprocBehav_OrigFear_TEM()
 
 global datafolder configfolder figurefolder ratT fsample stimuli phases ...
   intervals blkedges blknames mainblocks blksof7names expected regions ...
-  operantfolder freezefolder aggbehavfile
+  operantfolder freezefolder aggbehavfile nexfile
 
-%% create waitbar
+%% create waitbar & preallocate cells to aggregate event structures
 
 wb = waitbar(0,'Preparing to preprocess behavioral data for all rats');
+
+events = cell(size(ratT,1),numel(phases));  % plural for aggregate cells
 
 %% import freezing data
 
@@ -36,6 +38,21 @@ for fn = 1:numel(listing)
   ds = datastore(filename, 'TextscanFormats',formatSpec);
   tt = tall(ds);
   header = importCSVfilehdr_TEM(filename, ds.NumHeaderLines-1);  % last 1 is variable names, included in ds
+  
+  %% extract relevant info from header
+  
+  r = find(strncmp(header.AnimalID,cellstr(num2str(ratT.ratnums)),3));
+  p = find(strncmp([LFPfolder num2str(ratT.ratnums(r)) filesep header.Filename], ...
+    nexfile(r,:,1), numel(LFPfolder)+19));   % match filenames
+  
+  event = [];   % singular for individual log files
+  event.type      = string
+%   event.sample    = expressed in samples, the first sample of a recording is 1
+%   event.value     = number or string
+%   event.offset    = expressed in samples
+%   event.duration  = expressed in samples
+%   event.timestamp = expressed in timestamp units, which vary over systems (optional)
+  
 end
 
 end
