@@ -64,7 +64,7 @@ for fn = 1:numel(listing)
     inputfile = strrep(inputfile,'fourier','powspctrm');
     freq = ft_checkdata(freq,'cmbrepresentation','sparsewithpow');
   end
-
+  
   switch freq.dimord
     case {'rpt_chan_freq_time','rpttap_chan_freq_time'}
       freq.powspctrm = shiftdim(freq.powspctrm,1);  % wrap trial dim to end
@@ -120,11 +120,11 @@ for fn = 1:numel(listing)
   for f = 1:numel(freq.freq)
     [~,wndx(f,1)] = min(abs(freq.freq - (freq.freq(f) - stat.w(f))));
     [~,wndx(f,2)] = min(abs(freq.freq - (freq.freq(f) + stat.w(f))));
-  end    
+  end
   for ch = 1:numel(stat.label)
     paramchmat = [squeeze(stat.(parameter{1})(1,ch,~tnan)), squeeze(stat.(parameter{2})(1,ch,~tnan)), squeeze(stat.(parameter{3})(1,ch,~tnan)), squeeze(stat.(parameter{4})(1,ch,~tnan))];
     [R,P] = corrcoef(paramchmat);
-    fig = figure(ch); clf; fig.WindowStyle = 'docked'; 
+    fig = figure(ch); clf; fig.WindowStyle = 'docked';
     subplot(numel(parameter)+2,3,1:3:numel(parameter)*3);
     [S,AX,BigAx,H,HAx] = plotmatrix(paramchmat);
     for param = 1:numel(parameter)
@@ -133,15 +133,15 @@ for fn = 1:numel(listing)
       AX(param,1).YLabel.String = parameter{param};
       for p2 = 1:numel(parameter)
         axis(AX(param,p2),'tight');
-        AX(param,p2).FontSize = 8; 
-        if P(param,:) < 0.025/(numel(stat.label)*numel(P)) % two-tailed w/ Bonferroni correction for multiple comparisons
-        lgd = legend(S(param,p2),['R = ' num2str(R(param,p2),2)]);
-        lgd.FontSize = 7;
-        lgd.Location = 'northwest';
-        lgd.Position = lgd.Position + [-0.0203 0.0222 0 0];
+        AX(param,p2).FontSize = 8;
+        if P(param,p2) < 0.025/(numel(stat.label)*numel(P)) % two-tailed w/ Bonferroni correction for multiple comparisons
+          lgd = legend(S(param,p2),['R = ' num2str(R(param,p2),2)]);
+          lgd.FontSize = 7;
+          lgd.Location = 'northwest'; drawnow;
+          lgd.Position = lgd.Position + [-0.026 0.0222 0 0];
         end
       end
-      acax = subplot(numel(parameter)+2,3,param*3-1); 
+      acax = subplot(numel(parameter)+2,3,param*3-1);
       autocorr(paramchmat(:,param),t30); axis tight
       acax.FontSize = 8;
       acax.XTick = linspace(0,t30,7);
@@ -149,7 +149,7 @@ for fn = 1:numel(listing)
       acax.XLabel.String = 'Lag (s)';
       acax.YLabel.String = 'AutoCorr';
       acax.Title = [];
-      tpax = subplot(numel(parameter)+2,3,param*3); 
+      tpax = subplot(numel(parameter)+2,3,param*3);
       plot(stat.time(~tnan),paramchmat(:,param)); axis tight
       tpax.FontSize = 8;
       if stat.time(end) < 70  % assume this is a tone-triggered trial
