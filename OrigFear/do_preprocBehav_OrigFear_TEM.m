@@ -14,6 +14,8 @@ global datafolder configfolder figurefolder ratT fsample stimuli phases ...
   intervals blkedges blknames mainblocks blksof7names expected regions ...
   operantfolder freezefolder aggbehavfile nexfile
 
+if isempty(ratT);   info_origfear;   end
+
 %% create waitbar & preallocate cells to aggregate event structures
 
 wb = waitbar(0,'Preparing to preprocess behavioral data for all rats');
@@ -44,6 +46,9 @@ for fn = 1:numel(listing)
   r = find(strncmp(header.AnimalID,cellstr(num2str(ratT.ratnums)),3));
   p = find(strncmp([LFPfolder num2str(ratT.ratnums(r)) filesep header.Filename], ...
     nexfile(r,:,1), numel(LFPfolder)+19));   % match filenames
+  if isempty(r) || isempty(p)
+    error('unable to identify file automatically')
+  end
   
   event = [];   % singular for individual log files
   event.type      = string

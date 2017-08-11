@@ -50,6 +50,7 @@ for fn = 1:numel(listing)
   outputfile = strrep(inputfile,[filesep spectype filesep],...
     [filesep 'fRidge' filesep]);   % change folder and filename
   outputfile = strrep(outputfile,'.mat',['_' spectype '_fRidge.mat']);
+  outputfile = strrep(outputfile,'fourier','powspctrm');
   if existfile_TEM(outputfile)
     warning(['outputfile already exists: ' outputfile(numel(datafolder):end)])
     continue  % skip to next file
@@ -158,7 +159,7 @@ for fn = 1:numel(listing)
       tpax.YLabel.String = parameter{param};
     end
     spcax = subplot(numel(parameter)+2,3,numel(parameter)*3+1:(numel(parameter)+2)*3);  % figure;
-    imagesc(freq.time,1:numel(freq.freq),10.*log10(squeeze(freq.(cfg.parameter)(ch,:,:))),clim);
+    imagesc(freq.time,1:numel(freq.freq),10.*log10(squeeze(freq.powspctrm(ch,:,:))),clim);
     colormap(jet); colorbar; axis xy;
     spcax.FontSize = 10;
     spcax.YTick = rfi;

@@ -18,10 +18,11 @@ AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
 errlog = cell(size(ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
 % esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
-esttime = [1892, 1732, 2021, 3000];   % arbitrary est for fridge
+esttime = [1892, 1732, 2021, 6727];   % arbitrary est for fridge
 done = false(size(errlog));   done(ratT.excluded,:) = true;   % count as done
 done(size(ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
 done(~ratT.excluded,1:3) = true;   % completed earlier
+done(1:10,4) = true;
 
 outputs = cell(size(ratT,1)+1, numel(AllSteps));
 
