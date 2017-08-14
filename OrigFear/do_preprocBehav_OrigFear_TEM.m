@@ -53,29 +53,52 @@ for fn = 1:numel(listing)
   tt = tall(ds);
   headers(fn).hdr = importCSVfilehdr_TEM(filename, ds.NumHeaderLines-1);  % last 1 is variable names, included in ds
   
-  %% extract relevant info from header
+  %% match ABET export headers to neural data files
   
   headers(fn).r = find(strncmp(erase(headers(fn).hdr.AnimalID,{'TEM','#',' ',','}), ...
     cellstr(num2str(ratT.ratnums)),3));
   headers(fn).p = find(strncmp([LFPfolder num2str(ratT.ratnums(headers(fn).r)) ...
     filesep headers(fn).hdr.Filename], nexfile(headers(fn).r,:,1), ...
     numel(LFPfolder)+19));   % match filenames
+  
   if isempty(headers(fn).p) && ~isempty(headers(fn).r)
-    for p = 1:size(nexfile,2)
-      if iscell(nexfile{headers(fn).r,p,1})
-        headers(fn).order = find(strncmp([LFPfolder num2str(ratT.ratnums(headers(fn).r)) ...
-          filesep headers(fn).hdr.Filename], ...
-          nexfile{headers(fn).r,p,1}, numel(LFPfolder)+19));
-        if ~isempty(headers(fn).order)
-          headers(fn).p = p;
+    switch headers(fn).hdr.Filename
+      case '091003_0000.plx, , '  % rat # left off
+        headers(fn).r = 1; headers(fn).p = 1;
+      case '339_150517_0001, , '  % wrong video file code
+        headers(fn).r = 10; headers(fn).p = 3;
+      case '342_150627_0000, , '  % wrong video file code
+        headers(fn).r = 12; headers(fn).p = 2;
+      case '343_150627_0002, , '  % wrong video file code
+        headers(fn).r = 13; headers(fn).p = 2;
+      case '203_091209_0001.plx, , '  % extra session only done for one rat
+        warning('skipping 3rd extinction session for 203')
+        headers(fn).r = NaN;
+        headers(fn).p = NaN;
+        continue
+      otherwise
+        for p = 1:size(nexfile,2)
+          if iscell(nexfile{headers(fn).r,p,1})
+            headers(fn).order = find(strncmp([LFPfolder ...
+              num2str(ratT.ratnums(headers(fn).r)) filesep ...
+              headers(fn).hdr.Filename], nexfile{headers(fn).r,p,1}, ...
+              numel(LFPfolder)+19));
+            if isempty(headers(fn).order)
+              disp(['for p = ' num2str(p) ', nexfile = ' ...
+                strjoin(nexfile{headers(fn).r,p,1}, [newline blanks(17) 'and '])])
+            else
+              headers(fn).p = p;
+              break   % out of phase loop - no need to check or display the rest
+            end
+          else
+            disp(['for p = ' num2str(p) ', nexfile = ' ...
+              nexfile{headers(fn).r,p,1}(numel(LFPfolder):end)])
+          end
         end
-      else
-        disp(['for p = ' num2str(p) ', nexfile = ' nexfile{headers(fn).r,p,1}(numel(LFPfolder):end)])
-      end
-    end
-    if isempty(headers(fn).p)
-      disp(headers(fn).hdr)
-      headers(fn).p = input('Which phase does this header match?  (#, or [] for none)  ');
+        if isempty(headers(fn).p)
+          disp(headers(fn).hdr)   % nexfile names will have been displayed above
+          headers(fn).p = input('Which phase does this header match?  (#, or [] for none)  ');
+        end
     end
   end
   if isempty(headers(fn).r) || isempty(headers(fn).p)
@@ -85,18 +108,8 @@ for fn = 1:numel(listing)
       headers(fn).p = NaN;
       continue
     end
-    switch headers(fn).hdr.Filename
-      case '091003_0000.plx, , '
-        headers(fn).r = 1; headers(fn).p = 1;
-      case '203_091209_0001.plx, , '
-        warning('skipping 3rd extinction session for 203')
-        headers(fn).r = NaN;
-        headers(fn).p = NaN;
-        continue
-      otherwise
-        disp(headers(fn).hdr)
-        error('unable to identify file automatically')
-    end
+    disp(headers(fn).hdr)
+    error('unable to identify file automatically')
   end
   
   %% organize events by FieldTrip convention (see ft_read_event)
