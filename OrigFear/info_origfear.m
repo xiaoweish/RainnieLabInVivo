@@ -1,7 +1,7 @@
 %% info needed for analyzing original fear data from both batches
 %#ok<*SNASGU> just provides background info for other analysis protocols
 
-global datafolder configfolder figurefolder ratT fsample stimuli phases ...
+global datafolder configfolder figurefolder ratT fsLFP fsSpk stimuli phases ...
   intervals blkedges blknames mainblocks blksof7names expected regions ...
   operantfolder freezefolder aggbehavfile nexfile
 
@@ -86,7 +86,8 @@ notes{10,1} = 'possible seizure after 4th shock? review video';
 notes{11,3} = 'video recording of Ext is lost';   % probably saved over by 343's 0000.avi (verified match by recording duration)
 notes{12,3} = 'lost headcap before Ext';  % Rcl is fine!
 
-fsample = 1000;   % sampling frequency
+fsLFP = 1000;   % LFP sampling frequency
+fsSpk = 40000;  % spike sampling frequency
 
 tol = 0.01;   % tolerance for appending comparable bins of freq (Hz) & time (s),
 % bin values must round to same multiple of tol to be included in any
