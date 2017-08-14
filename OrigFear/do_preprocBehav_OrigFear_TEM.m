@@ -29,29 +29,74 @@ wb = waitbar(0,'Preparing to preprocess behavioral data for all rats');
 % operant data into FieldTrip-usable format
 
 listing = dir([operantfolder '*.csv']);
-headers = cell(size(listing));
+headers = struct('hdr',cell(size(listing)), ...   % original header
+  'r',cell(size(listing)),'p',cell(size(listing)));   % matched to
 events = cell(size(ratT,1),numel(phases));  % plural for aggregate cells
+comptime = nan(size(listing));
+esttime = 18;   % nanmean(comptime);
+
+%% loop through each CSV file
 
 for fn = 1:numel(listing)
+  %% update waitbar
+  st = tic;
+  waitbar(fn/numel(listing),wb,['reading operant data from file ' ...
+    num2str(fn) ' of ' num2str(numel(listing))])
+  
+  %% read CSV file
+  
   filename = [listing(fn).folder filesep listing(fn).name];
   % numerical columns read as double (%f),	text columns as categorical (%C)
   formatSpec = {'%f','%f','%C','%C','%C','%f','%f', ...   % event info
     '%C','%f','%C','%f','%C','%f','%C','%f','%C','%f'};   % Arg Name/Value pairs
   ds = datastore(filename, 'TextscanFormats',formatSpec);
   tt = tall(ds);
-  headers{fn} = importCSVfilehdr_TEM(filename, ds.NumHeaderLines-1);  % last 1 is variable names, included in ds
+  headers(fn).hdr = importCSVfilehdr_TEM(filename, ds.NumHeaderLines-1);  % last 1 is variable names, included in ds
   
   %% extract relevant info from header
   
-  r = find(strncmp(headers{fn}.AnimalID,cellstr(num2str(ratT.ratnums)),3));
-  p = find(strncmp([LFPfolder num2str(ratT.ratnums(r)) filesep headers{fn}.Filename], ...
-    nexfile(r,:,1), numel(LFPfolder)+19));   % match filenames
-  if isempty(r) || isempty(p)
-    if strcmp(headers{fn}.Filename,'203_091209_0001.plx, , ')
-      warning('skipping 3rd extinction session for 203')
+  headers(fn).r = find(strncmp(erase(headers(fn).hdr.AnimalID,{'TEM','#',' ',','}), ...
+    cellstr(num2str(ratT.ratnums)),3));
+  headers(fn).p = find(strncmp([LFPfolder num2str(ratT.ratnums(headers(fn).r)) ...
+    filesep headers(fn).hdr.Filename], nexfile(headers(fn).r,:,1), ...
+    numel(LFPfolder)+19));   % match filenames
+  if isempty(headers(fn).p) && ~isempty(headers(fn).r)
+    for p = 1:size(nexfile,2)
+      if iscell(nexfile{headers(fn).r,p,1})
+        headers(fn).order = find(strncmp([LFPfolder num2str(ratT.ratnums(headers(fn).r)) ...
+          filesep headers(fn).hdr.Filename], ...
+          nexfile{headers(fn).r,p,1}, numel(LFPfolder)+19));
+        if ~isempty(headers(fn).order)
+          headers(fn).p = p;
+        end
+      else
+        disp(['for p = ' num2str(p) ', nexfile = ' nexfile{headers(fn).r,p,1}(numel(LFPfolder):end)])
+      end
+    end
+    if isempty(headers(fn).p)
+      disp(headers(fn).hdr)
+      headers(fn).p = input('Which phase does this header match?  (#, or [] for none)  ');
+    end
+  end
+  if isempty(headers(fn).r) || isempty(headers(fn).p)
+    if strcmp(headers(fn).hdr.AnimalID,'340, , ')
+      % omitted rat (lost headcap during fear conditioning)
+      headers(fn).r = NaN;
+      headers(fn).p = NaN;
       continue
     end
-    error('unable to identify file automatically')
+    switch headers(fn).hdr.Filename
+      case '091003_0000.plx, , '
+        headers(fn).r = 1; headers(fn).p = 1;
+      case '203_091209_0001.plx, , '
+        warning('skipping 3rd extinction session for 203')
+        headers(fn).r = NaN;
+        headers(fn).p = NaN;
+        continue
+      otherwise
+        disp(headers(fn).hdr)
+        error('unable to identify file automatically')
+    end
   end
   
   %% organize events by FieldTrip convention (see ft_read_event)
@@ -89,12 +134,70 @@ for fn = 1:numel(listing)
   
   %% aggregate with other files
   
-  if isempty(events{r,p})   % no other files have shared the same metadata
-    events{r,p} = event;
+  if isempty(events{headers(fn).r,headers(fn).p})   % no other files have shared the same metadata
+    events{headers(fn).r,headers(fn).p} = event;
   else  % one or more previous files shared this metadata
-    keyboard  % figure out how to merge them
+    ord = headers(fn).order;
+    other = headers([headers.r] == headers(fn).r & [headers.p] == headers(fn).p).order;
+    if ~isempty(ord)
+      if ~isempty(other) && sum(other == ord) > 1
+        error('more than one file has the same r, p, & order')
+      end
+    elseif ~isempty(other)
+      ord = find(~ismember([1 2],other));
+    else
+      warning('multiple files match same r & p with no order specified')
+      keyboard  % figure out how to merge them
+    end
+    switch ord
+      case 1  % current events come first
+        events{headers(fn).r,headers(fn).p} = {event, events{headers(fn).r,headers(fn).p}};
+      case 2  % current events come 2nd
+        events{headers(fn).r,headers(fn).p} = {events{headers(fn).r,headers(fn).p}, event};
+      otherwise
+        error('unexpected order specification')
+    end
   end
-    
+  
+  comptime(fn) = toc(st);
+  esttime = nanmean([esttime; comptime(fn)]);
 end   % for each file in directory
+
+%% verify that all tones are accounted for
+
+for r = find(~ratT.excluded)'
+  for p = 1:3
+    if isempty(events{r,p})
+      warning(['No events found for rat ' num2str(ratT.ratnums(r)) ', ' phases{p}])
+      continue
+    end
+    if iscell(events{r,p})
+      count = zeros(numel(events{r,p}),1);
+      for c = 1:numel(events{r,p})
+        count(c) = sum(strcmp({events{r,p}{c}.type},'Tone #1'));
+      end
+      disp(['rat ' num2str(ratT.ratnums(r)) ' has ' num2str(c) ' cells for ' ...
+        phases{p} ', containing ' strjoin(cellstr(num2str(count)),' and ') ...
+        ' tones, respectively'])
+      count = sum(count);
+    elseif isstruct(events{r,p})
+      count = sum(strcmp({events{r,p}.type},'Tone #1'));
+    else
+      error('unexpected event format')
+    end
+    if count ~= expected(p)
+      error('tone count is different than expected for phase')
+    end
+  end
+end
+
+%% save behavioral data
+
+save([datafolder 'preprocBehav' filesep 'AllRatsOperantEvents.mat'], ...
+  'events','headers')
+
+%% clean up
+
+close(wb)
 
 end   % function
