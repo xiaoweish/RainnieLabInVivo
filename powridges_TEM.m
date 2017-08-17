@@ -6,7 +6,8 @@ function [ stat ] = powridges_TEM( cfg,freq )
 %
 % INPUTS:
 %   cfg   = struct of configuration parameters, optional, may contain fields:
-%     inputfile, outputfile, channel, trials, parameter, wMultiplier (default 1)
+%     inputfile, outputfile, channel, trials, parameter, and
+%     wMultiplier (default 1)
 %   freq  = struct of ft_datatype_freq, with required fields:
 %     dimord, trialinfo, label, time, freq
 %     powspctrm   = must be raw (unnormalized)
@@ -18,7 +19,7 @@ function [ stat ] = powridges_TEM( cfg,freq )
 %   stat  = struct of ft_datatype_timelock, with fields:
 %     label, time, freq, trialinfo from freq input
 %     dimord  = 'rpt_chan_time' for all following
-%     fridge  = peak frequency (Hz) by timebin
+%     rFreq  = peak frequency (Hz) by timebin
 %     rpow    = sum of raw power within +/-w of the ridge frequency by timebin
 %     rprom   = rpow ./ total raw spectral power per timebin
 %     rtun    = rpow ./ sum of raw power in same size bands above & below ridge
@@ -49,9 +50,13 @@ if isempty(cfg) || ~isfield(cfg,'parameter') || isempty(cfg.parameter)
   end
 end
 
-w = k .* ft_findcfg(freq.cfg,'tapsmofrq');   % finds field w/in nested previous cfgs
+if isempty(cfg.wMultipler)
+  cfg.wMultiplier = 1;  % no scaling of the method-determined bandwidth
+end
+
+w = cfg.wMultiplier .* ft_findcfg(freq.cfg,'tapsmofrq');   % finds field w/in nested previous cfgs
 if isempty(w)
-  w = k .* freq.freq ./ ft_findcfg(freq.cfg,'width');   % for wavelets
+  w = cfg.wMultiplier .* freq.freq ./ ft_findcfg(freq.cfg,'width');   % for wavelets
 end
 % FIXME:  expand this to work with other methods of ft_freqanalysis
 
@@ -98,7 +103,7 @@ dimsiz = [numel(cfg.trials) numel(cfg.channel) numel(freq.time)];
 
 stat = struct('time',freq.time, 'freq',freq.freq, 'w',w, ...
   'trialinfo',freq.trialinfo(cfg.trials,:), 'dimord','rpt_chan_time', ...
-  'fridge',NaN(dimsiz), 'rpow',NaN(dimsiz), 'rprom',NaN(dimsiz), 'rtun',NaN(dimsiz));
+  'rFreq',NaN(dimsiz), 'rpow',NaN(dimsiz), 'rprom',NaN(dimsiz), 'rtun',NaN(dimsiz));
 stat.label = freq.label(cfg.channel);  % cell array included above makes stat into a non-scalar structure
 
 %% extract ridges
@@ -114,14 +119,14 @@ for tr = 1:numel(cfg.trials)
       continue  % to next channel
     end
     
-    stat.fridge(tr,ch,~tnan) = tfridge(tfm(:,~tnan),freq.freq);
+    stat.rFreq(tr,ch,~tnan) = tfridge(tfm(:,~tnan),freq.freq);
     
     for t = find(~tnan)
-      stat.rpow(tr,ch,t) = sum(tfm(freq.freq >= (stat.fridge(tr,ch,t) - w) & ...
-        freq.freq <= (stat.fridge(tr,ch,t) + w), t), 1, 'includenan');
+      stat.rpow(tr,ch,t) = sum(tfm(freq.freq >= (stat.rFreq(tr,ch,t) - w) & ...
+        freq.freq <= (stat.rFreq(tr,ch,t) + w), t), 1, 'includenan');
       stat.rtun(tr,ch,t) = stat.rpow(tr,ch,t) ./ ...
-        (sum(tfm(freq.freq >= (stat.fridge(tr,ch,t) - 3*w) & ...
-        freq.freq <= (stat.fridge(tr,ch,t) + 3*w), t), 1, 'includenan') ...
+        (sum(tfm(freq.freq >= (stat.rFreq(tr,ch,t) - 3*w) & ...
+        freq.freq <= (stat.rFreq(tr,ch,t) + 3*w), t), 1, 'includenan') ...
         - stat.rpow(tr,ch,t));
     end
     stat.rprom(tr,ch,:) = stat.rpow(tr,ch,:)./shiftdim(sum(tfm,1,'includenan'),-1);

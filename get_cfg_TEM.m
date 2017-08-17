@@ -44,8 +44,13 @@ switch analysis
     cfg = wavparams(cfg);
     
   case 'medWav'  % medium frequency smoothing (FT defaults)
-    cfg.width = 7;  % smooths by +/-0.3Hz @ 2.1Hz, +/-10Hz @ 60Hz, +/-42Hz @ 252Hz
+    cfg.width = 7;  % smooths by +/-0.3 @ 2.1Hz, +/-8.57 @ 60Hz, +/-37 @ 259Hz
     cfg.gwidth = 3;   % minimum (per ft_freqanalysis)
+    cfg = wavparams(cfg);
+    
+  case 'piWav'  % easier to explain:  sf = foi/7, st = 1/foi, wavlen = 7/foi
+    cfg.width = 7;  % smooths by +/-0.3 @ 2.1Hz, +/-8.57 @ 60Hz, +/-37 @ 259Hz
+    cfg.gwidth = pi;   % allows the easy explanation above
     cfg = wavparams(cfg);
     
   case 'sharpWav'   % sharpest possible freq smoothing, longer temporal smoothing
