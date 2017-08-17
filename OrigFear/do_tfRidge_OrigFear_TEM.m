@@ -146,7 +146,7 @@ for fn = 1:numel(listing)
           lgd = legend(S(param,p2),['R = ' num2str(R(param,p2),2)]);
           lgd.FontSize = 7;
           lgd.Location = 'northwest'; drawnow;
-          lgd.Position = lgd.Position + [-0.026 0.0222 0 0];
+          lgd.Position = lgd.Position + [-0.026 0.015 0 0];
         end
       end
       acax = subplot(numel(parameter)+2,3,param*3-1);
