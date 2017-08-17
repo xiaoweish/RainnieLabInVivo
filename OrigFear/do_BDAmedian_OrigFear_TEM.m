@@ -132,19 +132,21 @@ for fn = 1:numel(listing)
   %% replace acq powspctrm time/freq bins including shock artifact w/ NaNs
   
   if ~isempty(regexp(listing(fn).name,'CS\+1[1-7]ofConditioning\w*\.mat','once'))
-    maxbadt = freq.time > 29.5 - wavlen(1)/2 & freq.time < 30 + wavlen(1)/2;   % so random noise far from shock won't be included in artifact
+    maxbadt = freq.time > 29 & freq.time < 34;   % so random noise far from shock won't be included in artifact
     minbadt = freq.time > 29.5 & freq.time < 30;   % actual shock time
     % take median across channels of median across frequencies, omitting NaNs so
     % we can see what's going on (i.e., clipping) in higher frequencies while
     % lower are still masked, base threshold on outliers outside of any masking
     medianPow = squeeze(median(median(freq.powspctrm,1,'omitnan'),2,'omitnan'));   
-    NonShkPowRange = quantile(medianPow(~maxbadt),normcdf([-3 3]));
+%     NonShkPowRange = quantile(medianPow(~maxbadt),normcdf([-4 4]));
+    [muhat,sigmahat] = normfit(medianPow(~maxbadt));
+    NonShkPowRange = [muhat - 4*sigmahat, muhat + 4*sigmahat];
     badt = minbadt(:) | (maxbadt(:) & (medianPow(:) < NonShkPowRange(1) | ...
       medianPow(:) > NonShkPowRange(2)));
 %     fig = figure; fig.WindowStyle = 'docked'; hold all; 
 %     plot(freq.time(~badt),medianPow(~badt),'b.',freq.time(badt),medianPow(badt),'r+')
     SSbadt = [find(badt,1,'first') find(badt,1,'last')];  % start stop samples
-    if diff(SSbadt)+1 > 1.25*sum(badt)  % more than 1/5 of this time is not really artifact
+    if (diff(SSbadt)+1)/sum(badt) >= 2  % more than 1/2 of this time is not really artifact
       warning('discontinuity in detected clipping artifact')
       keyboard  % decide how to deal with this
     end
@@ -153,8 +155,8 @@ for fn = 1:numel(listing)
       artEnd = nearest(freq.time,freq.time(SSbadt(2)) + wavlen(f)/2);
       freq.powspctrm(:,f,artStart:artEnd) = NaN;
     end
-    figure; plotFTmatrix_TEM(struct('zlim','zeromax'),freq)
-    keyboard  % review
+%     figure; plotFTmatrix_TEM(struct('zlim','zeromax'),freq)
+%     keyboard  % review
   end
   
   %% reduce time axis to 30s BDA tones
@@ -196,6 +198,8 @@ for fn = 1:numel(listing)
   %% save smoothed file
   
   freq = BDAfreq;
+%     figure; plotFTmatrix_TEM(struct('zlim','zeromax'),freq)
+%     keyboard  % review
   disp(['saving freq to ' outputfile(numel(datafolder):end)])
   save(outputfile,'freq');
   
@@ -209,6 +213,9 @@ for fn = 1:numel(listing)
   esttime = nanmean([esttime; comptime(fn)]); % average into estimate of how long each file should take
 end
 
-% output = comptime;
+%% clean up
+
+if all(isnan(output(:)));   output = comptime;  end
 close(wb);
-end
+
+end   % function

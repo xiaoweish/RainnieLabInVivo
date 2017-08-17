@@ -6,7 +6,7 @@ function [ stat ] = powridges_TEM( cfg,freq )
 %
 % INPUTS:
 %   cfg   = struct of configuration parameters, optional, may contain fields:
-%     inputfile, outputfile, channel, trials, parameter
+%     inputfile, outputfile, channel, trials, parameter, wMultiplier (default 1)
 %   freq  = struct of ft_datatype_freq, with required fields:
 %     dimord, trialinfo, label, time, freq
 %     powspctrm   = must be raw (unnormalized)
@@ -22,7 +22,10 @@ function [ stat ] = powridges_TEM( cfg,freq )
 %     rpow    = sum of raw power within +/-w of the ridge frequency by timebin
 %     rprom   = rpow ./ total raw spectral power per timebin
 %     rtun    = rpow ./ sum of raw power in same size bands above & below ridge
-%     w       = bandwidth per frequency, as used in calculation of r*
+%     w   = bandwidth per frequency, as used in calculation of r*,
+%           determined by multiplying either of the following by cfg.wMultiplier
+%               - standard w for multitaper
+%               - std deviation in freq (cfg.foi/cfg.width)
 
 %% load input variable, if necessary
 
@@ -46,9 +49,9 @@ if isempty(cfg) || ~isfield(cfg,'parameter') || isempty(cfg.parameter)
   end
 end
 
-w = ft_findcfg(freq.cfg,'tapsmofrq');   % finds field w/in nested previous cfgs
+w = k .* ft_findcfg(freq.cfg,'tapsmofrq');   % finds field w/in nested previous cfgs
 if isempty(w)
-  w = freq.freq / ft_findcfg(freq.cfg,'width');   % for wavelets
+  w = k .* freq.freq ./ ft_findcfg(freq.cfg,'width');   % for wavelets
 end
 % FIXME:  expand this to work with other methods of ft_freqanalysis
 

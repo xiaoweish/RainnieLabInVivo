@@ -10,7 +10,7 @@ info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
 SigProcSteps = {'medWav'};   %'coarseWav',,'sharpWav','4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
 PostProcSteps = {'BDAmedian'};   %'fRidge','smoothT','BLnorm',
-StatTestSteps = {'BlkCompare','RidgeVbehav'};
+StatTestSteps = {};   %'BlkCompare','RidgeVbehav'
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
 
 % preallocate for error messages, computation time, and completion flags
@@ -18,11 +18,11 @@ AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
 errlog = cell(size(ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
 % esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
-esttime = [1732, 3600, 3600, 3600];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedian & stats, est for fridge: 12333 based on last 3 rats
+esttime = [1732, 540];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedian & stats, est for fridge: 12333 based on last 3 rats
 done = false(size(errlog));   done(ratT.excluded,:) = true;   % count as done
 done(size(ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
 done(~ratT.excluded,1) = true;   % completed earlier
-% done(1:10,4) = true;
+done(1:11,2) = true;
 
 outputs = cell(size(ratT,1)+1, numel(AllSteps));
 
