@@ -50,7 +50,7 @@ if isempty(cfg) || ~isfield(cfg,'parameter') || isempty(cfg.parameter)
   end
 end
 
-if isempty(cfg.wMultipler)
+if ~isfield(cfg.wMultipler) || isempty(cfg.wMultipler)
   cfg.wMultiplier = 1;  % no scaling of the method-determined bandwidth
 end
 

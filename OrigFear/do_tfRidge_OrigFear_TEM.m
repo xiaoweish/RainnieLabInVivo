@@ -103,7 +103,10 @@ for fn = 1:numel(listing)
   
   %% detect frequency ridges
   
-  stat = powridges_TEM([],freq);
+  cfg = [];
+  cfg.wMultiplier   = wMult;
+  
+  stat = powridges_TEM(cfg,freq);
   
   %% visualize & save plots
   

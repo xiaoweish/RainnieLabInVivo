@@ -87,64 +87,64 @@ end
 
 comptime = nan(numel(data.trial),1);
 esttime = 1589;  % in s, total based on 1st run:  sum(comptime)
-
-outputfile = [datafolder 'piWav' filesep num2str(ratT.ratnums(r)) ...
-  filesep 'Baseline_raw_' num2str(ratT.ratnums(r)) 'waveletTFAfourier.mat'];
-
-%% check if it exists
-
-if ~existfile_TEM(outputfile)
-  %% separate baseline
-  
-  tic
-  waitbar(0, wb, ['Calculating piWav TFA on raw baseline data from rat #' ...
-    num2str(ratT.ratnums(r))]);
-  
-  cfg = [];
-  cfg.trials  = data.trialinfo(:,2) == 0; 	% wherever there's no stimulus
-  
-  tmpdat = ft_selectdata(cfg, data);
-  
-  assert(~any(any(isnan([tmpdat.trial{:}]))))
-  
-  %% break baseline data into 20 sub-trials of length piWav.pad
-  
-  cfg = [];
-  cfg.length    = piWav.pad;
-  cfg.overlap   = 0;
-  
-  tmpdat = ft_redefinetrial(cfg, tmpdat);
-  
-  cfg = [];
-  cfg.trials  = 1:20; 	% all rats have at least 20
-  
-  tmpdat = ft_selectdata(cfg, tmpdat);
-  
-  %% realign all trials to start at time 0 to avoid overburdening memory
-  % otherwise, it pads each trial out to the length of time covered by all the
-  % trials together
-  
-  cfg = [];
-  cfg.offset  = [0; -cumsum(diff(tmpdat.sampleinfo(:,1)))];
-  
-  tmpdat = ft_redefinetrial(cfg, tmpdat);
-  
-  %% calculate baseline freqanalysis
-  
-  cfg = piWav;   % default params defined in get_cfg_TEM, adjust for baseline
-  cfg.toi = ceil((tmpdat.time{1}(1) + piWav.wavlen(1))*fsample)/fsample: ...
-    (piWav.toi(2)-piWav.toi(1)):(tmpdat.time{1}(end) -  piWav.wavlen(1));
-  cfg.keeptrials  = 'yes';
-  cfg.outputfile  = outputfile;
-  
-  freq = ft_freqanalysis(cfg, tmpdat);
-  % figure; ft_multiplotTFR(struct('layout',[configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat']),ft_checkdata(freq,'cmbrepresentation','sparsewithpow'))
-  
-  %% clear memory
-  
-  clearvars freq
-  comptime(end) = toc;
-end
+% 
+% outputfile = [datafolder 'piWav' filesep num2str(ratT.ratnums(r)) ...
+%   filesep 'Baseline_raw_' num2str(ratT.ratnums(r)) 'waveletTFAfourier.mat'];
+% 
+% %% check if it exists
+% 
+% if ~existfile_TEM(outputfile)
+%   %% separate baseline
+%   
+%   tic
+%   waitbar(0, wb, ['Calculating piWav TFA on raw baseline data from rat #' ...
+%     num2str(ratT.ratnums(r))]);
+%   
+%   cfg = [];
+%   cfg.trials  = data.trialinfo(:,2) == 0; 	% wherever there's no stimulus
+%   
+%   tmpdat = ft_selectdata(cfg, data);
+%   
+%   assert(~any(any(isnan([tmpdat.trial{:}]))))
+%   
+%   %% break baseline data into 20 sub-trials of length piWav.pad
+%   
+%   cfg = [];
+%   cfg.length    = piWav.pad;
+%   cfg.overlap   = 0;
+%   
+%   tmpdat = ft_redefinetrial(cfg, tmpdat);
+%   
+%   cfg = [];
+%   cfg.trials  = 1:20; 	% all rats have at least 20
+%   
+%   tmpdat = ft_selectdata(cfg, tmpdat);
+%   
+%   %% realign all trials to start at time 0 to avoid overburdening memory
+%   % otherwise, it pads each trial out to the length of time covered by all the
+%   % trials together
+%   
+%   cfg = [];
+%   cfg.offset  = [0; -cumsum(diff(tmpdat.sampleinfo(:,1)))];
+%   
+%   tmpdat = ft_redefinetrial(cfg, tmpdat);
+%   
+%   %% calculate baseline freqanalysis
+%   
+%   cfg = piWav;   % default params defined in get_cfg_TEM, adjust for baseline
+%   cfg.toi = ceil((tmpdat.time{1}(1) + piWav.wavlen(1))*fsample)/fsample: ...
+%     (piWav.toi(2)-piWav.toi(1)):(tmpdat.time{1}(end) -  piWav.wavlen(1));
+%   cfg.keeptrials  = 'yes';
+%   cfg.outputfile  = outputfile;
+%   
+%   freq = ft_freqanalysis(cfg, tmpdat);
+%   % figure; ft_multiplotTFR(struct('layout',[configfolder 'layout_' ratT.MWA{r} '_' ratT.side{r} '.mat']),ft_checkdata(freq,'cmbrepresentation','sparsewithpow'))
+%   
+%   %% clear memory
+%   
+%   clearvars freq
+%   comptime(end) = toc;
+% end
 
 %% trim tone-trials to core piWav.pad time
 
