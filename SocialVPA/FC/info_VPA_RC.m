@@ -162,8 +162,6 @@ toneTS    = cell(size(ratT,1),numel(phases));
 nexfile   = cell(size(ratT,1),numel(phases));
 BLnexfile   = cell(size(ratT,1),1);
 BLtoneTS   = cell(size(ratT,1),1);
-chNAc = cell(size(ratT,1),1);    % best channel to use for CFC
-chBLA = cell(size(ratT,1),1);     % best channel to use for CFC
 
 % any extra comments about each 
 load([datafolder 'MisTS.mat'])
@@ -447,6 +445,9 @@ nexfile{7,9} = [tserver 'PlexonData Backup' filesep '379' filesep ...
 nexfile{8,9} = [tserver 'PlexonData Backup' filesep '380' filesep ...
   '380_160715_0000-aligned.nex'];
 
+
+clear r p chBLA chNAc treatment VPAgroupInd SALgroupInd TLT BLnexfile ...
+    SALgroup VPAgroup
 %% complete workflow:
 % 0) align original .plx files, save as .nex
 % 1) FT_preproc_Fear_TEM - Load all data from -aligned.nex files into
