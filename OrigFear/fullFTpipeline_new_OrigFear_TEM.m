@@ -12,6 +12,7 @@ SigProcSteps = {'piWav'};   %'coarseWav',,'sharpWav','4s_mtmfft','CFC','SFC'   %
 PostProcSteps = {'tfRidge'};   %'BDAmedian','smoothT','BLnorm',
 StatTestSteps = {};   %'BlkCompare','RidgeVbehav'
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
+inputArgs = {{},{2,true}};   % empty for piWav, wMult & plt for tfRidge
 
 % preallocate for error messages, computation time, and completion flags
 % per rat (or group) and step
@@ -21,7 +22,7 @@ comptime = NaN(size(errlog));
 esttime = [1732, 12333];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedian & stats, est for fridge: 12333 based on last 3 rats
 done = false(size(errlog));   done(ratT.excluded,:) = true;   % count as done
 done(size(ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
-done(1,1) = true;   % completed earlier
+done(1:2,1) = true;   % completed earlier
 
 outputs = cell(size(ratT,1)+1, numel(AllSteps));
 
@@ -73,7 +74,7 @@ for r = find(~ratT.excluded)'
           outputs{r,s} = cell(numel(SigProcSteps),2); % must be repeated for each
           for sps = 1:numel(SigProcSteps)             % signal processing step
             substeptime = tic;
-            outputs{r,s}{sps,1} = fun(SigProcSteps{sps},r);
+            outputs{r,s}{sps,1} = fun(SigProcSteps{sps},r,inputArgs{s}{:});
             outputs{r,s}{sps,2} = toc(substeptime);
           end
         else

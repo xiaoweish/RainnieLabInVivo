@@ -22,7 +22,10 @@ wb = waitbar(0,'Preparing to preprocess behavioral data for all rats');
 
 %% import freezing data
 
-
+FSexportfolder = [freezefolder 'RawDataExports' filesep];
+NewBatchOldFear_03sBinPercent = importFSfile_TEM(...
+  [FSexportfolder '2015_oldfear_0_3sBinPercent.xlsx']);   % ,'Freezing Bin',8,inf
+binCenters = 0.15:0.3:0.3*(size(NewBatchOldFear_03sBinPercent,2)-9);
 
 %% import operant behavioral data (barpressing or nosepoking)
 % open each raw ABET export file, extract relevant meta-data, & restructure

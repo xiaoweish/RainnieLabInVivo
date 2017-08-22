@@ -1,7 +1,8 @@
-function [output] = do_tfRidge_OrigFear_TEM( spectype, r, wMult )
+function [output] = do_tfRidge_OrigFear_TEM( spectype, r, wMult, plt )
 % DO_TFRIDGE_ORIGFEAR_TEM detects the dynamic peak frequency of any TFA,
 % specified by spectype and rat # (r), smoothed by the freqanalysis method's
-% default w times any wMult (1 if not provided)
+% default w times any wMult (1 if not provided), and plots results if desired
+% (plt is an optional boolean flag)
 %
 %   Depends on global variables defined in info_origfear.
 %
@@ -19,6 +20,10 @@ if nargin < 3
   wMult = 1;
 end
 
+if nargin < 4
+  plt = false;
+end
+
 %% declare global variables
 
 global datafolder configfolder figurefolder ratT fsample stimuli phases  ...
@@ -34,13 +39,13 @@ wb = waitbar(0, ['Preparing to detect ' num2str(wMult) 'x frequency ridges in ' 
 listing = dir([datafolder spectype filesep num2str(ratT.ratnums(r)) filesep ...
   '*.mat']);
 comptime  = nan(size(listing));     % for each file
-esttime   = 50;                     % estimated comptime (s) per file
+esttime   = 130;                    % estimated comptime (s) per file
 % esttime = nanmean(comptime);      % average of past calculations
 
 for fn = 1:numel(listing)
   starttime = tic;
   waitbar(sum(comptime(:),'omitnan')/(esttime.*numel(comptime)), wb, ...
-    ['detecting tfRidge in ' listing(fn).name]);
+    ['detecting ' num2str(wMult) 'x tfRidge in ' listing(fn).name]);
   
   %% load inputfile, skipping dB files
   
@@ -54,7 +59,8 @@ for fn = 1:numel(listing)
   end
   outputfile = strrep(inputfile,[filesep spectype filesep],...
     [filesep 'tfRidge' filesep]);   % change folder and filename
-  outputfile = strrep(outputfile,'.mat',['_' spectype '_' num2str(wMult) 'x_tfRidge.mat']);
+  outputfile = strrep(outputfile,'.mat', ...
+    ['_' spectype '_' strrep(num2str(wMult),'.','_') 'x_tfRidge.mat']);
   outputfile = strrep(outputfile,'fourier','powspctrm');
   if existfile_TEM(outputfile)
     warning(['outputfile already exists: ' outputfile(numel(datafolder):end)])
@@ -110,83 +116,93 @@ for fn = 1:numel(listing)
   
   %% visualize & save plots
   
-  t30 = find(stat.time - stat.time(1) > 30,1,'first');
-  tnan = isnan(squeeze(stat.rFreq(1,1,:)));
-  clim = [0 10.*log10(median(max(stat.rpow(1,:,...
-    [1:find(stat.time > 15,1,'first') find(stat.time > 45,1,'first'):end]),[],3)))];
-  parameter = {'rFreq','rpow','rprom','rtun'};
-  figfiles = strrep(inputfile, ...
-    [datafolder spectype filesep num2str(ratT.ratnums(r)) filesep], ...
-    figurefolder);
-  figfiles = strrep(figfiles, '.mat', ['_' spectype '_' num2str(wMult) 'x_tfRidge_chname']);
-  rf = unique(2.^fix(log2(freq.freq)));   % rounded to next power of 2 closer to 2^0
-  rfi = zeros(size(rf));
-  for f = 1:numel(rf)
-    [~,rfi(f)] = min(abs(freq.freq - rf(f)));  % rounded frequency index
-  end
-  wndx = zeros(numel(freq.freq),2);  % upper & lower bounds of bandwidth, as indices into freq.freq
-  for f = 1:numel(freq.freq)
-    [~,wndx(f,1)] = min(abs(freq.freq - (freq.freq(f) - stat.w(f))));
-    [~,wndx(f,2)] = min(abs(freq.freq - (freq.freq(f) + stat.w(f))));
-  end
-  for ch = 1:numel(stat.label)
-    paramchmat = [squeeze(stat.(parameter{1})(1,ch,~tnan)), squeeze(stat.(parameter{2})(1,ch,~tnan)), squeeze(stat.(parameter{3})(1,ch,~tnan)), squeeze(stat.(parameter{4})(1,ch,~tnan))];
-    [R,P] = corrcoef(paramchmat);
-    fig = figure(ch); clf; fig.WindowStyle = 'docked';
-    subplot(numel(parameter)+2,3,1:3:numel(parameter)*3);
-    [S,AX,BigAx,H,HAx] = plotmatrix(paramchmat);
-    for param = 1:numel(parameter)
-      H(param).NumBins = 15;
-      AX(1,param).Title.String = parameter{param};
-      AX(param,1).YLabel.String = parameter{param};
-      for p2 = 1:numel(parameter)
-        axis(AX(param,p2),'tight');
-        AX(param,p2).FontSize = 8;
-        if P(param,p2) < 0.025/(numel(stat.label)*numel(P)) % two-tailed w/ Bonferroni correction for multiple comparisons
-          lgd = legend(S(param,p2),['R = ' num2str(R(param,p2),2)]);
-          lgd.FontSize = 7;
-          lgd.Location = 'northwest'; drawnow;
-          lgd.Position = lgd.Position + [-0.026 0.015 0 0];
+  if plt
+    t30 = find(stat.time - stat.time(1) > 30,1,'first');
+    tnan = isnan(squeeze(stat.rFreq(1,1,:)));
+    clim = [0 10.*log10(median(max(stat.rpow(1,:,...
+      [1:find(stat.time > 15,1,'first') find(stat.time > 45,1,'first'):end]),[],3)))];
+    parameter = {'rFreq','rpow','rprom','rtun'};
+    figfiles = strrep(inputfile, ...
+      [datafolder spectype filesep num2str(ratT.ratnums(r)) filesep], ...
+      figurefolder);
+    figfiles = strrep(figfiles, '.mat', ['_' spectype '_' strrep(num2str(wMult),'.','_') 'x_tfRidge_chname']);
+    rf = unique(2.^fix(log2(freq.freq)));   % rounded to next power of 2 closer to 2^0
+    rfi = zeros(size(rf));
+    for f = 1:numel(rf)
+      [~,rfi(f)] = min(abs(freq.freq - rf(f)));  % rounded frequency index
+    end
+    wndx = zeros(numel(freq.freq),2);  % upper & lower bounds of bandwidth, as indices into freq.freq
+    for f = 1:numel(freq.freq)
+      [~,wndx(f,1)] = min(abs(freq.freq - (freq.freq(f) - stat.w(f))));
+      [~,wndx(f,2)] = min(abs(freq.freq - (freq.freq(f) + stat.w(f))));
+    end
+    for ch = 1:numel(stat.label)
+      paramchmat = [squeeze(stat.(parameter{1})(1,ch,~tnan)), ...
+        squeeze(stat.(parameter{2})(1,ch,~tnan)), ...
+        squeeze(stat.(parameter{3})(1,ch,~tnan)), ...
+        squeeze(stat.(parameter{4})(1,ch,~tnan))];
+      [R,P] = corrcoef(paramchmat);
+      fig = figure(ch); clf; fig.WindowStyle = 'docked';
+      subplot(numel(parameter)+2,3,1:3:numel(parameter)*3);
+      [S,AX,BigAx,H,HAx] = plotmatrix(paramchmat);
+      for param = 1:numel(parameter)
+        H(param).NumBins = 15;
+        AX(1,param).Title.String = parameter{param};
+        AX(param,1).YLabel.String = parameter{param};
+        for p2 = 1:numel(parameter)
+          axis(AX(param,p2),'tight');
+          AX(param,p2).FontSize = 8;
+          if P(param,p2) < 0.025/(numel(stat.label)*numel(P)) % two-tailed w/ Bonferroni correction for multiple comparisons
+            lgd = legend(S(param,p2),['R = ' num2str(R(param,p2),2)]);
+            lgd.FontSize = 7;
+            lgd.Location = 'northwest'; drawnow;
+            lgd.Position = lgd.Position + [-0.026 0.015 0 0];
+          end
         end
+        acax = subplot(numel(parameter)+2,3,param*3-1);
+        autocorr(paramchmat(:,param),t30); axis tight
+        acax.FontSize = 8;
+        acax.XTick = linspace(0,t30,7);
+        acax.XTickLabel = 0:5:30;
+        acax.XLabel.String = 'Lag (s)';
+        acax.YLabel.String = 'AutoCorr';
+        if param == 1
+          acax.Title.String = strrep(figfiles(numel(figurefolder)+1:end-7),...
+            '_',' ');
+        else
+          acax.Title = [];
+        end
+        tpax = subplot(numel(parameter)+2,3,param*3);
+        plot(stat.time(~tnan),paramchmat(:,param)); axis tight
+        tpax.FontSize = 8;
+        if stat.time(end) < 70  % assume this is a tone-triggered trial
+          tpax.XLabel.String = 'Time from Tone Onset (s)';
+          tpax.XTick = -60:15:60;
+        end
+        tpax.YLabel.String = parameter{param};
       end
-      acax = subplot(numel(parameter)+2,3,param*3-1);
-      autocorr(paramchmat(:,param),t30); axis tight
-      acax.FontSize = 8;
-      acax.XTick = linspace(0,t30,7);
-      acax.XTickLabel = 0:5:30;
-      acax.XLabel.String = 'Lag (s)';
-      acax.YLabel.String = 'AutoCorr';
-      acax.Title = [];
-      tpax = subplot(numel(parameter)+2,3,param*3);
-      plot(stat.time(~tnan),paramchmat(:,param)); axis tight
-      tpax.FontSize = 8;
+      spcax = subplot(numel(parameter)+2,3,numel(parameter)*3+1:(numel(parameter)+2)*3);  % figure;
+      imagesc(freq.time,1:numel(freq.freq),10.*log10(squeeze(freq.powspctrm(ch,:,:))),clim);
+      colormap(jet); colorbar; axis xy;
+      spcax.FontSize = 10;
+      spcax.YTick = rfi;
+      spcax.YTickLabel = rf;  % converts to char, so this can't be used in place of rf
+      spcax.YLabel.String = 'Frequency (Hz)';
       if stat.time(end) < 70  % assume this is a tone-triggered trial
-        tpax.XLabel.String = 'Time from Tone Onset (s)';
-        tpax.XTick = -60:15:60;
+        spcax.XLabel.String = 'Time from Tone Onset (s)';
+        spcax.XTick = -60:15:60;
       end
-      tpax.YLabel.String = parameter{param};
+      [~,fndx] = ismember(squeeze(stat.rFreq(1,ch,~tnan)),freq.freq);
+      hold all; plot(stat.time(~tnan),wndx(fndx,:),'w')
+      print(strrep(figfiles, 'chname', stat.label{ch}),'-dpng')
     end
-    spcax = subplot(numel(parameter)+2,3,numel(parameter)*3+1:(numel(parameter)+2)*3);  % figure;
-    imagesc(freq.time,1:numel(freq.freq),10.*log10(squeeze(freq.powspctrm(ch,:,:))),clim);
-    colormap(jet); colorbar; axis xy;
-    spcax.FontSize = 10;
-    spcax.YTick = rfi;
-    spcax.YTickLabel = rf;  % converts to char, so this can't be used in place of rf
-    spcax.YLabel.String = 'Frequency (Hz)';
-    if stat.time(end) < 70  % assume this is a tone-triggered trial
-      spcax.XLabel.String = 'Time from Tone Onset (s)';
-      spcax.XTick = -60:15:60;
-    end
-    [~,fndx] = ismember(squeeze(stat.rFreq(1,ch,~tnan)),freq.freq);
-    hold all; plot(stat.time(~tnan),wndx(fndx,:),'w')
-    print(strrep(figfiles, 'chname', stat.label{ch}),'-dpng')
   end
   
   %% save tfRidge file
   
   outputfile = strrep(inputfile,[filesep spectype filesep],...
     [filesep 'tfRidge' filesep]);   % change folder and filename
-  outputfile = strrep(outputfile,'.mat',['_' spectype '_' num2str(wMult) 'x_tfRidge.mat']);
+  outputfile = strrep(outputfile,'.mat',['_' spectype '_' strrep(num2str(wMult),'.','_') 'x_tfRidge.mat']);
   if existfile_TEM(outputfile)
     warning(['outputfile already exists: ' outputfile(numel(datafolder):end)])
     keyboard  % check before overwriting

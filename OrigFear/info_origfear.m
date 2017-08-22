@@ -418,13 +418,11 @@ nexfile{13,4,1} = [LFPfolder '343' filesep '343_150623_0002-aligned.nex'];
 
 %% behavior files
 
-operantfolder = [tserver filesep 'Behavior' filesep 'ABETdata' filesep ...
-  'RawDataExports' filesep];  % all rats together
-freezefolder = [tserver filesep 'Behavior' filesep 'FreezeScan' filesep];
-  % each rat in separate subfolder, unless I don't have their raw data, in which
-  % case the best source may be the latest aggregate file:
-aggbehavfile = [tserver filesep 'Behavior' filesep 'Fear Data' filesep ...
-  'Combined_BSR_Freezing_JH-TEM.xlsx'];
+operantfolder = [tserver 'Behavior' filesep 'ABETdata' filesep ...
+  'RawDataExports' filesep];  % one file per ABET session n this group folder
+freezefolder = [tserver 'Behavior' filesep 'FreezeScan' filesep];  
+% 2nd batch of rats together in one Excel file in subfolder 'RawDataExports', 
+% older rats each have their own separate subfolders
 
 %% complete workflow - MOST REPLACED BY fullFTpipeline_OrigFear.m script
 % 0) X align original .plx files, save as -aligned.nex
