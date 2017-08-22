@@ -372,10 +372,13 @@ legend('selected layout')
 
 %% manually create layout for plotting
 
-manlay.label = elec.label;
-manlay.width = repmat(0.8,size(elec.label));
-manlay.height = repmat(0.6,size(elec.label));
+manlay.label = [elec.label; {'SCALE'}; {'COMNT'}];
+manlay.width = repmat(0.8,size(manlay.label));
+manlay.height = repmat(0.6,size(manlay.label));
 manlay.pos = elecpos(:,dimord);   % reorder dimensions in layout
+tophalf = mean(manlay.pos(1:floor(size(manlay.pos,1)/2),:));
+bottomhalf = mean(manlay.pos(ceil(size(manlay.pos,1)/2)+1:end,:));
+manlay.pos = [manlay.pos; tophalf(1), bottomhalf(2); bottomhalf(1), tophalf(2)];
 manlay.dims = elec.dims(dimord); 	% save dimension labels
 
 % draw outline and mask at +/- 0.5 around each array
@@ -395,10 +398,12 @@ manlay.outline = manlay.mask;
 %% check and save layout
 
 cfg = [];
-cfg.skipscale   = 'yes';
-cfg.skipcomnt   = 'yes';
+cfg.skipscale   = 'no';
+cfg.skipcomnt   = 'no';
 cfg.feedback    = 'yes';
 cfg.style       = '2d';
+% manlay.cfg.box      = 'no';  % these don't seem to work regardless of whether
+% manlay.cfg.labeloffset = 10;    % I make them fields of cfg or cfg.layout.cfg
 cfg.layout      = manlay;
 
 if exist('layoutfile','var')

@@ -7,20 +7,21 @@ wb = waitbar(0,'Initializing...');   % will display progress through loop
 
 info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 
-PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection
-SigProcSteps = {'wavelet_raw'};   %,'4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
-PostProcSteps = {'BLnorm','smoothT'};   
-StatTestSteps = {'wavSpecRegr_BLT'};  %,'regrT_neuralVbehav','T_neuralVbehav'
+PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
+SigProcSteps = {'piWav'};   %'coarseWav',,'sharpWav','4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
+PostProcSteps = {'tfRidge'};   %'BDAmedian','smoothT','BLnorm',
+StatTestSteps = {};   %'BlkCompare','RidgeVbehav'
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
 
 % preallocate for error messages, computation time, and completion flags
 % per rat (or group) and step
 errlog = cell(size(ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
-esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
+% esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
+esttime = [1732, 12333];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedian & stats, est for fridge: 12333 based on last 3 rats
 done = false(size(errlog));   done(ratT.excluded,:) = true;   % count as done
 done(size(ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
-done(1:10,1) = true;   % completed earlier
+done(1,1) = true;   % completed earlier
 
 outputs = cell(size(ratT,1)+1, numel(AllSteps));
 
@@ -68,7 +69,16 @@ for r = find(~ratT.excluded)'
       fun = eval(['@do_' AllSteps{s} '_OrigFear_TEM']);
       steptime = tic;
       if nargout(fun) ~= 0
-        outputs{r,s} = fun(r);
+        if ismember(AllSteps{s},PostProcSteps)        % post-processing steps
+          outputs{r,s} = cell(numel(SigProcSteps),2); % must be repeated for each
+          for sps = 1:numel(SigProcSteps)             % signal processing step
+            substeptime = tic;
+            outputs{r,s}{sps,1} = fun(SigProcSteps{sps},r);
+            outputs{r,s}{sps,2} = toc(substeptime);
+          end
+        else
+          outputs{r,s} = fun(r);
+        end
       else
         fun(r);
       end
@@ -81,6 +91,7 @@ for r = find(~ratT.excluded)'
 %       errlog{r,s} = ME;
 %     end
   end   % for s = 1:numel(steps)
+  close all   % close any figures produced by the function
 end   % for r = find(~ratT.excluded)'
 
 %% aggregate results across rats, run stats, & plot
@@ -123,10 +134,10 @@ for s = 1:numel(StatTestSteps)
 % end
 end   % for s = each step requiring aggregate stats and/or plots
 
-%% save errlog
+%% save outputs & errlog with time in filenames, to avoid overwriting
 
-save([datafolder 'errlog' datestr(now,30) ... % with time, to avoid overwriting
-  '_fullFTpipeline_new_OrigFear_TEM'], 'errlog')
+save([datafolder 'outputs' datestr(now,30) '_fullFTpipeline_new_OrigFear_TEM'], 'outputs')
+save([datafolder 'errlog' datestr(now,30) '_fullFTpipeline_new_OrigFear_TEM'], 'errlog')
 
 waitbar(1, wb, ['Done!  Total time: ' ...
   num2str(toc(starttime)/60) ' minutes']);

@@ -1,8 +1,9 @@
 %% info needed for analyzing original fear data from both batches
 %#ok<*SNASGU> just provides background info for other analysis protocols
 
-global datafolder configfolder figurefolder ratT fsample stimuli phases ...
-  intervals blkedges blknames mainblocks blksof7names expected regions
+global datafolder configfolder figurefolder ratT fsLFP fsSpk stimuli phases ...
+  intervals blkedges blknames mainblocks blksof7names expected regions ...
+  operantfolder freezefolder aggbehavfile nexfile
 
 %% experiment metadata
 
@@ -85,7 +86,8 @@ notes{10,1} = 'possible seizure after 4th shock? review video';
 notes{11,3} = 'video recording of Ext is lost';   % probably saved over by 343's 0000.avi (verified match by recording duration)
 notes{12,3} = 'lost headcap before Ext';  % Rcl is fine!
 
-fsample = 1000;   % sampling frequency
+fsLFP = 1000;   % LFP sampling frequency
+fsSpk = 40000;  % spike sampling frequency
 
 tol = 0.01;   % tolerance for appending comparable bins of freq (Hz) & time (s),
 % bin values must round to same multiple of tol to be included in any
@@ -413,6 +415,16 @@ nexfile{10,4,1} = [LFPfolder '339' filesep '339_150512_0000-aligned.nex'];
 nexfile{11,4,1} = [LFPfolder '341' filesep '341_150623_0000_baseline-aligned.nex'];
 nexfile{12,4,1} = [LFPfolder '342' filesep '342_150623_0001-aligned.nex'];
 nexfile{13,4,1} = [LFPfolder '343' filesep '343_150623_0002-aligned.nex'];
+
+%% behavior files
+
+operantfolder = [tserver filesep 'Behavior' filesep 'ABETdata' filesep ...
+  'RawDataExports' filesep];  % all rats together
+freezefolder = [tserver filesep 'Behavior' filesep 'FreezeScan' filesep];
+  % each rat in separate subfolder, unless I don't have their raw data, in which
+  % case the best source may be the latest aggregate file:
+aggbehavfile = [tserver filesep 'Behavior' filesep 'Fear Data' filesep ...
+  'Combined_BSR_Freezing_JH-TEM.xlsx'];
 
 %% complete workflow - MOST REPLACED BY fullFTpipeline_OrigFear.m script
 % 0) X align original .plx files, save as -aligned.nex
