@@ -121,7 +121,7 @@ for fn = 1:numel(listing)
     tnan = isnan(squeeze(stat.rFreq(1,1,:)));
     clim = [0 10.*log10(median(max(stat.rpow(1,:,...
       [1:find(stat.time > 15,1,'first') find(stat.time > 45,1,'first'):end]),[],3)))];
-    parameter = {'rFreq','rpow','rprom','rtun'};
+    parameter = {'rFreq','rpow','rprom','rplow','rtun'};
     figfiles = strrep(inputfile, ...
       [datafolder spectype filesep num2str(ratT.ratnums(r)) filesep], ...
       figurefolder);
@@ -137,10 +137,10 @@ for fn = 1:numel(listing)
       [~,wndx(f,2)] = min(abs(freq.freq - (freq.freq(f) + stat.w(f))));
     end
     for ch = find(ismember(stat.label',[ratT.mPFC(r) ratT.BLA(r)]))
-      paramchmat = [squeeze(stat.(parameter{1})(1,ch,~tnan)), ...
-        squeeze(stat.(parameter{2})(1,ch,~tnan)), ...
-        squeeze(stat.(parameter{3})(1,ch,~tnan)), ...
-        squeeze(stat.(parameter{4})(1,ch,~tnan))];
+      paramchmat = squeeze(stat.(parameter{1})(1,ch,~tnan));
+      for param = 2:numel(parameter)
+        paramchmat = [paramchmat, squeeze(stat.(parameter{param})(1,ch,~tnan))]; %#ok<AGROW>
+      end
       [R,P] = corrcoef(paramchmat);
       fig = figure(ch); clf; fig.WindowStyle = 'docked';
       subplot(numel(parameter)+2,3,1:3:numel(parameter)*3);

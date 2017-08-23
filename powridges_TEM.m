@@ -21,8 +21,10 @@ function [ stat ] = powridges_TEM( cfg,freq )
 %     dimord  = 'rpt_chan_time' for all following
 %     rFreq  = peak frequency (Hz) by timebin
 %     rpow    = sum of raw power within +/-w of the ridge frequency by timebin
-%     rprom   = rpow ./ total raw spectral power per timebin
-%     rtun    = rpow ./ sum of raw power in same size bands above & below ridge
+%     rprom   = rpow ./ total raw spectral power per timebin (full prominence)
+%     rplow   = rpow ./ sum of raw power below 16 Hz (low freq prominence)
+%     rtun    = rpow ./ sum of raw power in w-bands above & below ridge,
+%               NaN if the ridge freq is within 2w of the lowest available freq
 %     w   = bandwidth per frequency, as used in calculation of r*,
 %           determined by multiplying either of the following by cfg.wMultiplier
 %               - standard w for multitaper
@@ -103,7 +105,8 @@ dimsiz = [numel(cfg.trials) numel(cfg.channel) numel(freq.time)];
 
 stat = struct('time',freq.time, 'freq',freq.freq, 'w',w, ...
   'trialinfo',freq.trialinfo(cfg.trials,:), 'dimord','rpt_chan_time', ...
-  'rFreq',NaN(dimsiz), 'rpow',NaN(dimsiz), 'rprom',NaN(dimsiz), 'rtun',NaN(dimsiz));
+  'rFreq',NaN(dimsiz), 'rpow',NaN(dimsiz), 'rprom',NaN(dimsiz), ...
+  'rplow',NaN(dimsiz), 'rtun',NaN(dimsiz));
 stat.label = freq.label(cfg.channel);  % cell array included above makes stat into a non-scalar structure
 
 %% extract ridges
@@ -122,14 +125,20 @@ for tr = 1:numel(cfg.trials)
     stat.rFreq(tr,ch,~tnan) = tfridge(tfm(:,~tnan),freq.freq);
     
     for t = find(~tnan)
-      stat.rpow(tr,ch,t) = sum(tfm(freq.freq >= (stat.rFreq(tr,ch,t) - w) & ...
-        freq.freq <= (stat.rFreq(tr,ch,t) + w), t), 1, 'includenan');
-      stat.rtun(tr,ch,t) = stat.rpow(tr,ch,t) ./ ...
-        (sum(tfm(freq.freq >= (stat.rFreq(tr,ch,t) - 3*w) & ...
-        freq.freq <= (stat.rFreq(tr,ch,t) + 3*w), t), 1, 'includenan') ...
-        - stat.rpow(tr,ch,t));
+      stat.rpow(tr,ch,t) = sum(tfm(freq.freq + w >= stat.rFreq(tr,ch,t) & ...
+        freq.freq - w <= stat.rFreq(tr,ch,t), t), 1, 'includenan');
+      if stat.rFreq(tr,ch,t) < 16   % not "prominence" if the peak isn't within the compared range
+        stat.rplow(tr,ch,t) = stat.rpow(tr,ch,t) ./ ...
+          sum(tfm(freq.freq <= 16, t), 1, 'includenan');
+      end
+      if stat.rFreq(tr,ch,t) > freq.freq(1) + 2*w(stat.rFreq(tr,ch,t) == freq.freq)  % full range of frequencies must be available to sum
+        stat.rtun(tr,ch,t) = stat.rpow(tr,ch,t) ./ ...
+          (sum(tfm(freq.freq >= (stat.rFreq(tr,ch,t) - 2*w(stat.rFreq(tr,ch,t) == freq.freq)) & ...
+          freq.freq <= (stat.rFreq(tr,ch,t) + 2*w(stat.rFreq(tr,ch,t) == freq.freq)), t), 1, 'includenan') ...
+          - stat.rpow(tr,ch,t));
+      end
     end
-    stat.rprom(tr,ch,:) = stat.rpow(tr,ch,:)./shiftdim(sum(tfm,1,'includenan'),-1);
+    stat.rprom(tr,ch,:) = stat.rpow(tr,ch,:) ./ shiftdim(sum(tfm,1,'includenan'),-1);
   end
 end
 
