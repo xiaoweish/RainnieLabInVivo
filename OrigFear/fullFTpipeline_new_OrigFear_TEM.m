@@ -23,7 +23,6 @@ esttime = [1732, 1600];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedi
 done = false(size(errlog));   done(exptMeta.ratT.excluded,:) = true;   % count as done
 done(size(exptMeta.ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
 done(:,1) = true;   % completed earlier
-done(1,2) = true;
 
 outputs = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 

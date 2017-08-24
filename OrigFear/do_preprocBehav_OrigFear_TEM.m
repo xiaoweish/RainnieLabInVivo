@@ -1,8 +1,9 @@
 function do_preprocBehav_OrigFear_TEM()
 % DO_PREPROCBEHAV_ORIGFEAR_TEM loads freezing and operant behavioral data
 %
-%   Loads freezing and barpressing/nosepoking data from .csv files and parses
-%   them into FieldTrip structures (ft_datatype_raw and event, respectively)
+%   Loads freezing and barpressing/nosepoking data from .xls or .csv files and
+%   parses them into FieldTrip structures (ft_datatype_raw and event,
+%   respectively)
 %
 %   Depends on global variables defined in info_origfear.
 %
@@ -10,19 +11,111 @@ function do_preprocBehav_OrigFear_TEM()
 
 %% declare global variables
 
-global datafolder configfolder figurefolder ratT fsLFP fsSpk stimuli phases ...
-  intervals blkedges blknames mainblocks blksof7names expected regions ...
-  operantfolder freezefolder nexfile LFPfolder
+global exptMeta
 
-if isempty(ratT);   info_origfear;   end
+if isempty(exptMeta);   info_origfear;   end
 
-%% create waitbar & preallocate cells to aggregate event structures
+%% create waitbar & predefine trialinfo
 
-wb = waitbar(0,'Preparing to preprocess behavioral data for all rats');
+wb = waitbar(0,'Importing freezing data for 1st batch of rats');
 
-%% import 2nd batch's freezing data from Excel file
+trialinfo = [(1:exptMeta.expected(1))' ones(exptMeta.expected(1),1) ones(exptMeta.expected(1),1); ...
+  (1:exptMeta.expected(2))' ones(exptMeta.expected(2),1) 2*ones(exptMeta.expected(2),1); ...
+  (1:exptMeta.expected(3))' ones(exptMeta.expected(3),1) 3*ones(exptMeta.expected(3),1); ...
+  (1:exptMeta.expected(4))' zeros(exptMeta.expected(4),1) 4*ones(exptMeta.expected(4),1)];
 
-FSexportfolder = [freezefolder 'RawDataExports' filesep];
+%% import 1st batch's freezing data from Excel files in 30s tone-triggered bins
+
+for r = find(~exptMeta.ratT.excluded)'
+  %% update waitbar
+  
+  st = tic;
+  
+  waitbar(r/size(exptMeta.ratT,1), wb, ...
+    ['Importing freezing data for rat ' num2str(exptMeta.ratT.ratnums(r))])
+  
+  %% define & check for outputfile
+  
+  outputfile = [exptMeta.datafolder 'preprocBehav' filesep ...
+    'PctFreezing_30sBDAtones_' num2str(exptMeta.ratT.ratnums(r)) '.mat'];
+  
+  if existfile_TEM(outputfile)
+    warning(['Skipping - outputfile already exists: ' ...
+      outputfile(numel(exptMeta.datafolder):end)])
+  end
+  
+  %% preallocate raw data structure (ft_datatype_raw)
+  
+  data = [];
+  data.label      = {'PctFreezing'};
+  data.time       = repmat({-15:30:45},1,size(trialinfo,1));
+  data.trial      = cell(1,size(trialinfo,1));
+  data.trialinfo  = trialinfo;
+  data.sampleinfo = zeros(size(trialinfo,1),2);
+  
+  %% identify 30s export files for this rat
+  
+  for p = 1:3   % only phases w/ tones
+    inputfile = cell(1);
+    switch class(exptMeta.nexfile{r,p,1})
+      case 'double'   % empty set
+        continue  % to next phase
+      case 'char'   % one filename
+        inputfile{1} = [exptMeta.freezefolder ...
+            exptMeta.nexfile{r,p,1}(numel(exptMeta.LFPfolder) + (1:19)) ...
+            '_30s.xlsx'];
+      case 'cell'   % multiple filenames
+        for fn = 1:numel(exptMeta.nexfile{r,p,1})
+          inputfile{fn} = [exptMeta.freezefolder ...
+            exptMeta.nexfile{r,p,1}{fn}(numel(exptMeta.LFPfolder) + (1:19)) ...
+            '_30s.xlsx'];
+        end
+      otherwise
+        error('unexpected nexfile type')
+    end
+    tr = 1;   % start w/ 1st tone per phase
+    for fn = 1:numel(inputfile)
+      if ~existfile_TEM(inputfile{fn})
+        if r > 8  % new batch, processed differently
+          warning(['freezing data file not found: ' ...
+            inputfile{fn}(numel(exptMeta.freezefolder):end)])
+          break   % out of (fn) for loop
+        else
+          error(['freezing data file not found: ' ...
+            inputfile{fn}(numel(exptMeta.freezefolder):end)])
+        end
+      end
+      OldBatchOldFear_30sBinPercent = importFS30s_TEM(inputfile{fn});
+      rn = 1;   % start w/ 1st row of table
+      while tr <= exptMeta.expected(p) && rn < size(OldBatchOldFear_30sBinPercent,1)
+        trr = ismember(data.trialinfo,[tr 1 p],'rows');
+        if sum(trr) ~= 1 || ~isempty(data.trial{trr})
+          error('problem with trial assignment')
+        end
+        data.trial{trr} = ...
+          OldBatchOldFear_30sBinPercent.Percent(rn:rn+2);
+        data.sampleinfo(trr,:) = [OldBatchOldFear_30sBinPercent.FromSecond(rn) ...
+          OldBatchOldFear_30sBinPercent.ToSecond(rn+2)] .* exptMeta.fsLFP;
+        tr = tr + 1; rn = rn + 3;   % move to next tone
+      end   % for each tone
+    end   % for each file 
+  end   % for each phase
+  
+  %% check result & save
+  
+  if sum(cellfun(@isempty,data.trial)) > 1
+    warning(['more than one empty trial for rat ' num2str(exptMeta.ratT.ratnums(r))])
+    keyboard
+  end
+  
+  disp(['saving freezing data to ' outputfile])
+  save(outputfile,'data')
+  
+end   % for each rat
+
+%% import 2nd batch's freezing data from Excel file in 0.3s bins
+
+FSexportfolder = [exptMeta.freezefolder 'RawDataExports' filesep];
 [NewBatchOldFear_03sBinPercent,header] = importFSfile_TEM(...
   [FSexportfolder '2015_oldfear_0_3sBinPercent.xlsx']);
 binCenters = 0.15:0.3:0.3*(size(NewBatchOldFear_03sBinPercent,2)-9);
@@ -62,36 +155,36 @@ for rn = 1:size(NewBatchOldFear_03sBinPercent,1)
   
   %% match FreezeScan export row metadata to neural data files
   
-  data.hdr.r = find(ratT.ratnums == data.hdr.Rat);
-  data.hdr.p = find(strncmp(join([LFPfolder num2str(ratT.ratnums(data.hdr.r)) ...
-    filesep data.hdr.Plexonname],''), nexfile(data.hdr.r,:,1), ...
-    numel(LFPfolder)+14));  % match filenames (just through date, since many have the wrong video #)
+  data.hdr.r = find(exptMeta.ratT.ratnums == data.hdr.Rat);
+  data.hdr.p = find(strncmp(join([exptMeta.LFPfolder num2str(exptMeta.ratT.ratnums(data.hdr.r)) ...
+    filesep data.hdr.Plexonname],''), exptMeta.nexfile(data.hdr.r,:,1), ...
+    numel(exptMeta.LFPfolder)+14));  % match filenames (just through date, since many have the wrong video #)
   if numel(data.hdr.p) > 1  % just in case, match filename through video #
-    data.hdr.p = find(strncmp(join([LFPfolder num2str(ratT.ratnums(data.hdr.r)) ...
-      filesep data.hdr.Plexonname],''), nexfile(data.hdr.r,:,1), ...
-      numel(LFPfolder)+19));
+    data.hdr.p = find(strncmp(join([exptMeta.LFPfolder ...
+      num2str(exptMeta.ratT.ratnums(data.hdr.r)) filesep data.hdr.Plexonname], ...
+      ''), exptMeta.nexfile(data.hdr.r,:,1), numel(exptMeta.LFPfolder)+19));
   end
   data.hdr.order = [];
   
   if isempty(data.hdr.p) && ~isempty(data.hdr.r)
-    for p = 1:size(nexfile,2)
-      if iscell(nexfile{data.hdr.r,p,1})
-        data.hdr.order = find(strncmp(join([LFPfolder ...
-          num2str(ratT.ratnums(data.hdr.r)) filesep ...
-          data.hdr.Plexonname],''), nexfile{data.hdr.r,p,1}, ...
-          numel(LFPfolder)+19));  % must use video file # here, or both will match
+    for p = 1:size(exptMeta.nexfile,2)
+      if iscell(exptMeta.nexfile{data.hdr.r,p,1})
+        data.hdr.order = find(strncmp(join([exptMeta.LFPfolder ...
+          num2str(exptMeta.ratT.ratnums(data.hdr.r)) filesep ...
+          data.hdr.Plexonname],''), exptMeta.nexfile{data.hdr.r,p,1}, ...
+          numel(exptMeta.LFPfolder)+19));  % must use video file # here, or both will match
         if isempty(data.hdr.order)
-          disp(['for p = ' num2str(p) ', nexfile = ' ...
-            strjoin(nexfile{data.hdr.r,p,1}, [newline blanks(17) 'and '])])
+          disp(['for p = ' num2str(p) ', exptMeta.nexfile = ' ...
+            strjoin(exptMeta.nexfile{data.hdr.r,p,1}, [newline blanks(17) 'and '])])
         else
           data.hdr.p = p;
           break   % out of phase loop (to line 98) - no need to check or display the rest
         end
       else
         disp(['for p = ' num2str(p) ', nexfile = ' ...
-          nexfile{data.hdr.r,p,1}(numel(LFPfolder):end)])
+          exptMeta.nexfile{data.hdr.r,p,1}(numel(exptMeta.LFPfolder):end)])
       end
-    end   % for p = 1:size(nexfile,2)
+    end   % for p = 1:size(exptMeta.nexfile,2)
     if isempty(data.hdr.p)
       disp(data.hdr)   % nexfile names will have been displayed above
       data.hdr.p = input('Which phase does this header match?  (#, or [] for none)  ');
@@ -113,14 +206,14 @@ for rn = 1:size(NewBatchOldFear_03sBinPercent,1)
   
   data = ft_datatype_raw(data);
   
-  outputfile = [datafolder 'preprocBehav' filesep 'PctFreezing_' ...
-    num2str(ratT.ratnums(data.hdr.r)) phases{data.hdr.p} ...
+  outputfile = [exptMeta.datafolder 'preprocBehav' filesep 'PctFreezing_' ...
+    num2str(exptMeta.ratT.ratnums(data.hdr.r)) exptMeta.phases{data.hdr.p} ...
     num2str(data.hdr.order) '.mat'];
   
   if existfile_TEM(outputfile)
-    warning(['outputfile already exists: ' outputfile(numel(datafolder):end)])
+    warning(['outputfile already exists: ' outputfile(numel(exptMeta.datafolder):end)])
     outputfile = strrep(outputfile,'.mat',['tr' num2str(data.hdr.TrialID) '.mat']);
-    disp(['saving freezing data to ' outputfile(numel(datafolder):end)])
+    disp(['saving freezing data to ' outputfile(numel(exptMeta.datafolder):end)])
     save(outputfile, 'data')
   end
   
@@ -132,13 +225,16 @@ end   % for rn = 1:size(NewBatchOldFear_03sBinPercent,1)
 % open each raw ABET export file, extract relevant meta-data, & restructure
 % operant data into FieldTrip-usable format
 
-outputfile = [datafolder 'preprocBehav' filesep 'AllRatsOperantEvents.mat'];
+outputfile = [exptMeta.datafolder 'preprocBehav' filesep 'AllRatsOperantEvents.mat'];
 
-if ~existfile_TEM(outputfile)
-  listing = dir([operantfolder '*.csv']);
+if existfile_TEM(outputfile)
+  warning(['Skipping operant behavior because outputfile already exists: ' ...
+    newline outputfile(numel(exptMeta.datafolder):end)])
+else
+  listing = dir([exptMeta.operantfolder '*.csv']);
   headers = struct('hdr',cell(size(listing)), ...   % original header
     'r',cell(size(listing)),'p',cell(size(listing)));   % matched to
-  events = cell(size(ratT,1),numel(phases));  % plural for aggregate cells
+  events = cell(size(exptMeta.ratT,1),numel(exptMeta.phases));  % plural for aggregate cells
   comptime = nan(size(listing));
   esttime = 18;   % nanmean(comptime);
   
@@ -163,10 +259,10 @@ if ~existfile_TEM(outputfile)
     %% match ABET export headers to neural data files
     
     headers(fn).r = find(strncmp(erase(headers(fn).hdr.AnimalID,{'TEM','#',' ',','}), ...
-      cellstr(num2str(ratT.ratnums)),3));
-    headers(fn).p = find(strncmp([LFPfolder num2str(ratT.ratnums(headers(fn).r)) ...
-      filesep headers(fn).hdr.Filename], nexfile(headers(fn).r,:,1), ...
-      numel(LFPfolder)+19));   % match filenames
+      cellstr(num2str(exptMeta.ratT.ratnums)),3));
+    headers(fn).p = find(strncmp([exptMeta.LFPfolder num2str(exptMeta.ratT.ratnums(headers(fn).r)) ...
+      filesep headers(fn).hdr.Filename], exptMeta.nexfile(headers(fn).r,:,1), ...
+      numel(exptMeta.LFPfolder)+19));   % match filenames
     
     if isempty(headers(fn).p) && ~isempty(headers(fn).r)
       switch headers(fn).hdr.Filename
@@ -184,22 +280,22 @@ if ~existfile_TEM(outputfile)
           headers(fn).p = NaN;
           continue
         otherwise
-          for p = 1:size(nexfile,2)
-            if iscell(nexfile{headers(fn).r,p,1})
-              headers(fn).order = find(strncmp([LFPfolder ...
-                num2str(ratT.ratnums(headers(fn).r)) filesep ...
-                headers(fn).hdr.Filename], nexfile{headers(fn).r,p,1}, ...
-                numel(LFPfolder)+19));
+          for p = 1:size(exptMeta.nexfile,2)
+            if iscell(exptMeta.nexfile{headers(fn).r,p,1})
+              headers(fn).order = find(strncmp([exptMeta.LFPfolder ...
+                num2str(exptMeta.ratT.ratnums(headers(fn).r)) filesep ...
+                headers(fn).hdr.Filename], exptMeta.nexfile{headers(fn).r,p,1}, ...
+                numel(exptMeta.LFPfolder)+19));
               if isempty(headers(fn).order)
                 disp(['for p = ' num2str(p) ', nexfile = ' ...
-                  strjoin(nexfile{headers(fn).r,p,1}, [newline blanks(17) 'and '])])
+                  strjoin(exptMeta.nexfile{headers(fn).r,p,1}, [newline blanks(17) 'and '])])
               else
                 headers(fn).p = p;
                 break   % out of phase loop - no need to check or display the rest
               end
             else
               disp(['for p = ' num2str(p) ', nexfile = ' ...
-                nexfile{headers(fn).r,p,1}(numel(LFPfolder):end)])
+                exptMeta.nexfile{headers(fn).r,p,1}(numel(exptMeta.LFPfolder):end)])
             end
           end
           if isempty(headers(fn).p)
@@ -285,10 +381,10 @@ if ~existfile_TEM(outputfile)
   
   %% verify that all tones are accounted for
   
-  for r = find(~ratT.excluded)'
+  for r = find(~exptMeta.ratT.excluded)'
     for p = 1:3
       if isempty(events{r,p})
-        warning(['No events found for rat ' num2str(ratT.ratnums(r)) ', ' phases{p}])
+        warning(['No events found for rat ' num2str(exptMeta.ratT.ratnums(r)) ', ' exptMeta.phases{p}])
         continue
       end
       if iscell(events{r,p})
@@ -296,8 +392,8 @@ if ~existfile_TEM(outputfile)
         for c = 1:numel(events{r,p})
           count(c) = sum(strcmp({events{r,p}{c}.type},'Tone #1'));
         end
-        disp(['rat ' num2str(ratT.ratnums(r)) ' has ' num2str(c) ' cells for ' ...
-          phases{p} ', containing ' strjoin(cellstr(num2str(count)),' and ') ...
+        disp(['rat ' num2str(exptMeta.ratT.ratnums(r)) ' has ' num2str(c) ' cells for ' ...
+          exptMeta.phases{p} ', containing ' strjoin(cellstr(num2str(count)),' and ') ...
           ' tones, respectively'])
         count = sum(count);
       elseif isstruct(events{r,p})
@@ -305,7 +401,7 @@ if ~existfile_TEM(outputfile)
       else
         error('unexpected event format')
       end
-      if count ~= expected(p)
+      if count ~= exptMeta.expected(p)
         error('tone count is different than expected for phase')
       end
     end
@@ -313,7 +409,7 @@ if ~existfile_TEM(outputfile)
   
   %% save behavioral data
   
-  disp(['saving events & headers to ' outputfile(numel(datafolder):end)])
+  disp(['saving events & headers to ' outputfile(numel(exptMeta.datafolder):end)])
   save(outputfile, 'events','headers')
   
 end
