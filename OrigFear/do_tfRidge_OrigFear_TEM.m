@@ -24,19 +24,18 @@ if nargin < 4
   plt = false;
 end
 
-%% declare global variables
+%% import global metadata variable
 
-global datafolder configfolder figurefolder ratT fsample stimuli phases  ...
-  intervals blkedges blknames mainblocks blksof7names expected
+global exptMeta
 
 %% create waitbar
 
 wb = waitbar(0, ['Preparing to detect ' num2str(wMult) 'x frequency ridges in ' ...
-  spectype ' for rat #' num2str(ratT.ratnums(r))]);
+  spectype ' for rat #' num2str(exptMeta.ratT.ratnums(r))]);
 
 %% loop through all .mat files in spectype folder
 
-listing = dir([datafolder spectype filesep num2str(ratT.ratnums(r)) filesep ...
+listing = dir([exptMeta.datafolder spectype filesep num2str(exptMeta.ratT.ratnums(r)) filesep ...
   '*.mat']);
 comptime  = nan(size(listing));     % for each file
 esttime   = 130;                    % estimated comptime (s) per file
@@ -61,9 +60,10 @@ for fn = 1:numel(listing)
     [filesep 'tfRidge' filesep]);   % change folder and filename
   outputfile = strrep(outputfile,'.mat', ...
     ['_' spectype '_' strrep(num2str(wMult),'.','_') 'x_tfRidge.mat']);
-  outputfile = strrep(outputfile,'fourier','powspctrm');
+  outputfile = strrep(outputfile,'fourier','pow');
+  outputfile = strrep(outputfile,'waveletTFA','TFA');
   if existfile_TEM(outputfile)
-    warning(['outputfile already exists: ' outputfile(numel(datafolder):end)])
+    warning(['outputfile already exists: ' outputfile(numel(exptMeta.datafolder):end)])
     continue  % skip to next file
   end
   
@@ -123,8 +123,8 @@ for fn = 1:numel(listing)
       [1:find(stat.time > 15,1,'first') find(stat.time > 45,1,'first'):end]),[],3)))];
     parameter = {'rFreq','rpow','rprom','rplow','rtun'};
     figfiles = strrep(inputfile, ...
-      [datafolder spectype filesep num2str(ratT.ratnums(r)) filesep], ...
-      figurefolder);
+      [exptMeta.datafolder spectype filesep num2str(exptMeta.ratT.ratnums(r)) filesep], ...
+      exptMeta.figurefolder);
     figfiles = strrep(figfiles, '.mat', ['_' spectype '_' strrep(num2str(wMult),'.','_') 'x_tfRidge_chname']);
     rf = unique(2.^fix(log2(freq.freq)));   % rounded to next power of 2 closer to 2^0
     rfi = zeros(size(rf));
@@ -136,7 +136,7 @@ for fn = 1:numel(listing)
       [~,wndx(f,1)] = min(abs(freq.freq - (freq.freq(f) - stat.w(f))));
       [~,wndx(f,2)] = min(abs(freq.freq - (freq.freq(f) + stat.w(f))));
     end
-    for ch = find(ismember(stat.label',[ratT.mPFC(r) ratT.BLA(r)]))
+    for ch = find(ismember(stat.label',[exptMeta.ratT.mPFC(r) exptMeta.ratT.BLA(r)]))
       paramchmat = squeeze(stat.(parameter{1})(1,ch,~tnan));
       for param = 2:numel(parameter)
         paramchmat = [paramchmat, squeeze(stat.(parameter{param})(1,ch,~tnan))]; %#ok<AGROW>
@@ -167,7 +167,7 @@ for fn = 1:numel(listing)
         acax.XLabel.String = 'Lag (s)';
         acax.YLabel.String = 'AutoCorr';
         if param == 1
-          acax.Title.String = strrep(figfiles(numel(figurefolder)+1:end-7),...
+          acax.Title.String = strrep(figfiles(numel(exptMeta.figurefolder)+1:end-7),...
             '_',' ');
         else
           acax.Title = [];
@@ -203,12 +203,14 @@ for fn = 1:numel(listing)
   outputfile = strrep(inputfile,[filesep spectype filesep],...
     [filesep 'tfRidge' filesep]);   % change folder and filename
   outputfile = strrep(outputfile,'.mat',['_' spectype '_' strrep(num2str(wMult),'.','_') 'x_tfRidge.mat']);
+  outputfile = strrep(outputfile,'powspctrm','pow');
+  outputfile = strrep(outputfile,'waveletTFA','TFA');   % wav is part of spectype
   if existfile_TEM(outputfile)
-    warning(['outputfile already exists: ' outputfile(numel(datafolder):end)])
+    warning(['outputfile already exists: ' outputfile(numel(exptMeta.datafolder):end)])
     keyboard  % check before overwriting
   end
   
-  disp(['saving stat to ' outputfile(numel(datafolder):end)])
+  disp(['saving stat to ' outputfile(numel(exptMeta.datafolder):end)])
   save(outputfile,'stat');
   
   %% clear freq to conserve memory
