@@ -3,7 +3,7 @@
 
 global datafolder configfolder figurefolder ratT fsLFP fsSpk stimuli phases ...
   intervals blkedges blknames mainblocks blksof7names expected regions ...
-  operantfolder freezefolder aggbehavfile nexfile
+  operantfolder freezefolder nexfile LFPfolder
 
 %% experiment metadata
 

@@ -58,8 +58,8 @@ else
   warning([num2str(sum(VarNameRow)) ' rows are all char vectors'])
   keyboard  % figure out how to determine which is the correct row
 end
-VarNames = matlab.lang.makeUniqueStrings( ...
-  matlab.lang.makeValidName(raw(VarNameRow,:)),[],namelengthmax);
+VarNames = matlab.lang.makeUniqueStrings(matlab.lang.makeValidName( ...
+  raw(VarNameRow,:),'ReplacementStyle','delete'),[],namelengthmax);
 raw(cellfun(@(x) ~isempty(x) && isnumeric(x) && isnan(x),raw)) = {''};
 header = raw(1:VarNameRow-1,~all(cellfun(@isempty,raw(1:VarNameRow-1,:))));
 raw = raw(VarNameRow+1:end,:);
@@ -100,3 +100,11 @@ tableout.Events = categorical(stringVectors(:,5));
 for bin = 4:size(data,2)
   tableout.(['DurPercent' num2str(bin-3)]) = data(:,bin);
 end
+
+%% verify variable names
+
+if ~all(strcmpi(tableout.Properties.VariableNames,VarNames))
+  warning('variable names in output table may not match those in Excel file')
+  keyboard
+end
+end   % function

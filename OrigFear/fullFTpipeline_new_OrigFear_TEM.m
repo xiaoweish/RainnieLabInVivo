@@ -10,20 +10,19 @@ info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
 SigProcSteps = {'piWav'};   %'coarseWav',,'sharpWav','4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
 PostProcSteps = {'tfRidge'};   %'BDAmedian','smoothT','BLnorm',
-StatTestSteps = {};   %'BlkCompare','RidgeVbehav'
+StatTestSteps = {'RidgeVbehav'};   %'BlkCompare',
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
-inputArgs = {{},{1.5,true}};   % empty for piWav, wMult & plt for tfRidge
+inputArgs = {{},{1.5,true},{1.5}};   % empty for piWav, wMult & plt for tfRidge
 
 % preallocate for error messages, computation time, and completion flags
 % per rat (or group) and step
 errlog = cell(size(ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
 % esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
-esttime = [1732, 12333];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedian & stats, est for fridge: 12333 based on last 3 rats
+esttime = [1732, 1600, 1600];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedian & stats, est for tfRidge based on processing all piWav data
 done = false(size(errlog));   done(ratT.excluded,:) = true;   % count as done
 done(size(ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
-done(1:2,1) = true;   % completed earlier
-% done(1,2) = true;
+done(:,1:2) = true;   % completed earlier
 
 outputs = cell(size(ratT,1)+1, numel(AllSteps));
 
