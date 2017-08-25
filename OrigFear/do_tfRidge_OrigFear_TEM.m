@@ -144,7 +144,7 @@ for fn = 1:numel(listing)
       [R,P] = corrcoef(paramchmat);
       fig = figure(ch); clf; fig.WindowStyle = 'docked';
       subplot(numel(parameter)+2,3,1:3:numel(parameter)*3);
-      [S,AX,BigAx,H,HAx] = plotmatrix(paramchmat);
+      [S,AX,~,H,~] = plotmatrix(paramchmat);
       for param = 1:numel(parameter)
         H(param).NumBins = 15;
         AX(1,param).Title.String = parameter{param};
