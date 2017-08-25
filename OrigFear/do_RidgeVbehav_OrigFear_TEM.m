@@ -9,6 +9,30 @@ function [ output_args ] = do_RidgeVbehav_OrigFear_TEM( r )
 %
 % written 8/23/17 by Teresa E. Madsen, Ph.D.
 
+%% import global metadata structure
+
+global exptMeta
+
+if isempty(exptMeta);   info_origfear;   end
+
+%% check inputs & assign defaults
+
+if nargin == 0      % like when I just hit "Run and Time" in the Editor tab
+  r       = 1;      % poster rat
+end
+
+% tfridge options
+spectype  = 'piWav';
+wMult     = 1.5;
+
+%% define & check for inputfile
+
+listing = dir([exptMeta.datafolder 'tfRidge' filesep ...
+  num2str(exptMeta.ratT.ratnums(r)) filesep '*_' ...  % wildcards allow for different naming conventions
+  num2str(exptMeta.ratT.ratnums(r)) '*_' spectype '_' ...
+  strrep(num2str(wMult),'.','_') 'x_tfRidge.mat']);
+inputfile = [];
+
 
 end
 

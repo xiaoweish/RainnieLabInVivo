@@ -12,7 +12,7 @@ SigProcSteps = {'piWav'};   %'coarseWav',,'sharpWav','4s_mtmfft','CFC','SFC'   %
 PostProcSteps = {'tfRidge'};   %'BDAmedian','smoothT','BLnorm',
 StatTestSteps = {};   %'RidgeVbehav','BlkCompare',
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
-inputArgs = {{},{1,true}};   % empty for piWav, wMult & plt for tfRidge,{1.5}
+inputArgs = {{},{2,true}};   % empty for piWav, wMult & plt for tfRidge,{1.5}
 
 % preallocate for error messages, computation time, and completion flags
 % per rat (or group) and step

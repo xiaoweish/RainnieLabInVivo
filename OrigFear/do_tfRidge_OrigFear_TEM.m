@@ -56,12 +56,17 @@ for fn = 1:numel(listing)
       existfile_TEM(strrep(inputfile,'fourier','powspctrm'))
     inputfile = strrep(inputfile,'fourier','powspctrm');
   end
+  
+  %% define & check for outputfile
+  
   outputfile = strrep(inputfile,[filesep spectype filesep],...
     [filesep 'tfRidge' filesep]);   % change folder and filename
+  outputfile = replace(outputfile,exptMeta.phases,exptMeta.abbr);
+  outputfile = strrep(outputfile,'waveletTFA','TFA');
+  outputfile = strrep(outputfile,'fourier','pow');
   outputfile = strrep(outputfile,'.mat', ...
     ['_' spectype '_' strrep(num2str(wMult),'.','_') 'x_tfRidge.mat']);
-  outputfile = strrep(outputfile,'fourier','pow');
-  outputfile = strrep(outputfile,'waveletTFA','TFA');
+  
   if existfile_TEM(outputfile)
     warning(['outputfile already exists: ' outputfile(numel(exptMeta.datafolder):end)])
     continue  % skip to next file
@@ -72,7 +77,6 @@ for fn = 1:numel(listing)
   %% convert to powspctrm if necessary
   
   if contains(inputfile,'fourier')
-    inputfile = strrep(inputfile,'fourier','powspctrm');
     freq = ft_checkdata(freq,'cmbrepresentation','sparsewithpow');
   end
   
@@ -122,10 +126,9 @@ for fn = 1:numel(listing)
     clim = [0 10.*log10(median(max(stat.rpow(1,:,...
       [1:find(stat.time > 15,1,'first') find(stat.time > 45,1,'first'):end]),[],3)))];
     parameter = {'rFreq','rpow','rprom','rplow','rtun'};
-    figfiles = strrep(inputfile, ...
-      [exptMeta.datafolder spectype filesep num2str(exptMeta.ratT.ratnums(r)) filesep], ...
-      exptMeta.figurefolder);
-    figfiles = strrep(figfiles, '.mat', ['_' spectype '_' strrep(num2str(wMult),'.','_') 'x_tfRidge_chname']);
+    figfiles = strrep(outputfile, [exptMeta.datafolder 'tfRidge' filesep ...
+      num2str(exptMeta.ratT.ratnums(r)) filesep], exptMeta.figurefolder);
+    figfiles = strrep(figfiles, '.mat', '_chname');   % will be replaced with actual channel name & have .png appended
     rf = unique(2.^fix(log2(freq.freq)));   % rounded to next power of 2 closer to 2^0
     rfi = zeros(size(rf));
     for f = 1:numel(rf)
@@ -181,11 +184,13 @@ for fn = 1:numel(listing)
             chunkn = chunkn + 1;
           end
         end
+        noNaNchunks = noNaNchunks(cellfun(@numel,noNaNchunks) > 2);
         acf = nan(t30 + 1, numel(noNaNchunks));
         bounds = nan(2, numel(noNaNchunks));
         for chunkn = 1:numel(noNaNchunks)
           nlags = min([t30, numel(noNaNchunks{chunkn})-1]);
-          [acf(1:nlags+1,chunkn),~,bounds(:,chunkn)] = autocorr(noNaNchunks{chunkn}, nlags);
+          [acf(1:nlags+1,chunkn),~,bounds(:,chunkn)] = autocorr(...
+              noNaNchunks{chunkn}, nlags);
         end
         acfstd = nanstd(acf,0,2);
         acf = nanmean(acf,2);
@@ -227,16 +232,6 @@ for fn = 1:numel(listing)
   end
   
   %% save tfRidge file
-  
-  outputfile = strrep(inputfile,[filesep spectype filesep],...
-    [filesep 'tfRidge' filesep]);   % change folder and filename
-  outputfile = strrep(outputfile,'.mat',['_' spectype '_' strrep(num2str(wMult),'.','_') 'x_tfRidge.mat']);
-  outputfile = strrep(outputfile,'powspctrm','pow');
-  outputfile = strrep(outputfile,'waveletTFA','TFA');   % wav is part of spectype
-  if existfile_TEM(outputfile)
-    warning(['outputfile already exists: ' outputfile(numel(exptMeta.datafolder):end)])
-    keyboard  % check before overwriting
-  end
   
   disp(['saving stat to ' outputfile(numel(exptMeta.datafolder):end)])
   save(outputfile,'stat');

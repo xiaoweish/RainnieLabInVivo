@@ -1,4 +1,4 @@
-function do_preprocBehav_OrigFear_TEM()
+function [output] = do_preprocBehav_OrigFear_TEM()
 % DO_PREPROCBEHAV_ORIGFEAR_TEM loads freezing and operant behavioral data
 %
 %   Loads freezing and barpressing/nosepoking data from .xls or .csv files and
@@ -18,6 +18,7 @@ if isempty(exptMeta);   info_origfear;   end
 %% create waitbar & predefine trialinfo
 
 wb = waitbar(0,'Importing freezing data for 1st batch of rats');
+comptime = [];  % will add multiple steps along the way
 
 trialinfo = [(1:exptMeta.expected(1))' ones(exptMeta.expected(1),1) ones(exptMeta.expected(1),1); ...
   (1:exptMeta.expected(2))' ones(exptMeta.expected(2),1) 2*ones(exptMeta.expected(2),1); ...
@@ -28,7 +29,7 @@ trialinfo = [(1:exptMeta.expected(1))' ones(exptMeta.expected(1),1) ones(exptMet
 
 for r = find(~exptMeta.ratT.excluded)'
   if r > 8
-    break   % out of for loop
+    break   % out of for loop - these are processed differently below
   end
   %% update waitbar
   
@@ -45,6 +46,7 @@ for r = find(~exptMeta.ratT.excluded)'
   if existfile_TEM(outputfile)
     warning(['Skipping - outputfile already exists: ' ...
       outputfile(numel(exptMeta.datafolder):end)])
+    continue  % to next rat
   end
   
   %% preallocate raw data structure (ft_datatype_raw)
@@ -112,24 +114,26 @@ for r = find(~exptMeta.ratT.excluded)'
     keyboard
   end
   
+  data = ft_datatype_raw(data);
+  
   disp(['saving freezing data to ' outputfile])
   save(outputfile,'data')
   
+  comptime(end+1) = toc(st);
 end   % for each rat
 
 %% import 2nd batch's freezing data from Excel file in 0.3s bins
 
+waitbar(0, wb, 'Importing freezing data for 2nd batch of rats');
+  
 FSexportfolder = [exptMeta.freezefolder 'RawDataExports' filesep];
 [NewBatchOldFear_03sBinPercent,header] = importFSfile_TEM(...
-  [FSexportfolder '2015_oldfear_0_3sBinPercent.xlsx']);
+  [FSexportfolder '2015_oldfear_0_3sBinPercent_edit170825TEM.xlsx']);
 binCenters = 0.15:0.3:0.3*(size(NewBatchOldFear_03sBinPercent,2)-9);
 
 %% loop through each row
 
-comptime = nan(size(NewBatchOldFear_03sBinPercent,1),1);
-esttime = 0.25;   % nanmean(comptime);
-
-for rn = 1:size(NewBatchOldFear_03sBinPercent,1)
+for rn = find(~isnan(NewBatchOldFear_03sBinPercent.TrialID))'
   %% update waitbar
   st = tic;
   waitbar(rn/size(NewBatchOldFear_03sBinPercent,1), wb, ...
@@ -152,14 +156,20 @@ for rn = 1:size(NewBatchOldFear_03sBinPercent,1)
     data.trial{1} = data.trial{1}(1:enddat);
   end
   
-  if strcmp(data.hdr.Plexonname,'')
-    warning(['skipping row ' num2str(rn) ' - filename not recognized'])
-    continue  % to next row
-  end
-  
   %% match FreezeScan export row metadata to neural data files
   
   data.hdr.r = find(exptMeta.ratT.ratnums == data.hdr.Rat);
+  
+  if isempty(data.hdr.r)
+    disp(data.hdr)
+    data.hdr.r = find(exptMeta.ratT.ratnums == ...
+      input('Which rat ID does this header match?  (#, or 0 for none)  '));
+    if isempty(data.hdr.r)
+      warning('skipping row - rat not identified')
+      continue  % to next row
+    end
+  end
+  
   data.hdr.p = find(strncmp(join([exptMeta.LFPfolder num2str(exptMeta.ratT.ratnums(data.hdr.r)) ...
     filesep data.hdr.Plexonname],''), exptMeta.nexfile(data.hdr.r,:,1), ...
     numel(exptMeta.LFPfolder)+14));  % match filenames (just through date, since many have the wrong video #)
@@ -170,7 +180,7 @@ for rn = 1:size(NewBatchOldFear_03sBinPercent,1)
   end
   data.hdr.order = [];
   
-  if isempty(data.hdr.p) && ~isempty(data.hdr.r)
+  if isempty(data.hdr.p)
     for p = 1:size(exptMeta.nexfile,2)
       if iscell(exptMeta.nexfile{data.hdr.r,p,1})
         data.hdr.order = find(strncmp(join([exptMeta.LFPfolder ...
@@ -194,13 +204,7 @@ for rn = 1:size(NewBatchOldFear_03sBinPercent,1)
       data.hdr.p = input('Which phase does this header match?  (#, or [] for none)  ');
     end
   end   % if p is empty, but r is not
-  if isempty(data.hdr.r) || isempty(data.hdr.p)
-    if data.hdr.Rat == 340
-      % omitted rat (lost headcap during fear conditioning)
-      data.hdr.r = NaN;
-      data.hdr.p = NaN;
-      continue
-    end
+  if isempty(data.hdr.p)
     disp(data.hdr)
     warning('unable to identify file automatically')
     keyboard
@@ -208,21 +212,21 @@ for rn = 1:size(NewBatchOldFear_03sBinPercent,1)
   
   %% verify format & save
   
-  data = ft_datatype_raw(data);
-  
   outputfile = [exptMeta.datafolder 'preprocBehav' filesep 'PctFreezing_' ...
     num2str(exptMeta.ratT.ratnums(data.hdr.r)) exptMeta.phases{data.hdr.p} ...
-    num2str(data.hdr.order) '.mat'];
+    num2str(data.hdr.order) 'tr' num2str(data.hdr.TrialID) '.mat'];
   
   if existfile_TEM(outputfile)
-    warning(['outputfile already exists: ' outputfile(numel(exptMeta.datafolder):end)])
-    outputfile = strrep(outputfile,'.mat',['tr' num2str(data.hdr.TrialID) '.mat']);
-    disp(['saving freezing data to ' outputfile(numel(exptMeta.datafolder):end)])
-    save(outputfile, 'data')
+    warning(['Skipping - outputfile already exists: ' outputfile(numel(exptMeta.datafolder):end)])
+    continue  % to next file
   end
+    
+  data = ft_datatype_raw(data);
   
-  comptime(rn) = toc(st);
-  esttime = nanmean([esttime; comptime(rn)]);
+  disp(['saving freezing data to ' outputfile(numel(exptMeta.datafolder):end)])
+  save(outputfile, 'data')
+  
+  comptime(end+1) = toc(st);
 end   % for rn = 1:size(NewBatchOldFear_03sBinPercent,1)
 
 %% import operant behavioral data (barpressing or nosepoking)
@@ -239,8 +243,6 @@ else
   headers = struct('hdr',cell(size(listing)), ...   % original header
     'r',cell(size(listing)),'p',cell(size(listing)));   % matched to
   events = cell(size(exptMeta.ratT,1),numel(exptMeta.phases));  % plural for aggregate cells
-  comptime = nan(size(listing));
-  esttime = 18;   % nanmean(comptime);
   
   %% loop through each CSV file
   
@@ -264,11 +266,23 @@ else
     
     headers(fn).r = find(strncmp(erase(headers(fn).hdr.AnimalID,{'TEM','#',' ',','}), ...
       cellstr(num2str(exptMeta.ratT.ratnums)),3));
+    
+    if isempty(headers(fn).r)
+      disp(headers(fn).hdr)
+      headers(fn).r = find(exptMeta.ratT.ratnums == ...
+        input('Which rat ID does this header match?  (#, or 0 for none)  '));
+    end
+    
+    if isempty(headers(fn).r)
+      warning('skipping file - rat not identified')
+      continue  % to next file
+    end
+          
     headers(fn).p = find(strncmp([exptMeta.LFPfolder num2str(exptMeta.ratT.ratnums(headers(fn).r)) ...
       filesep headers(fn).hdr.Filename], exptMeta.nexfile(headers(fn).r,:,1), ...
       numel(exptMeta.LFPfolder)+19));   % match filenames
     
-    if isempty(headers(fn).p) && ~isempty(headers(fn).r)
+    if isempty(headers(fn).p)
       switch headers(fn).hdr.Filename
         case '091003_0000.plx, , '  % rat # left off
           headers(fn).r = 1; headers(fn).p = 1;
@@ -308,15 +322,10 @@ else
           end
       end
     end
-    if isempty(headers(fn).r) || isempty(headers(fn).p)
-      if strcmp(headers(fn).hdr.AnimalID,'340, , ')
-        % omitted rat (lost headcap during fear conditioning)
-        headers(fn).r = NaN;
-        headers(fn).p = NaN;
-        continue
-      end
+    if isempty(headers(fn).p)
       disp(headers(fn).hdr)
-      error('unable to identify file automatically')
+      warning('unable to identify file automatically')
+      keyboard
     end
     
     %% organize events by FieldTrip convention (see ft_read_event)
@@ -379,8 +388,7 @@ else
       end
     end
     
-    comptime(fn) = toc(st);
-    esttime = nanmean([esttime; comptime(fn)]);
+    comptime(end+1) = toc(st);
   end   % for each file in directory
   
   %% verify that all tones are accounted for
@@ -420,6 +428,7 @@ end
 
 %% clean up
 
+output = comptime;
 close(wb)
 
 end   % function
