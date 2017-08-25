@@ -426,7 +426,7 @@ else
   
 end
 
-%% parse aggregate event files into one event structure per trial per rat
+%% parse aggregate event files into one event structure per rat
 % with each operant behavior timestamp given relative to nearest tone
 
 for r = find(~exptMeta.ratT.excluded)'
@@ -437,26 +437,38 @@ for r = find(~exptMeta.ratT.excluded)'
       continue  % to next phase
     end
     if isstruct(events{r,p})
-      events{r,p} = sortrows(struct2table(events{r,p}),'timestamp');
+      events{r,p} = events(r,p);  % put inside a cell
     end
-    if iscell(events{r,p})
-      tmp = events{r,p};
-      for c = 1:numel(tmp)
-        if c > 2
-          warning('unexpected # of cells')
-          keyboard
-        end
-        tmp{c} = sortrows(struct2table(tmp{c}),'timestamp');
-      end
+    tmp = events{r,p};
+    for c = 1:numel(tmp)
+      tmp{c}.rat = deal(exptMeta.ratT.ratnums(r));
+      tmp{c}.phase = deal(exptMeta.phases{p});
+      tmp{c}.tonetrial = deal(0);
+      tmp{c} = sortrows(struct2table(tmp{c}),'timestamp');
+    end
       % add end of 1st cell + 1000s buffer to all samples & timestamps in 2nd cell
       tmp{2}.sample = tmp{1}.sample(end) + tmp{2}.sample + 1000*exptMeta.fsLFP;
       tmp{2}.timestamp = tmp{1}.timestamp(end) + tmp{2}.timestamp + 1000*exptMeta.fsSpk;
       events{r,p} = vertcat(tmp{:});
     end
-    for tr = 1:exptMeta.expected(p)
-      event = struct('type',cell(0,1), 'sample',cell(0,1), 'value',cell(0,1), ...
-        'offset',cell(0,1), 'duration',cell(0,1), 'timestamp',cell(0,1))
-      %%
+    
+    events{r,p}.type = categorical(events{r,p}.type);
+    catNames = categories(events{r,p}.type);
+    toneN = find(strncmpi(catNames,'tone',4));
+    if numel(toneN) ~= 1
+      warning('more or less than one event type matches "tone"')
+      keyboard
+    end
+    catCnt = countcats(events{r,p}.type);
+    if catCnt(toneN) ~= exptMeta.expected(p)
+      warning('tone count is different than expected for phase')
+      keyboard
+    end
+    toneEvt = events{r,p}(events{r,p}.type == catNames(toneN),:);
+    events{r,p}.tonetrial = ones(size(events{r,p},1),1);
+    for tr = 1:size(toneEvt,1)
+      events{r,p}.tonetrial(events{r,p}.timestamp - toneEvt.timestamp(tr) > ...
+        -75*exptMeta.fsSpk) = tr;
     end
   end
 end
