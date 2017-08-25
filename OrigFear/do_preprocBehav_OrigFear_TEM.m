@@ -236,8 +236,8 @@ end   % for rn = 1:size(NewBatchOldFear_03sBinPercent,1)
 outputfile = [exptMeta.datafolder 'preprocBehav' filesep 'AllRatsOperantEvents.mat'];
 
 if existfile_TEM(outputfile)
-  warning(['Skipping operant behavior because outputfile already exists: ' ...
-    newline outputfile(numel(exptMeta.datafolder):end)])
+  warning(['Loading operant behavior from file: ' outputfile(numel(exptMeta.datafolder):end)])
+  load(outputfile)  % to parse out into individual rats' event files
 else
   listing = dir([exptMeta.operantfolder '*.csv']);
   headers = struct('hdr',cell(size(listing)), ...   % original header
@@ -424,6 +424,41 @@ else
   disp(['saving events & headers to ' outputfile(numel(exptMeta.datafolder):end)])
   save(outputfile, 'events','headers')
   
+end
+
+%% parse aggregate event files into one event structure per trial per rat
+% with each operant behavior timestamp given relative to nearest tone
+
+for r = find(~exptMeta.ratT.excluded)'
+  for p = 1:3
+    if isempty(events{r,p})
+      warning(['no events found for rat ' num2str(exptMeta.ratT.ratnums(r)) ...
+        ', ' exptMeta.phases{p}])
+      continue  % to next phase
+    end
+    if isstruct(events{r,p})
+      events{r,p} = sortrows(struct2table(events{r,p}),'timestamp');
+    end
+    if iscell(events{r,p})
+      tmp = events{r,p};
+      for c = 1:numel(tmp)
+        if c > 2
+          warning('unexpected # of cells')
+          keyboard
+        end
+        tmp{c} = sortrows(struct2table(tmp{c}),'timestamp');
+      end
+      % add end of 1st cell + 1000s buffer to all samples & timestamps in 2nd cell
+      tmp{2}.sample = tmp{1}.sample(end) + tmp{2}.sample + 1000*exptMeta.fsLFP;
+      tmp{2}.timestamp = tmp{1}.timestamp(end) + tmp{2}.timestamp + 1000*exptMeta.fsSpk;
+      events{r,p} = vertcat(tmp{:});
+    end
+    for tr = 1:exptMeta.expected(p)
+      event = struct('type',cell(0,1), 'sample',cell(0,1), 'value',cell(0,1), ...
+        'offset',cell(0,1), 'duration',cell(0,1), 'timestamp',cell(0,1))
+      %%
+    end
+  end
 end
 
 %% clean up

@@ -25,13 +25,20 @@ end
 spectype  = 'piWav';
 wMult     = 1.5;
 
-%% define & check for inputfile
+%% list neural inputfiles
 
 listing = dir([exptMeta.datafolder 'tfRidge' filesep ...
   num2str(exptMeta.ratT.ratnums(r)) filesep '*_' ...  % wildcards allow for different naming conventions
   num2str(exptMeta.ratT.ratnums(r)) '*_' spectype '_' ...
   strrep(num2str(wMult),'.','_') 'x_tfRidge.mat']);
-inputfile = [];
+
+if numel(listing) ~= sum(exptMeta.expected(1:3))
+  warning('unexpected # of matching files - verify whether any are missing or duplicated')
+  keyboard
+end
+
+%% import operant data
+
 
 
 end
