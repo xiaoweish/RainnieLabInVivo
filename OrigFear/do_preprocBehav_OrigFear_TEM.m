@@ -27,11 +27,14 @@ trialinfo = [(1:exptMeta.expected(1))' ones(exptMeta.expected(1),1) ones(exptMet
 %% import 1st batch's freezing data from Excel files in 30s tone-triggered bins
 
 for r = find(~exptMeta.ratT.excluded)'
+  if r > 8
+    break   % out of for loop
+  end
   %% update waitbar
   
   st = tic;
   
-  waitbar(r/size(exptMeta.ratT,1), wb, ...
+  waitbar(r/8, wb, ...
     ['Importing freezing data for rat ' num2str(exptMeta.ratT.ratnums(r))])
   
   %% define & check for outputfile
@@ -56,34 +59,35 @@ for r = find(~exptMeta.ratT.excluded)'
   %% identify 30s export files for this rat
   
   for p = 1:3   % only phases w/ tones
-    inputfile = cell(1);
-    switch class(exptMeta.nexfile{r,p,1})
-      case 'double'   % empty set
-        continue  % to next phase
-      case 'char'   % one filename
-        inputfile{1} = [exptMeta.freezefolder ...
+    if r == 1 && p == 3
+      inputfile = {[exptMeta.freezefolder '200\200_091007_0000.xlsx']};
+      binsPerTone = 5;
+      data.time(data.trialinfo(:,3) == p) = repmat({-45:30:75},1,exptMeta.expected(p));
+    else
+      binsPerTone = 3;
+      inputfile = cell(1);
+      switch class(exptMeta.nexfile{r,p,1})
+        case 'double'   % empty set
+          continue  % to next phase
+        case 'char'   % one filename
+          inputfile{1} = [exptMeta.freezefolder ...
             exptMeta.nexfile{r,p,1}(numel(exptMeta.LFPfolder) + (1:19)) ...
             '_30s.xlsx'];
-      case 'cell'   % multiple filenames
-        for fn = 1:numel(exptMeta.nexfile{r,p,1})
-          inputfile{fn} = [exptMeta.freezefolder ...
-            exptMeta.nexfile{r,p,1}{fn}(numel(exptMeta.LFPfolder) + (1:19)) ...
-            '_30s.xlsx'];
-        end
-      otherwise
-        error('unexpected nexfile type')
+        case 'cell'   % multiple filenames
+          for fn = 1:numel(exptMeta.nexfile{r,p,1})
+            inputfile{fn} = [exptMeta.freezefolder ...
+              exptMeta.nexfile{r,p,1}{fn}(numel(exptMeta.LFPfolder) + (1:19)) ...
+              '_30s.xlsx'];
+          end
+        otherwise
+          error('unexpected nexfile type')
+      end
     end
     tr = 1;   % start w/ 1st tone per phase
     for fn = 1:numel(inputfile)
       if ~existfile_TEM(inputfile{fn})
-        if r > 8  % new batch, processed differently
-          warning(['freezing data file not found: ' ...
+        error(['freezing data file not found: ' ...
             inputfile{fn}(numel(exptMeta.freezefolder):end)])
-          break   % out of (fn) for loop
-        else
-          error(['freezing data file not found: ' ...
-            inputfile{fn}(numel(exptMeta.freezefolder):end)])
-        end
       end
       OldBatchOldFear_30sBinPercent = importFS30s_TEM(inputfile{fn});
       rn = 1;   % start w/ 1st row of table
@@ -93,12 +97,12 @@ for r = find(~exptMeta.ratT.excluded)'
           error('problem with trial assignment')
         end
         data.trial{trr} = ...
-          OldBatchOldFear_30sBinPercent.Percent(rn:rn+2);
+          OldBatchOldFear_30sBinPercent.Percent(rn:rn+binsPerTone-1);
         data.sampleinfo(trr,:) = [OldBatchOldFear_30sBinPercent.FromSecond(rn) ...
-          OldBatchOldFear_30sBinPercent.ToSecond(rn+2)] .* exptMeta.fsLFP;
-        tr = tr + 1; rn = rn + 3;   % move to next tone
+          OldBatchOldFear_30sBinPercent.ToSecond(rn+binsPerTone-1)] .* exptMeta.fsLFP;
+        tr = tr + 1; rn = rn + binsPerTone;   % move to next tone
       end   % for each tone
-    end   % for each file 
+    end   % for each file
   end   % for each phase
   
   %% check result & save

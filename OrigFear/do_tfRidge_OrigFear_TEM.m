@@ -159,8 +159,44 @@ for fn = 1:numel(listing)
             lgd.Position = lgd.Position + [-0.033 0.015 0 0];
           end
         end
+        tpax = subplot(numel(parameter)+2,3,param*3);
+        plot(stat.time(~tnan),paramchmat(:,param)); axis tight
+        tpax.FontSize = 8;
+        if stat.time(end) < 70  % assume this is a tone-triggered trial
+          tpax.XLabel.String = 'Time from Tone Onset (s)';
+          tpax.XTick = -60:15:60;
+        end
+        tpax.YLabel.String = parameter{param};
+        
+        % split at NaNs before calculating mean +/- std autocorr
+        noNaNchunks = {paramchmat(:,param)}; chunkn = 1;
+        while any(isnan(noNaNchunks{chunkn}))
+          noNaNchunks{chunkn} = noNaNchunks{chunkn}(...
+            find(~isnan(noNaNchunks{chunkn}),1,'first'):end);
+          if any(isnan(noNaNchunks{chunkn}))
+            noNaNchunks{chunkn+1} = noNaNchunks{chunkn}(...
+              find(isnan(noNaNchunks{chunkn}),1,'first'):end);
+            noNaNchunks{chunkn} = noNaNchunks{chunkn}(...
+              1:find(isnan(noNaNchunks{chunkn}),1,'first')-1);
+            chunkn = chunkn + 1;
+          end
+        end
+        acf = nan(t30 + 1, numel(noNaNchunks));
+        bounds = nan(2, numel(noNaNchunks));
+        for chunkn = 1:numel(noNaNchunks)
+          nlags = min([t30, numel(noNaNchunks{chunkn})-1]);
+          [acf(1:nlags+1,chunkn),~,bounds(:,chunkn)] = autocorr(noNaNchunks{chunkn}, nlags);
+        end
+        acfstd = nanstd(acf,0,2);
+        acf = nanmean(acf,2);
+        boundstd = nanstd(bounds(1,:));
+        bounds = nanmean(bounds(1,:));
         acax = subplot(numel(parameter)+2,3,param*3-1);
-        autocorr(paramchmat(:,param),t30); axis tight
+%         autocorr(paramchmat(:,param),t30); 
+        errorbar(0:t30,acf,acfstd); hold all;
+        errorbar([0 t30],[bounds bounds],[boundstd boundstd]);
+        errorbar([0 t30],[-bounds -bounds],[boundstd boundstd]);
+        axis tight
         acax.FontSize = 8;
         acax.XTick = linspace(0,t30,7);
         acax.XTickLabel = 0:5:30;
@@ -172,14 +208,6 @@ for fn = 1:numel(listing)
         else
           acax.Title = [];
         end
-        tpax = subplot(numel(parameter)+2,3,param*3);
-        plot(stat.time(~tnan),paramchmat(:,param)); axis tight
-        tpax.FontSize = 8;
-        if stat.time(end) < 70  % assume this is a tone-triggered trial
-          tpax.XLabel.String = 'Time from Tone Onset (s)';
-          tpax.XTick = -60:15:60;
-        end
-        tpax.YLabel.String = parameter{param};
       end
       spcax = subplot(numel(parameter)+2,3,numel(parameter)*3+1:(numel(parameter)+2)*3);  % figure;
       imagesc(freq.time,1:numel(freq.freq),10.*log10(squeeze(freq.powspctrm(ch,:,:))),clim);

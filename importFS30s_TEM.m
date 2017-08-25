@@ -28,7 +28,7 @@ end
 % If row start and end points are not specified, define defaults
 if nargin <= 3
   startRow = 5;
-  endRow = 56;
+  endRow = 99;
 end
 
 %% Import the data
