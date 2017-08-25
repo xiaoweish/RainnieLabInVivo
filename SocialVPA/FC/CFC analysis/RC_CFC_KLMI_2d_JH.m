@@ -22,8 +22,8 @@ trialswArt = cell(size(ratT,1),size(abbr,2)); % the ID trials with artifact
 
 for iR = 1:numel(ratT)
     
-    inputfile = [datafolder 'fcLFPTrialData_' ...
-        int2str(ratT.ratnums(iR)) 'Merged.mat'];
+    inputfile = [datafolder filesep 'fcLFPTrialData_clean' ...
+        int2str(ratT.ratnums(r)) '.mat'];
     
     if ~exist(inputfile,'file')
         error('inputfile does not exist');
