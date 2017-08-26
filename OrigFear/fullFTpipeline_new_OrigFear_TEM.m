@@ -12,18 +12,17 @@ SigProcSteps = {'piWav'};   %'coarseWav',,'sharpWav','4s_mtmfft','CFC','SFC'   %
 PostProcSteps = {'tfRidge'};   %'BDAmedian','smoothT','BLnorm',
 StatTestSteps = {};   %'RidgeVbehav','BlkCompare',
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
-inputArgs = {{},{2,true}};   % empty for piWav, wMult & plt for tfRidge,{1.5}
+inputArgs = {{},{1,true}};   % empty for piWav, wMult & plt for tfRidge,{1.5}
 
 % preallocate for error messages, computation time, and completion flags
 % per rat (or group) and step
 errlog = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
 % esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
-esttime = [1732, 1600];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedian & stats, est for tfRidge based on processing all piWav data
+esttime = [1732, 1323];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedian & stats, est for tfRidge based on processing all piWav data
 done = false(size(errlog));   done(exptMeta.ratT.excluded,:) = true;   % count as done
 done(size(exptMeta.ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
 done(:,1) = true;   % completed earlier
-done(1:4,2) = true;
 
 outputs = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 

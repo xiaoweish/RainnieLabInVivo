@@ -429,49 +429,94 @@ end
 %% parse aggregate event files into one event structure per rat
 % with each operant behavior timestamp given relative to nearest tone
 
+cntBDAtones = cell(size(exptMeta.ratT,1),1);
+
 for r = find(~exptMeta.ratT.excluded)'
+  cntBDAtones{r} = nan(sum(exptMeta.expected(1:3)),3);  % count behavior in 30s BDA tones
   for p = 1:3
     if isempty(events{r,p})
       warning(['no events found for rat ' num2str(exptMeta.ratT.ratnums(r)) ...
         ', ' exptMeta.phases{p}])
       continue  % to next phase
     end
+    
+    %% define & check for outputfile 
+    
+    outputfile = [exptMeta.datafolder 'preprocBehav' filesep ...
+      'ABETEvents' num2str(exptMeta.ratT.ratnums(r)) exptMeta.abbr{p} '.mat'];
+    
+    if existfile_TEM(outputfile)
+      warning(['Loading operant behavior from file: ' outputfile(numel(exptMeta.datafolder):end)])
+      load(outputfile)  % to count operant responses BDA tones
+    else
+    
+    %% reformat event data
+    
     if isstruct(events{r,p})
-      events{r,p} = events(r,p);  % put inside a cell
+      events{r,p} = events(r,p);  % put inside a cell to allow loop through cells
     end
     tmp = events{r,p};
+    priortones = 0;   % no prior tones in this phase
     for c = 1:numel(tmp)
-      tmp{c}.rat = deal(exptMeta.ratT.ratnums(r));
-      tmp{c}.phase = deal(exptMeta.phases{p});
-      tmp{c}.tonetrial = deal(0);
+      [tmp{c}.rat] = deal(exptMeta.ratT.ratnums(r));
+      [tmp{c}.phase] = deal(exptMeta.phases{p});
+      [tmp{c}.cell] = deal(c);
+      [tmp{c}.tonetrial] = deal(priortones + 1);  % beginning of each file is allocated to the trial of the next tone
       tmp{c} = sortrows(struct2table(tmp{c}),'timestamp');
+      toneEvts = find(contains(tmp{c}.type,'tone','IgnoreCase',true) & ...
+        ~contains(tmp{c}.type,'report','IgnoreCase',true));
+      for tn = 1:numel(toneEvts)
+        if priortones + tn > exptMeta.expected(p)
+          error('tone # is higher than expected for phase')
+        end
+        tmp{c}.tonetrial(tmp{c}.timestamp - tmp{c}.timestamp(toneEvts(tn)) > ...
+          -75*exptMeta.fsSpk) = priortones + tn;
+      end
+      priortones = priortones + tn;   % in case of another cell
     end
-      % add end of 1st cell + 1000s buffer to all samples & timestamps in 2nd cell
-      tmp{2}.sample = tmp{1}.sample(end) + tmp{2}.sample + 1000*exptMeta.fsLFP;
-      tmp{2}.timestamp = tmp{1}.timestamp(end) + tmp{2}.timestamp + 1000*exptMeta.fsSpk;
-      events{r,p} = vertcat(tmp{:});
-    end
+    event = vertcat(tmp{:});
     
-    events{r,p}.type = categorical(events{r,p}.type);
-    catNames = categories(events{r,p}.type);
-    toneN = find(strncmpi(catNames,'tone',4));
-    if numel(toneN) ~= 1
-      warning('more or less than one event type matches "tone"')
-      keyboard
+    %% make type categorical
+    
+    event.type = categorical(event.type);
+    
+    %% save event to file
+    
+    disp(['saving event to ' outputfile(numel(exptMeta.datafolder):end)])
+    save(outputfile, 'event')
+    
+    end   % if file already exists, load it
+    
+    %% count operant responses BDA tones
+    
+    evtTypes = categories(event.type);
+    operantType = find(contains(evtTypes,'response','IgnoreCase',true));
+    toneType = find(contains(evtTypes,'tone','IgnoreCase',true) & ...
+      ~contains(evtTypes,'report','IgnoreCase',true));
+    if numel(operantType) ~= 1 || numel(toneType) ~= 1
+      error('ambiguous event types')
     end
-    catCnt = countcats(events{r,p}.type);
-    if catCnt(toneN) ~= exptMeta.expected(p)
-      warning('tone count is different than expected for phase')
-      keyboard
-    end
-    toneEvt = events{r,p}(events{r,p}.type == catNames(toneN),:);
-    events{r,p}.tonetrial = ones(size(events{r,p},1),1);
-    for tr = 1:size(toneEvt,1)
-      events{r,p}.tonetrial(events{r,p}.timestamp - toneEvt.timestamp(tr) > ...
-        -75*exptMeta.fsSpk) = tr;
+    toneNdx = find(event.type == evtTypes{toneType});
+    
+    for tn = 1:exptMeta.expected(p)
+      trlNdx = event.tonetrial == tn;
+      if ~trlNdx(toneNdx)
+        error('the tone event is not included within its own trial')
+      end
+      tdiff = (event.timestamp - event.timestamp(toneNdx(tn))) ./ exptMeta.fsSpk;
+      cntBDAtones{r}(ismember(trialinfo,[tn 1 p],'rows'),:) = [...
+        sum(trlNdx & event.type == evtTypes{operantType} & tdiff > -30 & tdiff <= 0) ...
+        sum(trlNdx & event.type == evtTypes{operantType} & tdiff > 0 & tdiff <= 30) ...
+        sum(trlNdx & event.type == evtTypes{operantType} & tdiff > 30 & tdiff <= 60)];
     end
   end
 end
+
+%% save cntBDAtones
+  
+aggoutputfile = [exptMeta.datafolder 'preprocBehav' filesep 'AllRatsBDAtones.mat'];
+disp(['saving cntBDAtones to ' aggoutputfile(numel(exptMeta.datafolder):end)])
+save(aggoutputfile,'cntBDAtones')
 
 %% clean up
 
