@@ -106,64 +106,6 @@ for b = 1:numel(exptMeta.blksof7names)
     end
       
     freq{tr} = rmvlargefields_TEM(inputfile);
-    
-      
-    end
-    
-    %% check for NaNs
-    
-    if any(isnan(freq{tr}.powspctrm(:))) && ... 	% when there are any NaNs, but it's
-        ~(tn == 12 && (r == 1 || r == 9))   % not either of these known exceptions
-      warning('NaNs in converted powspctrm')
-      figure; plotFTmatrix_TEM(struct('zlim','zeromax'),freq{tr})
-      keyboard  % pause to verify
-    end
-    
-    %% replace acq powspctrm time/freq bins including shock artifact w/ NaNs
-    
-    if b == 2
-      maxbadt = freq{tr}.time > 29 & freq{tr}.time < 34;   % so random noise far from shock won't be included in artifact
-      minbadt = freq{tr}.time > 29.5 & freq{tr}.time < 30;   % actual shock time
-      % take median across channels of median across frequencies, omitting NaNs so
-      % we can see what's going on (i.e., clipping) in higher frequencies while
-      % lower are still masked, base threshold on outliers outside of any masking
-      medianPow = squeeze(median(median(freq{tr}.powspctrm,1,'omitnan'),2,'omitnan'));
-      [muhat,sigmahat] = normfit(medianPow(~maxbadt));
-      NonShkPowRange = [muhat - 4*sigmahat, muhat + 4*sigmahat];
-      badt = minbadt(:) | (maxbadt(:) & (medianPow(:) < NonShkPowRange(1) | ...
-        medianPow(:) > NonShkPowRange(2)));
-      % fig = figure; fig.WindowStyle = 'docked'; hold all;
-      % plot(freq{tr}.time(~badt),medianPow(~badt),'b.',freq{tr}.time(badt),medianPow(badt),'r+')
-      SSbadt = [find(badt,1,'first') find(badt,1,'last')];  % start stop samples
-      if (diff(SSbadt)+1)/sum(badt) >= 2  % more than 1/2 of this time is not really artifact
-        warning('discontinuity in detected clipping artifact')
-        keyboard  % decide how to deal with this
-      end
-      for f = 1:numel(freq{tr}.freq)   % lower freqs set maxbadt for higher
-        artStart = nearest(freq{tr}.time,freq{tr}.time(SSbadt(1)) - wavlen(f)/2);
-        artEnd = nearest(freq{tr}.time,freq{tr}.time(SSbadt(2)) + wavlen(f)/2);
-        freq{tr}.powspctrm(:,f,artStart:artEnd) = NaN;
-      end
-    end
-    
-    %% reduce time axis to 3s windows shifting by 0.3s
-    
-    
-    
-    %     %% plot wavelet spectrograms
-    %
-    %     cfg = [];
-    %     cfg.layout        = [exptMeta.configfolder 'layout_' exptMeta.ratT.MWA{r} '_' exptMeta.ratT.side{r} '.mat'];
-    %     cfg.comment       = [exptMeta.stimuli{1} num2str(tn) 'of' exptMeta.phases{p}];
-    %     cfg.showscale     = 'no';
-    %     cfg.feedback      = 'no';
-    %     cfg.parameter     = 'powspctrm';
-    %     cfg.baseline      = [-inf -freq{tr}.cfg.wavlen(1)];
-    %     cfg.baselinetype  = 'db';
-    %     cfg.zlim          = [-10 10];
-    %     cfg.colormap      = jet;
-    %     fig = figure(sum(exptMeta.expected(1:(p-1)))+tn); clf; fig.WindowStyle = 'docked';
-    %     ft_multiplotTFR(cfg,freq{tr})
   end
   
   %% make sure all trials' data were prepared
@@ -197,7 +139,7 @@ for b = 1:numel(exptMeta.blksof7names)
   cfg.parameter         = 'powspctrm';
   
   % regress spectrogram of each tone with BSR to the *NEXT* tone
-  cfg.design  = BSR(tones(~omit) + 1 + sum(exptMeta.expected(1:p-1)));
+  cfg.design  = BSR(sum(exptMeta.expected(1:p-1)) + tones(~omit) + 1);
   cfg.ivar    = 1;  % uvar = ivar (between-UO)
   
   cfg.outputfile  = [exptMeta.datafolder 'SpecBehavRegr' filesep ...
@@ -219,10 +161,13 @@ for b = 1:numel(exptMeta.blksof7names)
   else
     waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(freq,1)), wb, ...
       ['Running ' erase(cfg.statistic,'ft_statfun_') ' on ' exptMeta.blksof7names{b} ...
-      ' ' spectype ' vs. behavior for rat #' num2str(exptMeta.ratT.ratnums(r))]);
+      ' ' spectype ' vs. next trial BSR for rat #' num2str(exptMeta.ratT.ratnums(r))]);
     
     stat = ft_freqstatistics(cfg, freq{~omit});
   end
+  
+  warning('stopped updating code here')
+  keyboard
   
   %% print & plot (top 10/nearly) significant correlations of spectrograms & trl#s
   
