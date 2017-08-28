@@ -52,12 +52,13 @@ for fn = 1:numel(listing)
   
   % dB converted version:
   outputfile1 = replace(inputfile, exptMeta.phases, exptMeta.abbr);
-  outputfile1 = strrep(outputfile1,'waveletTFAfourier',[spectype 'TFApow_dB']);
+  outputfile1 = strrep(outputfile1,'_raw_','_raw');
+  outputfile1 = strrep(outputfile1,'waveletTFAfourier',[spectype 'TFAdBpow']);
   
   % time-smoothed version:
   outputfile2 = strrep(outputfile1,[filesep spectype filesep],...
     [filesep 'smoothT' filesep]);   % change folder and filename
-  outputfile2 = strrep(outputfile2, '.mat', ['_smoothT_' ...
+  outputfile2 = strrep(outputfile2, '.mat', ['_smoothT' ...
     strrep(num2str(twin),'.','_') 'x' strrep(num2str(tshift),'.','_') '.mat']);
   
   if existfile_TEM(outputfile2)

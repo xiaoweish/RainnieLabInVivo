@@ -92,8 +92,8 @@ for b = 1:numel(exptMeta.blksof7names)
     tn = tones(tr);   % trial # within phase
     
     inputfile = [exptMeta.datafolder 'smoothT' filesep num2str(exptMeta.ratT.ratnums(r)) ...
-      filesep exptMeta.stimuli{1} num2str(tn) 'of' exptMeta.abbr{p} '_raw_' ...
-      num2str(exptMeta.ratT.ratnums(r)) spectype 'TFApow_dB_smoothT_' ...
+      filesep exptMeta.stimuli{1} num2str(tn) 'of' exptMeta.abbr{p} '_raw' ...
+      num2str(exptMeta.ratT.ratnums(r)) spectype 'TFAdBpow_smoothT' ...
       strrep(num2str(twin),'.','_') 'x' strrep(num2str(tshift),'.','_') '.mat'];   
     
     %% load dB transformed & time-smoothed inputfile, if it exists
@@ -111,13 +111,17 @@ for b = 1:numel(exptMeta.blksof7names)
     
     if sum(isnan(freq{tr}.powspctrm(:)))/numel(freq{tr}.powspctrm(:)) > .25
       warning('Too many NaNs in powspctrm - omit?')
-      figure; plotFTmatrix_TEM([],freq{tr})
+      figure('Name',[exptMeta.blksof7names{b} num2str(tr)]); 
+      plotFTmatrix_TEM([],freq{tr}); 
       keyboard  % freq{tr} = [];
     end
+    
   end
+  comptime(b,1) = toc(st);
 
   %% make sure all trials' data were prepared
   
+  st = tic;
   omit = cellfun(@isempty,freq);
   if sum(omit) > 1 || sum(~omit) < 5
     warning([exptMeta.blksof7names{b} ' only has ' num2str(sum(~omit)) ' trials'])
@@ -143,7 +147,7 @@ for b = 1:numel(exptMeta.blksof7names)
   cfg.tail              = 0;
   cfg.clustertail       = 0;
   cfg.alpha             = 0.025;
-  cfg.numrandomization  = 500;
+  cfg.numrandomization  = 1000;
   cfg.neighbours        = neighbours;
   cfg.parameter         = 'powspctrm';
   
@@ -159,7 +163,7 @@ for b = 1:numel(exptMeta.blksof7names)
   
   cfg.outputfile  = [exptMeta.datafolder 'SpecBehavRegr' filesep ...
     num2str(exptMeta.ratT.ratnums(r)) filesep exptMeta.blksof7names{b} ...
-    '_raw_' num2str(exptMeta.ratT.ratnums(r)) spectype '_vs_NextTrlBSR_stat' ...
+    inputfile(strfind(inputfile,'_raw'):end-4) '_vs_NextTrlBSR_stat' ...
     erase(cfg.statistic,'ft_statfun') '.mat'];
   if isfield(cfg,'clusterthreshold') && ...
       strcmp(cfg.clusterthreshold,'nonparametric_individual')
@@ -168,20 +172,18 @@ for b = 1:numel(exptMeta.blksof7names)
   if isfield(cfg,'orderedstats') && istrue(cfg.orderedstats)
     cfg.outputfile = strrep(cfg.outputfile,'.mat','_ordered.mat');
   end
-  comptime(b,1) = toc(st);
   
   %% run stat test
 
   if existfile_TEM(cfg.outputfile)
     stat = rmvlargefields_TEM(cfg.outputfile);
   else
-    st = tic;
     waitbar((b-2/3)/numel(exptMeta.blksof7names), wb, ...
       ['Running ' erase(cfg.statistic,'ft_statfun_') ' on ' exptMeta.blksof7names{b} ...
       ' ' spectype ' vs. next trial BSR for rat #' num2str(exptMeta.ratT.ratnums(r))]);
     
     stat = ft_freqstatistics(cfg, freq{~omit});
-    comptime(b,2) = toc(st);
+    comptime(b,2) = toc(st);  % record time only if stats were calculated, not just loaded
   end
   
   %% print & plot (top 10/nearly) significant correlations of spectrograms & BSR
