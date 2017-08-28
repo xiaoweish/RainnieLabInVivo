@@ -1,8 +1,8 @@
-function [output] = do_SpecBehavRegr_OrigFear_TEM( spectype, r )
+function [output] = do_SpecBehavRegr_OrigFear_TEM( spectype, r, twin, tshift )
 % DO_SPECBEHAVREGR_ORIGFEAR_TEM tests 4 linear trends btwn spcgrm & behaviors
 %
 %   This function is for within-subject visualization & stats using
-%   ft_statfun_indepsamplesregrT on any spectrograms (specified by spectype).
+%   ft_statfun_indepsamplesregrT on any spectrograms (specified by input vars).
 %
 %   Depends on global variables defined in info_origfear.
 %
@@ -19,6 +19,8 @@ if isempty(exptMeta);   info_origfear;   end
 if nargin == 0  % like when I just hit "Run and Time" in the Editor tab
   spectype  = 'piWav';  % close to FT default wavelet params, but using pi for integer # of cycles, etc.
   r         = 1;        % poster rat
+  twin      = 6;        % length of time windows (s)
+  tshift    = 3;        % shifting by this size step (s)
 end
 
 %% create waitbar
@@ -64,16 +66,14 @@ BSR(isnan(BSR)) = 1;
 % if operant behavior increases in response to tone, consider it no suppression
 BSR(BSR < 0) = 0;
 
-%% loop through 6 blocks:  begin & end of each recording
+%% loop through blocks:  begin & end of each recording (minus last tone of each)
 % run each block all the way through, then clear memory to avoid overload
 
-comptime  = nan(numel(exptMeta.blksof7names),1);
-esttime   = 1200;     % estimated comptime (s) per block
-% esttime = nanmean(comptime,1);  % average of past calculations
+comptime  = nan(numel(exptMeta.blksof7names),3);  % 3 steps: prep data, stats, & plot
 
 for b = 1:numel(exptMeta.blksof7names)
-  starttime = tic;
-  waitbar(b/numel(exptMeta.blksof7names), wb, ['Preparing ' ...
+  st = tic;
+  waitbar((b-1)/numel(exptMeta.blksof7names), wb, ['Preparing ' ...
     exptMeta.blksof7names{b} ' ' spectype ' specs for regrT analysis']);
   
   p = ceil(b/2);  % convert block to phase
@@ -91,14 +91,14 @@ for b = 1:numel(exptMeta.blksof7names)
     
     tn = tones(tr);   % trial # within phase
     
-    inputfile = [exptMeta.datafolder spectype filesep num2str(exptMeta.ratT.ratnums(r)) ...
+    inputfile = [exptMeta.datafolder 'smoothT' filesep num2str(exptMeta.ratT.ratnums(r)) ...
       filesep exptMeta.stimuli{1} num2str(tn) 'of' exptMeta.abbr{p} '_raw_' ...
       num2str(exptMeta.ratT.ratnums(r)) spectype 'TFApow_dB_smoothT_' ...
       strrep(num2str(twin),'.','_') 'x' strrep(num2str(tshift),'.','_') '.mat'];   
     
     %% load dB transformed & time-smoothed inputfile, if it exists
     
-    if ~existfile_TEM(inputfile1)
+    if ~existfile_TEM(inputfile)
       warning(['Skipping tone ' num2str(tn) ' of ' exptMeta.phases{p} ...
         ' because inputfile (' inputfile(numel(exptMeta.datafolder):end) ...
         ') was not found.'])
@@ -106,21 +106,30 @@ for b = 1:numel(exptMeta.blksof7names)
     end
       
     freq{tr} = rmvlargefields_TEM(inputfile);
+    
+    %% check for excessive NaNs
+    
+    if sum(isnan(freq{tr}.powspctrm(:)))/numel(freq{tr}.powspctrm(:)) > .25
+      warning('Too many NaNs in powspctrm - omit?')
+      figure; plotFTmatrix_TEM([],freq{tr})
+      keyboard  % freq{tr} = [];
+    end
   end
-  
+
   %% make sure all trials' data were prepared
   
   omit = cellfun(@isempty,freq);
   if sum(omit) > 1 || sum(~omit) < 5
     warning([exptMeta.blksof7names{b} ' only has ' num2str(sum(~omit)) ' trials'])
     if sum(~omit) == 0
-      warning(['skipping ' exptMeta.blksof7names{b} ' for rat # ' num2str(exptMeta.ratT.ratnums(r))])
+      warning(['skipping ' exptMeta.blksof7names{b} ' for rat # ' ...
+        num2str(exptMeta.ratT.ratnums(r))])
       continue  % to next block
     end
-    keyboard
+    keyboard  % figure out why, skip if < 3 good trials
   end
   
-  %% define & check for outputfile
+  %% define parameters of stat test & name outputfile
   
   cfg = [];
   cfg.statistic         = 'ft_statfun_indepsamplesregrT';
@@ -140,11 +149,17 @@ for b = 1:numel(exptMeta.blksof7names)
   
   % regress spectrogram of each tone with BSR to the *NEXT* tone
   cfg.design  = BSR(sum(exptMeta.expected(1:p-1)) + tones(~omit) + 1);
+  if numel(unique(cfg.design)) < 3
+    warning(['skipping ' exptMeta.blksof7names{b} ...
+      ' because of < 3 unique behavioral values'])
+    continue  % to next block
+  end
+  
   cfg.ivar    = 1;  % uvar = ivar (between-UO)
   
   cfg.outputfile  = [exptMeta.datafolder 'SpecBehavRegr' filesep ...
     num2str(exptMeta.ratT.ratnums(r)) filesep exptMeta.blksof7names{b} ...
-    '_raw_' num2str(exptMeta.ratT.ratnums(r)) spectype 'vNextTrlBSR_stat' ...
+    '_raw_' num2str(exptMeta.ratT.ratnums(r)) spectype '_vs_NextTrlBSR_stat' ...
     erase(cfg.statistic,'ft_statfun') '.mat'];
   if isfield(cfg,'clusterthreshold') && ...
       strcmp(cfg.clusterthreshold,'nonparametric_individual')
@@ -153,28 +168,29 @@ for b = 1:numel(exptMeta.blksof7names)
   if isfield(cfg,'orderedstats') && istrue(cfg.orderedstats)
     cfg.outputfile = strrep(cfg.outputfile,'.mat','_ordered.mat');
   end
+  comptime(b,1) = toc(st);
   
   %% run stat test
 
   if existfile_TEM(cfg.outputfile)
     stat = rmvlargefields_TEM(cfg.outputfile);
   else
-    waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(freq,1)), wb, ...
+    st = tic;
+    waitbar((b-2/3)/numel(exptMeta.blksof7names), wb, ...
       ['Running ' erase(cfg.statistic,'ft_statfun_') ' on ' exptMeta.blksof7names{b} ...
       ' ' spectype ' vs. next trial BSR for rat #' num2str(exptMeta.ratT.ratnums(r))]);
     
     stat = ft_freqstatistics(cfg, freq{~omit});
+    comptime(b,2) = toc(st);
   end
   
-  warning('stopped updating code here')
-  keyboard
+  %% print & plot (top 10/nearly) significant correlations of spectrograms & BSR
   
-  %% print & plot (top 10/nearly) significant correlations of spectrograms & trl#s
-  
-  waitbar(sum(comptime(:),'omitnan')/sum(esttime.*size(freq,1)), wb, ...
-    ['Plotting results of ' stat.cfg.statistic ' on ' exptMeta.blksof7names{b} ...
-    ' wavelet spectrograms for rat #' num2str(exptMeta.ratT.ratnums(r))]);
-  
+  st = tic;
+  waitbar((b-1/3)/numel(exptMeta.blksof7names), wb, ...
+      ['Running ' erase(cfg.statistic,'ft_statfun_') ' on ' exptMeta.blksof7names{b} ...
+      ' ' spectype ' vs. next trial BSR for rat #' num2str(exptMeta.ratT.ratnums(r))]);
+    
   pos = [];
   if isempty(stat.posclusters)
     pos.n = 0;
@@ -194,7 +210,7 @@ for b = 1:numel(exptMeta.blksof7names)
   bestch = zeros(pos.n+neg.n+2,1);
   disp([newline 'Found clusters with significant positive (' ...
     num2str(pos.n) ') and negative (' num2str(neg.n) ')' newline ...
-    'correlations with trial #s within ' exptMeta.blksof7names{b} newline])
+    'correlations with next trial BSR within ' exptMeta.blksof7names{b} newline])
   
   cfg =[];
   cfg.layout = [exptMeta.configfolder 'layout_' exptMeta.ratT.MWA{r} '_' exptMeta.ratT.side{r} '.mat'];
@@ -205,7 +221,7 @@ for b = 1:numel(exptMeta.blksof7names)
   
   %% visualize positive correlation clusters
   
-  for n = 1:(pos.n + 1)  % may plot one that's not considered significant
+  for n = 1:(pos.n + 1) % may plot one that's not considered significant
     if n > 10 || numel(pos.I) < n
       break  % out of for loop
     end
@@ -216,43 +232,40 @@ for b = 1:numel(exptMeta.blksof7names)
     ch = unique(ch); f = unique(f); t = unique(t);  % have to use a block around these, rather than individual pixels, due to memory issues
     frange = [stat.freq(min(f)) stat.freq(max(f))];
     trange = [stat.time(min(t)) stat.time(max(t))];
-    trlns = nan(1,size(freq,2));
-    clustpowpertrl = nan(numel(I),size(freq,2));   % aggregate cluster power over trials
-    for tr = find(~cellfun(@isempty,freq(:)))
-      trlns(tr) = freq{tr}.trialinfo(1,1);
+    clustpowpertrl = nan(numel(I),numel(freq));   % aggregate cluster power over trials
+    for tr = find(~omit)'
       clustpowpertrl(:,tr) = freq{tr}.powspctrm(I);
     end
-    clustpowpertrl(:,isnan(trlns)) = [];
-    trlns(isnan(trlns)) = [];
+    clustpowpertrl(:,omit) = [];
     
     fig = figure(b*100+n); clf; fig.WindowStyle = 'docked';
     fig.PaperPositionMode = 'auto';
-    % plot mean +/- std across trials for each chan/freq/timebin w/in cluster
+    % plot next trl BSR vs. mean +/- std for each chan/freq/timebin w/in cluster
     subplot(1,2,1); hold all
-    X = repmat(trlns,size(clustpowpertrl,1),1);
+    X = repmat(stat.cfg.design,size(clustpowpertrl,1),1);
     CC = corrcoef(X(:), clustpowpertrl(:));
     [pc,ErrorEst] = polyfit(X(:), clustpowpertrl(:), 3);   % fit cubic model
-    pop_fit = polyval(pc,trlns,ErrorEst);
-    plot(X(:),clustpowpertrl(:),'+', trlns,mean(clustpowpertrl),'-', ...
-      trlns,pop_fit,'-');
-    axis tight
+    pop_fit = polyval(pc, stat.cfg.design, ErrorEst);
+    plot(X(:),clustpowpertrl(:),'+', stat.cfg.design,mean(clustpowpertrl),'-', ...
+      stat.cfg.design,pop_fit,'-');
+    axis tight; xlabel('BSR in response to *NEXT* Tone'); ylabel('Power (dB)');
     legend({'chan/time/freq bins','mean per trial','cubic fit'}, ...
       'Location','Best')
     
     title([strjoin(stat.label(ch)) newline ...
-      'have significant (p = ' num2str(stat.posclusters(cI).prob) ...
-      ') positive correlations (overall coeff = ' num2str(CC(2)) ')' newline ...
+      'powspctrms are positively correlated with next trial BSR within ' ...
+      exptMeta.blksof7names{b} newline ...
       'at ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz, from ' ...
-      num2str(trange(1)) ' - ' num2str(trange(2)) ' s' newline ...
-      'with trial #s within ' exptMeta.blksof7names{b} ':'])
+      num2str(trange(1)) ' - ' num2str(trange(2)) ' s, (p = ' ...
+      num2str(stat.posclusters(cI).prob) ', overall coeff = ' num2str(CC(2)) ')'])
     
     % plot topographic extent of change in this time-freq cluster
     cfg.ylim = frange; cfg.xlim = trange;
     subplot(1,2,2);
     ft_topoplotER(cfg,stat);
     
-    print([figurefolder 'PosWavPowerCorr' num2str(n) exptMeta.blksof7names{b} '_raw_' ...
-      num2str(exptMeta.ratT.ratnums(r)) 'stat_indepsamplesregrT_NPindiv_ordered'], ...
+    print([exptMeta.figurefolder 'PosCorr' num2str(n) ...
+      stat.cfg.outputfile(find(stat.cfg.outputfile == filesep,1,'last')+1:end-4)], ...
       '-dpng','-r0')
     %     close(fig)
   end
@@ -270,43 +283,42 @@ for b = 1:numel(exptMeta.blksof7names)
     ch = unique(ch); f = unique(f); t = unique(t);  % have to use a block around these, rather than individual pixels, due to memory issues
     frange = [stat.freq(min(f)) stat.freq(max(f))];
     trange = [stat.time(min(t)) stat.time(max(t))];
-    trlns = nan(1,size(freq,2));
-    clustpowpertrl = nan(numel(I),size(freq,2));   % aggregate cluster power over trials
-    for tr = find(~cellfun(@isempty,freq(:)))
+    trlns = nan(1,numel(freq));
+    clustpowpertrl = nan(numel(I),numel(freq));   % aggregate cluster power over trials
+    for tr = find(~cellfun(@isempty,freq))'
       trlns(tr) = freq{tr}.trialinfo(1,1);
       clustpowpertrl(:,tr) = freq{tr}.powspctrm(I);
     end
     clustpowpertrl(:,isnan(trlns)) = [];
-    trlns(isnan(trlns)) = [];
     
-    fig = figure(b*100+n); clf; fig.WindowStyle = 'docked';
+    fig = figure(b*110+n); clf; fig.WindowStyle = 'docked';
     fig.PaperPositionMode = 'auto';
-    % plot mean +/- std across trials for each chan/freq/timebin w/in cluster
+    % plot next trl BSR vs. mean +/- std for each chan/freq/timebin w/in cluster
     subplot(1,2,1); hold all
-    X = repmat(trlns,size(clustpowpertrl,1),1);
+    X = repmat(stat.cfg.design,size(clustpowpertrl,1),1);
     CC = corrcoef(X(:), clustpowpertrl(:));
     [pc,ErrorEst] = polyfit(X(:), clustpowpertrl(:), 3);   % fit cubic model
-    pop_fit = polyval(pc,trlns,ErrorEst);
-    plot(X(:),clustpowpertrl(:),'+', trlns,mean(clustpowpertrl),'-', ...
-      trlns,pop_fit,'-');
-    axis tight
+    pop_fit = polyval(pc, stat.cfg.design, ErrorEst);
+    plot(X(:),clustpowpertrl(:),'+', stat.cfg.design,mean(clustpowpertrl),'-', ...
+      stat.cfg.design,pop_fit,'-');
+    axis tight; xlabel('BSR in response to *NEXT* Tone'); ylabel('Power (dB)');
     legend({'chan/time/freq bins','mean per trial','cubic fit'}, ...
       'Location','Best')
     
     title([strjoin(stat.label(ch)) newline ...
-      'have significant (p = ' num2str(stat.negclusters(cI).prob) ...
-      ') negative correlations (overall coeff = ' num2str(CC(2)) ')' newline ...
+      'powspctrms are negatively correlated with next trial BSR within ' ...
+      exptMeta.blksof7names{b} newline ...
       'at ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz, from ' ...
-      num2str(trange(1)) ' - ' num2str(trange(2)) ' s' newline ...
-      'with trial #s within ' exptMeta.blksof7names{b} ':'])
+      num2str(trange(1)) ' - ' num2str(trange(2)) ' s, (p = ' ...
+      num2str(stat.negclusters(cI).prob) ', overall coeff = ' num2str(CC(2)) ')'])
     
     % plot topographic extent of change in this time-freq cluster
     cfg.ylim = frange; cfg.xlim = trange;
     subplot(1,2,2);
     ft_topoplotER(cfg,stat);
     
-    print([figurefolder 'NegWavPowerCorr' num2str(n) exptMeta.blksof7names{b} '_raw_' ...
-      num2str(exptMeta.ratT.ratnums(r)) 'stat_indepsamplesregrT_NPindiv_ordered'], ...
+    print([exptMeta.figurefolder 'NegCorr' num2str(n) ...
+      stat.cfg.outputfile(find(stat.cfg.outputfile == filesep,1,'last')+1:end-4)], ...
       '-dpng','-r0')
     %     close(fig)
   end
@@ -323,15 +335,15 @@ for b = 1:numel(exptMeta.blksof7names)
   cfg.maskstyle       = 'outline';
   cfg.feedback        = 'no';
   plotFTmatrix_TEM(cfg,stat);
-  title(['Correlations with ' exptMeta.blksof7names{b} ' Trial #s'])
+  title(['Correlations with ' exptMeta.blksof7names{b} ' next trial BSR'])
   
   fig.PaperPositionMode = 'auto';
-  print([figurefolder 'WavPowerCorrSpectrogram_' exptMeta.blksof7names{b} '_raw_' ...
-    num2str(exptMeta.ratT.ratnums(r)) 'stat_indepsamplesregrT_NPindiv_ordered'], ...
+  print([exptMeta.figurefolder 'CorrSpectrogram_' ...
+    stat.cfg.outputfile(find(stat.cfg.outputfile == filesep,1,'last')+1:end-4)], ...
     '-dpng','-r0')
   %   close(fig)
   
-  comptime(b) = toc(starttime);
+  comptime(b,3) = toc(st);
 end   % for each block
 
 %% clean up

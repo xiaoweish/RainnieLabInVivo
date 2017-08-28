@@ -8,11 +8,11 @@ wb = waitbar(0,'Initializing...');   % will display progress through loop
 info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 
 PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
-SigProcSteps = {'piWav'};   %'coarseWav',,'sharpWav','4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
+SigProcSteps = {'piWav'};   %'coarseWav','medWav','sharpWav','4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
 PostProcSteps = {'smoothT'};   %'BDAmedian','smoothT','BLnorm',
-StatTestSteps = {};   %'RidgeVbehav','BlkCompare',
+StatTestSteps = {};   %'SpecBehavRegr','RidgeVbehav','BlkCompare',
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
-inputArgs = {{},{6 3}};   % empty for piWav, wMult & plt for tfRidge: {1.5,true}
+inputArgs = {{},{6 3}};   % empty for piWav, twin & tshift for smoothT, wMult & plt for tfRidge: {1.5,true}
 
 % preallocate for error messages, computation time, and completion flags
 % per rat (or group) and step
@@ -23,7 +23,7 @@ esttime = [1732, 1740];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedi
 done = false(size(errlog));   done(exptMeta.ratT.excluded,:) = true;   % count as done
 done(size(exptMeta.ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
 done(:,1) = true;   % completed earlier
-% done(1:8,2) = true;
+done(1,2) = true;
 
 outputs = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 
