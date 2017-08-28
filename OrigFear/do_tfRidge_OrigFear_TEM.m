@@ -166,8 +166,10 @@ for fn = 1:numel(listing)
         plot(stat.time(~tnan),paramchmat(:,param)); axis tight
         tpax.FontSize = 8;
         if stat.time(end) < 70  % assume this is a tone-triggered trial
-          tpax.XLabel.String = 'Time from Tone Onset (s)';
           tpax.XTick = -60:15:60;
+          if param == numel(parameter)
+            tpax.XLabel.String = 'Time from Tone Onset (s)';
+          end
         end
         tpax.YLabel.String = parameter{param};
         
@@ -205,13 +207,13 @@ for fn = 1:numel(listing)
         acax.FontSize = 8;
         acax.XTick = linspace(0,t30,7);
         acax.XTickLabel = 0:5:30;
-        acax.XLabel.String = 'Lag (s)';
+        if param == numel(parameter)
+          acax.XLabel.String = 'Lag (s)';
+        end
         acax.YLabel.String = 'AutoCorr';
         if param == 1
           acax.Title.String = strrep(figfiles(numel(exptMeta.figurefolder)+1:end-7),...
             '_',' ');
-        else
-          acax.Title = [];
         end
       end
       spcax = subplot(numel(parameter)+2,3,numel(parameter)*3+1:(numel(parameter)+2)*3);  % figure;

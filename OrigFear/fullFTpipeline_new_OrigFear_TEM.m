@@ -9,20 +9,21 @@ info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 
 PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
 SigProcSteps = {'piWav'};   %'coarseWav',,'sharpWav','4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
-PostProcSteps = {'tfRidge'};   %'BDAmedian','smoothT','BLnorm',
+PostProcSteps = {'smoothT'};   %'BDAmedian','smoothT','BLnorm',
 StatTestSteps = {};   %'RidgeVbehav','BlkCompare',
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
-inputArgs = {{},{1,true}};   % empty for piWav, wMult & plt for tfRidge,{1.5}
+inputArgs = {{},{30 3}};   % empty for piWav, wMult & plt for tfRidge: {1.5,true}
 
 % preallocate for error messages, computation time, and completion flags
 % per rat (or group) and step
 errlog = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
 % esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
-esttime = [1732, 1323];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedian & stats, est for tfRidge based on processing all piWav data
+esttime = [1732, 1740];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedian & stats, est for tfRidge based on processing all piWav data
 done = false(size(errlog));   done(exptMeta.ratT.excluded,:) = true;   % count as done
 done(size(exptMeta.ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
 done(:,1) = true;   % completed earlier
+% done(1:8,2) = true;
 
 outputs = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 
@@ -54,11 +55,11 @@ for r = find(~exptMeta.ratT.excluded)'
           disp('The 10 most recently modified are:')
         end
         disp([{listing(I).name}', {listing(I).date}'])
-        done(r,s) = strcmp('Yes',questdlg('Is this step complete?'));
-        if done(r,s)
-          errlog{r,s} = ['user marked complete:  ' msg];
-          continue  % to next step
-        end
+%         done(r,s) = strcmp('Yes',questdlg('Is this step complete?'));
+%         if done(r,s)
+%           errlog{r,s} = ['user marked complete:  ' msg];
+%           continue  % to next step
+%         end
       end   % if numel(listing) > 0
     else  % i.e., if ~exist(outputfolder,'dir')
       mkdir(outputfolder)
