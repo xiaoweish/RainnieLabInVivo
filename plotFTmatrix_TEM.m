@@ -217,8 +217,7 @@ if numel(cfg.tticks) < 3
     if ~isfield(cfg,'tlabel')
       cfg.tlabel = 'Time from Tone Onset (s)';
     end
-    t = gcd(round(freq.time(end),3,'significant'), ...
-      round(-freq.time(1),3,'significant'));  % might be stimulus duration
+    t = gcd(round(freq.time(end)), round(-freq.time(1)));  % might be stimulus duration
     if range(freq.time)/t < (nticks(2) - 1)  % should also be a tick
       if range(freq.time)/t < (nticks(1) - 1)
         td = floor(t/(range(freq.time)/(nticks(2) - 1)));

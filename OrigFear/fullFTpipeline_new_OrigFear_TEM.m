@@ -19,12 +19,12 @@ inputArgs = {{},{15 1.5},{15 1.5}};   % empty for piWav, twin & tshift for smoot
 errlog = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
 % esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
-esttime = [1732, 830, 1360];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedian & stats, est for tfRidge based on processing all piWav data
+esttime = [1732, 858, 1378];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedian & stats, est for tfRidge based on processing all piWav data
 done = false(size(errlog));   
 done(exptMeta.ratT.excluded,:) = true;   % count as done
 done(size(exptMeta.ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
 done(:,1) = true;   % completed earlier
-% done(1,2) = true;
+done(1:3,:) = true;
 
 outputs = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 
@@ -72,7 +72,7 @@ for r = find(~exptMeta.ratT.excluded)'
       fun = eval(['@do_' AllSteps{s} '_OrigFear_TEM']);
       steptime = tic;
       if nargout(fun) ~= 0
-        if ismember(AllSteps{s},PostProcSteps)        % post-processing steps
+        if ~ismember(AllSteps{s},[PreProcSteps SigProcSteps])   % post-processing steps & beyond
           outputs{r,s} = cell(numel(SigProcSteps),2); % must be repeated for each
           for sps = 1:numel(SigProcSteps)             % signal processing step
             substeptime = tic;

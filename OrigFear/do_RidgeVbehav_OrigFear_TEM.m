@@ -1,4 +1,4 @@
-function [ output_args ] = do_RidgeVbehav_OrigFear_TEM( r )
+function [ output ] = do_RidgeVbehav_OrigFear_TEM( r )
 % DO_RIDGEVBEHAV_ORIGFEAR_TEM correlates piWav & tfRidge data with behavior:
 %   1) load piWav & 1.5x tfRidge data
 %   2) align operant data with neural

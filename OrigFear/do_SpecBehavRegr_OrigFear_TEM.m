@@ -111,7 +111,8 @@ for b = 1:numel(exptMeta.blksof7names)
     
     if sum(isnan(freq{tr}.powspctrm(:)))/numel(freq{tr}.powspctrm(:)) > .25
       warning('Too many NaNs in powspctrm - omit?')
-      figure('Name',[exptMeta.blksof7names{b} num2str(tr)]); 
+      figure('Name',[num2str(exptMeta.ratT.ratnums(r)) ...
+        exptMeta.blksof7names{b} num2str(tr)]); 
       plotFTmatrix_TEM([],freq{tr}); 
       keyboard  % freq{tr} = [];
     end
