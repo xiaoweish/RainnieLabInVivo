@@ -1,11 +1,11 @@
-function [ output ] = do_RidgeVbehav_OrigFear_TEM( r )
-% DO_RIDGEVBEHAV_ORIGFEAR_TEM correlates piWav & tfRidge data with behavior:
-%   1) load piWav & 1.5x tfRidge data
+function [ output ] = do_RidgeVbehav_OrigFear_TEM( spectype, r, wMult )
+% DO_RIDGEVBEHAV_ORIGFEAR_TEM correlates tfRidge data with behavior:
+%   1) load tfRidge data specified by input arguments
 %   2) align operant data with neural
 %       a) # of responses per 30s BDA tone period w/ tfRidge frequency mean &
 %           variance in same 30s period
-%       b) BSR per tone 
-%       c) response-triggered average +/- SEM for each tfridge metric 
+%       b) BSR per tone
+%       c) response-triggered average +/- SEM for each tfridge metric
 %       d) peristimulus (tone-triggered) time histogram of operant responses &
 %           tfridge metrics
 %   3) align freezing data with neural
@@ -26,29 +26,436 @@ if isempty(exptMeta);   info_origfear;   end
 
 %% check inputs & assign defaults
 
-if nargin == 0      % like when I just hit "Run and Time" in the Editor tab
-  r       = 1;      % poster rat
+if nargin == 0  % like when I just hit "Run and Time" in the Editor tab
+  spectype  = 'piWav';  % close to FT default wavelet params, but using pi for integer # of cycles, etc.
+  r         = 1;        % poster rat
+  wMult     = 1.5;      % tfRidge bandwidth multiplier
 end
 
-% tfridge options
-spectype  = 'piWav';
-wMult     = 1.5;
+%% create waitbar
 
-%% list neural inputfiles
+wb = waitbar(0, ['Preparing to run RidgeVbehav on rat #' ...
+  num2str(exptMeta.ratT.ratnums(r))]);
 
-listing = dir([exptMeta.datafolder 'tfRidge' filesep ...
-  num2str(exptMeta.ratT.ratnums(r)) filesep '*_' ...  % wildcards allow for different naming conventions,
-  num2str(exptMeta.ratT.ratnums(r)) '*_' spectype '_' ...   % e.g., phases vs. abbr, 'waveletTFApowspctrm' vs. 'wavTFApow'
-  strrep(num2str(wMult),'.','_') 'x_tfRidge.mat']);
+%% prepare_neighbours determines what sensors may form clusters
 
-if numel(listing) ~= sum(exptMeta.expected(1:3))
-  warning('unexpected # of matching files - verify whether any are missing or duplicated')
+neighbfile = [exptMeta.configfolder 'neighb_' exptMeta.ratT.MWA{r} '_' ...
+  exptMeta.ratT.side{r} '.mat'];
+
+if existfile_TEM(neighbfile)
+  load(neighbfile)
+else
+  cfg = [];
+  cfg.method        = 'distance';
+  cfg.neighbourdist = 0.5;  % mm
+  cfg.elecfile      = [exptMeta.configfolder 'elec_' exptMeta.ratT.MWA{r} ...
+    '_' exptMeta.ratT.side{r} '.mat'];
+  neighbours        = ft_prepare_neighbours(cfg);
+  save(neighbfile,'neighbours')
+end
+% make sure loaded or calculated version is as expected
+if any(cellfun(@numel,{neighbours(:).neighblabel}) < 3) || ...
+    any(cellfun(@numel,{neighbours(:).neighblabel}) > 5)
+  warning('unexpected # of neighbors')
+  cfg = [];
+  cfg.neighbours = neighbours;
+  cfg.layout = [exptMeta.configfolder 'layout_' exptMeta.ratT.MWA{r} '_' ...
+    exptMeta.ratT.side{r} '.mat'];
+  ft_neighbourplot(cfg)
   keyboard
 end
 
-%% import operant data
+%% load operant count BDA tones and convert to BSR
 
+load([exptMeta.datafolder 'preprocBehav' filesep 'AllRatsBDAtones.mat']);
 
+BSR = (cntBDAtones{r}(:,1) - cntBDAtones{r}(:,2)) ...
+  ./ (cntBDAtones{r}(:,1) + cntBDAtones{r}(:,2)); %#ok<USENS> loaded from file
+% if no operant behavior before or during tone, consider it complete suppression
+BSR(isnan(BSR)) = 1;
+% if operant behavior increases in response to tone, consider it no suppression
+BSR(BSR < 0) = 0;
 
-end
+%% loop through phases
+% run each all the way through stat plots, then clear memory to avoid overload
 
+comptime  = nan(numel(exptMeta.phases)-1,3);  % 3 steps: prep data, stats, & plot
+skew = struct('rFreq',cell(numel(exptMeta.phases)-1,max(exptMeta.expected)), ...
+  'rpow',cell(numel(exptMeta.phases)-1,max(exptMeta.expected)), ...
+  'rprom',cell(numel(exptMeta.phases)-1,max(exptMeta.expected)), ...
+  'rplow',cell(numel(exptMeta.phases)-1,max(exptMeta.expected)), ...
+  'rtun',cell(numel(exptMeta.phases)-1,max(exptMeta.expected)));
+kurt = skew;
+
+for p = 1:numel(exptMeta.phases)-1  % all but baseline
+  st = tic;
+  waitbar((p-1)/(numel(exptMeta.phases)-1), wb, ['Preparing ' ...
+    exptMeta.phases{p} ' ' spectype ' ' ...
+    num2str(wMult) 'x tfRidges for operant-triggered timelock analysis']);
+  
+  freq  = cell(exptMeta.expected(p),1);   % 15-17 tones per phase
+  
+  %% loop through trials, prepping data
+  
+  for tn = 1:exptMeta.expected(p)   % trial # within phase
+    %% define trial's neural data inputfile
+    
+    inputfile = [exptMeta.datafolder 'tfRidge' filesep num2str(exptMeta.ratT.ratnums(r)) ...
+      filesep exptMeta.stimuli{1} num2str(tn) 'of' exptMeta.abbr{p} '_raw_' ...
+      num2str(exptMeta.ratT.ratnums(r)) 'TFApow_' spectype '_'...
+      strrep(num2str(wMult),'.','_') 'x_tfRidge.mat'];
+    
+    %% load tfRidge inputfile, if it exists
+    
+    if ~existfile_TEM(inputfile)
+      warning(['Inputfile not found:  ' inputfile(numel(exptMeta.datafolder):end)])
+      listing = dir([exptMeta.datafolder 'tfRidge' filesep ...
+        num2str(exptMeta.ratT.ratnums(r)) filesep exptMeta.stimuli{1} ...
+        num2str(tn) 'of*' num2str(exptMeta.ratT.ratnums(r)) '*' spectype '*' ...
+        strrep(num2str(wMult),'.','_') 'x_tfRidge.mat']);
+      if isempty(listing)
+        continue  % to next tone
+      else  % check for both abbreviation & full phase name
+        fileNdx = contains({listing.name},[exptMeta.abbr(p), exptMeta.phases(p)]);
+        switch sum(fileNdx)
+          case 0
+            warning('skipping trial')
+            continue  % to next tone
+          case 1
+            warning(['using this file instead: ' listing(fileNdx).name])
+            inputfile = [listing(fileNdx).folder listing(fileNdx).name];
+          otherwise
+            warning('more than 1 filename matches the requested data')
+            disp(join([{listing(fileNdx).name}' {listing(fileNdx).date}' ...
+              cellstr(num2str([listing(fileNdx).bytes]'))], ...
+              {', date: ',', bytes: '}))
+            keyboard  % figure out the problem & select the best file
+        end
+      end
+    end
+    
+    freq{tn} = rmvlargefields_TEM(inputfile);
+    
+    %% remove singleton trial dim
+    
+    if strcmp(freq{tn}.dimord,'rpt_chan_time') && ...   % there's a trial dim, but ...
+        (~isfield(freq{tn},'trialinfo') || size(freq{tn}.trialinfo,1) == 1)   % there's only 1 trial
+      fields = fieldnames(freq{tn});
+      for param = 1:numel(fields)
+        if ndims(freq{tn}.(fields{param})) == 3 && ...  % field matches dimord
+            size(freq{tn}.(fields{param}),1) == 1 && ...
+            size(freq{tn}.(fields{param}),2) == numel(freq{tn}.label) && ...
+            size(freq{tn}.(fields{param}),3) == numel(freq{tn}.time)
+          % move 1st dim to end
+          freq{tn}.(fields{param}) = shiftdim(freq{tn}.(fields{param}),1);
+          freq{tn}.dimord = 'chan_time';
+        end
+      end
+    end
+    
+    %% dB transform & check for outliers
+    
+    dimord = strsplit(freq{tn}.dimord,'_');
+    dimsiz = zeros(size(dimord));
+    for d = 1:numel(dimord)
+      switch dimord{d}
+        case 'rpt'
+          dimsiz(d) = size(freq{tn}.trialinfo,1);
+        case 'chan'
+          dimsiz(d) = numel(freq{tn}.label);
+        case 'time'
+          dimsiz(d) = numel(freq{tn}.time);
+        otherwise
+          error('unexpected dimord')
+      end
+    end
+    fields = fieldnames(freq{tn});
+    for param = 1:numel(fields)
+      if isequal(size(freq{tn}.(fields{param})),dimsiz)
+        skew(p,tn).(fields{param})(1,:) = skewness(freq{tn}.(fields{param})');
+        kurt(p,tn).(fields{param})(1,:) = kurtosis(freq{tn}.(fields{param})');
+        if ~strcmp(fields{param},'rFreq') && ...  % the rest are power-based
+            all(freq{tn}.(fields{param})(~isnan(freq{tn}.(fields{param})(:)))) > 0 && ...
+            median(skew(p,tn).(fields{param})(1,:)) > 0   % to be sure it hasn't already been dB transformed
+          freq{tn}.(fields{param}) = 10 .* log10(freq{tn}.(fields{param}));
+          skew(p,tn).(fields{param})(2,:) = skewness(freq{tn}.(fields{param})');
+          kurt(p,tn).(fields{param})(2,:) = kurtosis(freq{tn}.(fields{param})');
+          if any(diff(abs(skew(p,tn).(fields{param}))) > 0.05 & ...   % increased magnitude of skew
+              abs(skew(p,tn).(fields{param})(2,:)) > 0.5)   % resulting in a value far from normal
+            warning('dB transform made skew *worse*')
+            figure('Name', [num2str(exptMeta.ratT.ratnums(r)) ...
+              exptMeta.phases{p} num2str(tn) fields{param} '_skew'])
+            change = diff(abs(skew(p,tn).(fields{param})));
+            [~,~,ic] = unique(change);
+            scatter(skew(p,tn).(fields{param})(1,:), ...
+              skew(p,tn).(fields{param})(2,:), ...
+              36.*(numel(change)+2-ic), ...   % bigger change, larger circle
+              1:numel(change));  % channels color coded from blue(AD01) to red(AD16)
+            colormap(jet);  hold all;
+            plot([0 max(abs(skew(p,tn).(fields{param})(:)))], ...
+              [0 -max(abs(skew(p,tn).(fields{param})(:)))])
+            title([strjoin(freq{tn}.label(change > 0.05 & ...   % increased magnitude of skew, resulting in a value far from normal)
+              abs(skew(p,tn).(fields{param})(2,:)) > 0.5)) ' got worse'])
+            keyboard
+          end
+          if any(diff(kurt(p,tn).(fields{param})) > 0.25 & ...  % increased kurtosis
+              kurt(p,tn).(fields{param})(2,:) > 3.5)  % resultant value greater than normal distribution
+            warning('dB transform made kurt *worse*')
+            figure('Name', [num2str(exptMeta.ratT.ratnums(r)) ...
+              exptMeta.phases{p} num2str(tn) fields{param} '_kurt'])
+            change = diff(kurt(p,tn).(fields{param}));
+            [~,~,ic] = unique(change);
+            scatter(kurt(p,tn).(fields{param})(1,:), ...
+              kurt(p,tn).(fields{param})(2,:), ...
+              36.*(numel(change)+2-ic), ...   % bigger change, larger circle
+              1:numel(change));  % channels color coded from blue(AD01) to red(AD16)
+            colormap(jet);  hold all;
+            plot([min(kurt(p,tn).(fields{param})(:)) max(kurt(p,tn).(fields{param})(:))], ...
+              [min(kurt(p,tn).(fields{param})(:)) max(kurt(p,tn).(fields{param})(:))], ...
+              [min(kurt(p,tn).(fields{param})(:)) max(kurt(p,tn).(fields{param})(:))], [3 3], ...
+              [3 3], [min(kurt(p,tn).(fields{param})(:)) max(kurt(p,tn).(fields{param})(:))])
+            title([strjoin(freq{tn}.label(change > 0 & kurt(p,tn).(fields{param})(2,:) > 3)) ...
+              ' got worse'])
+            keyboard
+          end   % if kurtosis increased beyond that of a normal distribution
+        end   % if power-based parameter that has not already been dB converted
+      end   % if parameter matches dimsiz
+    end   % for each parameter
+  end   % for each trial
+  comptime(p,1) = toc(st);
+  
+  %% make sure all trials' data were prepared
+  
+  st = tic;
+  omit = cellfun(@isempty,freq);
+  if sum(omit) > 1 || sum(~omit) < 5
+    warning([exptMeta.phases{p} ' only has ' num2str(sum(~omit)) ' trials'])
+    if sum(~omit) == 0
+      warning(['skipping ' exptMeta.phases{p} ' for rat # ' ...
+        num2str(exptMeta.ratT.ratnums(r))])
+      continue  % to next block
+    end
+    keyboard  % figure out why, skip if < 3 good trials
+  end
+  
+  %% define parameters of stat test & name outputfile
+  
+  cfg = [];
+  cfg.statistic         = 'ft_statfun_indepsamplesregrT';
+  cfg.method            = 'montecarlo';
+  cfg.correctm          = 'cluster';
+  cfg.clusteralpha      = 0.025;
+  cfg.clusterstatistic  = 'maxsum';
+  cfg.clusterthreshold  = 'nonparametric_individual';   % essential for reasonable thresholds!
+  cfg.orderedstats      = 'yes';  % essential for reasonable thresholds!
+  cfg.minnbchan         = 2;
+  cfg.tail              = 0;
+  cfg.clustertail       = 0;
+  cfg.alpha             = 0.025;
+  cfg.numrandomization  = 1000;
+  cfg.neighbours        = neighbours;
+  cfg.parameter         = 'powspctrm';
+  
+  % regress spectrogram of each tone with BSR to the *NEXT* tone
+  cfg.design  = BSR(sum(exptMeta.expected(1:p-1)) + tones(~omit) + 1);
+  if numel(unique(cfg.design)) < 3
+    warning(['skipping ' exptMeta.phases{p} ...
+      ' because of < 3 unique behavioral values'])
+    continue  % to next block
+  end
+  
+  cfg.ivar    = 1;  % uvar = ivar (between-UO)
+  
+  cfg.outputfile  = [exptMeta.datafolder 'SpecBehavRegr' filesep ...
+    num2str(exptMeta.ratT.ratnums(r)) filesep exptMeta.phases{p} ...
+    inputfile(strfind(inputfile,'_raw'):end-4) '_vs_NextTrlBSR_stat' ...
+    erase(cfg.statistic,'ft_statfun') '.mat'];
+  if isfield(cfg,'clusterthreshold') && ...
+      strcmp(cfg.clusterthreshold,'nonparametric_individual')
+    cfg.outputfile = strrep(cfg.outputfile,'.mat','_NPindiv.mat');
+  end
+  if isfield(cfg,'orderedstats') && istrue(cfg.orderedstats)
+    cfg.outputfile = strrep(cfg.outputfile,'.mat','_ordered.mat');
+  end
+  
+  %% run stat test
+  
+  if existfile_TEM(cfg.outputfile)
+    stat = rmvlargefields_TEM(cfg.outputfile);
+  else
+    waitbar((p-2/3)/(numel(exptMeta.phases)-1), wb, ...
+      ['Running ' erase(cfg.statistic,'ft_statfun_') ' on ' exptMeta.phases{p} ...
+      ' ' spectype ' vs. next trial BSR for rat #' num2str(exptMeta.ratT.ratnums(r))]);
+    
+    stat = ft_freqstatistics(cfg, freq{~omit});
+    comptime(p,2) = toc(st);  % record time only if stats were calculated, not just loaded
+  end
+  
+  %% print & plot (top 10/nearly) significant correlations of spectrograms & BSR
+  
+  st = tic;
+  waitbar((p-1/3)/(numel(exptMeta.phases)-1), wb, ...
+    ['Running ' erase(cfg.statistic,'ft_statfun_') ' on ' exptMeta.phases{p} ...
+    ' ' spectype ' vs. next trial BSR for rat #' num2str(exptMeta.ratT.ratnums(r))]);
+  
+  pos = [];
+  if isempty(stat.posclusters)
+    pos.n = 0;
+    pos.I = [];  % no index because there are no clusters
+  else
+    [pos.p,pos.I] = sort([stat.posclusters.prob]);
+    pos.n = find(pos.p > 0.025,1,'first') - 1;
+  end
+  neg = [];
+  if isempty(stat.negclusters)
+    neg.n = 0;
+    neg.I = [];  % no index because there are no clusters
+  else
+    [neg.p,neg.I] = sort([stat.negclusters.prob]);
+    neg.n = find(neg.p > 0.025,1,'first') - 1;
+  end
+  bestch = zeros(pos.n+neg.n+2,1);
+  disp([newline 'Found clusters with significant positive (' ...
+    num2str(pos.n) ') and negative (' num2str(neg.n) ')' newline ...
+    'correlations with next trial BSR within ' exptMeta.phases{p} newline])
+  
+  cfg =[];
+  cfg.layout = [exptMeta.configfolder 'layout_' exptMeta.ratT.MWA{r} '_' exptMeta.ratT.side{r} '.mat'];
+  cfg.parameter = 'stat';
+  cfg.feedback  = 'no';
+  cfg.gridscale = 2*numel(stat.label) + 1;
+  %   ft_clusterplot(cfg,stat);  % doesn't work unless freq or time is singleton
+  
+  %% visualize positive correlation clusters
+  
+  for n = 1:(pos.n + 1) % may plot one that's not considered significant
+    if n > 10 || numel(pos.I) < n
+      break  % out of for loop
+    end
+    cI = pos.I(n);  % cluster index
+    I = find(stat.posclusterslabelmat == cI);
+    [ch,f,t] = ind2sub(size(stat.posclusterslabelmat),I);
+    bestch(n) = mode(ch);
+    ch = unique(ch); f = unique(f); t = unique(t);  % have to use a block around these, rather than individual pixels, due to memory issues
+    frange = [stat.freq(min(f)) stat.freq(max(f))];
+    trange = [stat.time(min(t)) stat.time(max(t))];
+    clustpowpertrl = nan(numel(I),numel(freq));   % aggregate cluster power over trials
+    for tn = find(~omit)'
+      clustpowpertrl(:,tn) = freq{tn}.powspctrm(I);
+    end
+    clustpowpertrl(:,omit) = [];
+    
+    fig = figure(p*100+n); clf; fig.WindowStyle = 'docked';
+    fig.PaperPositionMode = 'auto';
+    % plot next trl BSR vs. mean +/- std for each chan/freq/timebin w/in cluster
+    subplot(1,2,1); hold all
+    X = repmat(stat.cfg.design,size(clustpowpertrl,1),1);
+    CC = corrcoef(X(:), clustpowpertrl(:));
+    [pc,ErrorEst] = polyfit(X(:), clustpowpertrl(:), 3);   % fit cubic model
+    pop_fit = polyval(pc, stat.cfg.design, ErrorEst);
+    plot(X(:),clustpowpertrl(:),'+', stat.cfg.design,mean(clustpowpertrl),'-', ...
+      stat.cfg.design,pop_fit,'-');
+    axis tight; xlabel('BSR in response to *NEXT* Tone'); ylabel('Power (dB)');
+    legend({'chan/time/freq bins','mean per trial','cubic fit'}, ...
+      'Location','Best')
+    
+    title([strjoin(stat.label(ch)) newline ...
+      'powspctrms are positively correlated with next trial BSR within ' ...
+      exptMeta.phases{p} newline ...
+      'at ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz, from ' ...
+      num2str(trange(1)) ' - ' num2str(trange(2)) ' s, (p = ' ...
+      num2str(stat.posclusters(cI).prob) ', overall coeff = ' num2str(CC(2)) ')'])
+    
+    % plot topographic extent of change in this time-freq cluster
+    cfg.ylim = frange; cfg.xlim = trange;
+    subplot(1,2,2);
+    ft_topoplotER(cfg,stat);
+    
+    print([exptMeta.figurefolder 'PosCorr' num2str(n) ...
+      stat.cfg.outputfile(find(stat.cfg.outputfile == filesep,1,'last')+1:end-4)], ...
+      '-dpng','-r0')
+    %     close(fig)
+  end
+  
+  %% visualize negative correlation clusters
+  
+  for n = 1:(neg.n + 1) % may plot one that's not considered significant
+    if n > 10 || numel(neg.I) < n
+      break  % out of for loop
+    end
+    cI = neg.I(n);  % cluster index
+    I = find(stat.negclusterslabelmat == cI);
+    [ch,f,t] = ind2sub(size(stat.negclusterslabelmat),I);
+    bestch(n) = mode(ch);
+    ch = unique(ch); f = unique(f); t = unique(t);  % have to use a block around these, rather than individual pixels, due to memory issues
+    frange = [stat.freq(min(f)) stat.freq(max(f))];
+    trange = [stat.time(min(t)) stat.time(max(t))];
+    trlns = nan(1,numel(freq));
+    clustpowpertrl = nan(numel(I),numel(freq));   % aggregate cluster power over trials
+    for tn = find(~cellfun(@isempty,freq))'
+      trlns(tn) = freq{tn}.trialinfo(1,1);
+      clustpowpertrl(:,tn) = freq{tn}.powspctrm(I);
+    end
+    clustpowpertrl(:,isnan(trlns)) = [];
+    
+    fig = figure(p*110+n); clf; fig.WindowStyle = 'docked';
+    fig.PaperPositionMode = 'auto';
+    % plot next trl BSR vs. mean +/- std for each chan/freq/timebin w/in cluster
+    subplot(1,2,1); hold all
+    X = repmat(stat.cfg.design,size(clustpowpertrl,1),1);
+    CC = corrcoef(X(:), clustpowpertrl(:));
+    [pc,ErrorEst] = polyfit(X(:), clustpowpertrl(:), 3);   % fit cubic model
+    pop_fit = polyval(pc, stat.cfg.design, ErrorEst);
+    plot(X(:),clustpowpertrl(:),'+', stat.cfg.design,mean(clustpowpertrl),'-', ...
+      stat.cfg.design,pop_fit,'-');
+    axis tight; xlabel('BSR in response to *NEXT* Tone'); ylabel('Power (dB)');
+    legend({'chan/time/freq bins','mean per trial','cubic fit'}, ...
+      'Location','Best')
+    
+    title([strjoin(stat.label(ch)) newline ...
+      'powspctrms are negatively correlated with next trial BSR within ' ...
+      exptMeta.phases{p} newline ...
+      'at ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz, from ' ...
+      num2str(trange(1)) ' - ' num2str(trange(2)) ' s, (p = ' ...
+      num2str(stat.negclusters(cI).prob) ', overall coeff = ' num2str(CC(2)) ')'])
+    
+    % plot topographic extent of change in this time-freq cluster
+    cfg.ylim = frange; cfg.xlim = trange;
+    subplot(1,2,2);
+    ft_topoplotER(cfg,stat);
+    
+    print([exptMeta.figurefolder 'NegCorr' num2str(n) ...
+      stat.cfg.outputfile(find(stat.cfg.outputfile == filesep,1,'last')+1:end-4)], ...
+      '-dpng','-r0')
+    %     close(fig)
+  end
+  
+  %% plot stat
+  
+  fig = figure(p*100); clf; fig.WindowStyle = 'docked';
+  cfg=[];
+  cfg.channel         = mode(bestch(bestch ~= 0));
+  if isempty(cfg.channel);    cfg.channel = exptMeta.ratT.mPFC{r};     end
+  cfg.zlim            = quantile(stat.stat(:),[0.025 0.975]);
+  cfg.parameter       = 'stat';
+  cfg.maskparameter   = 'mask';
+  cfg.maskstyle       = 'outline';
+  cfg.feedback        = 'no';
+  plotFTmatrix_TEM(cfg,stat);
+  title(['Correlations with ' exptMeta.phases{p} ' next trial BSR'])
+  
+  fig.PaperPositionMode = 'auto';
+  print([exptMeta.figurefolder 'CorrSpectrogram_' ...
+    stat.cfg.outputfile(find(stat.cfg.outputfile == filesep,1,'last')+1:end-4)], ...
+    '-dpng','-r0')
+  %   close(fig)
+  
+  comptime(p,3) = toc(st);
+end   % for each block
+
+%% clean up
+
+output = comptime;
+close(wb);
+
+end   % function

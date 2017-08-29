@@ -6,7 +6,7 @@ function [ stat ] = powridges_TEM( cfg,freq )
 %
 % INPUTS:
 %   cfg   = struct of configuration parameters, optional, may contain fields:
-%     inputfile, outputfile, channel, trials, parameter, and
+%     inputfile, outputfile, channel, trials, parameter, keeptrials, and
 %     wMultiplier (default 1)
 %   freq  = struct of ft_datatype_freq, with required fields:
 %     dimord, trialinfo, label, time, freq
@@ -18,11 +18,13 @@ function [ stat ] = powridges_TEM( cfg,freq )
 % OUTPUT:
 %   stat  = struct of ft_datatype_timelock, with fields:
 %     label, time, freq, trialinfo from freq input
-%     dimord  = 'rpt_chan_time' for all following
-%     rFreq  = peak frequency (Hz) by timebin
+%     dimord  = 'rpt_chan_time' (or 'chan_time' if ~cfg.keeptrials) for all
+%               following:
+%     rFreq   = peak frequency (Hz) by timebin
 %     rpow    = sum of raw power within +/-w of the ridge frequency by timebin
 %     rprom   = rpow ./ total raw spectral power per timebin (full prominence)
-%     rplow   = rpow ./ sum of raw power below 16 Hz (low freq prominence)
+%     rplow   = rpow ./ sum of raw power below 16 Hz (low freq prominence),
+%               NaN if the ridge freq < 16 Hz
 %     rtun    = rpow ./ sum of raw power in w-bands above & below ridge,
 %               NaN if the ridge freq is within 2w of the lowest available freq
 %     w   = bandwidth per frequency, as used in calculation of r*,
@@ -74,7 +76,13 @@ if ~any(strcmpi(dimord,'chan'))
   freq.(cfg.parameter) = shiftdim(freq.(cfg.parameter),-1);   % adds singleton dimension
 end
 
-if ~any(strcmpi(dimord,'rpt'))
+if ~isfield(cfg,'keeptrials') || isempty(cfg.keeptrials)
+  cfg.keeptrials = any(strcmpi(dimord,'rpt'));  % if present in input, keep them in output
+else
+  cfg.keeptrials = istrue(cfg.keeptrials);  % convert from yes/no string to boolean
+end
+
+if ~any(strcmpi(dimord,'rpt')) % add trial dim just to keep calculations uniform
   cfg.trials = 1;
   dimord = [{'rpt'} dimord];
   freq.(cfg.parameter) = shiftdim(freq.(cfg.parameter),-1);   % adds singleton dimension
@@ -140,6 +148,25 @@ for tr = 1:numel(cfg.trials)
     end
     stat.rprom(tr,ch,:) = stat.rpow(tr,ch,:) ./ shiftdim(sum(tfm,1,'includenan'),-1);
   end
+end
+
+%% remove trial dim if not specified to keep
+
+if ~cfg.keeptrials
+  fields = fieldnames(stat);
+  for param = 1:numel(fields)
+    if ndims(stat.(fields{param})) == 3 && ...  % field matches dimord
+        size(stat.(fields{param}),2) == numel(stat.label) && ...
+        size(stat.(fields{param}),3) == numel(stat.time) && ...
+        (size(stat.(fields{param}),1) == 1 || ...   % check singleton first, since
+        size(stat.(fields{param}),1) == size(stat.trialinfo,1))   % trialinfo may not be a field
+      stat.(fields{param}) = shiftdim(stat.(fields{param}),1);   % moves 1st dim to end
+      if size(stat.(fields{param}),3) > 1
+        stat.(fields{param}) = mean(stat.(fields{param}),3,'omitnan');
+      end
+    end
+  end
+  stat.dimord = 'chan_time';
 end
 
 %% save cfg history

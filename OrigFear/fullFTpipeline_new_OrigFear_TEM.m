@@ -9,7 +9,7 @@ info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 
 PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
 SigProcSteps = {'piWav'};   %'coarseWav','medWav','sharpWav','4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
-PostProcSteps = {'smoothT'};   %'BDAmedian','smoothT','BLnorm',
+PostProcSteps = {'smoothT'};   %'BDAmedian','tfRidge','BLnorm',
 StatTestSteps = {'SpecBehavRegr'};   %,'RidgeVbehav','BlkCompare',
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
 inputArgs = {{},{15 1.5},{15 1.5}};   % empty for piWav, twin & tshift for smoothT, wMult & plt for tfRidge: {1.5,true}
@@ -19,12 +19,12 @@ inputArgs = {{},{15 1.5},{15 1.5}};   % empty for piWav, twin & tshift for smoot
 errlog = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
 % esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
-esttime = [1732, 858, 1378];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedian & stats, est for tfRidge based on processing all piWav data
+esttime = [1732, 927, 2020];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedian & stats, est for tfRidge based on processing all piWav data
 done = false(size(errlog));   
 done(exptMeta.ratT.excluded,:) = true;   % count as done
 done(size(exptMeta.ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
 done(:,1) = true;   % completed earlier
-done(1:3,:) = true;
+done(1:8,:) = true;   done(9,2) = true;
 
 outputs = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 

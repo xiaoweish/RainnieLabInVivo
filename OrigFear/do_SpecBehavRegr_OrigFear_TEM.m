@@ -109,7 +109,7 @@ for b = 1:numel(exptMeta.blksof7names)
     
     %% check for excessive NaNs
     
-    if sum(isnan(freq{tr}.powspctrm(:)))/numel(freq{tr}.powspctrm(:)) > .25
+    if sum(isnan(freq{tr}.powspctrm(:)))/numel(freq{tr}.powspctrm(:)) > .15
       warning('Too many NaNs in powspctrm - omit?')
       figure('Name',[num2str(exptMeta.ratT.ratnums(r)) ...
         exptMeta.blksof7names{b} num2str(tr)]); 
