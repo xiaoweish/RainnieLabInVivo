@@ -109,7 +109,7 @@ chBLA{4} = 'AD13';
 chBLA{5} = 'AD10';
 chBLA{6} = 'AD05';
 chBLA{7} = 'AD05';
-chBLA{8} = 'AD12';
+chBLA{8} = 'AD15';
 
 finalch = false([numel(ratnums),1]);
 ratT = table(ratnums, excluded, side, chNAc, chBLA, finalch, groups);
