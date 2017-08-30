@@ -93,7 +93,7 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
     exptMeta.phases{p} ' ' spectype ' ' ...
     num2str(wMult) 'x tfRidges for operant-triggered timelock analysis']);
   
-  freq  = cell(exptMeta.expected(p),1);   % 15-17 tones per phase
+  timelock  = cell(exptMeta.expected(p),1);   % 15-17 tones per phase
   
   %% loop through trials, prepping data
   
@@ -134,52 +134,84 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
       end
     end
     
-    freq{tn} = rmvlargefields_TEM(inputfile);
+    timelock{tn} = rmvlargefields_TEM(inputfile);
     
     %% remove singleton trial dim
     
-    if strcmp(freq{tn}.dimord,'rpt_chan_time') && ...   % there's a trial dim, but ...
-        (~isfield(freq{tn},'trialinfo') || size(freq{tn}.trialinfo,1) == 1)   % there's only 1 trial
-      fields = fieldnames(freq{tn});
+    if strcmp(timelock{tn}.dimord,'rpt_chan_time') && ...   % there's a trial dim, but ...
+        (~isfield(timelock{tn},'trialinfo') || size(timelock{tn}.trialinfo,1) == 1)   % there's only 1 trial
+      fields = fieldnames(timelock{tn});
       for param = 1:numel(fields)
-        if ndims(freq{tn}.(fields{param})) == 3 && ...  % field matches dimord
-            size(freq{tn}.(fields{param}),1) == 1 && ...
-            size(freq{tn}.(fields{param}),2) == numel(freq{tn}.label) && ...
-            size(freq{tn}.(fields{param}),3) == numel(freq{tn}.time)
+        if ndims(timelock{tn}.(fields{param})) == 3 && ...  % field matches dimord
+            size(timelock{tn}.(fields{param}),1) == 1 && ...
+            size(timelock{tn}.(fields{param}),2) == numel(timelock{tn}.label) && ...
+            size(timelock{tn}.(fields{param}),3) == numel(timelock{tn}.time)
           % move 1st dim to end
-          freq{tn}.(fields{param}) = shiftdim(freq{tn}.(fields{param}),1);
-          freq{tn}.dimord = 'chan_time';
+          timelock{tn}.(fields{param}) = shiftdim(timelock{tn}.(fields{param}),1);
+          timelock{tn}.dimord = 'chan_time';
         end
       end
     end
     
+    %% correct some fields that have changed in powridges since these were calculated
+    
+    if isfield(timelock{tn},'freq')
+      timelock{tn}.freqbins = timelock{tn}.freq;
+      timelock{tn} = rmfield(timelock{tn},'freq'); 	% allows FT to recognize as timelock instead of freq
+    end
+    
+    switch timelock{tn}.dimord
+      case 'rpt_chan_time'
+        for tr = 1:size(timelock{tn}.trialinfo,1)
+          for ch = 1:numel(timelock{tn}.label)
+            for t = 1:numel(timelock{tn}.time)
+              if timelock{tn}.rFreq(tr,ch,t) + ...
+                  timelock{tn}.w(timelock{tn}.freqbins == timelock{tn}.rFreq(tr,ch,t)) > 16
+                timelock{tn}.rplow(tr,ch,t) = NaN;
+              end
+            end
+          end
+        end
+      case 'chan_time'
+        for ch = 1:numel(timelock{tn}.label)
+          for t = 1:numel(timelock{tn}.time)
+            if timelock{tn}.rFreq(ch,t) + ...
+                timelock{tn}.w(timelock{tn}.freqbins == timelock{tn}.rFreq(ch,t)) > 16
+              timelock{tn}.rplow(ch,t) = NaN;
+            end
+          end
+        end
+      otherwise
+        error('unexpected dimord')
+    end   % switch dimord
+    
     %% dB transform & check for outliers
     
-    dimord = strsplit(freq{tn}.dimord,'_');
+    dimord = strsplit(timelock{tn}.dimord,'_');
     dimsiz = zeros(size(dimord));
     for d = 1:numel(dimord)
       switch dimord{d}
         case 'rpt'
-          dimsiz(d) = size(freq{tn}.trialinfo,1);
+          dimsiz(d) = size(timelock{tn}.trialinfo,1);
         case 'chan'
-          dimsiz(d) = numel(freq{tn}.label);
+          dimsiz(d) = numel(timelock{tn}.label);
         case 'time'
-          dimsiz(d) = numel(freq{tn}.time);
+          dimsiz(d) = numel(timelock{tn}.time);
         otherwise
           error('unexpected dimord')
       end
     end
-    fields = fieldnames(freq{tn});
+    fields = fieldnames(timelock{tn});
     for param = 1:numel(fields)
-      if isequal(size(freq{tn}.(fields{param})),dimsiz)
-        skew(p,tn).(fields{param})(1,:) = skewness(freq{tn}.(fields{param})');
-        kurt(p,tn).(fields{param})(1,:) = kurtosis(freq{tn}.(fields{param})');
+      if isequal(size(timelock{tn}.(fields{param})),dimsiz)
+        skew(p,tn).(fields{param})(1,:) = skewness(timelock{tn}.(fields{param})');
+        kurt(p,tn).(fields{param})(1,:) = kurtosis(timelock{tn}.(fields{param})');
         if ~strcmp(fields{param},'rFreq') && ...  % the rest are power-based
-            all(freq{tn}.(fields{param})(~isnan(freq{tn}.(fields{param})(:)))) > 0 && ...
+            all(timelock{tn}.(fields{param})(~isnan(timelock{tn}.(fields{param})(:)))) > 0 && ...
             median(skew(p,tn).(fields{param})(1,:)) > 0   % to be sure it hasn't already been dB transformed
-          freq{tn}.(fields{param}) = 10 .* log10(freq{tn}.(fields{param}));
-          skew(p,tn).(fields{param})(2,:) = skewness(freq{tn}.(fields{param})');
-          kurt(p,tn).(fields{param})(2,:) = kurtosis(freq{tn}.(fields{param})');
+          timelock{tn}.(fields{param}) = 10 .* log10(timelock{tn}.(fields{param}));
+          skew(p,tn).(fields{param})(2,:) = skewness(timelock{tn}.(fields{param})');
+          kurt(p,tn).(fields{param})(2,:) = kurtosis(timelock{tn}.(fields{param})');
           if any(diff(abs(skew(p,tn).(fields{param}))) > 0 & ...   % increased magnitude of skew
               abs(skew(p,tn).(fields{param})(2,:)) > 2)   % resulting in a value far from normal
             warning('dB transform made skew *worse*')
@@ -194,7 +226,7 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
             colormap(jet);  hold all;
             plot([0 max(abs(skew(p,tn).(fields{param})(:)))], ...
               [0 -max(abs(skew(p,tn).(fields{param})(:)))])
-            title([strjoin(freq{tn}.label(change > 0.05 & ...   % increased magnitude of skew, resulting in a value far from normal)
+            title([strjoin(timelock{tn}.label(change > 0.05 & ...   % increased magnitude of skew, resulting in a value far from normal)
               abs(skew(p,tn).(fields{param})(2,:)) > 0.5)) ' got worse'])
             % keyboard
           end
@@ -213,21 +245,39 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
               [min(kurt(p,tn).(fields{param})(:)) max(kurt(p,tn).(fields{param})(:))], ...
               [min(kurt(p,tn).(fields{param})(:)) max(kurt(p,tn).(fields{param})(:))], [3 3], ...
               [3 3], [min(kurt(p,tn).(fields{param})(:)) max(kurt(p,tn).(fields{param})(:))])
-            title([strjoin(freq{tn}.label(change > 0 & ...
+            title([strjoin(timelock{tn}.label(change > 0 & ...
               kurt(p,tn).(fields{param})(2,:) > 5)) ' got worse'])
             % keyboard
           end   % if kurtosis increased beyond that of a normal distribution
         end   % if power-based parameter that has not already been dB converted
       end   % if parameter matches dimsiz
     end   % for each parameter
+    
+    %% verify timelock structure
+    
+    timelock{tn} = ft_datatype_timelock(timelock{tn});
+%     if ~isequaln(stat,timelock{tn})
+%       disp(timelock{tn})
+%       warning('input^ is not equal to output_v')
+%       disp(stat)
+%       keyboard
+%     end
   end   % for each trial
   comptime(p,1) = toc(st);
+  
+  %% merge trials
+  
+  timelock_merged = ft_appendtimelock([],timelock{:});
+  
+  %% plot peri-stimulus time histogram around tone onset
+  
+  
   
   %% make sure all trials' data were prepared
   
   st = tic;
-  omit = cellfun(@isempty,freq);
-  if sum(omit) > 1 || sum(~omit) < 5
+  omit = cellfun(@isempty,timelock);
+  if sum(omit) > 1 || sum(~omit) < 15   % only expected omissions are in acquisition
     warning([exptMeta.phases{p} ' only has ' num2str(sum(~omit)) ' trials'])
     if sum(~omit) == 0
       warning(['skipping ' exptMeta.phases{p} ' for rat # ' ...
@@ -286,7 +336,7 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
       ['Running ' erase(cfg.statistic,'ft_statfun_') ' on ' exptMeta.phases{p} ...
       ' ' spectype ' vs. next trial BSR for rat #' num2str(exptMeta.ratT.ratnums(r))]);
     
-    stat = ft_freqstatistics(cfg, freq{~omit});
+    stat = ft_freqstatistics(cfg, timelock{~omit});
     comptime(p,2) = toc(st);  % record time only if stats were calculated, not just loaded
   end
   
@@ -338,9 +388,9 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
     ch = unique(ch); f = unique(f); t = unique(t);  % have to use a block around these, rather than individual pixels, due to memory issues
     frange = [stat.freq(min(f)) stat.freq(max(f))];
     trange = [stat.time(min(t)) stat.time(max(t))];
-    clustpowpertrl = nan(numel(I),numel(freq));   % aggregate cluster power over trials
+    clustpowpertrl = nan(numel(I),numel(timelock));   % aggregate cluster power over trials
     for tn = find(~omit)'
-      clustpowpertrl(:,tn) = freq{tn}.powspctrm(I);
+      clustpowpertrl(:,tn) = timelock{tn}.powspctrm(I);
     end
     clustpowpertrl(:,omit) = [];
     
@@ -389,11 +439,11 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
     ch = unique(ch); f = unique(f); t = unique(t);  % have to use a block around these, rather than individual pixels, due to memory issues
     frange = [stat.freq(min(f)) stat.freq(max(f))];
     trange = [stat.time(min(t)) stat.time(max(t))];
-    trlns = nan(1,numel(freq));
-    clustpowpertrl = nan(numel(I),numel(freq));   % aggregate cluster power over trials
-    for tn = find(~cellfun(@isempty,freq))'
-      trlns(tn) = freq{tn}.trialinfo(1,1);
-      clustpowpertrl(:,tn) = freq{tn}.powspctrm(I);
+    trlns = nan(1,numel(timelock));
+    clustpowpertrl = nan(numel(I),numel(timelock));   % aggregate cluster power over trials
+    for tn = find(~cellfun(@isempty,timelock))'
+      trlns(tn) = timelock{tn}.trialinfo(1,1);
+      clustpowpertrl(:,tn) = timelock{tn}.powspctrm(I);
     end
     clustpowpertrl(:,isnan(trlns)) = [];
     

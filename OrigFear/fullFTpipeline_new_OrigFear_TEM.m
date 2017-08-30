@@ -13,6 +13,7 @@ PostProcSteps = {'smoothT'};   %'BDAmedian','tfRidge','BLnorm',
 StatTestSteps = {'SpecBehavRegr'};   %,'RidgeVbehav','BlkCompare',
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
 inputArgs = {{},{30 15},{30 15}};   % empty for piWav, twin & tshift for smoothT, wMult & plt for tfRidge: {1.5,true}
+% {30 30} centers the timebins at -60:30:60 instead of -45:30:45
 
 % preallocate for error messages, computation time, and completion flags
 % per rat (or group) and step
@@ -23,7 +24,7 @@ esttime = [1732, 928, 2020];  % coarse: 1892, sharp: 2021, arbitrary ests for BD
 done = false(size(errlog));   
 done(exptMeta.ratT.excluded,:) = true;   % count as done
 done(size(exptMeta.ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
-done(:,1) = true;   done(1,2) = true;   % completed earlier
+done(:,1) = true;   % completed earlier
 
 outputs = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 

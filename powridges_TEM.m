@@ -1,36 +1,41 @@
 function [ stat ] = powridges_TEM( cfg,freq )
 % POWRIDGES_TEM uses the Matlab function tfridge to identify the strongest
 %   oscillation in each channel's raw power spectrum, even if it drifts across
-%   frequencies over time (no penalty for changing frequencies works fine for
-%   power, but not for coherence).
+%   frequencies over time (no penalty for changing frequencies).
 %
 % INPUTS:
 %   cfg   = struct of configuration parameters, optional, may contain fields:
-%     inputfile, outputfile, channel, trials, parameter, keeptrials, and
-%     wMultiplier (default 1)
+%     inputfile, outputfile, channel, trials, parameter,
+%     keeptrials (default as in input), and wMultiplier (default 1)
 %   freq  = struct of ft_datatype_freq, with required fields:
 %     dimord, trialinfo, label, time, freq
 %     powspctrm   = must be raw (unnormalized)
 %     freq.cfg must contain historical data on the generating call to
-%       ft_freqanalysis, as it will be searched for tapsmofrq to define the
-%       bandwidth (w)
+%       ft_freqanalysis, as it will be searched for tapsmofrq or width to define
+%       the bandwidth (w)
 %
 % OUTPUT:
 %   stat  = struct of ft_datatype_timelock, with fields:
-%     label, time, freq, trialinfo from freq input
-%     dimord  = 'rpt_chan_time' (or 'chan_time' if ~cfg.keeptrials) for all
-%               following:
-%     rFreq   = peak frequency (Hz) by timebin
-%     rpow    = sum of raw power within +/-w of the ridge frequency by timebin
-%     rprom   = rpow ./ total raw spectral power per timebin (full prominence)
-%     rplow   = rpow ./ sum of raw power below 16 Hz (low freq prominence),
-%               NaN if the ridge freq < 16 Hz
-%     rtun    = rpow ./ sum of raw power in w-bands above & below ridge,
-%               NaN if the ridge freq is within 2w of the lowest available freq
-%     w   = bandwidth per frequency, as used in calculation of r*,
-%           determined by multiplying either of the following by cfg.wMultiplier
-%               - standard w for multitaper
-%               - std deviation in freq (cfg.foi/cfg.width)
+%     label, time, trialinfo from freq input
+%     dimord    = 'rpt_chan_time' (or 'chan_time' if ~cfg.keeptrials) for all
+%                 following:
+%     rFreq     = peak frequency (Hz) by timebin
+%     rpow      = sum of raw power within +/-w of the ridge frequency by timebin
+%     rprom     = rpow ./ total raw spectral power per timebin (full prominence)
+%     rplow     = rpow ./ sum of raw power below 16 Hz (low freq prominence),
+%                 NaN if the ridge freq + w < 16 Hz
+%     rtun      = rpow ./ sum of raw power in w-bands above & below ridge,
+%                 NaN if the ridge freq is w/in 2w of the lowest available freq
+%     cfg       = config structure for this analysis, will include these
+%                 subfields that would otherwise be removed because FieldTrip
+%                 can't automatically detect their dimord:
+%         freq  = freq from freq input
+%         w     = bandwidth per frequency, as used in calculation of r*,
+%                 determined by cfg.wMultiplier times either of the following:
+%                 - standard w for multitaper
+%                 - std deviation in freq (cfg.foi/cfg.width) for wavelets
+%
+% written by Teresa E. Madsen, sometime before 8/30/17
 
 %% load input variable, if necessary
 
@@ -58,9 +63,17 @@ if ~isfield(cfg,'wMultiplier') || isempty(cfg.wMultiplier)
   cfg.wMultiplier = 1;  % no scaling of the method-determined bandwidth
 end
 
-w = cfg.wMultiplier .* ft_findcfg(freq.cfg,'tapsmofrq');   % finds field w/in nested previous cfgs
-if isempty(w)
-  w = cfg.wMultiplier .* freq.freq ./ ft_findcfg(freq.cfg,'width');   % for wavelets
+cfg.freq = freq.freq;   % these will be preserved in stat.cfg
+cfg.w = cfg.wMultiplier .* ft_findcfg(freq.cfg,'tapsmofrq');   % finds field w/in nested previous cfgs
+switch numel(cfg.w)
+  case 0
+    cfg.w = cfg.wMultiplier .* freq.freq ./ ft_findcfg(freq.cfg,'width');   % for wavelets
+  case 1
+    cfg.w = repmat(cfg.w,size(freq.freq));  % same w for all frequencies
+  case numel(freq.freq)
+    % good, do nothing
+  otherwise
+    error('numel(cfg.w) does not match numel(freq.freq)')
 end
 % FIXME:  expand this to work with other methods of ft_freqanalysis
 
@@ -111,10 +124,9 @@ end   % otherwise, assume it already contains numeric indices
 
 dimsiz = [numel(cfg.trials) numel(cfg.channel) numel(freq.time)];
 
-stat = struct('time',freq.time, 'freq',freq.freq, 'w',w, ...
-  'trialinfo',freq.trialinfo(cfg.trials,:), 'dimord','rpt_chan_time', ...
-  'rFreq',NaN(dimsiz), 'rpow',NaN(dimsiz), 'rprom',NaN(dimsiz), ...
-  'rplow',NaN(dimsiz), 'rtun',NaN(dimsiz));
+stat = struct('time',freq.time, 'trialinfo',freq.trialinfo(cfg.trials,:), ...
+  'dimord','rpt_chan_time', 'rFreq',NaN(dimsiz), 'rpow',NaN(dimsiz), ...
+  'rprom',NaN(dimsiz), 'rplow',NaN(dimsiz), 'rtun',NaN(dimsiz));
 stat.label = freq.label(cfg.channel);  % cell array included above makes stat into a non-scalar structure
 
 %% extract ridges
@@ -133,16 +145,16 @@ for tr = 1:numel(cfg.trials)
     stat.rFreq(tr,ch,~tnan) = tfridge(tfm(:,~tnan),freq.freq);
     
     for t = find(~tnan)
-      stat.rpow(tr,ch,t) = sum(tfm(freq.freq + w >= stat.rFreq(tr,ch,t) & ...
-        freq.freq - w <= stat.rFreq(tr,ch,t), t), 1, 'includenan');
-      if stat.rFreq(tr,ch,t) < 16   % not "prominence" if the peak isn't within the compared range
+      stat.rpow(tr,ch,t) = sum(tfm(freq.freq + cfg.w >= stat.rFreq(tr,ch,t) & ...
+        freq.freq - cfg.w <= stat.rFreq(tr,ch,t), t), 1, 'includenan');
+      if stat.rFreq(tr,ch,t) + cfg.w(freq.freq == stat.rFreq(tr,ch,t)) <= 16   % not "prominence" if the whole bandwidth isn't within the compared range
         stat.rplow(tr,ch,t) = stat.rpow(tr,ch,t) ./ ...
           sum(tfm(freq.freq <= 16, t), 1, 'includenan');
       end
-      if stat.rFreq(tr,ch,t) > freq.freq(1) + 2*w(stat.rFreq(tr,ch,t) == freq.freq)  % full range of frequencies must be available to sum
+      if stat.rFreq(tr,ch,t) > freq.freq(1) + 2*cfg.w(freq.freq == stat.rFreq(tr,ch,t))  % full range of frequencies must be available to sum
         stat.rtun(tr,ch,t) = stat.rpow(tr,ch,t) ./ ...
-          (sum(tfm(freq.freq >= (stat.rFreq(tr,ch,t) - 2*w(stat.rFreq(tr,ch,t) == freq.freq)) & ...
-          freq.freq <= (stat.rFreq(tr,ch,t) + 2*w(stat.rFreq(tr,ch,t) == freq.freq)), t), 1, 'includenan') ...
+          (sum(tfm(freq.freq >= (stat.rFreq(tr,ch,t) - 2*cfg.w(freq.freq == stat.rFreq(tr,ch,t))) & ...
+          freq.freq <= (stat.rFreq(tr,ch,t) + 2*cfg.w(freq.freq == stat.rFreq(tr,ch,t))), t), 1, 'includenan') ...
           - stat.rpow(tr,ch,t));
       end
     end
