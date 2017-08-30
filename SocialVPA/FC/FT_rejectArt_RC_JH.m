@@ -27,7 +27,7 @@ inputfile = [datafolder filesep 'fcLFPTrialDatawArtifact' ...
   %
   % merged LFPs with dead channels, large & clipping artifacts removed
   outputfile = [datafolder 'FC' filesep 'LFPTrialData_' ...
-    int2str(ratT.ratnums(r)) 'Merged1.mat'];
+    int2str(ratT.ratnums(r)) 'Merged.mat'];
   
   if ~exist(outputfile,'file')
     %       if ~exist(outputfile{1},'file')
