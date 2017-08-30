@@ -147,7 +147,7 @@ for fn = 1:numel(listing)
   
   smthfreq = freq;
   smthfreq.time = (round(freq.time(1)/tshift):round(freq.time(end)/tshift)) ...
-    *tshift;   % 121 10s windows shifting by 1s
+    *tshift;
   smthfreq.powspctrm = nan(size(freq.powspctrm,1), ...
     numel(smthfreq.freq), numel(smthfreq.time));
   
@@ -158,8 +158,14 @@ for fn = 1:numel(listing)
         warning('no times selected')
         keyboard
       end
-      smthfreq.powspctrm(:,f,t) = median(freq.powspctrm(:,f,tndx),3,'includenan');
-    end  % include nan so no time periods overlap shock
+      if twin + tshift < 29.5 - wavlen(1)/2 || ...  % window length is short enough to fit in tone before shock artifact
+          any(freq.time(tndx) < 29.5) && any(freq.time(tndx) > 30)  % or this time point includes time both before and after shock
+        % include nan so no time periods overlap shock
+        smthfreq.powspctrm(:,f,t) = median(freq.powspctrm(:,f,tndx),3,'includenan');
+      else  % omit nan to avoid completely eliminating during & after tone periods in acquisition
+        smthfreq.powspctrm(:,f,t) = median(freq.powspctrm(:,f,tndx),3,'omitnan');
+      end
+    end  
     % for ch = 1:numel(smthfreq.label)
     % fig = figure; fig.WindowStyle = 'docked';
     % subplot(1,2,1); histfit(squeeze(freq.powspctrm(ch,f,:)));

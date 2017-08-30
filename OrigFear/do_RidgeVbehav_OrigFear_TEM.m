@@ -180,8 +180,8 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
           freq{tn}.(fields{param}) = 10 .* log10(freq{tn}.(fields{param}));
           skew(p,tn).(fields{param})(2,:) = skewness(freq{tn}.(fields{param})');
           kurt(p,tn).(fields{param})(2,:) = kurtosis(freq{tn}.(fields{param})');
-          if any(diff(abs(skew(p,tn).(fields{param}))) > 0.05 & ...   % increased magnitude of skew
-              abs(skew(p,tn).(fields{param})(2,:)) > 0.5)   % resulting in a value far from normal
+          if any(diff(abs(skew(p,tn).(fields{param}))) > 0 & ...   % increased magnitude of skew
+              abs(skew(p,tn).(fields{param})(2,:)) > 2)   % resulting in a value far from normal
             warning('dB transform made skew *worse*')
             figure('Name', [num2str(exptMeta.ratT.ratnums(r)) ...
               exptMeta.phases{p} num2str(tn) fields{param} '_skew'])
@@ -196,17 +196,16 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
               [0 -max(abs(skew(p,tn).(fields{param})(:)))])
             title([strjoin(freq{tn}.label(change > 0.05 & ...   % increased magnitude of skew, resulting in a value far from normal)
               abs(skew(p,tn).(fields{param})(2,:)) > 0.5)) ' got worse'])
-            keyboard
+            % keyboard
           end
-          if any(diff(kurt(p,tn).(fields{param})) > 0.25 & ...  % increased kurtosis
-              kurt(p,tn).(fields{param})(2,:) > 3.5)  % resultant value greater than normal distribution
+          if any(diff(kurt(p,tn).(fields{param})) > 0 & ...  % increased kurtosis
+              kurt(p,tn).(fields{param})(2,:) > 5)  % resultant value much greater than normal distribution (3)
             warning('dB transform made kurt *worse*')
             figure('Name', [num2str(exptMeta.ratT.ratnums(r)) ...
               exptMeta.phases{p} num2str(tn) fields{param} '_kurt'])
             change = diff(kurt(p,tn).(fields{param}));
             [~,~,ic] = unique(change);
-            scatter(kurt(p,tn).(fields{param})(1,:), ...
-              kurt(p,tn).(fields{param})(2,:), ...
+            scatter(kurt(p,tn).(fields{param})(1,:), kurt(p,tn).(fields{param})(2,:), ...
               36.*(numel(change)+2-ic), ...   % bigger change, larger circle
               1:numel(change));  % channels color coded from blue(AD01) to red(AD16)
             colormap(jet);  hold all;
@@ -214,9 +213,9 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
               [min(kurt(p,tn).(fields{param})(:)) max(kurt(p,tn).(fields{param})(:))], ...
               [min(kurt(p,tn).(fields{param})(:)) max(kurt(p,tn).(fields{param})(:))], [3 3], ...
               [3 3], [min(kurt(p,tn).(fields{param})(:)) max(kurt(p,tn).(fields{param})(:))])
-            title([strjoin(freq{tn}.label(change > 0 & kurt(p,tn).(fields{param})(2,:) > 3)) ...
-              ' got worse'])
-            keyboard
+            title([strjoin(freq{tn}.label(change > 0 & ...
+              kurt(p,tn).(fields{param})(2,:) > 5)) ' got worse'])
+            % keyboard
           end   % if kurtosis increased beyond that of a normal distribution
         end   % if power-based parameter that has not already been dB converted
       end   % if parameter matches dimsiz
