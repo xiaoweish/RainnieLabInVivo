@@ -36,13 +36,13 @@ end
 
 center = mean([position; position+winsize])/pi*180;
 
-% figure; bar([center center+360],[MeanAmp,MeanAmp]); xlim([-180 540]);
-% set(gca,'FontName','Arial','Fontsize',14,'XTick',-180:90:540);
-% xlabel('Delta/Theta Phase','Fontsize',16); 
-% ylabel('Average Gamma Amplitude','Fontsize',16);
-% 
-% figure; plot(1:length(Amp),Amp,1:length(Phase),Phase);
-% dbup; hold all; plot(1:length(indx),theta(indx),1:length(indx),data(indx));
+figure; bar([center center+360],[MeanAmp,MeanAmp]); xlim([-180 540]);
+set(gca,'FontName','Arial','Fontsize',14,'XTick',-180:90:540);
+xlabel('Delta/Theta Phase','Fontsize',16); 
+ylabel('Average Gamma Amplitude','Fontsize',16);
+
+figure; plot(1:length(Amp),Amp,1:length(Phase),Phase);
+dbup; hold all; plot(1:length(indx),theta(indx),1:length(indx),data(indx));
 
 mi=(log(nbin)-(-sum((MeanAmp/sum(MeanAmp)).*log(MeanAmp/sum(MeanAmp)))))...
     /log(nbin);

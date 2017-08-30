@@ -20,7 +20,7 @@ trialswArt = cell(size(ratT,1),size(abbr,2)); % the ID trials with artifact
 
 %% make 2d Cross-Frequency Modulation plots for each rat/session/trial
 
-for iR = 1:numel(ratT)
+for iR = 1:size(ratT,1)
     
     inputfile = [datafolder 'fcLFPTrialData_clean' ...
         int2str(ratT.ratnums(iR)) '.mat'];
@@ -76,7 +76,7 @@ for iR = 1:numel(ratT)
                 ['Rat #' num2str(ratT.ratnums(iR))]});
             
             %% analyze data
-            parfor iTrl = 1:numel(trialIdx)
+            for iTrl = 1:numel(trialIdx)
                 
                 % compute CFC for all the trials within a phase
                 [~,~,MI2dtemp,phasepref2dtemp] = crossKLMI2d_JH(...
@@ -166,8 +166,14 @@ for iR = 1:numel(ratT)
                     pos = get(gca,'position');
                     pos(3)= 0.23;
                     set(gca,'Position',pos)
-                    colormap(jet); colorbar;
                     
+                    colormap(jet);
+                    if iDay == 9
+                        colorbar
+                        cb = get(colorbar,'Position');
+                        cb(3) = 0.01;
+                        set(colorbar,'Position',cb)
+                    end
                 end
                 suptitle(['Rat #' num2str(ratT.ratnums(iR)) ', ' ...
                     prlabel ' phase modulating ' ...
@@ -190,7 +196,14 @@ for iR = 1:numel(ratT)
                     ylabel('Envelope Frequency (Hz)');
                     title([ 'D' int2str(iDay) ', '...
                         num2str(trials2Cal(iR,iDay)) ' trials']);
-                    caxis([-pi-0.1 pi]); colormap(hsv); colorbar;
+                    caxis([-pi-0.1 pi]); colormap(hsv);
+                    
+                    if iDay == 9
+                        colorbar
+                        cb = get(colorbar,'Position');
+                        cb(3) = 0.01;
+                        set(colorbar,'Position',cb)
+                    end
                 end
                 
                 set(gcf,'WindowStyle','docked');
