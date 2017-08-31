@@ -29,6 +29,15 @@ switch analysis
       cfg.(fields{f}) = eval(fields{f});  % turn each variable into a cfg field
     end
     
+  case 'bandify'  % block frequencies into 16 fairly standard bands
+    cfg.foi = exp((ceil(log(foilim(1))*2):floor(log(foilim(2))*2))' ./ 2);
+    cfg.w   = cfg.foi ./ exp(0.75);
+    cfg.bands = join([...
+      cellstr(num2str(round((cfg.foi - cfg.w), 2, 'significant'))) ...
+      cellstr(num2str(round((cfg.foi + cfg.w), 2, 'significant'))) ...
+      {'(Slow)';'';'(Delta)';'';'(Theta)';'';'(Beta)';'';'(Gamma)';'';'(Fast)';''}], ...
+      {' - ',' Hz '});
+    
     %% ft_freqanalysis
   case 'wav'  % input to ft_freqanalysis for wavelet-based time-freq analysis (original)
     cfg.width = round(linef/wlim(2));  % 9 smooths by +/-0.3@2.7Hz, +/-6.66@60Hz, +/-30@270Hz

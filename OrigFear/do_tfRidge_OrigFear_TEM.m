@@ -136,8 +136,8 @@ for fn = 1:numel(listing)
     end
     wndx = zeros(numel(freq.freq),2);  % upper & lower bounds of bandwidth, as indices into freq.freq
     for f = 1:numel(freq.freq)
-      [~,wndx(f,1)] = min(abs(freq.freq - (freq.freq(f) - stat.w(f))));
-      [~,wndx(f,2)] = min(abs(freq.freq - (freq.freq(f) + stat.w(f))));
+      [~,wndx(f,1)] = min(abs(freq.freq - (freq.freq(f) - stat.cfg.w(f))));
+      [~,wndx(f,2)] = min(abs(freq.freq - (freq.freq(f) + stat.cfg.w(f))));
     end
     for ch = find(ismember(stat.label',[exptMeta.ratT.mPFC(r) exptMeta.ratT.BLA(r)]))
       paramchmat = squeeze(stat.(parameter{1})(1,ch,~tnan));

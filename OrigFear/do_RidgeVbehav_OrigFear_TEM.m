@@ -156,8 +156,12 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
     %% correct some fields that have changed in powridges since these were calculated
     
     if isfield(timelock{tn},'freq')
-      timelock{tn}.freqbins = timelock{tn}.freq;
+      timelock{tn}.cfg.freq = timelock{tn}.freq;  % preserves freq in spite of FT's inability to detect its dimord
       timelock{tn} = rmfield(timelock{tn},'freq'); 	% allows FT to recognize as timelock instead of freq
+    end
+    if isfield(timelock{tn},'w')
+      timelock{tn}.cfg.w = timelock{tn}.w;  % preserves freq in spite of FT's inability to detect its dimord
+      timelock{tn} = rmfield(timelock{tn},'w');
     end
     
     switch timelock{tn}.dimord
@@ -166,7 +170,7 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
           for ch = 1:numel(timelock{tn}.label)
             for t = 1:numel(timelock{tn}.time)
               if timelock{tn}.rFreq(tr,ch,t) + ...
-                  timelock{tn}.w(timelock{tn}.freqbins == timelock{tn}.rFreq(tr,ch,t)) > 16
+                  timelock{tn}.cfg.w(timelock{tn}.cfg.freq == timelock{tn}.rFreq(tr,ch,t)) > 16
                 timelock{tn}.rplow(tr,ch,t) = NaN;
               end
             end
@@ -176,7 +180,7 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
         for ch = 1:numel(timelock{tn}.label)
           for t = 1:numel(timelock{tn}.time)
             if timelock{tn}.rFreq(ch,t) + ...
-                timelock{tn}.w(timelock{tn}.freqbins == timelock{tn}.rFreq(ch,t)) > 16
+                timelock{tn}.cfg.w(timelock{tn}.cfg.freq == timelock{tn}.rFreq(ch,t)) > 16
               timelock{tn}.rplow(ch,t) = NaN;
             end
           end
@@ -207,8 +211,8 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
         skew(p,tn).(fields{param})(1,:) = skewness(timelock{tn}.(fields{param})');
         kurt(p,tn).(fields{param})(1,:) = kurtosis(timelock{tn}.(fields{param})');
         if ~strcmp(fields{param},'rFreq') && ...  % the rest are power-based
-            all(timelock{tn}.(fields{param})(~isnan(timelock{tn}.(fields{param})(:)))) > 0 && ...
-            median(skew(p,tn).(fields{param})(1,:)) > 0   % to be sure it hasn't already been dB transformed
+            all(timelock{tn}.(fields{param})(...
+            ~isnan(timelock{tn}.(fields{param})(:)))) > 0   % to be sure it hasn't already been dB transformed
           timelock{tn}.(fields{param}) = 10 .* log10(timelock{tn}.(fields{param}));
           skew(p,tn).(fields{param})(2,:) = skewness(timelock{tn}.(fields{param})');
           kurt(p,tn).(fields{param})(2,:) = kurtosis(timelock{tn}.(fields{param})');
@@ -269,10 +273,71 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
   
   timelock_merged = ft_appendtimelock([],timelock{:});
   
-  %% plot peri-stimulus time histogram around tone onset
+  %% plot timelock average +/-std of each measure in 30s BDA windows
   
-  
-  
+  tBDA = [timelock_merged.time > -30 & timelock_merged.time <= 0; ...
+    timelock_merged.time > 0 & timelock_merged.time <= 30;...
+    timelock_merged.time > 30 & timelock_merged.time <= 60];
+  trlclrs = jet(size(timelock_merged.trialinfo,1));
+  dimord = strsplit(timelock_merged.dimord,'_');
+   dimsiz = zeros(size(dimord));
+    for d = 1:numel(dimord)
+      switch dimord{d}
+        case 'rpt'
+          dimsiz(d) = size(timelock_merged.trialinfo,1);
+        case 'chan'
+          dimsiz(d) = numel(timelock_merged.label);
+        case 'time'
+          dimsiz(d) = numel(timelock_merged.time);
+        otherwise
+          error('unexpected dimord')
+      end
+    end
+    fields = fieldnames(timelock_merged);
+    for param = 1:numel(fields)
+      if isequal(size(timelock_merged.(fields{param})),dimsiz)
+        means.(fields{param}) = nan(size(timelock_merged.trialinfo,1),...
+          numel(timelock_merged.label),3);
+        stds.(fields{param}) = means.(fields{param});
+        for tp = 1:3  % before/during/after
+          means.(fields{param})(:,:,tp) = ...
+            mean(timelock_merged.(fields{param})(:,:,tBDA(tp,:)),3,'omitnan');
+          stds.(fields{param})(:,:,tp) = ...
+            std(timelock_merged.(fields{param})(:,:,tBDA(tp,:)),0,3,'omitnan');
+        end
+        fig = figure('Name', [num2str(exptMeta.ratT.ratnums(r)) ...
+            exptMeta.phases{p} ' ' fields{param}]);   
+        clf;  fig.WindowStyle = 'docked'; sp = 1;
+        for ch = 1:numel(timelock_merged.label)
+          if ismember(timelock_merged.label{ch}, ...
+            [exptMeta.ratT.mPFC(r) exptMeta.ratT.BLA(r)])
+          subplot(2,1,sp);
+          eh = errorbar(squeeze(means.(fields{param})(:,ch,:))', ...
+            squeeze(stds.(fields{param})(:,ch,:))');
+          for tr = 1:numel(eh)
+            eh(tr).Color = trlclrs(tr,:);
+          end
+          axis tight
+          sp = sp + 1;  % next subplot
+          end
+          
+    %% correlate means w/ operant behavior
+    
+    [R,P,RL,RU] = corrcoef(...
+      cntBDAtones{r}(timelock_merged.trialinfo(:,3) == p,:), ...
+      squeeze(means.(fields{param})(:,ch,:)));
+    corr.(['mean_' fields{param}]) = 
+    corr.stds.(fields{param}) = corrcoef(...
+      cntBDAtones{r}(timelock_merged.trialinfo(:,3) == p,:), ...
+      squeeze(stds.(fields{param})(:,ch,:)));
+    
+        end
+    %         keyboard % pause & inspect
+      end
+    end
+    
+    
+        
   %% make sure all trials' data were prepared
   
   st = tic;

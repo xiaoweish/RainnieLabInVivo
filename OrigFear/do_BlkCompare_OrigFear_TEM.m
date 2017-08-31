@@ -3,7 +3,27 @@ function [output] = do_BlkCompare_OrigFear_TEM( spectype, r )
 % blocks of 5 trials
 %
 %   This function is for within-subject visualization & stats using
-%   indepsamplesF on the output of any freq analysis (specified by spectype).
+%   indepsamplesF on the output of any freq analysis (specified by spectype),
+%   reduced to 30s timebins before/during/after tones, and the following
+%   standard frequency bands:
+%     0.5 - 1 Hz = very slow (partially filtered)
+%     0.75 - 1.25 Hz = slow (centered on 1 Hz)
+%     1-2 Hz = transition zone, to avoid losing patterns near band edges
+%     1.5 - 2.5 Hz = low delta (centered on 2 Hz)
+%     2 - 4 Hz = delta
+%     3 - 5 Hz = high delta/low theta (centered on 4 Hz)
+%     4 - 8 Hz = low theta
+%     6 - 10 Hz = high theta (centered on 8 Hz)
+%     8 - 16 Hz = alpha
+%     12 - 20 Hz = low beta (centered on 16 Hz)
+%     16 - 32 Hz = beta
+%     24 - 40 Hz = high beta / low gamma (centered on 32 Hz)
+%     32 - 64 Hz = low gamma
+%     48 - 80 Hz = gamma (centered on 64 Hz)
+%     64 - 128 Hz = high gamma
+%     96 - 160 Hz = fast 1 (centered on 128 Hz)
+%     128 - 256 Hz = fast 2
+%     192 - 320 Hz = fast 3 (centered on 256 Hz, partially filtered)
 %
 %   Depends on global variables defined in info_origfear.
 %
