@@ -1,0 +1,177 @@
+% This script normalizes KL-MI of CFC during tone by pretone KL-MI in food
+% conditioning test
+
+%% housekeeping
+close all; clearvars; clc;  % clean slate
+
+info_VPA_RC                 % load all background info (filenames, etc)
+
+plt = 'y';                  % plot CFC
+
+%% load files
+for ir = 1:size(ratT,1)
+    
+    inputfile1 = [datafolder 'crossKLMI2dPretone_'...
+        num2str(ratT.ratnums(ir)) '.mat'];
+    inputfile2 = [datafolder 'crossKLMI2d_'...
+        num2str(ratT.ratnums(ir)) '.mat'];
+    
+    dataPre = struct;
+    dataDur = struct;
+    
+    load(inputfile1)
+    
+    dataPre.cmax = cmax;
+    dataPre.foi_amp = foi_amp;
+    dataPre.foi_phase =foi_phase;
+    dataPre.MI2d = MI2d;
+    dataPre.MI2dStack = MI2dStack;
+    dataPre.phasepref2d = phasepref2d;
+    dataPre.phasePref2dStack = phasePref2dStack;
+    dataPre.phases = phases;
+    dataPre.trials2Cal = trials2Cal;
+    dataPre.trialswArt = trialswArt;
+    dataPre.w_amp = w_amp;
+    dataPre.w_phase =w_phase;
+    
+    clear cmax foi_amp foi_phase MI2d MI2dStack ...
+        phasepref2d phasePref2dStack phases trials2Cal ...
+        trialswArt w_amp w_phase
+    
+    load(inputfile2)
+    
+    dataDur.cmax = cmax;
+    dataDur.foi_amp = foi_amp;
+    dataDur.foi_phase =foi_phase;
+    dataDur.MI2d = MI2d;
+    dataDur.MI2dStack = MI2dStack;
+    dataDur.phasepref2d = phasepref2d;
+    dataDur.phasePref2dStack = phasePref2dStack;
+    dataDur.phases = phases;
+    dataDur.trials2Cal = trials2Cal;
+    dataDur.trialswArt = trialswArt;
+    dataDur.w_amp = w_amp;
+    dataDur.w_phase =w_phase;
+    
+    clear cmax MI2d MI2dStack ...
+        phasepref2d phasePref2dStack phases trials2Cal ...
+        trialswArt w_amp w_phase
+    
+    if sum(dataPre.foi_amp == dataDur.foi_amp) == numel(dataPre.foi_amp) && ...
+            sum(dataPre.foi_phase == dataDur.foi_phase) == numel(dataPre.foi_phase) &&...
+            dataPre.w_amp == dataDur.w_amp &&...
+            dataPre.w_phase == dataDur.w_phase
+        disp ('foi and smoothing width matched. continue')
+    else
+        error(['foi and smoothing width does not match.' ...
+            'Please check!'])
+    end
+    foi_phase = dataDur.foi_phase;
+    
+    %% compute normalized KL-MI by day
+    
+    MI2dSubtractNorm = cell(numel(abbr),1);
+    MI2dDevideNorm = cell(numel(abbr),1);
+    
+    freq2Exclude = foi_phase(foi_phase <2);
+    foi_phase = foi_phase(numel(freq2Exclude)+1:end);
+    
+    for iDay = 1:numel(abbr)
+        for pr = 1:2 % each phase modulating region
+            for ar = 1:2 % each amp modulated region
+                MI2dSubtractNorm{iDay}{pr,ar} = mean(...
+                    dataDur.MI2dStack{iDay}{pr,ar}(:,:,...
+                    1:dataDur.trials2Cal(iR,iDay)),3)'-...
+                    mean(dataPre.MI2dStack{iDay}{pr,ar}(:,:,...
+                    1:dataPre.trials2Cal(iR,iDay)),3)';
+                
+                MI2dDevideNorm{iDay}{pr,ar} = mean(...
+                    dataDur.MI2dStack{iDay}{pr,ar}(:,:,...
+                    1:dataDur.trials2Cal(iR,iDay)),3)'./...
+                    mean(dataPre.MI2dStack{iDay}{pr,ar}(:,:,...
+                    1:dataPre.trials2Cal(iR,iDay)),3)';
+                % remove data under 2 Hz
+                MI2dSubtractNorm{iDay}{pr,ar} = ...
+                    MI2dSubtractNorm{iDay}{pr,ar}...
+                    (:,numel(freq2Exclude)+1:end);
+                MI2dDevideNorm{iDay}{pr,ar} = ...
+                    MI2dDevideNorm{iDay}{pr,ar}...
+                    (:,numel(freq2Exclude)+1:end);
+            end
+        end
+    end
+    
+    for iDay = 1:numel(abbr)
+        for pr = 1:2 % each phase modulating region
+            for ar = 1:2 % each amp modulated region
+                MI2dSubtractNorm{iDay}{pr,ar} = ...
+                    MI2dSubtractNorm{iDay}{pr,ar}...
+                    (:,numel(freq2Exclude)+1:end);
+                MI2dDevideNorm{iDay}{pr,ar} = ...
+                    MI2dDevideNorm{iDay}{pr,ar}...
+                    (:,numel(freq2Exclude)+1:end);
+            end
+        end
+    end
+    
+    %% calculate cmax and cmin
+    cmaxSub = -100; % an impossible value for MI to start with
+    cminSub = 100; % an impossible value for MI to start with
+    cmaxDev = -100; % an impossible value for MI to start with
+    cminDev = 100; % an impossible value for MI to start with
+   
+    
+    for iDay = 1:numel(abbr)
+        for iTrl = 1:TotalTrial
+                for pr = 1:2 % each phase modulating region
+                    for ar = 1:2 % each amp modulated region
+                        cmaxSub = max(max(max(max(MI2dSubtractNorm{iDay}{pr,ar}))),cmaxSub);
+                        cmaxDev = max(max(max(max(MI2dDevideNorm{iDay}{pr,ar}))),cmaxDev);
+                        cminSub = min(min(min(min(MI2dSubtractNorm{iDay}{pr,ar}))),cminSub);
+                        cminDev = min(min(min(min(MI2dDevideNorm{iDay}{pr,ar}))),cminDev);   
+                    end
+            end
+        end
+    end
+    
+    
+    %% plot the result
+    for pr = 1:2 % each phase modulating region
+        if pr == 1
+            prlabel = 'NAc';
+        else
+            prlabel = 'BLA';
+        end
+        
+        for ar = 1:2 % each amp modulated region
+            if ar == 1
+                arlabel = 'NAc';
+            else
+                arlabel = 'BLA';
+            end
+            
+            figure(2*(ar-1)+pr);
+            set(gcf,'WindowStyle','docked');
+            
+            for iDay = 1:numel(abbr)
+                subplot(3,3,iDay)
+                imagesc(foi_phase, foi_amp, mean(...
+                    dataDur.MI2dStack{iDay}{pr,ar}(:,:,...
+                    1:dataDur.trials2Cal(iR,iDay)),3)'-...
+                    mean(dataPre.MI2dStack{iDay}{pr,ar}(:,:,...
+                    1:dataPre.trials2Cal(iR,iDay)),3)');
+                axis xy;
+                set(gca, 'FontName', 'Arial', 'FontSize', 8);
+                xlabel('Phase Frequency (Hz)');
+                ylabel('Envelope Frequency (Hz)');
+                title([ 'D' int2str(iDay) ', '...
+                    num2str(trials2Cal(iR,iDay)) ' trials']);
+                caxis([0 cmax]);
+                pos = get(gca,'position');
+                pos(3)= 0.23;
+                set(gca,'Position',pos)
+            end
+        end
+    end
+    
+end

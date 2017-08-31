@@ -10,16 +10,16 @@ info_VPA_RC                       % load all background info (filenames, etc)
 
 %% full loop
 
-for r = 1
+parfor r = 1:size(ratT,1)
  
    inputfile = [datafolder 'FC' filesep 'LFPTrialData_' ...
     int2str(ratT.ratnums(r)) 'Merged.mat'];
-outputfile = [datafolder filesep 'fcLFPTrialData_clean' ...
+outputfile = [datafolder filesep 'fcLFPTrialDataPre_clean' ...
     int2str(ratT.ratnums(r)) '.mat'];
 
 
 cfg = [];
-cfg.toilim      = [0 5.8];
+cfg.toilim      = [-5.8 0];
 cfg.inputfile   = inputfile;
 cfg.outputfile  = outputfile;
 % Use as: data = ft_redefinetrial(cfg, data)
