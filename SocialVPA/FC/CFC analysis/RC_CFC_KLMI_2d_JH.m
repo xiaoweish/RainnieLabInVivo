@@ -9,7 +9,7 @@ plt = 'y';                  % plot CFC
 hx = waitbar(0,'Getting started...');
 
 %% set analysis parameters
-foi_phase = 0.5:0.25:15.0;   % central frequencies for phase modulation
+foi_phase = 0.5:0.25:15.0;  % central frequencies for phase modulation
 w_phase = 0.5;              % width of phase band (foi +/- w)
 foi_amp = 12:4:130;         % central frequencies for modulated amplitude
 w_amp = 8;                  % width of amplitude band (foi +/- w)
@@ -22,14 +22,14 @@ trialswArt = cell(size(ratT,1),size(abbr,2)); % the ID trials with artifact
 
 for iR = 1:size(ratT,1)
     
-    inputfile = [datafolder 'fcLFPTrialData_clean' ...
-        int2str(ratT.ratnums(iR)) '.mat'];
-    
+    inputfile = [datafolder filesep 'fcLFPTrialDataPre_clean' ...
+    int2str(ratT.ratnums(iR)) '.mat'];
+
     if ~exist(inputfile,'file')
         error('inputfile does not exist');
     end
     
-    outputfile = [datafolder 'crossKLMI2d_'...
+    outputfile = [datafolder 'crossKLMI2dPretone_'...
         num2str(ratT.ratnums(iR)) '.mat'];
     
     if exist(outputfile,'file')
@@ -76,7 +76,7 @@ for iR = 1:size(ratT,1)
                 ['Rat #' num2str(ratT.ratnums(iR))]});
             
             %% analyze data
-            for iTrl = 1:numel(trialIdx)
+            parfor iTrl = 1:numel(trialIdx)
                 
                 % compute CFC for all the trials within a phase
                 [~,~,MI2dtemp,phasepref2dtemp] = crossKLMI2d_JH(...
