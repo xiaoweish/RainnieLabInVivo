@@ -71,7 +71,7 @@ for ir = 1:size(ratT,1)
     %% compute normalized KL-MI by day
     
     MI2dSubtractNorm = cell(numel(abbr),1);
-    MI2dDevideNorm = cell(numel(abbr),1);
+    MI2dDivideNorm = cell(numel(abbr),1);
     
     freq2Exclude = foi_phase(foi_phase <2);
     foi_phase = foi_phase(numel(freq2Exclude)+1:end);
@@ -85,7 +85,7 @@ for ir = 1:size(ratT,1)
                     mean(dataPre.MI2dStack{iDay}{pr,ar}(:,:,...
                     1:dataPre.trials2Cal(iR,iDay)),3)';
                 
-                MI2dDevideNorm{iDay}{pr,ar} = mean(...
+                MI2dDivideNorm{iDay}{pr,ar} = mean(...
                     dataDur.MI2dStack{iDay}{pr,ar}(:,:,...
                     1:dataDur.trials2Cal(iR,iDay)),3)'./...
                     mean(dataPre.MI2dStack{iDay}{pr,ar}(:,:,...
@@ -94,42 +94,30 @@ for ir = 1:size(ratT,1)
                 MI2dSubtractNorm{iDay}{pr,ar} = ...
                     MI2dSubtractNorm{iDay}{pr,ar}...
                     (:,numel(freq2Exclude)+1:end);
-                MI2dDevideNorm{iDay}{pr,ar} = ...
-                    MI2dDevideNorm{iDay}{pr,ar}...
+                MI2dDivideNorm{iDay}{pr,ar} = ...
+                    MI2dDivideNorm{iDay}{pr,ar}...
                     (:,numel(freq2Exclude)+1:end);
             end
         end
     end
     
-    for iDay = 1:numel(abbr)
-        for pr = 1:2 % each phase modulating region
-            for ar = 1:2 % each amp modulated region
-                MI2dSubtractNorm{iDay}{pr,ar} = ...
-                    MI2dSubtractNorm{iDay}{pr,ar}...
-                    (:,numel(freq2Exclude)+1:end);
-                MI2dDevideNorm{iDay}{pr,ar} = ...
-                    MI2dDevideNorm{iDay}{pr,ar}...
-                    (:,numel(freq2Exclude)+1:end);
-            end
-        end
-    end
     
     %% calculate cmax and cmin
     cmaxSub = -100; % an impossible value for MI to start with
     cminSub = 100; % an impossible value for MI to start with
     cmaxDev = -100; % an impossible value for MI to start with
     cminDev = 100; % an impossible value for MI to start with
-   
+    
     
     for iDay = 1:numel(abbr)
         for iTrl = 1:TotalTrial
-                for pr = 1:2 % each phase modulating region
-                    for ar = 1:2 % each amp modulated region
-                        cmaxSub = max(max(max(max(MI2dSubtractNorm{iDay}{pr,ar}))),cmaxSub);
-                        cmaxDev = max(max(max(max(MI2dDevideNorm{iDay}{pr,ar}))),cmaxDev);
-                        cminSub = min(min(min(min(MI2dSubtractNorm{iDay}{pr,ar}))),cminSub);
-                        cminDev = min(min(min(min(MI2dDevideNorm{iDay}{pr,ar}))),cminDev);   
-                    end
+            for pr = 1:2 % each phase modulating region
+                for ar = 1:2 % each amp modulated region
+                    cmaxSub = max(max(max(max(MI2dSubtractNorm{iDay}{pr,ar}))),cmaxSub);
+                    cmaxDev = max(max(max(max(MI2dDivideNorm{iDay}{pr,ar}))),cmaxDev);
+                    cminSub = min(min(min(min(MI2dSubtractNorm{iDay}{pr,ar}))),cminSub);
+                    cminDev = min(min(min(min(MI2dDivideNorm{iDay}{pr,ar}))),cminDev);
+                end
             end
         end
     end
@@ -154,24 +142,65 @@ for ir = 1:size(ratT,1)
             set(gcf,'WindowStyle','docked');
             
             for iDay = 1:numel(abbr)
+                %% plot KL-MI normalized by substraction
                 subplot(3,3,iDay)
-                imagesc(foi_phase, foi_amp, mean(...
-                    dataDur.MI2dStack{iDay}{pr,ar}(:,:,...
-                    1:dataDur.trials2Cal(iR,iDay)),3)'-...
-                    mean(dataPre.MI2dStack{iDay}{pr,ar}(:,:,...
-                    1:dataPre.trials2Cal(iR,iDay)),3)');
+                imagesc(foi_phase, foi_amp, MI2dSubtractNorm{iDay}{pr,ar});
                 axis xy;
                 set(gca, 'FontName', 'Arial', 'FontSize', 8);
                 xlabel('Phase Frequency (Hz)');
                 ylabel('Envelope Frequency (Hz)');
-                title([ 'D' int2str(iDay) ', '...
-                    num2str(trials2Cal(iR,iDay)) ' trials']);
-                caxis([0 cmax]);
-                pos = get(gca,'position');
-                pos(3)= 0.23;
-                set(gca,'Position',pos)
+                title([ 'D' int2str(iDay)]);
+                caxis([-cmaxSub cmaxSub]);
+                %                     pos = get(gca,'position');
+                %                     pos(3)= 0.23;
+                %                     set(gca,'Position',pos)
+                
+                colormap(jet);
+                if iDay == 9
+                    colorbar
+                    cb = get(colorbar,'Position');
+                    cb(3) = 0.01;
+                    set(colorbar,'Position',cb)
+                end
             end
+            suptitle({['Rat #' num2str(ratT.ratnums(iR)) ', ' ...
+                prlabel ' phase modulating ' ...
+                arlabel ' amplitude KL-modulation index'], ...
+                'normalized by substarction to pretone'})
+            saveas(gcf,[figurefolder 'KL_MI2d_SubNor'...
+                num2str(ratT.ratnums(iR)) '_' prlabel 'PhaseMod' ...
+                arlabel 'Amp.png'])
+            
+            %% plot KL-MI normalized by division
+            
+            figure(2*(ar-1)+pr+4);
+            for iDay = 1:numel(abbr)
+                subplot(3,3,iDay)
+                imagesc(foi_phase, foi_amp, MI2dDivideNorm{iDay}{pr,ar});
+                axis xy;
+                set(gca, 'FontName', 'Arial', 'FontSize', 11);
+                xlabel('Phase Frequency (Hz)');
+                ylabel('Envelope Frequency (Hz)');
+                title([ 'D' int2str(iDay)]);
+                caxis([0 cmaxDev]);
+                colormap(jet);
+                
+                if iDay == 9
+                    colorbar
+                    cb = get(colorbar,'Position');
+                    cb(3) = 0.01;
+                    set(colorbar,'Position',cb)
+                end
+            end
+            
+            set(gcf,'WindowStyle','docked');
+            suptitle({['Rat #' num2str(ratT.ratnums(iR)) ', ' ...
+                prlabel ' phase modulating ' ...
+                arlabel ' amplitude KL-modulation index'], ...
+                'normalized by division to pretone'})
+            saveas(gcf,[figurefolder 'KL_MI2d_DivNor'...
+                num2str(ratT.ratnums(iR)) '_' prlabel 'PhaseMod' ...
+                arlabel 'Amp.png'])
         end
     end
-    
 end
