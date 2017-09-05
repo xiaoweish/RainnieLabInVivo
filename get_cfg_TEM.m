@@ -4,6 +4,15 @@ function [ cfg ] = get_cfg_TEM( analysis, expt )
 %
 % written March 9, 2017 by Teresa E. Madsen, Ph.D.
 
+%% check inputs
+
+if nargin < 2 || isempty(expt)
+  expt = 'OrigFear';
+elseif strcmp(analysis,'OrigFear')  % they were entered in the wrong order
+  analysis = expt;
+  expt = 'OrigFear';
+end
+
 %% select parameters of interest by experiment
 
 switch expt
@@ -29,14 +38,16 @@ switch analysis
       cfg.(fields{f}) = eval(fields{f});  % turn each variable into a cfg field
     end
     
-  case 'bandify'  % block frequencies into 16 fairly standard bands
+  case 'bandify'  % block freqs into 12 fairly standard bands & toi into BDA
     cfg.foi = exp((ceil(log(foilim(1))*2):floor(log(foilim(2))*2))' ./ 2);
-    cfg.w   = cfg.foi ./ exp(0.75);
+    cfg.w   = cfg.foi ./ exp(0.75);   % figure; errorbar(cfg.foi, cfg.w)
     cfg.bands = join([...
       cellstr(num2str(round((cfg.foi - cfg.w), 2, 'significant'))) ...
       cellstr(num2str(round((cfg.foi + cfg.w), 2, 'significant'))) ...
       {'(Slow)';'';'(Delta)';'';'(Theta)';'';'(Beta)';'';'(Gamma)';'';'(Fast)';''}], ...
       {' - ',' Hz '});
+    cfg.toi = -15:30:45;
+    cfg.winlen = 30;
     
     %% ft_freqanalysis
   case 'wav'  % input to ft_freqanalysis for wavelet-based time-freq analysis (original)
