@@ -10,17 +10,18 @@ info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
 SigProcSteps = {'piWav'};   %'coarseWav','medWav','sharpWav','4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
 PostProcSteps = {'bandBDAmean'};   %'BDAmedian','tfRidge','BLnorm',
-StatTestSteps = {'SpecBehavRegr'};   %,'RidgeVbehav','BlkCompare',
+StatTestSteps = {};   %'SpecBehavRegr','RidgeVbehav','BlkCompare',
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
-inputArgs = {{},{},{}};   % empty for piWav, twin & tshift for smoothT, wMult & plt for tfRidge: {1.5,true}
-% {30 30} centers the timebins at -60:30:60 instead of -45:30:45
+inputArgs = {{},{}};   % empty for piWav, bandBDAmean, twin & tshift for smoothT, wMult & plt for tfRidge: {1.5,true}
+% {30 30} centers the timebins at -60:30:60 instead of -45:30:45, so use BDA
+% functions instead
 
 % preallocate for error messages, computation time, and completion flags
 % per rat (or group) and step
 errlog = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
-% esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
-esttime = [1732, 928, 2020];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedian & stats, est for tfRidge based on processing all piWav data
+% esttime = nanmean(comptime);   % average time/rat for each step
+esttime = [1732, 263];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedian & stats, est for tfRidge based on processing all piWav data
 done = false(size(errlog));   
 done(exptMeta.ratT.excluded,:) = true;   % count as done
 done(size(exptMeta.ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group

@@ -157,7 +157,7 @@ for fn = 1:numel(listing)
   for f = 1:numel(blkfreq.freq)  % use median to preserve sharp changes & avoid biasing by skew,
     fndx = freq.freq >= blkfreq.freq(f) - bcfg.w(f) & ...
       freq.freq <= blkfreq.freq(f) + bcfg.w(f);
-    disp([bcfg.bands{f} ' includes ' num2str(sum(fndx)) ' frequency bins'])
+%     disp([bcfg.bands{f} ' includes ' num2str(sum(fndx)) ' frequency bins'])
     for t = 1:numel(blkfreq.time)
       tndx = abs(freq.time-blkfreq.time(t)) < bcfg.winlen/2;   % +/-15s
       if ~any(tndx)
