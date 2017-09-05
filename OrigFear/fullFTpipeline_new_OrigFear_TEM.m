@@ -9,10 +9,10 @@ info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 
 PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
 SigProcSteps = {'piWav'};   %'coarseWav','medWav','sharpWav','4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
-PostProcSteps = {'bandBDAsum'};   %'BDAmedian','tfRidge','BLnorm',
+PostProcSteps = {'bandBDAmean'};   %'BDAmedian','tfRidge','BLnorm',
 StatTestSteps = {'SpecBehavRegr'};   %,'RidgeVbehav','BlkCompare',
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
-inputArgs = {{},{30 15},{30 15}};   % empty for piWav, twin & tshift for smoothT, wMult & plt for tfRidge: {1.5,true}
+inputArgs = {{},{},{}};   % empty for piWav, twin & tshift for smoothT, wMult & plt for tfRidge: {1.5,true}
 % {30 30} centers the timebins at -60:30:60 instead of -45:30:45
 
 % preallocate for error messages, computation time, and completion flags

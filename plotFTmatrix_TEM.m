@@ -270,7 +270,7 @@ if numel(cfg.cticks) < 3
     cfg.cticks = [];  % let Matlab decide
     if ischar(cfg.zlim)
       switch cfg.zlim
-        case 'maxmin'
+        case {'maxmin','minmax'}
           cfg.zlim = [min(freq.(cfg.parameter)(:)) max(freq.(cfg.parameter)(:))];
         case 'maxabs'
           cfg.zlim = [-max(abs(freq.(cfg.parameter)(:))) max(freq.(cfg.parameter)(:))];

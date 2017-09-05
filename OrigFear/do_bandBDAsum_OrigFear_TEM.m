@@ -137,7 +137,7 @@ for fn = 1:numel(listing)
       freq.freq < blkfreq.freq(f) + bcfg.w(f);
     disp([bcfg.bands{f} ' includes ' num2str(sum(fndx)) ' frequency bins'])
     for t = 1:numel(blkfreq.time)
-      tndx = abs(freq.time-blkfreq.time(t)) < winlen/2;   % +/-5s
+      tndx = abs(freq.time-blkfreq.time(t)) < bcfg.winlen/2;   % +/-15s
       if ~any(tndx)
         warning('no times selected')
         keyboard
