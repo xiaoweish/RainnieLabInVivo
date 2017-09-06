@@ -256,7 +256,6 @@ for p = 1:size(comptime,1)
       neg.n = numel(neg.p);
     end
   end
-  bestch = zeros(pos.n+neg.n+2,1);
   disp([newline 'Found clusters with significant positive (' ...
     num2str(pos.n) ') and negative (' num2str(neg.n) ')' newline ...
     'correlations with next trial BSR within ' exptMeta.abbr{p} newline])
@@ -267,7 +266,8 @@ for p = 1:size(comptime,1)
   cfg.feedback  = 'no';
   cfg.gridscale = 2*numel(stat.label) + 1;
   %   ft_clusterplot(cfg,stat);  % doesn't work unless freq or time is singleton
-  
+  xfit = linspace(min(stat.cfg.design),max(stat.cfg.design),15);
+    
   %% visualize positive correlation clusters
   
   for n = 1:(pos.n + 1) % may plot one that's not considered significant
@@ -275,54 +275,57 @@ for p = 1:size(comptime,1)
       break  % out of for loop
     end
     cI = pos.I(n);  % cluster index
-    I = find(stat.posclusterslabelmat == cI);
-    [ch,f,t] = ind2sub(size(stat.posclusterslabelmat),I);
-    chlabel = stat.label(ch);
+    binT = table;
+    binT.I = find(stat.posclusterslabelmat == cI);
+    [binT.ch,binT.f,binT.t] = ind2sub(size(stat.posclusterslabelmat),binT.I);
+    binT.chlabel = stat.label(binT.ch);
     if exist('bcfg','var') && isequal(stat.freq(:),bcfg.foi(:))
-      flabel = bcfg.bands(f);
+      binT.flabel = strip(bcfg.bands(binT.f));
     else
-      flabel = strip(cellstr(num2str(stat.freq(f)',3)));
+      binT.flabel = strip(cellstr(num2str(stat.freq(binT.f)',3)));
     end      
     if exist('bcfg','var') && isequal(stat.time(:),bcfg.toi(:))
-      tlabel = exptMeta.intervals(t);
+      binT.tlabel = exptMeta.intervals(binT.t);
     else
-      tlabel = strip(cellstr(num2str(stat.time(t)',3)));
+      binT.tlabel = strip(cellstr(num2str(stat.time(binT.t)',3)));
     end      
-    bestch(n) = mode(ch);
-    ch = unique(ch); f = unique(f); t = unique(t);  % have to use a block around these, rather than individual pixels, due to memory issues
-    frange = [stat.freq(min(f)) stat.freq(max(f))];
-    trange = [stat.time(min(t)) stat.time(max(t))];
-    clustpowpertrl = nan(numel(I),numel(freq));   % aggregate cluster power over trials
+    % ch = unique(binT.ch); f = unique(binT.f); t = unique(binT.t);  % have to use a block around these, rather than individual pixels, due to memory issues
+    frange = [stat.freq(min(binT.f)) stat.freq(max(binT.f))];
+    trange = [stat.time(min(binT.t)) stat.time(max(binT.t))];
+    binT.clustpowpertrl = nan(numel(binT.I),numel(freq));   % aggregate cluster power over trials
     for tr = find(~omit)'
-      clustpowpertrl(:,tr) = freq{tr}.powspctrm(I);
+      binT.clustpowpertrl(:,tr) = freq{tr}.powspctrm(binT.I);
     end
-    clustpowpertrl(:,omit) = [];
-    
+    binT.clustpowpertrl(:,omit) = [];
+    binT.CC = rowfun(@(x) corrcoef(stat.cfg.design, x), binT, ...
+      'InputVariables','clustpowpertrl', 'OutputFormat','cell');
+    binT.CC = rowfun(@(x) x{1}(2), binT, 'InputVariables','CC', ...
+      'OutputFormat','uniform');
+    binT = sortrows(binT,'CC','descend');
+    binT.color = flipud(jet(size(binT,1)));
+    X = repmat(stat.cfg.design,size(binT,1),1);
+    [pc,ErrorEst] = polyfit(X(:), binT.clustpowpertrl(:), 3); % fit cubic model
+    pop_fit = polyval(pc, xfit, ErrorEst);
+
     fig = figure(p*100+n); clf; fig.WindowStyle = 'docked';
     fig.PaperPositionMode = 'auto';
     % plot next trl BSR vs. mean +/- std for each chan/freq/timebin w/in cluster
-    subplot(1,2,1); hold all
-    X = repmat(stat.cfg.design,size(clustpowpertrl,1),1);
-    CC = corrcoef(X(:), clustpowpertrl(:));
-    [pc,ErrorEst] = polyfit(X(:), clustpowpertrl(:), 3);   % fit cubic model
-    xfit = linspace(min(stat.cfg.design),max(stat.cfg.design),15);
-    pop_fit = polyval(pc, xfit, ErrorEst);
-    plot(xfit,pop_fit,'-', stat.cfg.design,mean(clustpowpertrl),'+--', ...
-      X',clustpowpertrl','o:');
+    sp = subplot(1,3,1:2); hold all
+    sp.ColorOrder = binT.color;
+    plot(stat.cfg.design(:),binT.clustpowpertrl','o:', ...
+      xfit(:),pop_fit','-k');
     axis tight; xlabel('BSR in response to *NEXT* Tone'); ylabel('Power (dB)');
-    legend([{'cubic fit'}; {'mean per trial'}; join([chlabel,flabel,tlabel])], ...
-      'Location','BestOutside')
+    legend([join([binT.chlabel, binT.flabel, binT.tlabel, ...
+      strip(cellstr(num2str(binT.CC)))], {', ',', ',' Tones, coeff = '}); ...
+      {'whole cluster cubic fit'}], 'Location','NorthEastOutside')
     
-    title([strjoin(stat.label(ch)) newline ...
-      'powspctrms are positively correlated with next trial BSR within ' ...
-      exptMeta.abbr{p} newline ...
-      'at ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz, from ' ...
-      num2str(trange(1)) ' - ' num2str(trange(2)) ' s, (p = ' ...
-      num2str(stat.posclusters(cI).prob) ', overall coeff = ' num2str(CC(2)) ')'])
+    title(['Positive correlations with next trial BSR within ' exptMeta.abbr{p} ...
+      newline '(p = ' num2str(stat.negclusters(cI).prob) ', mean coeff = ' ...
+      num2str(mean(binT.CC),3) ')'])
     
     % plot topographic extent of change in this time-freq cluster
     cfg.ylim = frange; cfg.xlim = trange;
-    subplot(1,2,2);
+    subplot(1,3,3);
     ft_topoplotER(cfg,stat);
     
     print([exptMeta.figurefolder 'PosCorr' num2str(n) ...
@@ -338,56 +341,56 @@ for p = 1:size(comptime,1)
       break  % out of for loop
     end
     cI = neg.I(n);  % cluster index
-    I = find(stat.negclusterslabelmat == cI);
-    [ch,f,t] = ind2sub(size(stat.negclusterslabelmat),I);
-    chlabel = stat.label(ch);
+    binT = table;
+    binT.I = find(stat.negclusterslabelmat == cI);
+    [binT.ch,binT.f,binT.t] = ind2sub(size(stat.negclusterslabelmat),binT.I);
+    binT.chlabel = stat.label(binT.ch);
     if exist('bcfg','var') && isequal(stat.freq(:),bcfg.foi(:))
-      flabel = bcfg.bands(f);
+      binT.flabel = strip(bcfg.bands(binT.f));
     else
-      flabel = strip(cellstr(num2str(stat.freq(f)',3)));
+      binT.flabel = strip(cellstr(num2str(stat.freq(binT.f)',3)));
     end      
     if exist('bcfg','var') && isequal(stat.time(:),bcfg.toi(:))
-      tlabel = exptMeta.intervals(t);
+      binT.tlabel = exptMeta.intervals(binT.t);
     else
-      tlabel = strip(cellstr(num2str(stat.time(t)',3)));
+      binT.tlabel = strip(cellstr(num2str(stat.time(binT.t)',3)));
     end      
-    bestch(pos.n + 1 + n) = mode(ch);
-    ch = unique(ch); f = unique(f); t = unique(t);  % have to use a block around these, rather than individual pixels, due to memory issues
-    frange = [stat.freq(min(f)) stat.freq(max(f))];
-    trange = [stat.time(min(t)) stat.time(max(t))];
-    trlns = nan(1,numel(freq));
-    clustpowpertrl = nan(numel(I),numel(freq));   % aggregate cluster power over trials
-    for tr = find(~cellfun(@isempty,freq))'
-      trlns(tr) = freq{tr}.trialinfo(1,1);
-      clustpowpertrl(:,tr) = freq{tr}.powspctrm(I);
+    % ch = unique(binT.ch); f = unique(binT.f); t = unique(binT.t);  % have to use a block around these, rather than individual pixels, due to memory issues
+    frange = [stat.freq(min(binT.f)) stat.freq(max(binT.f))];
+    trange = [stat.time(min(binT.t)) stat.time(max(binT.t))];
+    binT.clustpowpertrl = nan(numel(binT.I),numel(freq));   % aggregate cluster power over trials
+    for tr = find(~omit)'
+      binT.clustpowpertrl(:,tr) = freq{tr}.powspctrm(binT.I);
     end
-    clustpowpertrl(:,isnan(trlns)) = [];
-    
+    binT.clustpowpertrl(:,omit) = [];
+    CC = rowfun(@(x) corrcoef(stat.cfg.design, x), binT, ...
+      'InputVariables','clustpowpertrl', 'OutputFormat','cell');
+    binT.CC = cellfun(@(x) x(2), CC);
+    binT = sortrows(binT,'CC','ascend');
+    binT.color = flipud(jet(size(binT,1)));
+    X = repmat(stat.cfg.design,size(binT,1),1);
+    [pc,ErrorEst] = polyfit(X(:), binT.clustpowpertrl(:), 3); % fit cubic model
+    pop_fit = polyval(pc, xfit, ErrorEst);
+
     fig = figure(p*110+n); clf; fig.WindowStyle = 'docked';
     fig.PaperPositionMode = 'auto';
     % plot next trl BSR vs. mean +/- std for each chan/freq/timebin w/in cluster
-    subplot(1,2,1); hold all
-    X = repmat(stat.cfg.design,size(clustpowpertrl,1),1);
-    CC = corrcoef(X(:), clustpowpertrl(:));
-    [pc,ErrorEst] = polyfit(X(:), clustpowpertrl(:), 3);   % fit cubic model
-    xfit = linspace(min(stat.cfg.design),max(stat.cfg.design),15);
-    pop_fit = polyval(pc, xfit, ErrorEst);
-    plot(xfit,pop_fit,'-', stat.cfg.design,mean(clustpowpertrl),'+--', ...
-      X',clustpowpertrl','o:');
+    sp = subplot(1,3,1:2); hold all
+    sp.ColorOrder = binT.color;
+    plot(stat.cfg.design(:),binT.clustpowpertrl','o:', ...
+      xfit(:),pop_fit','-k');
     axis tight; xlabel('BSR in response to *NEXT* Tone'); ylabel('Power (dB)');
-    legend([{'cubic fit'}; {'mean per trial'}; join([chlabel,flabel,tlabel])], ...
-      'Location','BestOutside')
+    legend([join([binT.chlabel, binT.flabel, binT.tlabel, ...
+      strip(cellstr(num2str(binT.CC)))], {', ',', ',' Tones, coeff = '}); ...
+      {'whole cluster cubic fit'}], 'Location','NorthEastOutside')
     
-    title([strjoin(stat.label(ch)) newline ...
-      'powspctrms are negatively correlated with next trial BSR within ' ...
-      exptMeta.abbr{p} newline ...
-      'at ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz, from ' ...
-      num2str(trange(1)) ' - ' num2str(trange(2)) ' s, (p = ' ...
-      num2str(stat.negclusters(cI).prob) ', overall coeff = ' num2str(CC(2)) ')'])
+    title(['Negative correlations with next trial BSR within ' exptMeta.abbr{p} newline ...
+      '(p = ' num2str(stat.negclusters(cI).prob) ', mean coeff = ' ...
+      num2str(mean(binT.CC),3) ')'])
     
     % plot topographic extent of change in this time-freq cluster
     cfg.ylim = frange; cfg.xlim = trange;
-    subplot(1,2,2);
+    subplot(1,3,3);
     ft_topoplotER(cfg,stat);
     
     print([exptMeta.figurefolder 'NegCorr' num2str(n) ...
@@ -398,7 +401,7 @@ for p = 1:size(comptime,1)
   
   %% plot stat
   
-  fig = figure(p*100); clf; fig.WindowStyle = 'docked';
+  fig = figure('Name',exptMeta.abbr{p}); clf; fig.WindowStyle = 'docked';
   cfg=[];
   cfg.channel = cell(0,1);
   % get best channel for negative correlations...
@@ -421,14 +424,16 @@ for p = 1:size(comptime,1)
   if isempty(cfg.channel)   % this shouldn't happen, but is an alternate chsel
     cfg.channel = [exptMeta.ratT.mPFC(r); exptMeta.ratT.BLA(r)];
   end
-  cfg.zlim            = quantile(stat.stat(:),[0.025 0.975]);
+  cfg.zlim            = 'maxabs';
   cfg.parameter       = 'stat';
   cfg.maskparameter   = 'mask';
   cfg.maskstyle       = 'outline';
   cfg.feedback        = 'no';
+  if exist('bcfg','var')
+    cfg.fticks        = bcfg.foi(contains(bcfg.bands,'('));
+    cfg.tticks        = bcfg.toi;
+  end
   plotFTmatrix_TEM(cfg,stat);
-  title([join(cfg.channel) ' Correlations with Next Trial BSR within ' ...
-    exptMeta.abbr{p}])
   
   fig.PaperPositionMode = 'auto';
   print([exptMeta.figurefolder 'CorrSpectrogram_' ...

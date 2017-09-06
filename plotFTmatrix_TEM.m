@@ -291,7 +291,12 @@ if numel(cfg.cticks) < 3
             warning('zlim value not understood, reverting to Matlab''s default')
             cfg.zlim = [];
           else
-            cfg.zlim = quantile(freq.(cfg.parameter)(:),[pct/100 1-pct/100]);
+            if contains(cfg.zlim,'norm')  % based on normal distribution
+              [muhat,sigmahat] = normfit(freq.(cfg.parameter)(:));
+              cfg.zlim = norminv([pct/100 1-pct/100],muhat,sigmahat);
+            else  % based on actual data
+              cfg.zlim = quantile(freq.(cfg.parameter)(:),[pct/100 1-pct/100]);
+            end
           end
       end
     end
