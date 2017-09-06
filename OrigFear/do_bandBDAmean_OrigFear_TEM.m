@@ -38,6 +38,9 @@ esttime   = 50;                     % estimated comptime (s) per file
 % esttime = nanmean(comptime);      % average of past calculations
 output    = nan(numel(listing),2);  % skewness before/after dB conversion
 
+bcfg = get_cfg_TEM('bandify','OrigFear');  % standard bands based on powers 
+  % of e + transitional bands between them (half-powers of e)
+  
 for fn = 1:numel(listing)
   if contains(listing(fn).name,'Baseline')
     continue  % skip to next file, as BDA tone timebins don't make sense here
@@ -145,12 +148,9 @@ for fn = 1:numel(listing)
   
   %% blockify time & freq axes
   
-  bcfg = get_cfg_TEM('bandify','OrigFear');  % standard bands based on powers 
-  % of e + transitional bands between them (half-powers of e)
-  
   blkfreq = freq;
-  blkfreq.time = [-15 15 45];   % center times of before/during/after tone
-  blkfreq.freq = bcfg.foi';
+  blkfreq.time = bcfg.toi;    % center times of before/during/after tone
+  blkfreq.freq = bcfg.foi';   % standard bands based on 1/2 powers of e
   blkfreq.powspctrm = nan(size(freq.powspctrm,1), ...
     numel(blkfreq.freq), numel(blkfreq.time));
   
@@ -180,6 +180,11 @@ for fn = 1:numel(listing)
     % end
   end
   % figure; plotFTmatrix_TEM(struct('zlim','minmax','fticks',blkfreq.freq(1:2:end)),blkfreq)
+  
+  %% save parameters
+  
+  bcfg.previous = blkfreq.cfg;
+  blkfreq.cfg = bcfg;
    
   %% save smoothed file
   

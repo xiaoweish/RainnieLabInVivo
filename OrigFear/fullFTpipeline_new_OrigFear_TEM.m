@@ -10,9 +10,9 @@ info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
 SigProcSteps = {'piWav'};   %'coarseWav','medWav','sharpWav','4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
 PostProcSteps = {'bandBDAmean'};   %'BDAmedian','tfRidge','BLnorm',
-StatTestSteps = {};   %'SpecBehavRegr','RidgeVbehav','BlkCompare',
+StatTestSteps = {'SpecBehavRegrPhases'};   %'SpecBehavRegr','RidgeVbehav','BlkCompare',
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
-inputArgs = {{},{}};   % empty for piWav, bandBDAmean, twin & tshift for smoothT, wMult & plt for tfRidge: {1.5,true}
+inputArgs = {{},{},{}};   % empty for piWav, bandBDAmean, twin & tshift for smoothT, wMult & plt for tfRidge: {1.5,true}
 % {30 30} centers the timebins at -60:30:60 instead of -45:30:45, so use BDA
 % functions instead
 
@@ -21,11 +21,11 @@ inputArgs = {{},{}};   % empty for piWav, bandBDAmean, twin & tshift for smoothT
 errlog = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
 % esttime = nanmean(comptime);   % average time/rat for each step
-esttime = [1732, 263];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedian & stats, est for tfRidge based on processing all piWav data
+esttime = [1732, 263, 2000];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedian & stats, est for tfRidge based on processing all piWav data
 done = false(size(errlog));   
 done(exptMeta.ratT.excluded,:) = true;   % count as done
 done(size(exptMeta.ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
-done(:,1) = true;   % completed earlier
+done(:,1:2) = true;   % completed earlier
 
 outputs = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 
@@ -73,12 +73,23 @@ for r = find(~exptMeta.ratT.excluded)'
       fun = eval(['@do_' AllSteps{s} '_OrigFear_TEM']);
       steptime = tic;
       if nargout(fun) ~= 0
-        if ~ismember(AllSteps{s},[PreProcSteps SigProcSteps])   % post-processing steps & beyond
-          outputs{r,s} = cell(numel(SigProcSteps),2); % must be repeated for each
-          for sps = 1:numel(SigProcSteps)             % signal processing step
+        if ismember(AllSteps{s},PostProcSteps)          % post-processing steps
+          outputs{r,s} = cell(numel(SigProcSteps),1);   % must be repeated for
+          for sps = 1:numel(SigProcSteps)          % each signal processing step
             substeptime = tic;
-            outputs{r,s}{sps,1} = fun(SigProcSteps{sps},r,inputArgs{s}{:});
-            outputs{r,s}{sps,2} = toc(substeptime);
+            outputs{r,s}{sps}.output = fun(SigProcSteps{sps},r,inputArgs{s}{:});
+            outputs{r,s}{sps}.comptime = toc(substeptime);
+          end
+        elseif ismember(AllSteps{s},StatTestSteps)  % stat test steps must be
+          outputs{r,s} = cell(numel(SigProcSteps),numel(PostProcSteps));  % ...
+          for sps = 1:numel(SigProcSteps) % repeated for each signal processing
+            for pps = 1:numel(PostProcSteps)    % and each post-processing step
+              substeptime = tic;
+              outputs{r,s}{sps,pps}.output = fun(SigProcSteps{sps}, r, ...
+                [PostProcSteps(pps), ...
+                inputArgs{ismember(AllSteps,PostProcSteps(pps))}(:)]);
+              outputs{r,s}{sps,pps}.comptime = toc(substeptime);
+            end
           end
         else
           outputs{r,s} = fun(r);

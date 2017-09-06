@@ -70,7 +70,12 @@ assert(isfield(freq, chnames), 'channel name field is not present in freq')
 if ischar(cfg.channel) && strcmp(cfg.channel,'all')
   chsel = 1:size(freq.(chnames),1);
 elseif ~isnumeric(cfg.channel)
-  [~,chsel] = ismember(join(cfg.channel,1), join(freq.(chnames),2));  % join columns into single string per row
+  switch chnames
+    case 'label'
+      [~,chsel] = ismember(cfg.channel, freq.(chnames));
+    case 'labelcmb'   % both members of ch pair must be members of cfg.channel
+      chsel = find(all(ismember(freq.(chnames), cfg.channel),2));
+  end
 else  % assume they're indices
   chsel = cfg.channel;
 end
