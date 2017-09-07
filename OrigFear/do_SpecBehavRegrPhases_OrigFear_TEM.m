@@ -223,6 +223,7 @@ for p = 1:size(comptime,1)
       otherwise
         cfg.outputfile = insertBefore(cfg.outputfile,'.mat',['_' cfg.correctm]);
     end
+  end
     
   %% run stat test
 
