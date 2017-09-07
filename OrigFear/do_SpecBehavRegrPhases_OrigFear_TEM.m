@@ -149,9 +149,15 @@ for p = 1:size(comptime,1)
       warning(['powspctrm is ' num2str(round(...
         100*sum(isnan(freq{tr}.powspctrm(:)))/numel(freq{tr}.powspctrm(:)))) ...
         '% NaNs - omit?'])
-      figure('Name',[num2str(exptMeta.ratT.ratnums(r)) ...
-        exptMeta.abbr{p} num2str(tn)]); 
-      plotFTmatrix_TEM([],freq{tr}); 
+      fig = figure('Name',[num2str(exptMeta.ratT.ratnums(r)) ...
+        exptMeta.abbr{p} num2str(tn)]); clf; fig.WindowStyle = 'docked';
+      fcfg = [];
+      fcfg.zlim            = 'minmax';
+      if exist('bcfg','var')
+        fcfg.fticks        = bcfg.foi(contains(bcfg.bands,'('));
+        fcfg.tticks        = bcfg.toi;
+      end
+      plotFTmatrix_TEM(fcfg,freq{tr}); 
       keyboard  % freq{tr} = [];
       end
     end
@@ -204,14 +210,20 @@ for p = 1:size(comptime,1)
     num2str(exptMeta.ratT.ratnums(r)) filesep exptMeta.abbr{p} ...
     inputfile(strfind(inputfile,'_raw'):end-4) '_vs_NextTrlBSR_stat' ...
     erase(cfg.statistic,'ft_statfun') '.mat'];
-  if isfield(cfg,'clusterthreshold') && ...
-      strcmp(cfg.clusterthreshold,'nonparametric_individual')
-    cfg.outputfile = strrep(cfg.outputfile,'.mat','_NPindiv.mat');
-  end
-  if isfield(cfg,'orderedstats') && istrue(cfg.orderedstats)
-    cfg.outputfile = strrep(cfg.outputfile,'.mat','_ordered.mat');
-  end
-  
+  if isfield(cfg,'correctm')
+    switch cfg.correctm
+      case 'cluster'
+        if isfield(cfg,'clusterthreshold') && ...
+          strcmp(cfg.clusterthreshold,'nonparametric_individual')
+          cfg.outputfile = insertBefore(cfg.outputfile,'.mat','_NPindiv');
+        end
+        if isfield(cfg,'orderedstats') && istrue(cfg.orderedstats)
+          cfg.outputfile = insertBefore(cfg.outputfile,'.mat','_ordered');
+        end
+      otherwise
+        cfg.outputfile = insertBefore(cfg.outputfile,'.mat',['_' cfg.correctm]);
+    end
+    
   %% run stat test
 
   if existfile_TEM(cfg.outputfile)
@@ -369,7 +381,13 @@ for p = 1:size(comptime,1)
     binT = sortrows(binT,'CC','ascend');
     binT.color = flipud(jet(size(binT,1)));
     X = repmat(stat.cfg.design,size(binT,1),1);
-    [pc,ErrorEst] = polyfit(X(:), binT.clustpowpertrl(:), 3); % fit cubic model
+    if numel(unique(stat.cfg.design)) > 3
+      [pc,ErrorEst] = polyfit(X(:), binT.clustpowpertrl(:), 3); % fit cubic model
+      mlabel = {'whole cluster cubic fit'};
+    else
+      [pc,ErrorEst] = polyfit(X(:), binT.clustpowpertrl(:), 2); % fit square model
+      mlabel = {'whole cluster square fit'};
+    end
     pop_fit = polyval(pc, xfit, ErrorEst);
 
     fig = figure(p*110+n); clf; fig.WindowStyle = 'docked';
@@ -382,7 +400,7 @@ for p = 1:size(comptime,1)
     axis tight; xlabel('BSR in response to *NEXT* Tone'); ylabel('Power (dB)');
     legend([join([binT.chlabel, binT.flabel, binT.tlabel, ...
       strip(cellstr(num2str(binT.CC)))], {', ',', ',' Tones, coeff = '}); ...
-      {'whole cluster cubic fit'}], 'Location','NorthEastOutside')
+      mlabel], 'Location','NorthEastOutside')
     
     title(['Negative correlations with next trial BSR within ' exptMeta.abbr{p} newline ...
       '(p = ' num2str(stat.negclusters(cI).prob) ', mean coeff = ' ...
