@@ -10,7 +10,7 @@ info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
 SigProcSteps = {'piWav'};   %'coarseWav','medWav','sharpWav','4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
 PostProcSteps = {'bandBDAmean'};   %'BDAmedian','tfRidge','BLnorm',
-StatTestSteps = {'SpecBehavRegrPhasesNonClust'};   %'SpecBehavRegr','RidgeVbehav','BlkCompare',
+StatTestSteps = {'SpecFreezeRegrPhasesNonClust'};   %'SpecBehavRegr','RidgeVbehav','BlkCompare',
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
 inputArgs = {{},{},{}};   % empty for piWav, bandBDAmean, twin & tshift for smoothT, wMult & plt for tfRidge: {1.5,true}
 % {30 30} centers the timebins at -60:30:60 instead of -45:30:45, so use BDA
@@ -25,7 +25,7 @@ esttime = [1732, 263, 275];  % coarse: 1892, sharp: 2021
 done = false(size(errlog));   
 done(exptMeta.ratT.excluded,:) = true;   % count as done
 done(size(exptMeta.ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
-done(:,1:2) = true;   % completed earlier
+done(:,1:2) = true;   done(1,3) = true;   % completed earlier
 
 outputs = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 

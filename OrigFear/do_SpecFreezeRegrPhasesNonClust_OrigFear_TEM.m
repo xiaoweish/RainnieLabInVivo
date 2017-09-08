@@ -379,6 +379,6 @@ end   % for each block
 
 output = comptime;
 close(wb);
-keyboard  % pause to review figures
+% keyboard  % pause to review figures
 
 end   % function
