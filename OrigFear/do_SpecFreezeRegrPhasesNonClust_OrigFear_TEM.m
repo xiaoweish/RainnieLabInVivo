@@ -1,8 +1,8 @@
-function [output] = do_SpecBehavRegrPhasesNonClust_OrigFear_TEM(spectype,r,postproctype)
-% DO_SPECBEHAVREGRPHASESNONCLUST_ORIGFEAR_TEM tests 4 corrs btwn spcgrm & behavs
-% over whole phases (i.e., recording sessions) rather than blocks of 7 tones,
-% using non-cluster-based statistics (e.g., bonferroni correction for multiple
-% comparisons)
+function [output] = do_SpecFreezeRegrPhasesNonClust_OrigFear_TEM(spectype,r,postproctype)
+% DO_SPECFREEZEREGRPHASESNONCLUST_ORIGFEAR_TEM tests for correlations between
+% spectrograms & change in % freezing in response to tones, over whole phases
+% (i.e., recording sessions) rather than blocks of 7 tones, using
+% non-cluster-based statistics (e.g., 'max' correction for multiple comparisons)
 %
 %   This function is for within-subject visualization & stats using
 %   ft_statfun_indepsamplesregrT on any spectrograms (specified by input vars)
@@ -28,7 +28,7 @@ end
 
 %% create waitbar
 
-wb = waitbar(0, ['Preparing to run SpecBehavRegrPhasesNonClust on rat #' ...
+wb = waitbar(0, ['Preparing to run SpecFreezeRegrPhasesNonClust on rat #' ...
   num2str(exptMeta.ratT.ratnums(r))]);
 
 %% prepare_neighbours determines what sensors may form clusters
@@ -203,8 +203,8 @@ for p = 1:size(comptime,1)
   cfg.numrandomization  = 1000;
   cfg.parameter         = 'powspctrm';
   
-  % regress spectrogram of each tone with BSR to the *NEXT* tone
-  cfg.design  = BSR(sum(exptMeta.expected(1:p-1)) + tones(~omit) + 1);
+  % regress spectrogram of each tone with increase in % freezing to the *NEXT* tone
+  cfg.design  = incrfreezing(sum(exptMeta.expected(1:p-1)) + tones(~omit) + 1);
   if numel(unique(cfg.design)) < 3
     warning(['skipping ' exptMeta.abbr{p} ...
       ' because of < 3 unique behavioral values'])
@@ -213,9 +213,9 @@ for p = 1:size(comptime,1)
   
   cfg.ivar    = 1;  % uvar = ivar (between-UO)
   
-  cfg.outputfile  = [exptMeta.datafolder 'SpecBehavRegrPhasesNonClust' filesep ...
+  cfg.outputfile  = [exptMeta.datafolder 'SpecFreezeRegrPhasesNonClust' filesep ...
     num2str(exptMeta.ratT.ratnums(r)) filesep exptMeta.abbr{p} ...
-    inputfile(strfind(inputfile,'_raw'):end-4) '_vs_NextTrlBSR_stat' ...
+    inputfile(strfind(inputfile,'_raw'):end-4) '_vs_NextTrlIncrFrz_stat' ...
     erase(cfg.statistic,'ft_statfun') '.mat'];
   if isfield(cfg,'correctm')
     switch cfg.correctm
@@ -239,23 +239,23 @@ for p = 1:size(comptime,1)
   else
     waitbar((p-2/3)/(numel(exptMeta.phases)-1), wb, ...
       ['Running ' erase(cfg.statistic,'ft_statfun_') ' on ' exptMeta.abbr{p} ...
-      ' ' spectype ' vs. next trial BSR for rat #' num2str(exptMeta.ratT.ratnums(r))]);
+      ' ' spectype ' vs. next trial increase in % freezing for rat #' num2str(exptMeta.ratT.ratnums(r))]);
     
     stat = ft_freqstatistics(cfg, freq{~omit});
     comptime(p,2) = toc(st);  % record time only if stats were calculated, not just loaded
   end
   
-  %% print & plot significant correlations of spectrograms & BSR
+  %% print & plot significant correlations of spectrograms & increase in % freezing
   
   st = tic;
   waitbar((p-1/3)/(numel(exptMeta.phases)-1), wb, ...
     ['Running ' erase(stat.cfg.statistic,'ft_statfun_') ' on ' exptMeta.abbr{p} ...
-    ' ' spectype ' vs. next trial BSR for rat #' num2str(exptMeta.ratT.ratnums(r))]);
+    ' ' spectype ' vs. next trial increase in % freezing for rat #' num2str(exptMeta.ratT.ratnums(r))]);
   
   disp([newline 'Found chan/freq/time bins with significant positive (' ...
     num2str(sum(stat.mask(:) & stat.stat(:) > 0)) ') and negative (' ...
     num2str(sum(stat.mask(:) & stat.stat(:) < 0)) ')' newline ...
-    'correlations with next trial BSR within ' exptMeta.abbr{p} newline])
+    'correlations with next trial increase in % freezing within ' exptMeta.abbr{p} newline])
   
   cfg =[];
   cfg.layout = [exptMeta.configfolder 'layout_' exptMeta.ratT.MWA{r} '_' ...
@@ -269,8 +269,10 @@ for p = 1:size(comptime,1)
   
   if any(stat.mask)  
     sigT = table(find(stat.mask),'VariableNames',{'I'});
-  else % if no significant correlations, just find closest to significance
-    sigT = table(find(stat.prob == min(stat.prob(:))),'VariableNames',{'I'});
+  else % if no significant correlations, just find strongest/closest to significance
+    sigT = table(find(stat.prob == min(stat.prob(:)) | ...
+      stat.stat == min(stat.stat(:)) | stat.stat == max(stat.stat(:))), ...
+      'VariableNames',{'I'});
   end
   [sigT.stat,sortOrd] = sort(stat.stat(sigT.I));  % sort in stat order so colors will reflect red(+) blue(-) correlations
   sigT.I = sigT.I(sortOrd);
@@ -309,17 +311,18 @@ for p = 1:size(comptime,1)
 
     fig = figure('Name',[exptMeta.abbr{p} ' Correlations(s)']); clf; 
     fig.WindowStyle = 'docked'; fig.PaperPositionMode = 'auto';
-      % plot next trl BSR vs. pow for each chan/freq/time bin
+      % plot next trl increase in % freezing vs. pow for each chan/freq/time bin
     h = plot(stat.cfg.design(:),sigT.powpertrl','o:', ...
       xfit(:),sigT.pop_fit','-');
     [h(1:size(sigT,1)).Color] = sigT.color{:};
     [h(size(sigT,1)+1:end).Color] = sigT.color{:};
-    axis tight; xlabel('BSR in response to *NEXT* Tone'); ylabel('Power (dB)');
+    axis tight; ylabel('Power (dB)');
+    xlabel('increase in % freezing in response to *NEXT* Tone'); 
     legend(join([sigT.chlabel, sigT.flabel, sigT.tlabel, ...
       strip(cellstr(num2str(sigT.CC,3))), strip(cellstr(num2str(sigT.prob,3)))], ...
       {', ',', ',' Tones, coeff = ',', p = '}), 'Location','NorthEastOutside')
     
-    title(['Strongest correlations with next trial BSR within ' ...
+    title(['Strongest correlations with next trial increase in % freezing within ' ...
       exptMeta.abbr{p}])
     
     print([exptMeta.figurefolder 'StrongCorr_' ...
