@@ -1,5 +1,5 @@
-function [output] = do_SpecBehavRegrPhasesNonClust_OrigFear_TEM(spectype,r,postproctype)
-% DO_SPECBEHAVREGRPHASESNONCLUST_ORIGFEAR_TEM tests 4 corrs btwn spcgrm & behavs
+function [output] = do_SpecBSRRegrPhasesNonClust_OrigFear_TEM(spectype,r,postproctype)
+% DO_SPECBSRREGRPHASESNONCLUST_ORIGFEAR_TEM tests 4 corrs btwn spcgrm & BSRs
 % over whole phases (i.e., recording sessions) rather than blocks of 7 tones,
 % using non-cluster-based statistics (e.g., bonferroni correction for multiple
 % comparisons)
@@ -28,7 +28,7 @@ end
 
 %% create waitbar
 
-wb = waitbar(0, ['Preparing to run SpecBehavRegrPhasesNonClust on rat #' ...
+wb = waitbar(0, ['Preparing to run SpecBSRRegrPhasesNonClust on rat #' ...
   num2str(exptMeta.ratT.ratnums(r))]);
 
 %% prepare_neighbours determines what sensors may form clusters
@@ -204,7 +204,7 @@ for p = 1:size(comptime,1)
   
   cfg.ivar    = 1;  % uvar = ivar (between-UO)
   
-  cfg.outputfile  = [exptMeta.datafolder 'SpecBehavRegrPhasesNonClust' filesep ...
+  cfg.outputfile  = [exptMeta.datafolder 'SpecBSRRegrPhasesNonClust' filesep ...
     num2str(exptMeta.ratT.ratnums(r)) filesep exptMeta.abbr{p} ...
     inputfile(strfind(inputfile,'_raw'):end-4) '_vs_NextTrlBSR_stat' ...
     erase(cfg.statistic,'ft_statfun') '.mat'];
@@ -260,8 +260,10 @@ for p = 1:size(comptime,1)
   
   if any(stat.mask)  
     sigT = table(find(stat.mask),'VariableNames',{'I'});
-  else % if no significant correlations, just find closest to significance
-    sigT = table(find(stat.prob == min(stat.prob(:))),'VariableNames',{'I'});
+  else % if no significant correlations, just find strongest/closest to significance
+    sigT = table(find(stat.prob == min(stat.prob(:)) | ...
+      stat.stat == min(stat.stat(:)) | stat.stat == max(stat.stat(:))), ...
+      'VariableNames',{'I'});
   end
   [sigT.stat,sortOrd] = sort(stat.stat(sigT.I));  % sort in stat order so colors will reflect red(+) blue(-) correlations
   sigT.I = sigT.I(sortOrd);
@@ -367,6 +369,6 @@ end   % for each block
 
 output = comptime;
 close(wb);
-keyboard  % pause to review figures
+% keyboard  % pause to review figures
 
 end   % function
