@@ -3,7 +3,9 @@ function [output] = do_BlkCompare_OrigFear_TEM( spectype, r )
 % blocks of 5 trials
 %
 %   This function is for within-subject visualization & stats using
-%   indepsamplesF on the output of any freq analysis (specified by spectype).
+%   indepsamplesF on the output of any freq analysis (specified by spectype),
+%   reduced to 30s timebins before/during/after tones, and the standard
+%   frequency bands defined by get_cfg_TEM('OrigFear','bandify')
 %
 %   Depends on global variables defined in info_origfear.
 %
