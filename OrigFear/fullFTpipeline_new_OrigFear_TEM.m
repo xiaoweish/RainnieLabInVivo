@@ -124,11 +124,11 @@ for s = 1:numel(StatTestSteps)
     continue  % to next step
   end
   
-  if ~all(done(find(~exptMeta.ratT.excluded),sI)) %#ok<FNDSB> different size
-    errlog{end,sI} = ['not all rats marked complete for ' StatTestSteps{s}];
-    warning(errlog{end,sI})
-    continue  % to next step
-  end
+%   if ~all(done(find(~exptMeta.ratT.excluded),sI)) %#ok<FNDSB> different size
+%     errlog{end,sI} = ['not all rats marked complete for ' StatTestSteps{s}];
+%     warning(errlog{end,sI})
+%     continue  % to next step
+%   end
   
   %% perform the step
   

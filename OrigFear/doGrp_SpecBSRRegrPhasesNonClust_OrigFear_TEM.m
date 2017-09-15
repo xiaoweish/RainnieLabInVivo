@@ -31,7 +31,12 @@ wb = waitbar(0, 'Preparing to run group stats for SpecBSRRegrPhasesNonClust');
 
 %% load operant count BDA tones and convert to BSR
 
-load([exptMeta.datafolder 'preprocBehav' filesep 'AllRatsBDAtones.mat']);
+BSRfile = [exptMeta.datafolder 'preprocBehav' filesep 'AllRatsBSR.mat'];
+
+if existfile_TEM(BSRfile)
+  load(BSRfile);   % BSR
+else
+  load(strrep(BSRfile,'BSR.mat','BDAtones.mat'));   % cntBDAtones
 
 BSR = cellfun(@(x) (x(:,1) - x(:,2)) ./ (x(:,1) + x(:,2)), ...
   cntBDAtones(~exptMeta.ratT.excluded), 'UniformOutput',false);
@@ -45,7 +50,8 @@ BSR(isnan(BSR) & ~omit) = 1;
 % if operant behavior increases in response to tone, consider it no suppression
 BSR(BSR < 0) = 0;
 
-save([exptMeta.datafolder 'preprocBehav' filesep 'AllRatsBSR.mat'],'BSR')
+save(BSRfile,'BSR')
+end
 
 %% loop through each recording: prepping data, running stats, & plotting results
 % then clear memory to avoid overload
@@ -66,14 +72,28 @@ for p = 1:size(comptime,1)
   % we can see how each neural response predicts the behavioral response to the
   % next tone
   tones = exptMeta.expected(p)-14:exptMeta.expected(p)-1;
-  freq = cell(size(BSR,1),14);   % # of rats by 14 tones per block
+  % collect next trial BSR values
+  pBSR = BSR(:,sum(exptMeta.expected(1:p-1)) + tones + 1);
+  omit = isnan(pBSR);   % check for missing values
+  if numel(unique(pBSR(~omit))) < 3
+    warning(['skipping ' exptMeta.abbr{p} ...
+      ' because of < 3 unique behavioral values'])
+    continue  % to next block
+  end
+  freq = cell(size(pBSR));   % # of rats by 14 tones per block
   rn = 0;   % start with previous rat at index 0
 
   for r = find(~exptMeta.ratT.excluded)'
     rn = rn + 1;  % next available row in freq, corresponding to same row in BSR
     
     for tr = 1:numel(tones)   % trial # within freq
-    %% define trial's neural data inputfile
+      %% check whether trial will be omitted due to missing behavior
+      
+      if omit(rn,tr)  
+        continue  % to next trial
+      end
+      
+      %% define trial's neural data inputfile
     
     tn = tones(tr);   % trial # within phase
     
@@ -110,7 +130,8 @@ for p = 1:size(comptime,1)
           ' because none of the files in ' newline ...
           inputfile(1:find(inputfile == filesep,1,'last')) ...
           ' were found to contain phase and ' spectype '.'])
-        break  % out of tone loop
+        omit(rn,tr:end) = true;
+        break  % out of tone loop (continue to next rat)
       else
         disp(char({listing.name}))
         warning('clarify neural inputfile')
@@ -131,7 +152,7 @@ for p = 1:size(comptime,1)
     
     if sum(isnan(freq{rn,tr}.powspctrm(:)))/numel(freq{rn,tr}.powspctrm(:)) > 0.2
       if r == 1 && p == 1 && tn == 12  % known bad trial
-        freq{rn,tr} = [];
+        omit(rn,tr) = true;
       else
         warning(['powspctrm is ' num2str(round(...
           100*sum(isnan(freq{rn,tr}.powspctrm(:)))/numel(freq{rn,tr}.powspctrm(:)))) ...
@@ -145,31 +166,40 @@ for p = 1:size(comptime,1)
           fcfg.tticks        = bcfg.toi;
         end
         plotFTmatrix_TEM(fcfg,freq{rn,tr});
-        keyboard  % freq{rn,tr} = [];
+        keyboard  % omit(rn,tr) = true;
       end
     end
+    
+    %% select & rename channels
+    
+    
+    
     end
   end
   comptime(p,1) = toc(st);
   
-  %% make sure all trials' data were prepared
+  %% make sure all rats & trials' data were prepared
   
   st = tic;   % start time for stats
-  omit = cellfun(@isempty,freq);
-  if sum(omit) > 1 || sum(~omit) < 13
-    warning([exptMeta.abbr{p} ' only has ' num2str(sum(~omit)) ' trials'])
-    if sum(~omit) == 0
-      warning(['skipping ' exptMeta.abbr{p} ' for rat # ' ...
-        num2str(exptMeta.ratT.ratnums(r))])
-      continue  % to next block
+  if ~omit(cellfun(@isempty,freq))  % if omit is not true where freq is empty
+    warning('missing rat/trial not marked for omission');
+    keyboard  % figure out why
+  end
+  badr = all(omit,2);   % find rat(s) with all trials omitted for this phase
+  badtr = any(omit(~badr,:),1);   % find trial(s) missing data from any non-omitted rats
+  if sum(badr) > 1 || sum(~badtr) < 13
+    if sum(~badtr) == 0
+      error('no trials present')
     end
+    warning([exptMeta.abbr{p} ' only has ' ...
+      num2str(sum(~badtr)) ' trials'])
     keyboard  % figure out why, skip if < 3 good trials
   end
   
   %% define parameters of stat test & name outputfile
   
   cfg = [];
-  cfg.statistic         = 'ft_statfun_indepsamplesregrT';
+  cfg.statistic         = 'ft_statfun_depsamplesregrT';
   cfg.method            = 'montecarlo';
   cfg.correctm          = 'max'; 
   cfg.tail              = 0;
@@ -177,20 +207,16 @@ for p = 1:size(comptime,1)
   cfg.numrandomization  = 1000;
   cfg.parameter         = 'powspctrm';
   
-  % regress spectrogram of each tone with BSR to the *NEXT* tone
-  cfg.design  = BSR(sum(exptMeta.expected(1:p-1)) + tones(~omit) + 1);
-  if numel(unique(cfg.design)) < 3
-    warning(['skipping ' exptMeta.abbr{p} ...
-      ' because of < 3 unique behavioral values'])
-    continue  % to next block
-  end
+  I = find(~omit);
+  [cfg.design(2,:),~]   = ind2sub(size(omit),I);
+  cfg.design(1,:)       = pBSR(I);
   
-  cfg.ivar    = 1;  % uvar = ivar (between-UO)
+  cfg.ivar    = 1;  % independent variable = BSR to the *NEXT* tone
+  cfg.uvar    = 2;  % dependent variable = subject #
   
   cfg.outputfile  = [exptMeta.datafolder 'SpecBSRRegrPhasesNonClust' filesep ...
-    num2str(exptMeta.ratT.ratnums(r)) filesep exptMeta.abbr{p} ...
-    inputfile(strfind(inputfile,'_raw'):end-4) '_vs_NextTrlBSR_stat' ...
-    erase(cfg.statistic,'ft_statfun') '.mat'];
+    exptMeta.abbr{p} inputfile(strfind(inputfile,'_raw'):end-4) ...
+    '_vs_NextTrlBSR_stat' erase(cfg.statistic,'ft_statfun') '.mat'];
   if isfield(cfg,'correctm')
     switch cfg.correctm
       case 'cluster'
@@ -213,9 +239,9 @@ for p = 1:size(comptime,1)
   else
     waitbar((p-2/3)/(numel(exptMeta.phases)-1), wb, ...
       ['Running ' erase(cfg.statistic,'ft_statfun_') ' on ' exptMeta.abbr{p} ...
-      ' ' spectype ' vs. next trial BSR for rat #' num2str(exptMeta.ratT.ratnums(r))]);
+      ' ' spectype ' vs. next trial BSR']);
     
-    stat = ft_freqstatistics(cfg, freq{~omit});
+    stat = ft_freqstatistics(cfg, freq{I});
     comptime(p,2) = toc(st);  % record time only if stats were calculated, not just loaded
   end
   
@@ -232,11 +258,7 @@ for p = 1:size(comptime,1)
     'correlations with next trial BSR within ' exptMeta.abbr{p} newline])
   
   cfg =[];
-  cfg.layout = [exptMeta.configfolder 'layout_' exptMeta.ratT.MWA{r} '_' ...
-    exptMeta.ratT.side{r} '.mat'];
   cfg.parameter = 'stat';
-  cfg.feedback  = 'no';
-  cfg.gridscale = 2*numel(stat.label) + 1;
   xfit = linspace(min(stat.cfg.design),max(stat.cfg.design),15);
   
   %% visualize significant correlations
