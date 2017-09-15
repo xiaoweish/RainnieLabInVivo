@@ -9,7 +9,7 @@ function [output] = doGrp_SpecBSRRegrPhasesNonClust_OrigFear_TEM(spectype,postpr
 %
 %   Depends on global variables defined in info_origfear.
 %
-% written 9/12/17 by Teresa E. Madsen, Ph.D.
+% written 9/14/17 by Teresa E. Madsen, Ph.D.
 
 %% import global metadata structure
 
@@ -21,53 +21,31 @@ if isempty(exptMeta);   info_origfear;   end
 
 if nargin == 0  % like when I just hit "Run and Time" in the Editor tab
   spectype      = 'piWav';        % close to FT default wavelet params, but using pi for integer # of cycles, etc.
-  r             = 1;              % poster rat
   postproctype  = {'bandBDAmean'};  % bandBDAmean is mean dB power w/in 12 freq bands, 3x 30s BDA tone bins
-  % in cell because some will require additional inputs (a 2nd cell, e.g., {'smoothT',[6 3]})
+  % in cell because some will require additional inputs (in a 2nd cell, e.g., {'smoothT',[6 3]})
 end
 
 %% create waitbar
 
-wb = waitbar(0, ['Preparing to run SpecBSRRegrPhasesNonClust on rat #' ...
-  num2str(exptMeta.ratT.ratnums(r))]);
-
-%% prepare_neighbours determines what sensors may form clusters
-
-neighbfile = [exptMeta.configfolder 'neighb_' exptMeta.ratT.MWA{r} '_' ...
-  exptMeta.ratT.side{r} '.mat'];
-
-if existfile_TEM(neighbfile)
-  load(neighbfile)
-else
-  cfg = [];
-  cfg.method        = 'distance';
-  cfg.neighbourdist = 0.5;  % mm
-  cfg.elecfile      = [exptMeta.configfolder 'elec_' exptMeta.ratT.MWA{r} ...
-    '_' exptMeta.ratT.side{r} '.mat'];
-  neighbours        = ft_prepare_neighbours(cfg);
-  save(neighbfile,'neighbours')
-end
-if any(cellfun(@numel,{neighbours(:).neighblabel}) < 3) || ...
-    any(cellfun(@numel,{neighbours(:).neighblabel}) > 5)
-  warning('unexpected # of neighbors')
-  cfg = [];
-  cfg.neighbours = neighbours;
-  cfg.layout = [exptMeta.configfolder 'layout_' exptMeta.ratT.MWA{r} '_' ...
-    exptMeta.ratT.side{r} '.mat'];
-  ft_neighbourplot(cfg)
-  keyboard
-end
+wb = waitbar(0, 'Preparing to run group stats for SpecBSRRegrPhasesNonClust');
 
 %% load operant count BDA tones and convert to BSR
 
 load([exptMeta.datafolder 'preprocBehav' filesep 'AllRatsBDAtones.mat']);
 
-BSR = (cntBDAtones{r}(:,1) - cntBDAtones{r}(:,2)) ...
-  ./ (cntBDAtones{r}(:,1) + cntBDAtones{r}(:,2)); %#ok<USENS> loaded from file
+BSR = cellfun(@(x) (x(:,1) - x(:,2)) ./ (x(:,1) + x(:,2)), ...
+  cntBDAtones(~exptMeta.ratT.excluded), 'UniformOutput',false);
+BSR = [BSR{:}]';
+% if count is NaN rather than 0, don't change BSR from NaN to 1
+omit = cellfun(@(x) any(isnan(x),2), cntBDAtones(~exptMeta.ratT.excluded), ...
+  'UniformOutput',false);
+omit = [omit{:}]';
 % if no operant behavior before or during tone, consider it complete suppression
-BSR(isnan(BSR)) = 1;
+BSR(isnan(BSR) & ~omit) = 1;
 % if operant behavior increases in response to tone, consider it no suppression
 BSR(BSR < 0) = 0;
+
+save([exptMeta.datafolder 'preprocBehav' filesep 'AllRatsBSR.mat'],'BSR')
 
 %% loop through each recording: prepping data, running stats, & plotting results
 % then clear memory to avoid overload
@@ -88,10 +66,13 @@ for p = 1:size(comptime,1)
   % we can see how each neural response predicts the behavioral response to the
   % next tone
   tones = exptMeta.expected(p)-14:exptMeta.expected(p)-1;
-  
-  freq  = cell(numel(tones),1);   % 14 tones per block
-  
-  for tr = 1:numel(tones)   % trial # within freq
+  freq = cell(size(BSR,1),14);   % # of rats by 14 tones per block
+  rn = 0;   % start with previous rat at index 0
+
+  for r = find(~exptMeta.ratT.excluded)'
+    rn = rn + 1;  % next available row in freq, corresponding to same row in BSR
+    
+    for tr = 1:numel(tones)   % trial # within freq
     %% define trial's neural data inputfile
     
     tn = tones(tr);   % trial # within phase
@@ -125,7 +106,8 @@ for p = 1:size(comptime,1)
         [exptMeta.phases(p), exptMeta.abbr(p)])) = [];  % phase names
       if isempty(listing)
         warning(['Skipping all tones after ' num2str(tn) ' of ' ...
-          exptMeta.phases{p} ' because none of the files in ' newline ...
+          exptMeta.phases{p} ' for rat #' num2str(exptMeta.ratT.ratnums(r)) ...
+          ' because none of the files in ' newline ...
           inputfile(1:find(inputfile == filesep,1,'last')) ...
           ' were found to contain phase and ' spectype '.'])
         break  % out of tone loop
@@ -136,23 +118,23 @@ for p = 1:size(comptime,1)
       end
     end
     
-    freq{tr} = rmvlargefields_TEM(inputfile);
+    freq{rn,tr} = rmvlargefields_TEM(inputfile);
     
     %% add specs for bandBDAmean if applicable & missing
     
-    if exist('bcfg','var') && ~isfield(freq{tr}.cfg,'bands')
-      bcfg.previous = freq{tr}.cfg;
-      freq{tr}.cfg = bcfg;
+    if exist('bcfg','var') && ~isfield(freq{rn,tr}.cfg,'bands')
+      bcfg.previous = freq{rn,tr}.cfg;
+      freq{rn,tr}.cfg = bcfg;
     end
     
     %% check for excessive NaNs
     
-    if sum(isnan(freq{tr}.powspctrm(:)))/numel(freq{tr}.powspctrm(:)) > 0.2
+    if sum(isnan(freq{rn,tr}.powspctrm(:)))/numel(freq{rn,tr}.powspctrm(:)) > 0.2
       if r == 1 && p == 1 && tn == 12  % known bad trial
-        freq{tr} = [];
+        freq{rn,tr} = [];
       else
         warning(['powspctrm is ' num2str(round(...
-          100*sum(isnan(freq{tr}.powspctrm(:)))/numel(freq{tr}.powspctrm(:)))) ...
+          100*sum(isnan(freq{rn,tr}.powspctrm(:)))/numel(freq{rn,tr}.powspctrm(:)))) ...
           '% NaNs - omit?'])
         fig = figure('Name',[num2str(exptMeta.ratT.ratnums(r)) ...
           exptMeta.abbr{p} num2str(tn)]); clf; fig.WindowStyle = 'docked';
@@ -162,9 +144,10 @@ for p = 1:size(comptime,1)
           fcfg.fticks        = bcfg.foi(contains(bcfg.bands,'('));
           fcfg.tticks        = bcfg.toi;
         end
-        plotFTmatrix_TEM(fcfg,freq{tr});
-        keyboard  % freq{tr} = [];
+        plotFTmatrix_TEM(fcfg,freq{rn,tr});
+        keyboard  % freq{rn,tr} = [];
       end
+    end
     end
   end
   comptime(p,1) = toc(st);
@@ -286,7 +269,7 @@ for p = 1:size(comptime,1)
     end
     sigT.powpertrl = nan(numel(sigT.I),numel(freq));   % aggregate cluster power over trials
     for tr = find(~omit)'
-      sigT.powpertrl(:,tr) = freq{tr}.powspctrm(sigT.I);
+      sigT.powpertrl(:,tr) = freq{rn,tr}.powspctrm(sigT.I);
     end
     sigT.powpertrl(:,omit) = [];
     sigT.prob = stat.prob(sigT.I);
