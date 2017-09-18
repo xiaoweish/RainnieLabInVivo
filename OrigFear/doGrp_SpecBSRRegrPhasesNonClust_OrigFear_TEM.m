@@ -60,7 +60,7 @@ for r = find(~exptMeta.ratT.excluded)'
     num2str(exptMeta.ratT.ratnums(r)) filesep '*stat_indepsamplesregrT*.mat']);
   for p = 1:numel(listing)
       cfg = [];
-      cfg.inputfile       = [listing(p).folder listing(p).name];
+      cfg.inputfile       = [listing(p).folder filesep listing(p).name];
       cfg.layout          = [exptMeta.configfolder 'layout_' ...
                         exptMeta.ratT.MWA{r} '_' exptMeta.ratT.side{r} '.mat'];
       cfg.parameter       = 'stat';
