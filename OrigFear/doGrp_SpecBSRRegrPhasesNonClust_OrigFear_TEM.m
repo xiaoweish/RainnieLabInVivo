@@ -53,6 +53,32 @@ BSR(BSR < 0) = 0;
 save(BSRfile,'BSR')
 end
 
+%% choose best channels based on individual rat stats
+          
+for r = find(~exptMeta.ratT.excluded)'
+  listing = dir([exptMeta.datafolder 'SpecBSRRegrPhasesNonClust' filesep ...
+    num2str(exptMeta.ratT.ratnums(r)) filesep '*stat_indepsamplesregrT*.mat']);
+  for p = 1:numel(listing)
+      cfg = [];
+      cfg.inputfile       = [listing(p).folder listing(p).name];
+      cfg.layout          = [exptMeta.configfolder 'layout_' ...
+                        exptMeta.ratT.MWA{r} '_' exptMeta.ratT.side{r} '.mat'];
+      cfg.parameter       = 'stat';
+      cfg.maskparameter   = 'mask';
+      cfg.maskstyle       = 'outline';
+      cfg.showlabels      = 'yes';
+      cfg.showoutline     = 'no';
+      cfg.showscale       = 'no';
+      cfg.showcomment     = 'yes';
+      cfg.zlim            = [-3 3];
+
+      fig = figure(p); clf; fig.WindowStyle = 'docked';
+      ft_multiplotTFR(cfg)
+      
+  end
+  keyboard  % select channels
+end
+
 %% loop through each recording: prepping data, running stats, & plotting results
 % then clear memory to avoid overload
 
