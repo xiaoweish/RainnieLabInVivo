@@ -30,6 +30,8 @@ if nargin == 0  % like when I just hit "Run and Time" in the Editor tab
   spectype  = 'piWav';  % close to FT default wavelet params, but using pi for integer # of cycles, etc.
   r         = 1;        % poster rat
   wMult     = 1.5;      % tfRidge bandwidth multiplier
+else
+  wMult = wMult{2};
 end
 
 %% create waitbar
@@ -93,12 +95,6 @@ end
 % run each all the way through stat plots, then clear memory to avoid overload
 
 comptime  = nan(numel(exptMeta.phases)-1,3);  % 3 steps: prep data, stats, & plot
-skew = struct('rFreq',cell(numel(exptMeta.phases)-1,max(exptMeta.expected)), ...
-  'rpow',cell(numel(exptMeta.phases)-1,max(exptMeta.expected)), ...
-  'rprom',cell(numel(exptMeta.phases)-1,max(exptMeta.expected)), ...
-  'rplow',cell(numel(exptMeta.phases)-1,max(exptMeta.expected)), ...
-  'rtun',cell(numel(exptMeta.phases)-1,max(exptMeta.expected)));
-kurt = skew;
 output = cell(3,1);
 
 for p = 1:numel(exptMeta.phases)-1  % all but baseline
@@ -218,7 +214,17 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
   
   %% merge trials
   
-  timelock = ft_appendtimelock([],timelock{:});
+  if any(cellfun(@isempty,timelock))
+    if all(cellfun(@isempty,timelock))
+      warning('skipping phase because no trials were loaded')
+      continue  % to next phase
+    else
+      omit = cellfun(@isempty,timelock);
+    end
+  else
+    omit = false(size(timelock));
+  end
+  timelock = ft_appendtimelock([],timelock{~omit});
   
   %% identify parameters of interest (those that match dimord)
   
@@ -269,16 +275,17 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
     num2str(exptMeta.ratT.ratnums(r)) 'TFAdBpow_' spectype '_' ...
     strrep(num2str(wMult),'.','_') 'x_tfRidge.mat'];
   
-  timelock = ft_math(cfg2,ft_math(cfg1,timelock));
+  timelock_dB = ft_math(cfg2,ft_math(cfg1,timelock));
+  timelock_dB.rFreq = timelock.rFreq;   % no dB conversion, so it isn't copied automatically
   
   %% compare skew & kurtosis after vs. before dB transform
   
   for param = 1:numel(fields)
     skewpost.(fields{param}) = skewness(timelock.(fields{param}),[],tdim);
     kurtpost.(fields{param}) = kurtosis(timelock.(fields{param}),[],tdim);
-    change = abs(skewpost.(fields{param})(:)) - abs(skewpre.(fields{param})(:));
-    if any(change > 0 & ...   % increased magnitude of skew
-        abs(skewpost.(fields{param})(:)) > 2)   % resulting in a value far from normal
+    change = abs(skewpost.(fields{param})) - abs(skewpre.(fields{param}));
+    if any(any(change > 0 & ...   % increased magnitude of skew
+        abs(skewpost.(fields{param})) > 2))   % resulting in a value far from normal
       warning('dB transform made skew *worse*')
       figure('Name', [num2str(exptMeta.ratT.ratnums(r)) ...
         exptMeta.abbr{p} num2str(tn) fields{param} '_skew'])
@@ -294,8 +301,8 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
       % keyboard
     end
     change = kurtpost.(fields{param}) - kurtpre.(fields{param});
-    if any(change > 0 & ...  % increased kurtosis
-        kurtpost.(fields{param})(:) > 5)  % resultant value much greater than normal distribution (3)
+    if any(any(change > 0 & ...  % increased kurtosis
+        kurtpost.(fields{param}) > 5))  % resultant value much greater than normal distribution (3)
       warning('dB transform made kurt *worse*')
       figure('Name', [num2str(exptMeta.ratT.ratnums(r)) ...
         exptMeta.abbr{p} num2str(tn) fields{param} '_kurt'])

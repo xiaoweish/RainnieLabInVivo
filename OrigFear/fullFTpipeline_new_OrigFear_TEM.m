@@ -9,10 +9,10 @@ info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 
 PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
 SigProcSteps = {'piWav'};   %'coarseWav','medWav','sharpWav','4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
-PostProcSteps = {'bandBDAmean'};   %'BDAmedian','tfRidge','BLnorm',
-StatTestSteps = {'SpecBSRRegrPhasesNonClust'};   %'SpecFreezeRegrPhasesNonClust','RidgeVbehav','BlkCompare',
+PostProcSteps = {'tfRidge'};   %'BDAmedian','tfRidge','BLnorm',
+StatTestSteps = {'RidgeVbehav'};   %'SpecFreezeRegrPhasesNonClust','RidgeVbehav','BlkCompare',
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
-inputArgs = {{},{},{}};   % empty for piWav, bandBDAmean, twin & tshift for smoothT, wMult & plt for tfRidge: {1.5,true}
+inputArgs = {{},{1.5},{}};   % empty for piWav, bandBDAmean, twin & tshift for smoothT, wMult & plt for tfRidge: {1.5,true}
 % {30 30} centers the timebins at -60:30:60 instead of -45:30:45, so use BDA
 % functions instead
 
