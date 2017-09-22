@@ -320,7 +320,7 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
         abs(timelock.time - timelock_DS.time(tp)) < 15), 0, 3, 'omitnan');
     end
 %     fig = figure('Name', [num2str(exptMeta.ratT.ratnums(r)) ...
-%       exptMeta.abbr{p} ' ' fields{param}]);
+%       exptMeta.abbr{p} ' ' replace(fields{param},'_',' ')]);
 %     clf;  fig.WindowStyle = 'docked'; sp = 1;
 %     for ch = 1:numel(timelock.label)
 %       if ismember(timelock.label{ch}, ...
@@ -415,155 +415,129 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
     ' ' spectype ' vs. next trial BSR for rat #' num2str(exptMeta.ratT.ratnums(r))]);
   
   for param = 1:numel(stat)
-  pos = [];
-  if isempty(stat{param}.posclusters)
-    pos.n = 0;
-    pos.I = [];  % no index because there are no clusters
-  else
-    [pos.p,pos.I] = sort([stat{param}.posclusters.prob]);
-    pos.n = find(pos.p > 0.025,1,'first') - 1;
-  end
-  neg = [];
-  if isempty(stat{param}.negclusters)
-    neg.n = 0;
-    neg.I = [];  % no index because there are no clusters
-  else
-    [neg.p,neg.I] = sort([stat{param}.negclusters.prob]);
-    neg.n = find(neg.p > 0.025,1,'first') - 1;
-  end
-  bestch = zeros(pos.n+neg.n+2,1);
-  disp([newline 'Found clusters with significant positive (' ...
-    num2str(pos.n) ') and negative (' num2str(neg.n) ')' newline ...
-    'correlations with next trial BSR within ' exptMeta.abbr{p} newline])
+  
+  disp([newline 'Found chan/time bins with significant positive (' ...
+    num2str(sum(stat{param}.mask(:) & stat{param}.stat(:) > 0)) ') and negative (' ...
+    num2str(sum(stat{param}.mask(:) & stat{param}.stat(:) < 0)) ')' newline ...
+    'correlations between ' replace(fields{param},'_',' ') ' & next trial BSR within ' exptMeta.abbr{p} newline])
   
   cfg =[];
-  cfg.layout = [exptMeta.configfolder 'layout_' exptMeta.ratT.MWA{r} '_' exptMeta.ratT.side{r} '.mat'];
+  cfg.layout = [exptMeta.configfolder 'layout_' exptMeta.ratT.MWA{r} '_' ...
+    exptMeta.ratT.side{r} '.mat'];
   cfg.parameter = 'stat';
   cfg.feedback  = 'no';
   cfg.gridscale = 2*numel(stat{param}.label) + 1;
-  ft_clusterplot(cfg,stat{param});  % doesn't work unless freq or time is singleton
+  xfit = linspace(min(stat{param}.cfg.design),max(stat{param}.cfg.design),15);
   
-  %% visualize positive correlation clusters
+  %% visualize significant correlations
   
-  for n = 1:(pos.n + 1) % may plot one that's not considered significant
-    if n > 10 || numel(pos.I) < n
-      break  % out of for loop
+  if any(stat{param}.mask)  
+    sigT = table(find(stat{param}.mask),'VariableNames',{'I'});
+  else % if no significant correlations, just find strongest/closest to significance
+    sigT = table(find(stat{param}.prob == min(stat{param}.prob(:)) | ...  % find lowest probability of significant correlation
+      stat{param}.stat == min(stat{param}.stat(:)) | ...  % or strongest negative correlation
+      stat{param}.stat == max(stat{param}.stat(:))), 'VariableNames',{'I'});  % or strongest positive correlation
+  end
+  [sigT.stat,sortOrd] = sort(stat{param}.stat(sigT.I));  % sort in stat order so colors will reflect red(+) blue(-) correlations
+  sigT.I = sigT.I(sortOrd);
+  sigT.prob = stat{param}.prob(sigT.I);
+  if size(sigT,1) > 30  % only plot the strongest correlations
+    lastneg = find(sigT.stat < 0,1,'last');
+    if isempty(lastneg)
+      lastneg = 1;
+    elseif lastneg > 15
+      lastneg = 15;
     end
-    cI = pos.I(n);  % cluster index
-    I = find(stat{param}.posclusterslabelmat == cI);
-    [ch,f,t] = ind2sub(size(stat{param}.posclusterslabelmat),I);
-    bestch(n) = mode(ch);
-    ch = unique(ch); f = unique(f); t = unique(t);  % have to use a block around these, rather than individual pixels, due to memory issues
-    frange = [stat{param}.freq(min(f)) stat{param}.freq(max(f))];
-    trange = [stat{param}.time(min(t)) stat{param}.time(max(t))];
-    clustpowpertrl = nan(numel(I),numel(timelock));   % aggregate cluster power over trials
-    for tn = find(~omit)'
-      clustpowpertrl(:,tn) = timelock.powspctrm(I);
+    firstpos = find(sigT.stat > 0,1,'first');
+    if isempty(firstpos)
+      firstpos = size(sigT,1);
+    elseif firstpos < size(sigT,1)-14
+      firstpos = size(sigT,1)-14;
     end
-    clustpowpertrl(:,omit) = [];
+    sigT = sigT([1:lastneg, firstpos:end],:);
+  end
     
-    fig = figure(p*100+n); clf; fig.WindowStyle = 'docked';
-    fig.PaperPositionMode = 'auto';
-    % plot next trl BSR vs. mean +/- std for each chan/freq/timebin w/in cluster
-    subplot(1,2,1); hold all
-    X = repmat(stat{param}.cfg.design,size(clustpowpertrl,1),1);
-    CC = corrcoef(X(:), clustpowpertrl(:));
-    [pc,ErrorEst] = polyfit(X(:), clustpowpertrl(:), 3);   % fit cubic model
-    pop_fit = polyval(pc, stat{param}.cfg.design, ErrorEst);
-    plot(X(:),clustpowpertrl(:),'+', stat{param}.cfg.design,mean(clustpowpertrl),'-', ...
-      stat{param}.cfg.design,pop_fit,'-');
-    axis tight; xlabel('BSR in response to *NEXT* Tone'); ylabel('Power (dB)');
-    legend({'chan/time/freq bins','mean per trial','cubic fit'}, ...
-      'Location','Best')
+  [sigT.ch,sigT.t] = ind2sub(size(stat{param}.mask),sigT.I);
+    sigT.chlabel = stat{param}.label(sigT.ch);
+    if isequal(stat{param}.time(:),exptMeta.tCenter(:))
+      sigT.tlabel = exptMeta.intervals(sigT.t);
+    else
+      sigT.tlabel = strip(cellstr(num2str(stat{param}.time(sigT.t)',3)));
+    end
+    sigT.valpertrl = nan(numel(sigT.I),size(timelock.trialinfo,1));   % aggregate metric value over trials
+    for tr = 1:size(timelock.trialinfo,1)
+      sigT.valpertrl(:,tr) = timelock.(fields{param})(tr,sigT.I);
+    end
+    CC = rowfun(@(x) corrcoef(stat{param}.cfg.design, x), sigT, ...
+      'InputVariables','valpertrl', 'OutputFormat','cell');
+    sigT.CC = cellfun(@(x) x(2), CC);
+    sigT = sortrows(sigT,'CC','descend');
+    sigT.color = mat2cell(flipud(jet(size(sigT,1))),ones(size(sigT,1),1));
+    fitT = rowfun(@(x) polyfit(stat{param}.cfg.design, x, 2), sigT, ...
+      'InputVariables','valpertrl', 'OutputVariableNames',{'pc','ErrorEst'}); % fit square model
+    sigT.pop_fit = cell2mat(rowfun(@(x1,x2) polyval(x1, xfit, x2), fitT, ...
+      'InputVariables',{'pc','ErrorEst'}, 'OutputFormat','cell')); % evaluate model at various X values
+
+    fig = figure('Name',[exptMeta.abbr{p} ' ' replace(fields{param},'_',' ') ' Correlations(s)']); 
+    clf; fig.WindowStyle = 'docked'; fig.PaperPositionMode = 'auto';
+      % plot next trl BSR vs. val for each chan/freq/time bin
+    h = plot(stat{param}.cfg.design(:),sigT.valpertrl','o:', ...
+      xfit(:),sigT.pop_fit','-');
+    [h(1:size(sigT,1)).Color] = sigT.color{:};
+    [h(size(sigT,1)+1:end).Color] = sigT.color{:};
+    axis tight; 
+    xlabel('BSR in response to *NEXT* Tone'); 
+    ylabel(replace(fields{param},'_',' '));
+    legend(join([sigT.chlabel, sigT.tlabel, ...
+      strip(cellstr(num2str(sigT.CC,3))), strip(cellstr(num2str(sigT.prob,3)))], ...
+      {', ',' Tones, coeff = ',', p = '}), 'Location','NorthEastOutside')
     
-    title([strjoin(stat{param}.label(ch)) newline ...
-      'powspctrms are positively correlated with next trial BSR within ' ...
-      exptMeta.abbr{p} newline ...
-      'at ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz, from ' ...
-      num2str(trange(1)) ' - ' num2str(trange(2)) ' s, (p = ' ...
-      num2str(stat{param}.posclusters(cI).prob) ', overall coeff = ' num2str(CC(2)) ')'])
+    title(['Strongest correlations between ' replace(fields{param},'_',' ') ...
+      ' & next trial BSR within ' exptMeta.abbr{p}])
     
-    % plot topographic extent of change in this time-freq cluster
-    cfg.ylim = frange; cfg.xlim = trange;
-    subplot(1,2,2);
-    ft_topoplotER(cfg,stat{param});
-    
-    print([exptMeta.figurefolder 'PosCorr' num2str(n) ...
+    print([exptMeta.figurefolder 'StrongCorr_' ...
       stat{param}.cfg.outputfile(find(stat{param}.cfg.outputfile == filesep,1,'last')+1:end-4)], ...
       '-dpng','-r0')
     %     close(fig)
-  end
   
-  %% visualize negative correlation clusters
+  %% plot stat{param}
   
-  for n = 1:(neg.n + 1) % may plot one that's not considered significant
-    if n > 10 || numel(neg.I) < n
-      break  % out of for loop
-    end
-    cI = neg.I(n);  % cluster index
-    I = find(stat{param}.negclusterslabelmat == cI);
-    [ch,f,t] = ind2sub(size(stat{param}.negclusterslabelmat),I);
-    bestch(n) = mode(ch);
-    ch = unique(ch); f = unique(f); t = unique(t);  % have to use a block around these, rather than individual pixels, due to memory issues
-    frange = [stat{param}.freq(min(f)) stat{param}.freq(max(f))];
-    trange = [stat{param}.time(min(t)) stat{param}.time(max(t))];
-    trlns = nan(1,numel(timelock));
-    clustpowpertrl = nan(numel(I),numel(timelock));   % aggregate cluster power over trials
-    for tn = find(~cellfun(@isempty,timelock))'
-      trlns(tn) = timelock.trialinfo(1,1);
-      clustpowpertrl(:,tn) = timelock.powspctrm(I);
-    end
-    clustpowpertrl(:,isnan(trlns)) = [];
-    
-    fig = figure(p*110+n); clf; fig.WindowStyle = 'docked';
-    fig.PaperPositionMode = 'auto';
-    % plot next trl BSR vs. mean +/- std for each chan/freq/timebin w/in cluster
-    subplot(1,2,1); hold all
-    X = repmat(stat{param}.cfg.design,size(clustpowpertrl,1),1);
-    CC = corrcoef(X(:), clustpowpertrl(:));
-    [pc,ErrorEst] = polyfit(X(:), clustpowpertrl(:), 3);   % fit cubic model
-    pop_fit = polyval(pc, stat{param}.cfg.design, ErrorEst);
-    plot(X(:),clustpowpertrl(:),'+', stat{param}.cfg.design,mean(clustpowpertrl),'-', ...
-      stat{param}.cfg.design,pop_fit,'-');
-    axis tight; xlabel('BSR in response to *NEXT* Tone'); ylabel('Power (dB)');
-    legend({'chan/time/freq bins','mean per trial','cubic fit'}, ...
-      'Location','Best')
-    
-    title([strjoin(stat{param}.label(ch)) newline ...
-      'powspctrms are negatively correlated with next trial BSR within ' ...
-      exptMeta.abbr{p} newline ...
-      'at ' num2str(frange(1)) ' - ' num2str(frange(2)) ' Hz, from ' ...
-      num2str(trange(1)) ' - ' num2str(trange(2)) ' s, (p = ' ...
-      num2str(stat{param}.negclusters(cI).prob) ', overall coeff = ' num2str(CC(2)) ')'])
-    
-    % plot topographic extent of change in this time-freq cluster
-    cfg.ylim = frange; cfg.xlim = trange;
-    subplot(1,2,2);
-    ft_topoplotER(cfg,stat{param});
-    
-    print([exptMeta.figurefolder 'NegCorr' num2str(n) ...
-      stat{param}.cfg.outputfile(find(stat{param}.cfg.outputfile == filesep,1,'last')+1:end-4)], ...
-      '-dpng','-r0')
-    %     close(fig)
-  end
-  
-  %% plot stat
-  
-  fig = figure(p*100); clf; fig.WindowStyle = 'docked';
+  fig = figure('Name',[exptMeta.abbr{p} ' ' replace(fields{param},'_',' ')]); 
+  clf; fig.WindowStyle = 'docked';
   cfg=[];
-  cfg.channel         = mode(bestch(bestch ~= 0));
-  if isempty(cfg.channel);    cfg.channel = exptMeta.ratT.mPFC{r};     end
-  cfg.zlim            = quantile(stat{param}.stat(:),[0.025 0.975]);
+  cfg.channel = cell(0,1);
+  % get best channel for negative correlations...
+  [~,I] = min(stat{param}.stat(1:numel(exptMeta.lftchs),:));
+  cfg.channel(end+1,1)        = stat{param}.label(mode(I(:)));
+  % ...in each region...
+  if numel(stat{param}.label) > numel(exptMeta.lftchs)
+    [~,I] = min(stat{param}.stat(numel(exptMeta.lftchs)+1:end,:));
+    cfg.channel(end+1,1)      = stat{param}.label(numel(exptMeta.lftchs) + mode(I(:)));
+  end
+  % ...and for positive correlations...
+  [~,I] = max(stat{param}.stat(1:numel(exptMeta.lftchs),:));
+  cfg.channel(end+1,1)        = stat{param}.label(mode(I(:)));
+  % ...in each region
+  if numel(stat{param}.label) > numel(exptMeta.lftchs)
+    [~,I] = max(stat{param}.stat(numel(exptMeta.lftchs)+1:end,:));
+    cfg.channel(end+1,1)      = stat{param}.label(numel(exptMeta.lftchs) + mode(I(:)));
+  end
+  cfg.channel = unique(cfg.channel);  % also sorts them
+  if isempty(cfg.channel)   % this shouldn't happen, but is an alternate chsel
+    cfg.channel = [exptMeta.ratT.mPFC(r); exptMeta.ratT.BLA(r)];
+  end
+  cfg.zlim            = 'maxabs';
   cfg.parameter       = 'stat';
   cfg.maskparameter   = 'mask';
   cfg.maskstyle       = 'outline';
   cfg.feedback        = 'no';
+  
   plotFTmatrix_TEM(cfg,stat{param});
-  title(['Correlations with ' exptMeta.abbr{p} ' next trial BSR'])
   
   fig.PaperPositionMode = 'auto';
-  print([exptMeta.figurefolder 'CorrSpectrogram_' stat{param}.cfg.outputfile(...
-    find(stat{param}.cfg.outputfile == filesep,1,'last')+1:end-4)], '-dpng','-r0')
+  print([exptMeta.figurefolder 'CorrSpectrogram_' ...
+    stat{param}.cfg.outputfile(find(stat{param}.cfg.outputfile == filesep,1,'last')+1:end-4)], ...
+    '-dpng','-r0')
   %   close(fig)
   end
   
