@@ -424,9 +424,12 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
   cfg =[];
   cfg.layout = [exptMeta.configfolder 'layout_' exptMeta.ratT.MWA{r} '_' ...
     exptMeta.ratT.side{r} '.mat'];
-  cfg.parameter = 'stat';
-  cfg.feedback  = 'no';
-  cfg.gridscale = 2*numel(stat{param}.label) + 1;
+  cfg.parameter       = 'stat';
+  cfg.maskparameter   = 'mask';
+  cfg.zlim            = 'maxabs';
+  cfg.gridscale       = 2*numel(stat{param}.label) + 1;
+  cfg.colormap        = jet;
+  
   xfit = linspace(min(stat{param}.cfg.design),max(stat{param}.cfg.design),15);
   
   %% visualize significant correlations
@@ -502,42 +505,17 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
   
   %% plot stat{param}
   
-  fig = figure('Name',[exptMeta.abbr{p} ' ' replace(fields{param},'_',' ')]); 
+  fig = figure('Name',...
+    [exptMeta.abbr{p} ' ' replace(fields{param},'_',' ') ' During Tones']); 
   clf; fig.WindowStyle = 'docked';
-  cfg=[];
-  cfg.channel = cell(0,1);
-  % get best channel for negative correlations...
-  [~,I] = min(stat{param}.stat(1:numel(exptMeta.lftchs),:));
-  cfg.channel(end+1,1)        = stat{param}.label(mode(I(:)));
-  % ...in each region...
-  if numel(stat{param}.label) > numel(exptMeta.lftchs)
-    [~,I] = min(stat{param}.stat(numel(exptMeta.lftchs)+1:end,:));
-    cfg.channel(end+1,1)      = stat{param}.label(numel(exptMeta.lftchs) + mode(I(:)));
-  end
-  % ...and for positive correlations...
-  [~,I] = max(stat{param}.stat(1:numel(exptMeta.lftchs),:));
-  cfg.channel(end+1,1)        = stat{param}.label(mode(I(:)));
-  % ...in each region
-  if numel(stat{param}.label) > numel(exptMeta.lftchs)
-    [~,I] = max(stat{param}.stat(numel(exptMeta.lftchs)+1:end,:));
-    cfg.channel(end+1,1)      = stat{param}.label(numel(exptMeta.lftchs) + mode(I(:)));
-  end
-  cfg.channel = unique(cfg.channel);  % also sorts them
-  if isempty(cfg.channel)   % this shouldn't happen, but is an alternate chsel
-    cfg.channel = [exptMeta.ratT.mPFC(r); exptMeta.ratT.BLA(r)];
-  end
-  cfg.zlim            = 'maxabs';
-  cfg.parameter       = 'stat';
-  cfg.maskparameter   = 'mask';
-  cfg.maskstyle       = 'outline';
-  cfg.feedback        = 'no';
   
-  plotFTmatrix_TEM(cfg,stat{param});
+  cfg.xlim            = [0 30];
+  
+  ft_topoplotER(cfg,stat{param});
   
   fig.PaperPositionMode = 'auto';
-  print([exptMeta.figurefolder 'CorrSpectrogram_' ...
-    stat{param}.cfg.outputfile(find(stat{param}.cfg.outputfile == filesep,1,'last')+1:end-4)], ...
-    '-dpng','-r0')
+  print([exptMeta.figurefolder 'CorrSpectrogram_' stat{param}.cfg.outputfile(...
+    find(stat{param}.cfg.outputfile == filesep,1,'last')+1:end-4)], '-dpng','-r0')
   %   close(fig)
   end
   
