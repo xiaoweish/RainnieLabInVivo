@@ -7,14 +7,16 @@ close all force; clearvars; clc;  % clean slate
 info_VPA_SI                       % load all background info (filenames, etc)
 load([datafolder filesep 'SI_ts.mat']);
 
+set(0,'DefaultFigureWindowStyle','docked')
+
 plt = 'y';                        % plot CFC
 hx = waitbar(0,'Getting started...');
 
 %% set analysis parameters
 
-foi_phase = 2:1.5:20;   % central frequencies for phase modulation
-w_phase = 1.5;              % width of phase band (foi +/- w)
-foi_amp = 30:10:180;         % central frequencies for modulated amplitude
+foi_phase = 2:1:18;   % central frequencies for phase modulation
+w_phase = 1;              % width of phase band (foi +/- w)
+foi_amp = 30:10:150;         % central frequencies for modulated amplitude
 w_amp = 10;                  % width of amplitude band (foi +/- w)
 
 %% make 2d Cross-Frequency Modulation plots for each rat/session/interval
@@ -27,7 +29,7 @@ for r = 1:height(ratT)
         int2str(ratT.ratnums(r)) 'Merged.mat'];
     
     outputfile = [datafolder 'crossKL_MI2dz_'...
-        num2str(ratT.ratnums(r)) '_4s.mat'];
+        num2str(ratT.ratnums(r)) '_4s_noSig.mat'];
     
     if ~exist(inputfile,'file')
         error('inputfile does not exist');
@@ -119,8 +121,8 @@ for r = 1:height(ratT)
                             end
                         end
                     end
-%                     cmax = max(max(max(mean(...
-%                         zscore2d{s,p}{pr,ar},3))),cmax);
+                    %                     cmax = max(max(max(mean(...
+                    %                         zscore2d{s,p}{pr,ar},3))),cmax);
                 end
             end
         end
@@ -128,8 +130,8 @@ for r = 1:height(ratT)
             for p = 1:numel(phases)
                 for pr = 1:2 % each phase modulating region
                     for ar = 1:2 % each amp modulated region
-                        cmax = max(max(max(mean(...
-                            zscore2d{s,p}{pr,ar},3))),cmax);
+                        cmax = max(max(max(nanmean(...
+                            MI2d{s,p}{pr,ar},3))),cmax);
                     end
                 end
             end
@@ -141,110 +143,120 @@ for r = 1:height(ratT)
         
     end
     
-    %% compute mean phase preference
-    
-    phasepref2dSig = phasepref2d;
-    for s = 1:size(sessions,2)
-        for p = 1:numel(phases)
-            for pr = 1:2 % each phase modulating region
-                for ar = 1:2 % each amp modulated region
-                    phasepref2dSig{s,p}{pr,ar}(h2d{s,p}{pr,ar} == 0) = NaN;
-                end
-            end
-        end
-    end
+    %     %% compute mean phase preference
+    %
+    %     phasepref2dSig = phasepref2d;
+    %     for s = 1:size(sessions,2)
+    %         for p = 1:numel(phases)
+    %             for pr = 1:2 % each phase modulating region
+    %                 for ar = 1:2 % each amp modulated region
+    %                     phasepref2dSig{s,p}{pr,ar}(h2d{s,p}{pr,ar} == 0) = NaN;
+    %                 end
+    %             end
+    %         end
+    %     end
     
     %% plot results
     
     if plt == 'y'
-        for s = 1:size(sessions,2)
-            for p = 1:numel(phases)
-                if isempty(zscore2d{s,p})
-                    warning(['No intervals found for Rat # ' ...
-                        num2str(ratT.ratnums(r)) ', Day' int2str(s) ...
-                        ' Phase_' int2str(p) '.  Skipping.']);
+        for pr = 1:2 % each phase modulating region
+            if pr == 1
+                prlabel = 'NAc';
+            else
+                prlabel = 'BLA';
+            end
+            
+            for ar = 1:2 % each amp modulated region
+                if ar == 1
+                    arlabel = 'NAc';
                 else
-                    for subt = 1:3 % first/second/third 5 mins of phase
-                        for pr = 1:2 % each phase modulating region
-                            if pr == 1
-                                prlabel = 'NAc';
-                            else
-                                prlabel = 'BLA';
-                            end
-                            
-                            for ar = 1:2 % each amp modulated region
-                                if ar == 1
-                                    arlabel = 'NAc';
-                                else
-                                    arlabel = 'BLA';
+                    arlabel = 'BLA';
+                end
+                for s = 1:size(sessions,2)
+                    figure(pr+(ar-1)*2); clf;
+                    for p = 1:numel(phases)
+                        if isempty(MI2d{s,p})
+                            warning(['No intervals found for Rat # ' ...
+                                num2str(ratT.ratnums(r)) ', Day' int2str(s) ...
+                                ' Phase_' int2str(p) '.  Skipping.']);
+                        else
+                            for subt = 1:3 % first/second/third 5 mins of phase
+                                %% plot average MI
+                                subplot(3,3,subt+(p-1)*3)
+                                imagesc(foi_phase, foi_amp, mean(...
+                                    MI2d{s,p}{pr,ar}(:,:,...
+                                    info.subtrial{s,p}(subt,1):...
+                                    info.subtrial{s,p}(subt,2)),3)');
+                                axis xy;
+                                set(gca, 'FontName', 'Arial', 'FontSize', 8);
+                                xlabel('Phase Frequency (Hz)');
+                                ylabel('Envelope Frequency (Hz)');
+                                %                                 title({['D' int2str(s) 'P' char(phases(p)) ' ' ...
+                                %                                     int2str(subt) '/3']; ...
+                                %                                     ['Average of ' ...
+                                %                                     num2str(info.subtrial{s,p}(subt,2)...
+                                %                                     -info.subtrial{s,p}(subt,1)+1) ...
+                                %                                     ' Interactions']});
+                                title({['D' int2str(s) 'P' char(phases(p)) ' ' ...
+                                    int2str(subt) '/3']});
+                                caxis([0 cmax]);
+                                pos = get(gca,'position');
+                                pos(3)= 0.23;
+                                set(gca,'Position',pos)
+                                colormap(jet);
+                                
+                                if subt+(p-1)*3 == 9
+                                    colorbar
+                                    cb = get(colorbar,'Position');
+                                    cb(3) = 0.01;
+                                    set(colorbar,'Position',cb)
                                 end
                                 
-                                %% plot average z-score
-                                
-                                figure(pr+(ar-1)*2); clf;
-                                imagesc(foi_phase, foi_amp, mean(...
-                                    zscore2d{s,p}{pr,ar}(:,:,...
-                                    info.subtrial{s,p}(subt,1):...
-                                    info.subtrial{s,p}(subt,2)),3)');
-                                axis xy;
-                                set(gca, 'FontName', 'Arial', 'FontSize', 18);
-                                xlabel('Phase Frequency (Hz)');
-                                ylabel('Envelope Frequency (Hz)');
-                                title({['Rat # ' num2str(ratT.ratnums(r)) ', D' ...
-                                    int2str(s) 'P' char(phases(p)) ' ' ...
-                                    int2str(subt) '/3']; ...
-                                    [prlabel ' phase modulating ' ...
-                                    arlabel ' amplitude']; ...
-                                    ['Average of ' ...
-                                    num2str(info.subtrial{s,p}(subt,2)...
-                                    -info.subtrial{s,p}(subt,1)+1) ...
-                                    ' Interactions']});
-                                caxis([0 cmax]); 
-                                colormap(jet); colorbar;
-                                set(gcf,'WindowStyle','docked');
-                                saveas(gcf,[figurefolder 'crossKL_MI2dz_'...
-                                    num2str(ratT.ratnums(r)) 'D' ...
-                                    int2str(s) 'P' char(phases(p)) '_' prlabel 'PhaseMod' ...
-                                    arlabel 'Amp' int2str(subt) '.png'])
-                                
-                                %% plot phase preference
-                                
-                                figure(pr+(ar-1)*2+4); clf;
-                                
-                                imagesc(foi_phase, foi_amp, circ_mean(circ_ang2rad(...
-                                    phasepref2d{s,p}{pr,ar}(:,:, ...
-                                    info.subtrial{s,p}(subt,1):...
-                                    info.subtrial{s,p}(subt,2))), ...
-                                    h2d{s,p}{pr,ar}(:,:, ...
-                                    info.subtrial{s,p}(subt,1):...
-                                    info.subtrial{s,p}(subt,2)) .* ...
-                                    zscore2d{s,p}{pr,ar}(:,:, ...
-                                    info.subtrial{s,p}(subt,1):...
-                                    info.subtrial{s,p}(subt,2)),3)');
-                                axis xy;
-                                set(gca, 'FontName', 'Arial', 'FontSize', 18);
-                                xlabel('Phase Frequency (Hz)');
-                                ylabel('Envelope Frequency (Hz)');
-                                title({['Rat # ' num2str(ratT.ratnums(r)) ', D' ...
-                                    int2str(s) 'P' char(phases(p)) ' ' ...
-                                    int2str(subt) '/3']; ...
-                                    [prlabel ' phase modulating ' ...
-                                    arlabel ' amplitude']; ...
-                                    ['Average of ' ...
-                                    num2str(info.subtrial{s,p}(subt,2)...
-                                    -info.subtrial{s,p}(subt,1)+1) ...
-                                    ' Interactions']});
-                                blknan = [0 0 0; hsv];
-                                caxis([-pi-0.1 pi]); colormap(blknan); colorbar;
-                                set(gcf,'WindowStyle','docked');
-                                saveas(gcf,[figurefolder 'Phase_crossKL_MI2dz_'...
-                                    num2str(ratT.ratnums(r)) 'D' ...
-                                    int2str(s) 'P' char(phases(p)) '_' prlabel 'PhaseMod' ...
-                                    arlabel 'Amp' int2str(subt) '.png'])
+                                %                                 %% plot phase preference
+                                %
+                                %                                 figure(pr+(ar-1)*2+4); clf;
+                                %
+                                %                                 imagesc(foi_phase, foi_amp, circ_mean(circ_ang2rad(...
+                                %                                     phasepref2d{s,p}{pr,ar}(:,:, ...
+                                %                                     info.subtrial{s,p}(subt,1):...
+                                %                                     info.subtrial{s,p}(subt,2))), ...
+                                %                                     h2d{s,p}{pr,ar}(:,:, ...
+                                %                                     info.subtrial{s,p}(subt,1):...
+                                %                                     info.subtrial{s,p}(subt,2)) .* ...
+                                %                                     zscore2d{s,p}{pr,ar}(:,:, ...
+                                %                                     info.subtrial{s,p}(subt,1):...
+                                %                                     info.subtrial{s,p}(subt,2)),3)');
+                                %                                 axis xy;
+                                %                                 set(gca, 'FontName', 'Arial', 'FontSize', 18);
+                                %                                 xlabel('Phase Frequency (Hz)');
+                                %                                 ylabel('Envelope Frequency (Hz)');
+                                %                                 title({['Rat # ' num2str(ratT.ratnums(r)) ', D' ...
+                                %                                     int2str(s) 'P' char(phases(p)) ' ' ...
+                                %                                     int2str(subt) '/3']; ...
+                                %                                     [prlabel ' phase modulating ' ...
+                                %                                     arlabel ' amplitude']; ...
+                                %                                     ['Average of ' ...
+                                %                                     num2str(info.subtrial{s,p}(subt,2)...
+                                %                                     -info.subtrial{s,p}(subt,1)+1) ...
+                                %                                     ' Interactions']});
+                                %                                 blknan = [0 0 0; hsv];
+                                %                                 caxis([-pi-0.1 pi]); colormap(blknan); colorbar;
+                                %                                 set(gcf,'WindowStyle','docked');
+                                %                                 saveas(gcf,[figurefolder 'Phase_crossKL_MI2dz_'...
+                                %                                     num2str(ratT.ratnums(r)) 'D' ...
+                                %                                     int2str(s) 'P' char(phases(p)) '_' prlabel 'PhaseMod' ...
+                                %                                     arlabel 'Amp' int2str(subt) '.png'])
                                 
                             end
                         end
                     end
+                    suptitle(['Rat #' num2str(ratT.ratnums(r)) ', ' ...
+                        prlabel ' phase modulating ' ...
+                        arlabel ' amplitude KL-modulation index'])
+                    saveas(gcf,[figurefolder 'crossKL_MI2dz_'...
+                        num2str(ratT.ratnums(r)) 'D' ...
+                        int2str(s) '_' prlabel 'PhaseMod' ...
+                        arlabel 'Amp.png'])
                 end
             end
         end

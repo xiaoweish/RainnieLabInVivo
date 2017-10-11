@@ -26,23 +26,24 @@ function [mi,phasepref,MeanAmp,center] = KL_MI_TEM(Amp,Phase)
 nbin=18;            % break 0-360o into 18 bins, i.e., each bin has 20o
 position=zeros(1,nbin);     % will get beginning of each bin (in rads)
 MeanAmp=zeros(1,nbin);      % will get average amplitude within each bin
+winsize = 2*pi/nbin;
 
-for j=1:nbin 
-    winsize = 2*pi/nbin;
+parfor j=1:nbin 
+    AmpTemp = Amp;
     position(j) = -pi+(j-1)*winsize; 
     I = (Phase <  position(j)+winsize) & (Phase >=  position(j));
-    MeanAmp(j)=mean(Amp(I)); 
+    MeanAmp(j)=mean(AmpTemp(I)); 
 end
 
 center = mean([position; position+winsize])/pi*180;
-
-figure; bar([center center+360],[MeanAmp,MeanAmp]); xlim([-180 540]);
-set(gca,'FontName','Arial','Fontsize',14,'XTick',-180:90:540);
-xlabel('Delta/Theta Phase','Fontsize',16); 
-ylabel('Average Gamma Amplitude','Fontsize',16);
-
-figure; plot(1:length(Amp),Amp,1:length(Phase),Phase);
-dbup; hold all; plot(1:length(indx),theta(indx),1:length(indx),data(indx));
+% 
+% figure; bar([center center+360],[MeanAmp,MeanAmp]); xlim([-180 540]);
+% set(gca,'FontName','Arial','Fontsize',14,'XTick',-180:90:540);
+% xlabel('Delta/Theta Phase','Fontsize',16); 
+% ylabel('Average Gamma Amplitude','Fontsize',16);
+% 
+% figure; plot(1:length(Amp),Amp,1:length(Phase),Phase);
+% dbup; hold all; plot(1:length(indx),theta(indx),1:length(indx),data(indx));
 
 mi=(log(nbin)-(-sum((MeanAmp/sum(MeanAmp)).*log(MeanAmp/sum(MeanAmp)))))...
     /log(nbin);
