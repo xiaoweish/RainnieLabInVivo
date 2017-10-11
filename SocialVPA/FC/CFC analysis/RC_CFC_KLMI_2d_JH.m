@@ -23,8 +23,8 @@ trialswArt = cell(size(ratT,1),size(abbr,2)); % the ID trials with artifact
 for iR = 1:size(ratT,1)
     
     inputfile = [datafolder filesep 'fcLFPTrialDataPre_clean' ...
-    int2str(ratT.ratnums(iR)) '.mat'];
-
+        int2str(ratT.ratnums(iR)) '.mat'];
+    
     if ~exist(inputfile,'file')
         error('inputfile does not exist');
     end
@@ -131,6 +131,42 @@ for iR = 1:size(ratT,1)
         disp(['writing results to file ' outputfile]);
         save(outputfile, 'MI2d*', 'phase*', 'cmax*', 'foi*', 'w*', 'trials*', '-v6');
     end
+    
+    %% Remove foi_phase under 2 Hz
+    freq2Exclude = foi_phase(foi_phase <2);
+    foi_phase = foi_phase(numel(freq2Exclude)+1:end);
+    for iDay = 1:numel(abbr)
+        for pr = 1:2 % each phase modulating region
+            for ar = 1:2 % each amp modulated region
+                
+                MI2dStack{iDay}{pr,ar} = ...
+                    MI2dStack{iDay}{pr,ar}...
+                    (numel(freq2Exclude)+1:end,:,:);
+                phasePref2dStack{iDay}{pr,ar} = ...
+                    phasePref2dStack{iDay}{pr,ar}...
+                    (numel(freq2Exclude)+1:end,:,:);
+            end
+        end
+    end
+   
+    
+    %% Recalculate cmax
+    
+    cmax = -100; % an impossible value for MI
+    
+    for iDay = 1:numel(abbr)
+        for iTrl = 1:TotalTrial
+            if isempty(MI2d{iDay,iTrl})
+            else
+                for pr = 1:2 % each phase modulating region
+                    for ar = 1:2 % each amp modulated region
+                        cmax = max(max(max(nanmean(MI2d{iDay,iTrl}{pr,ar}))),cmax);
+                    end
+                end
+            end
+        end
+    end
+    
     %% plot graphs
     if plt == 'y'
         for pr = 1:2 % each phase modulating region

@@ -1,13 +1,19 @@
+info_VPA_RC
+
+set(0,'DefaultFigureWindowStyle','docked')
+
 %% import data
 % Import behavioral data from ABET exported file. Data includes: Magazine
 % Entry (transit on) and tone timestamps. Data includes 7 days of
 % conditioning training and 2 days on extinction training.
 
 % Rat info and preallocate space into a structure
-RatID = [361, 362, 363, 364, 377, 378, 379, 380, 391, 392, 394];
+RatID = [361, 362, 363, 364, 377, 378, 379, 380, 391, 392, 394, ...
+    395, 396, 397, 398, 416, 417, 418, 419, 458, 459, 460];
 Groups = {'VPA';'Saline';'VPA';'Saline';'VPA';'Saline';'VPA';'Saline';...
-    'VPA';'Saline';'Saline'};
-Phases = {'conditioning', [7]; 'extinction', [2]};
+    'VPA';'Saline';'Saline';'VPA';'Saline';'VPA';'Saline';'Saline';'VPA';...
+    'Saline';'VPA';'Saline';'VPA';'Saline'};
+Phases = {'conditioning', 7; 'extinction', 2};
 TLT = Phases{3} + Phases{4}; %total # of sessions of training
 TotalTrial = 60; % total # of trail per session
 
@@ -18,10 +24,14 @@ for r = 1:numel(RatID)
     BehavRaw(r).RatID = RatID(r);
     BehavRaw(r).treatment = Groups(r);
     BehavRaw(r).Phases = struct('conditioning', [], 'extinction', []);
-    BehavRaw(r).Phases.conditioning = struct('TS', [], 'MagEtry', []);
-    BehavRaw(r).Phases.conditioning(Phases{3}) = struct('TS', [], 'MagEtry', []);
-    BehavRaw(r).Phases.extinction= struct('TS', [], 'MagEtry', []);
-    BehavRaw(r).Phases.extinction(Phases{4})= struct('TS', [], 'MagEtry', []);
+    BehavRaw(r).Phases.conditioning = struct('TS', [], 'MagEvent', [], ...
+        'MagEtry', [], 'MagExit', []);
+    BehavRaw(r).Phases.conditioning(Phases{3}) = struct('TS', [], ...
+        'MagEvent', [], 'MagEtry', [], 'MagExit', []);
+    BehavRaw(r).Phases.extinction= struct('TS', [], ...
+        'MagEvent', [], 'MagEtry', [], 'MagExit', []);
+    BehavRaw(r).Phases.extinction(Phases{4})= struct('TS', [], ...
+        'MagEvent', [], 'MagEtry', [], 'MagExit', []);
 end
 
 % import Magazine entries and time stamps for conditioning training days
@@ -44,8 +54,8 @@ for r = 1:numel(RatID)
             msgbox(['Input file MagEtr' int2str(RatID(r)) '_RC_D' int2str(d) ...
                 'does not exist.'])
             NotExist(r, 1, d, 1) = true;
-            BehavRaw(r).Phases.conditioning(d).MagEtry = 0; % add one entry TS at 0 second
-        else BehavRaw(r).Phases.conditioning(d).MagEtry = Import1stColNumCSV(RC);
+            BehavRaw(r).Phases.conditioning(d).MagEvent = 0; % add one entry TS at 0 second
+        else BehavRaw(r).Phases.conditioning(d).MagEvent = ImportMagazineEntries(RC);
         end
         
         if ~exist(RC_tone,'file')
@@ -72,18 +82,21 @@ for r = 1:numel(RatID)
             filesep int2str(RatID(r)) filesep int2str(RatID(r)) '_EXT_D' ...
             int2str(d) '_tone.csv'];
         
-        if ~exist(EXT,'file')
+        if RatID(r) == 394 && d == 1
+            BehavRaw(r).Phases.extinction(d).MagEvent = 0;
+        elseif ~exist(EXT,'file')
             msgbox(['Input file MagEtr' int2str(RatID(r)) '_EXT_D' int2str(d) ...
                 'does not exist.'])
             NotExist(r, 2, d, 1) = true;
-            BehavRaw(r).Phases.extinction(d).MagEtry = 0; % add one entry TS at 0 second
-        else BehavRaw(r).Phases.extinction(d).MagEtry = Import1stColNumCSV(EXT);
+            BehavRaw(r).Phases.extinction(d).MagEvent = 0; % add one entry TS at 0 second
+        else BehavRaw(r).Phases.extinction(d).MagEvent = ImportMagazineEntries(EXT);
         end
         
         if ~exist(EXT_tone,'file')
             msgbox(['Input file MagEtr' int2str(RatID(r)) '_EXT_D' int2str(d) ...
                 '_tone does not exist.'])
             NotExist(r, 2, d, 2) = true;
+            
         else BehavRaw(r).Phases.extinction(d).TS = Import1stColNumCSV(EXT_tone);
         end
         
@@ -93,7 +106,52 @@ for r = 1:numel(RatID)
     end
 end
 
-save RCBehavRaw.mat BehavRaw RatID Groups Phases TLT TotalTrial
+
+for r = 1:numel(RatID)
+    for d = 1:Phases{3}
+        BehavRaw(r).Phases.conditioning(d).EtryIdx = ...
+            zeros(size(BehavRaw(r).Phases.conditioning(d).MagEvent,1),1);
+        for idx = 1:numel(BehavRaw(r).Phases.conditioning(d).EtryIdx)
+            BehavRaw(r).Phases.conditioning(d).EtryIdx(idx) = ...
+                contains(BehavRaw(r).Phases.conditioning(d).MagEvent{idx,2},'Entry');
+        end
+        temp = cell2table(BehavRaw(r).Phases.conditioning(d).MagEvent);
+        if isvector(temp{logical(BehavRaw(r).Phases.conditioning(d).EtryIdx),1}) == 1
+            BehavRaw(r).Phases.conditioning(d).MagEtry = ...
+            temp{logical(BehavRaw(r).Phases.conditioning(d).EtryIdx),1};
+        else
+        BehavRaw(r).Phases.conditioning(d).MagEtry = ...
+            table2array(cell2table(temp{logical(BehavRaw(r).Phases.conditioning(d).EtryIdx),1}));
+        end
+    end
+end
+
+for r = 1:numel(RatID)
+    for d = 1:Phases{4}
+        BehavRaw(r).Phases.extinction(d).EtryIdx = ...
+            zeros(size(BehavRaw(r).Phases.extinction(d).MagEvent,1),1);
+        if isvector(BehavRaw(r).Phases.extinction(d).MagEvent) == 1
+            BehavRaw(r).Phases.extinction(d).MagEntry = [];
+        else
+            for idx = 1:numel(BehavRaw(r).Phases.extinction(d).EtryIdx)
+                BehavRaw(r).Phases.extinction(d).EtryIdx(idx) = ...
+                    contains(BehavRaw(r).Phases.extinction(d).MagEvent{idx,2},'Entry');
+            end
+            
+            temp = cell2table(BehavRaw(r).Phases.extinction(d).MagEvent);
+            if isvector(temp{logical(BehavRaw(r).Phases.extinction(d).EtryIdx),1}) == 1
+                BehavRaw(r).Phases.extinction(d).MagEtry = ...
+                    temp{logical(BehavRaw(r).Phases.extinction(d).EtryIdx),1};
+            else
+                BehavRaw(r).Phases.extinction(d).MagEtry = ...
+                    table2array(cell2table(temp{logical(BehavRaw(r).Phases.extinction(d).EtryIdx),1}));
+            end
+        end
+    end
+end
+
+save([datafolder 'RCBehavRaw.mat'],'BehavRaw','RatID','Groups','Phases','TLT'...
+    ,'TotalTrial');
 
 %% Reorganize data by magazine entry and timestamp
 % Merge two phases, conditioning and extinction, and assign Magazine entry
@@ -116,11 +174,16 @@ for r = 1:numel(RatID)
     MagEtyRaw(r).RatID = RatID(r);
     MagEtyRaw(r).treatment = Groups(r);
     for d = 1:Phases{3}
-        MagEtyRaw(r).day{d,1} = BehavRaw(r).Phases.conditioning(d).MagEtry;
+        MagEtyRaw(r).day{d,1} = ...
+            table2array(cell2table(BehavRaw(r).Phases.conditioning(d).MagEtry));
     end
     for d = 1:Phases{4}
+        if isempty(BehavRaw(r).Phases.extinction(d).MagEtry) == 1
+              MagEtyRaw(r).day{d+Phases{3},1} = [];
+        else
         MagEtyRaw(r).day{d+Phases{3},1} = ...
-            BehavRaw(r).Phases.extinction(d).MagEtry;
+            table2array(cell2table(BehavRaw(r).Phases.extinction(d).MagEtry));
+        end
     end
 end
 
@@ -163,8 +226,19 @@ hold on
 for r = 1:(numel(RatID)-1)
     histogram(MagEtyDiff{r+1}, 0:0.05:3)
 end
+ylabel('couuts')
+xlabel('ITIs of Magazine Entry (seconds)')
 
 % use while loop to make sure that there's no more too short ITIs?
+
+MagEty250 = MagEtyRaw;
+for r = 1:numel(RatID)
+    for d = 1:TLT
+        session = MagEty250(r).day{d,1};
+        session([false(1); diff(MagEty250(r).day{d,1}) < 0.25]) = [];
+        MagEty250(r).day{d,1} = session;
+    end
+end
 
 MagEty500 = MagEtyRaw;
 for r = 1:numel(RatID)
@@ -172,15 +246,6 @@ for r = 1:numel(RatID)
         session = MagEty500(r).day{d,1};
         session([false(1); diff(MagEty500(r).day{d,1}) < 0.5]) = [];
         MagEty500(r).day{d,1} = session;
-    end
-end
-
-MagEty800 = MagEtyRaw;
-for r = 1:numel(RatID)
-    for d = 1:TLT
-        session = MagEty800(r).day{d,1};
-        session([false(1); diff(MagEty800(r).day{d,1}) < 0.8]) = [];
-        MagEty800(r).day{d,1} = session;
     end
 end
 
@@ -192,12 +257,13 @@ for r = 1:numel(RatID)
     end
 end
 
+
 %% Count magazine entries during tone
 
 % (RatID, [Before,During,After tone],Total # of trials)
 MagEtyCt = cell(numel(RatID),TLT,3); % no minimum ITI
+MagEtyCt250 = cell(numel(RatID),TLT,3); % 250ms minimum ITI
 MagEtyCt500 = cell(numel(RatID),TLT,3); % 500ms minimum ITI
-MagEtyCt800 = cell(numel(RatID),TLT,3); % 800ms minimum ITI
 MagEtyCtRound = cell(numel(RatID),TLT,3); % rounding method
 
 for r = 1:numel(RatID)
@@ -217,12 +283,12 @@ end
 for r = 1:numel(RatID)
     for d = 1:TLT
         for t = 1:TotalTrial
-            E = MagEty500(r).day{d,1};
-            MagEtyCt500{r,d,1} = [MagEtyCt500{r,d,1}; sum(TSRaw(r).day{d}(t,1) >= E & E >= ...
+            E = MagEty250(r).day{d,1};
+            MagEtyCt250{r,d,1} = [MagEtyCt250{r,d,1}; sum(TSRaw(r).day{d}(t,1) >= E & E >= ...
                 TSRaw(r).day{d}(t,1)-6)];
-            MagEtyCt500{r,d,2} = [MagEtyCt500{r,d,2}; sum(TSRaw(r).day{d}(t,1)+6 >= E & E >= ...
+            MagEtyCt250{r,d,2} = [MagEtyCt250{r,d,2}; sum(TSRaw(r).day{d}(t,1)+6 >= E & E >= ...
                 TSRaw(r).day{d}(t,1))];
-            MagEtyCt500{r,d,3} = [MagEtyCt500{r,d,3}; sum(TSRaw(r).day{d}(t,1)+12 >= E & E >= ...
+            MagEtyCt250{r,d,3} = [MagEtyCt250{r,d,3}; sum(TSRaw(r).day{d}(t,1)+12 >= E & E >= ...
                 TSRaw(r).day{d}(t,1)+6)];
         end
     end
@@ -231,12 +297,12 @@ end
 for r = 1:numel(RatID)
     for d = 1:TLT
         for t = 1:TotalTrial
-            E = MagEty800(r).day{d,1};
-            MagEtyCt800{r,d,1} = [MagEtyCt800{r,d,1}; sum(TSRaw(r).day{d}(t,1) >= E & E >= ...
+            E = MagEty500(r).day{d,1};
+            MagEtyCt500{r,d,1} = [MagEtyCt500{r,d,1}; sum(TSRaw(r).day{d}(t,1) >= E & E >= ...
                 TSRaw(r).day{d}(t,1)-6)];
-            MagEtyCt800{r,d,2} = [MagEtyCt800{r,d,2}; sum(TSRaw(r).day{d}(t,1)+6 >= E & E >= ...
+            MagEtyCt500{r,d,2} = [MagEtyCt500{r,d,2}; sum(TSRaw(r).day{d}(t,1)+6 >= E & E >= ...
                 TSRaw(r).day{d}(t,1))];
-            MagEtyCt800{r,d,3} = [MagEtyCt800{r,d,3}; sum(TSRaw(r).day{d}(t,1)+12 >= E & E >= ...
+            MagEtyCt500{r,d,3} = [MagEtyCt500{r,d,3}; sum(TSRaw(r).day{d}(t,1)+12 >= E & E >= ...
                 TSRaw(r).day{d}(t,1)+6)];
         end
     end
@@ -260,14 +326,22 @@ end
 
 % every 60 trials (1 session)
 MagEtyCtAvg = cell(numel(RatID),TLT,3); % no minimum ITI
+MagEtyCt250Avg = cell(numel(RatID),TLT,3); % 250ms minimum ITI
 MagEtyCt500Avg = cell(numel(RatID),TLT,3); % 500ms minimum ITI
-MagEtyCt800Avg = cell(numel(RatID),TLT,3); % 800ms minimum ITI
 MagEtyCtRoundAvg = cell(numel(RatID),TLT,3); % rounding method
 
 for r = 1:numel(RatID)
     for d = 1:TLT
         for t = 1:3
             MagEtyCtAvg{r,d,t} = mean(MagEtyCt{r,d,t});
+        end
+    end
+end
+
+for r = 1:numel(RatID)
+    for d = 1:TLT
+        for t = 1:3
+            MagEtyCt250Avg{r,d,t} = mean(MagEtyCt250{r,d,t});
         end
     end
 end
@@ -283,14 +357,6 @@ end
 for r = 1:numel(RatID)
     for d = 1:TLT
         for t = 1:3
-            MagEtyCt800Avg{r,d,t} = mean(MagEtyCt800{r,d,t});
-        end
-    end
-end
-
-for r = 1:numel(RatID)
-    for d = 1:TLT
-        for t = 1:3
             MagEtyCtRoundAvg{r,d,t} = mean(MagEtyCtRound{r,d,t});
         end
     end
@@ -298,8 +364,8 @@ end
 
 % every 30 trials
 MagEtyCtAvgSplt = cell(numel(RatID),TLT*2,3); % no minimum ITI
+MagEtyCt250AvgSplt = cell(numel(RatID),TLT*2,3); % 250ms minimum ITI
 MagEtyCt500AvgSplt = cell(numel(RatID),TLT*2,3); % 500ms minimum ITI
-MagEtyCt800AvgSplt = cell(numel(RatID),TLT*2,3); % 800ms minimum ITI
 MagEtyCtRoundAvgSplt = cell(numel(RatID),TLT*2,3); % rounding method
 
 for r = 1:numel(RatID)
@@ -313,15 +379,13 @@ for r = 1:numel(RatID)
     end
 end
 
-
-
 for r = 1:numel(RatID)
     for d = 1:TLT
         for t = 1:3
             d1 = 2*d-1;
             d2 = 2*d;
-            MagEtyCt500AvgSplt{r,d1,t} = mean(MagEtyCt500{r,d,t}(1:TotalTrial/2));
-            MagEtyCt500AvgSplt{r,d2,t} = mean(MagEtyCt500{r,d,t}(TotalTrial/2+1:TotalTrial));
+            MagEtyCt250AvgSplt{r,d1,t} = mean(MagEtyCt250{r,d,t}(1:TotalTrial/2));
+            MagEtyCt250AvgSplt{r,d2,t} = mean(MagEtyCt250{r,d,t}(TotalTrial/2+1:TotalTrial));
         end
     end
 end
@@ -331,8 +395,8 @@ for r = 1:numel(RatID)
         for t = 1:3
             d1 = 2*d-1;
             d2 = 2*d;
-            MagEtyCt800AvgSplt{r,d1,t} = mean(MagEtyCt800{r,d,t}(1:TotalTrial/2));
-            MagEtyCt800AvgSplt{r,d2,t} = mean(MagEtyCt800{r,d,t}(TotalTrial/2+1:TotalTrial));
+            MagEtyCt500AvgSplt{r,d1,t} = mean(MagEtyCt500{r,d,t}(1:TotalTrial/2));
+            MagEtyCt500AvgSplt{r,d2,t} = mean(MagEtyCt500{r,d,t}(TotalTrial/2+1:TotalTrial));
         end
     end
 end
@@ -353,14 +417,14 @@ end
 SAL = [];
 VPA = [];
 
-for n = 1:numel(RatID);
-    if strcmpi(Groups{n}, 'Saline') == true;
+for n = 1:numel(RatID)
+    if strcmpi(Groups{n}, 'Saline') == true
         SAL = [SAL n];
     end
 end
 
-for n = 1:numel(RatID);
-    if strcmpi(Groups{n}, 'VPA') == true;
+for n = 1:numel(RatID)
+    if strcmpi(Groups{n}, 'VPA') == true
         VPA = [VPA n];
     end
 end
@@ -369,10 +433,10 @@ end
 
 SALMagEtyDur = NaN(numel(SAL),TLT);
 VPAMagEtyDur = NaN(numel(VPA),TLT);
+SALMagEtyDur250 = NaN(numel(SAL),TLT);
+VPAMagEtyDur250 = NaN(numel(VPA),TLT);
 SALMagEtyDur500 = NaN(numel(SAL),TLT);
 VPAMagEtyDur500 = NaN(numel(VPA),TLT);
-SALMagEtyDur800 = NaN(numel(SAL),TLT);
-VPAMagEtyDur800 = NaN(numel(VPA),TLT);
 SALMagEtyDurRound = NaN(numel(SAL),TLT);
 VPAMagEtyDurRound = NaN(numel(VPA),TLT);
 
@@ -390,6 +454,19 @@ end
 
 for n = 1:numel(SAL)
     for d = 1:TLT
+        SALMagEtyDur250(n,d) =  MagEtyCt250Avg{SAL(n),d,2};
+    end
+end
+
+for n = 1:numel(VPA)
+    for d = 1:TLT
+        VPAMagEtyDur250(n,d) =  MagEtyCt250Avg{VPA(n),d,2};
+    end
+end
+
+
+for n = 1:numel(SAL)
+    for d = 1:TLT
         SALMagEtyDur500(n,d) =  MagEtyCt500Avg{SAL(n),d,2};
     end
 end
@@ -397,18 +474,6 @@ end
 for n = 1:numel(VPA)
     for d = 1:TLT
         VPAMagEtyDur500(n,d) =  MagEtyCt500Avg{VPA(n),d,2};
-    end
-end
-
-for n = 1:numel(SAL)
-    for d = 1:TLT
-        SALMagEtyDur800(n,d) =  MagEtyCt800Avg{SAL(n),d,2};
-    end
-end
-
-for n = 1:numel(VPA)
-    for d = 1:TLT
-        VPAMagEtyDur800(n,d) =  MagEtyCt800Avg{VPA(n),d,2};
     end
 end
 
@@ -428,10 +493,10 @@ end
 
 SALMagEtyDurSplt = NaN(numel(SAL),TLT*2);
 VPAMagEtyDurSplt = NaN(numel(VPA),TLT*2);
+SALMagEtyDur250Splt = NaN(numel(SAL),TLT*2);
+VPAMagEtyDur250Splt = NaN(numel(VPA),TLT*2);
 SALMagEtyDur500Splt = NaN(numel(SAL),TLT*2);
 VPAMagEtyDur500Splt = NaN(numel(VPA),TLT*2);
-SALMagEtyDur800Splt = NaN(numel(SAL),TLT*2);
-VPAMagEtyDur800Splt = NaN(numel(VPA),TLT*2);
 SALMagEtyDurRoundSplt = NaN(numel(SAL),TLT*2);
 VPAMagEtyDurRoundSplt = NaN(numel(VPA),TLT*2);
 
@@ -461,13 +526,13 @@ end
 
 for n = 1:numel(SAL)
     for d = 1:TLT*2
-        SALMagEtyDur800Splt(n,d) =  MagEtyCt800AvgSplt{SAL(n),d,2};
+        SALMagEtyDur250Splt(n,d) =  MagEtyCt250AvgSplt{SAL(n),d,2};
     end
 end
 
 for n = 1:numel(VPA)
     for d = 1:TLT*2
-        VPAMagEtyDur800Splt(n,d) =  MagEtyCt800AvgSplt{VPA(n),d,2};
+        VPAMagEtyDur250Splt(n,d) =  MagEtyCt250AvgSplt{VPA(n),d,2};
     end
 end
 
@@ -483,11 +548,12 @@ for n = 1:numel(VPA)
     end
 end
 
-save MagEtyDur.mat SALMagEtyDurSplt VPAMagEtyDurSplt SALMagEtyDur500Splt ...
-    VPAMagEtyDur500Splt SALMagEtyDur800Splt VPAMagEtyDur800Splt ...
-    SALMagEtyDurRoundSplt VPAMagEtyDurRoundSplt SALMagEtyDur ...
-    VPAMagEtyDur SALMagEtyDur500 VPAMagEtyDur500 SALMagEtyDur800 ...
-    VPAMagEtyDur800 SALMagEtyDurRound VPAMagEtyDurRound
+
+save([datafolder 'MagEtyDur.mat'],'SALMagEtyDurSplt','VPAMagEtyDurSplt','SALMagEtyDur500Splt', ...
+    'VPAMagEtyDur500Splt','SALMagEtyDur250Splt','VPAMagEtyDur250Splt', ...
+    'SALMagEtyDurRoundSplt','VPAMagEtyDurRoundSplt','SALMagEtyDur', ...
+    'VPAMagEtyDur','SALMagEtyDur500','VPAMagEtyDur500','SALMagEtyDur250', ...
+    'VPAMagEtyDur250','SALMagEtyDurRound','VPAMagEtyDurRound')
 
 %% Calculate the difference of magazine entries between during and before
 SALDiff = NaN(numel(SAL),TLT,TotalTrial);
@@ -516,8 +582,8 @@ end
 for n = 1:numel(SAL)
     for d = 1:TLT
         for t = 1:TotalTrial
-            SALDiffRound(n,d,t) =  MagEtyDiffCal ... 
-               (MagEtyCtRound{SAL(n),d,1}(t),MagEtyCtRound{SAL(n),d,2}(t));
+            SALDiffRound(n,d,t) =  MagEtyDiffCal ...
+                (MagEtyCtRound{SAL(n),d,1}(t),MagEtyCtRound{SAL(n),d,2}(t));
         end
     end
 end
@@ -525,13 +591,13 @@ end
 for n = 1:numel(VPA)
     for d = 1:TLT
         for t = 1:TotalTrial
-            VPADiffRound(n,d,t) =  MagEtyDiffCal ... 
-               (MagEtyCtRound{VPA(n),d,1}(t),MagEtyCtRound{VPA(n),d,2}(t));
+            VPADiffRound(n,d,t) =  MagEtyDiffCal ...
+                (MagEtyCtRound{VPA(n),d,1}(t),MagEtyCtRound{VPA(n),d,2}(t));
         end
     end
 end
 
-save MagEtyDiffRaw.mat SALDiff VPADiff SALDiffRound VPADiffRound
+save([datafolder 'MagEtyDiffRaw.mat'],'SALDiff','VPADiff','SALDiffRound','VPADiffRound')
 
 % reorganizing by average entries of 60 trials (1 session/day) as an unit
 SALDiffAvg = NaN(numel(SAL),TLT);
@@ -606,8 +672,8 @@ for r = 1:numel(VPA)
     end
 end
 
-save MagEtyDiffAvg.mat SALDiffAvg VPADiffAvg SALDiffRoundAvg ...
-    VPADiffRoundAvg
+save([datafolder 'MagEtyDiffAvg.mat'],'SALDiffAvg','VPADiffAvg', ...
+    'SALDiffRoundAvg','VPADiffRoundAvg')
 
 %% Calaulate Behavioral Enhancing Ratio (BER)
 % Use BERCal function
@@ -616,8 +682,8 @@ SALBER = NaN(numel(SAL),TLT,TotalTrial);
 VPABER = NaN(numel(VPA),TLT,TotalTrial);
 SALBER500 = NaN(numel(SAL),TLT,TotalTrial);
 VPABER500 = NaN(numel(VPA),TLT,TotalTrial);
-SALBER800 = NaN(numel(SAL),TLT,TotalTrial);
-VPABER800 = NaN(numel(VPA),TLT,TotalTrial);
+SALBER250 = NaN(numel(SAL),TLT,TotalTrial);
+VPABER250 = NaN(numel(VPA),TLT,TotalTrial);
 SALBERRound = NaN(numel(SAL),TLT,TotalTrial);
 VPABERRound = NaN(numel(VPA),TLT,TotalTrial);
 
@@ -656,7 +722,7 @@ end
 for n = 1:numel(SAL)
     for d = 1:TLT
         for t = 1:TotalTrial
-            SALBER800(n,d,t) =  BERCal(MagEtyCt800{SAL(n),d,1}(t),MagEtyCt800{SAL(n),d,2}(t));
+            SALBER250(n,d,t) =  BERCal(MagEtyCt250{SAL(n),d,1}(t),MagEtyCt250{SAL(n),d,2}(t));
         end
     end
 end
@@ -664,7 +730,7 @@ end
 for n = 1:numel(VPA)
     for d = 1:TLT
         for t = 1:TotalTrial
-            VPABER800(n,d,t) =  BERCal(MagEtyCt800{VPA(n),d,1}(t),MagEtyCt800{VPA(n),d,2}(t));
+            VPABER250(n,d,t) =  BERCal(MagEtyCt250{VPA(n),d,1}(t),MagEtyCt250{VPA(n),d,2}(t));
         end
     end
 end
@@ -685,16 +751,17 @@ for n = 1:numel(VPA)
     end
 end
 
-save BERRaw.mat SALBER VPABER SALBER500 VPABER500 SALBER800 VPABER800 ...
-    SALBERRound VPABERRound
+
+save([datafolder 'BERRaw.mat'],'SALBER','VPABER','SALBER500','VPABER500',...
+    'SALBER250','VPABER250','SALBERRound','VPABERRound')
 
 % reorganizing by average entries of 60 trials (1 session/day) as an unit
 SALBERAvg = NaN(numel(SAL),TLT);
 VPABERAvg = NaN(numel(VPA),TLT);
 SALBER500Avg = NaN(numel(SAL),TLT);
 VPABER500Avg = NaN(numel(VPA),TLT);
-SALBER800Avg = NaN(numel(SAL),TLT);
-VPABER800Avg = NaN(numel(VPA),TLT);
+SALBER250Avg = NaN(numel(SAL),TLT);
+VPABER250Avg = NaN(numel(VPA),TLT);
 SALBERRoundAvg = NaN(numel(SAL),TLT);
 VPABERRoundAvg = NaN(numel(VPA),TLT);
 
@@ -724,13 +791,13 @@ end
 
 for n = 1:numel(SAL)
     for d = 1:TLT
-        SALBER800Avg(n,d) =  mean(SALBER800(n,d,1:60));
+        SALBER250Avg(n,d) =  mean(SALBER250(n,d,1:60));
     end
 end
 
 for n = 1:numel(VPA)
     for d = 1:TLT
-        VPABER800Avg(n,d) =  mean(VPABER800(n,d,1:60));
+        VPABER250Avg(n,d) =  mean(VPABER250(n,d,1:60));
     end
 end
 
@@ -752,8 +819,8 @@ SALBERSpltAvg = NaN(numel(SAL),TLT*2);
 VPABERSpltAvg = NaN(numel(VPA),TLT*2);
 SALBER500SpltAvg = NaN(numel(SAL),TLT*2);
 VPABER500SpltAvg = NaN(numel(VPA),TLT*2);
-SALBER800SpltAvg = NaN(numel(SAL),TLT*2);
-VPABER800SpltAvg = NaN(numel(VPA),TLT*2);
+SALBER250SpltAvg = NaN(numel(SAL),TLT*2);
+VPABER250SpltAvg = NaN(numel(VPA),TLT*2);
 SALBERRoundSpltAvg = NaN(numel(SAL),TLT*2);
 VPABERRoundSpltAvg = NaN(numel(VPA),TLT*2);
 
@@ -797,8 +864,8 @@ for r = 1:numel(SAL)
     for d = 1:TLT
         d1 = 2*d-1;
         d2 = 2*d;
-        SALBER800SpltAvg(r,d1) = mean(SALBER800(r,d,1:TotalTrial/2));
-        SALBER800SpltAvg(r,d2) = mean(SALBER800(r,d,TotalTrial/2+1:TotalTrial));
+        SALBER250SpltAvg(r,d1) = mean(SALBER250(r,d,1:TotalTrial/2));
+        SALBER250SpltAvg(r,d2) = mean(SALBER250(r,d,TotalTrial/2+1:TotalTrial));
     end
 end
 
@@ -806,8 +873,8 @@ for r = 1:numel(VPA)
     for d = 1:TLT
         d1 = 2*d-1;
         d2 = 2*d;
-        VPABER800SpltAvg(r,d1) = mean(VPABER800(r,d,1:TotalTrial/2));
-        VPABER800SpltAvg(r,d2) = mean(VPABER800(r,d,TotalTrial/2+1:TotalTrial));
+        VPABER250SpltAvg(r,d1) = mean(VPABER250(r,d,1:TotalTrial/2));
+        VPABER250SpltAvg(r,d2) = mean(VPABER250(r,d,TotalTrial/2+1:TotalTrial));
     end
 end
 
@@ -829,11 +896,12 @@ for r = 1:numel(VPA)
     end
 end
 
-save BERAvg.mat SALBERSpltAvg VPABERSpltAvg SALBER500SpltAvg ...
-    VPABER500SpltAvg SALBER800SpltAvg VPABER800SpltAvg ...
-    SALBERRoundSpltAvg VPABERRoundSpltAvg SALBERAvg VPABERAvg ...
-    SALBER500Avg VPABER500Avg SALBER800Avg VPABER800Avg ...
-    SALBERRoundAvg VPABERRoundAvg
+
+save([datafolder 'BERAvg.mat'],'SALBERSpltAvg','VPABERSpltAvg','SALBER500SpltAvg', ...
+    'VPABER500SpltAvg','SALBER250SpltAvg','VPABER250SpltAvg', ...
+    'SALBERRoundSpltAvg','VPABERRoundSpltAvg','SALBERAvg','VPABERAvg',...
+    'SALBER500Avg','VPABER500Avg','SALBER250Avg','VPABER250Avg', ...
+    'SALBERRoundAvg','VPABERRoundAvg')
 
 % plot
 
@@ -851,12 +919,12 @@ for r = 1:numel(RatID)
         for t = 1:TotalTrial
             I = find(MagEtyRaw(r).day{d,1} > TSRaw(r).day{d}(t,1), ...
                 1, 'first');
-            if isempty(I) == 1;
+            if isempty(I) == 1
                 MagEtyLt6(r,d,t) = 6;
             elseif MagEtyRaw(r).day{d,1}(I)-TSRaw(r).day{d}(t,1) > 6
                 MagEtyLt6(r,d,t) = 6;
             else
-                MagEtyLt6(r,d,t) = MagEtyRaw(r).day{d,1}(I)- ... 
+                MagEtyLt6(r,d,t) = MagEtyRaw(r).day{d,1}(I)- ...
                     TSRaw(r).day{d}(t,1);
             end
         end
@@ -869,12 +937,12 @@ for r = 1:numel(RatID)
         for t = 1:TotalTrial
             I = find(MagEtyRaw(r).day{d,1} > TSRaw(r).day{d}(t,1), ...
                 1, 'first');
-            if isempty(I) == 1;
+            if isempty(I) == 1
                 MagEtyLt12(r,d,t) = 12;
             elseif MagEtyRaw(r).day{d,1}(I)-TSRaw(r).day{d}(t,1) > 12
                 MagEtyLt12(r,d,t) = 12;
             else
-                MagEtyLt12(r,d,t) = MagEtyRaw(r).day{d,1}(I)- ... 
+                MagEtyLt12(r,d,t) = MagEtyRaw(r).day{d,1}(I)- ...
                     TSRaw(r).day{d}(t,1);
             end
         end
@@ -894,7 +962,7 @@ VPAMagEtyLt12Avg = NaN(numel(VPA),TLT); % 12 seconds maximum latency
 %         SALMagEtyLtAvg(r,d) = mean(MagEtyLt(SAL(r),d,1:TotalTrial));
 %     end
 % end
-% 
+%
 % for r = 1:numel(VPA)
 %     for d = 1:TLT
 %         VPAMagEtyLtAvg(r,d) = mean(MagEtyLt(VPA(r),d,1:TotalTrial));
@@ -971,9 +1039,153 @@ for r = 1:numel(VPA)
     end
 end
 
-save MagEtyLt.mat VPAMagEtyLt6SpltAvg SALMagEtyLt6SpltAvg ...
-    VPAMagEtyLt12SpltAvg SALMagEtyLt12SpltAvg VPAMagEtyLt6Avg ...
-    SALMagEtyLt6Avg VPAMagEtyLt12Avg SALMagEtyLt12Avg
+save([datafolder 'MagEtyLt.mat'],'VPAMagEtyLt6SpltAvg','SALMagEtyLt6SpltAvg', ...
+    'VPAMagEtyLt12SpltAvg','SALMagEtyLt12SpltAvg','VPAMagEtyLt6Avg', ...
+    'SALMagEtyLt6Avg','VPAMagEtyLt12Avg','SALMagEtyLt12Avg')
+
+
+%% magazine entries between tones
+
+% (RatID, [Before,During,After tone],Total # of trials)
+MagEtyCtBetween = zeros(numel(RatID),TLT); % no minimum ITI
+MagEtyCt250Between = zeros(numel(RatID),TLT); % 250ms minimum ITI
+MagEtyCt500Between = zeros(numel(RatID),TLT); % 500ms minimum ITI
+MagEtyCtRoundBetween = zeros(numel(RatID),TLT); % rounding method
+MagEtyRateBetween = zeros(numel(RatID),TLT); % no minimum ITI
+MagEtyRate250Between = zeros(numel(RatID),TLT); % 250ms minimum ITI
+MagEtyRate500Between = zeros(numel(RatID),TLT); % 500ms minimum ITI
+MagEtyRateRoundBetween = zeros(numel(RatID),TLT); % rounding method
+
+DurBetween = zeros(numel(RatID),TLT);
+
+for r = 1:numel(RatID)
+    for d = 1:TLT
+        E = MagEtyRaw(r).day{d,1};
+        E250 = MagEty250(r).day{d,1};
+        E500 = MagEty500(r).day{d,1};
+        ERound = MagEtyRound(r).day{d,1};
+        for t = 1:TotalTrial-1
+            MagEtyCtBetween(r,d) = (MagEtyCtBetween(r,d) + sum(TSRaw(r).day{d}(t+1,1) >= E & E >= ...
+                TSRaw(r).day{d}(t,1)+12));
+            MagEtyCt250Between(r,d) = (MagEtyCt250Between(r,d) + sum(TSRaw(r).day{d}(t+1,1) >= E250 & E250 >= ...
+                TSRaw(r).day{d}(t,1)+12));
+            MagEtyCt500Between(r,d) = (MagEtyCt500Between(r,d) + sum(TSRaw(r).day{d}(t+1,1) >= E500 & E500 >= ...
+                TSRaw(r).day{d}(t,1)+12));
+            MagEtyCtRoundBetween(r,d) = (MagEtyCtRoundBetween(r,d) + sum(TSRaw(r).day{d}(t+1,1) >= ERound & ERound >= ...
+                TSRaw(r).day{d}(t,1)+12));
+        end
+        DurBetween(r,d) = TSRaw(r).day{d}(end,1) - TSRaw(r).day{d}(1,1) - 12*(TotalTrial-1);
+        MagEtyRateBetween = MagEtyCtBetween./DurBetween;
+        MagEtyRate250Between = MagEtyCt250Between./DurBetween;
+        MagEtyRate500Between = MagEtyCt500Between./DurBetween;
+        MagEtyRateRoundBetween = MagEtyCtRoundBetween./DurBetween;
+    end
+end
+
+% Find the index of each group
+SAL = [];
+VPA = [];
+
+for n = 1:numel(RatID)
+    if strcmpi(Groups{n}, 'Saline') == true
+        SAL = [SAL n];
+    end
+end
+
+for n = 1:numel(RatID)
+    if strcmpi(Groups{n}, 'VPA') == true
+        VPA = [VPA n];
+    end
+end
+
+if numel(VPA) > numel(SAL)
+    groupsize = numel(VPA);
+elseif numel(VPA) < numel(SAL)
+    groupsize = numel(SAL);
+elseif    numel(VPA) == numel(SAL)
+    groupsize = numel(SAL);
+end
+
+% group 1: SAL, 2:VPA
+GroupMagEtyRateBetween = zeros(numel(treatment),groupsize,TLT); % no minimum ITI
+GroupMagEtyRate250Between = zeros(numel(treatment),groupsize,TLT); % 250ms minimum ITI
+GroupMagEtyRate500Between = zeros(numel(treatment),groupsize,TLT); % 500ms minimum ITI
+GroupMagEtyRateRoundBetween = zeros(numel(treatment),groupsize,TLT); % rounding method
+
+for n = 1:numel(SAL)
+    for d = 1:TLT
+        GroupMagEtyRateBetween(1,n,d) =  MagEtyRateBetween(SAL(n),d).*60; % transform to count/min
+        GroupMagEtyRate250Between(1,n,d) =  MagEtyRate250Between(SAL(n),d).*60;
+        GroupMagEtyRate500Between(1,n,d) =  MagEtyRate500Between(SAL(n),d).*60;
+        GroupMagEtyRateRoundBetween(1,n,d) =  MagEtyRateRoundBetween(SAL(n),d).*60;
+    end
+end
+
+for n = 1:numel(VPA)
+    for d = 1:TLT
+        GroupMagEtyRateBetween(2,n,d) =  MagEtyRateBetween(VPA(n),d).*60;
+        GroupMagEtyRate250Between(2,n,d) =  MagEtyRate250Between(VPA(n),d).*60;
+        GroupMagEtyRate500Between(2,n,d) =  MagEtyRate500Between(VPA(n),d).*60;
+        GroupMagEtyRateRoundBetween(2,n,d) =  MagEtyRateRoundBetween(VPA(n),d).*60;
+    end
+end
+
+
+%% look more closely to extinction
+% calcute average latency, 2 blocks of 30 trials per session(day)
+MagEtyCt250Ext10t = NaN(numel(RatID),12); % 250ms minimum ITI
+MagEtyLt6Ext10t = NaN(numel(RatID),12);
+
+for r = 1:numel(RatID)
+    for d = 1:2
+        for t = 1:6
+            MagEtyCt250Ext10t(r,((d-1)*6+mod(t+5,6)+1)) = mean(MagEtyCt250{r,d+7,2}...
+                (1+TotalTrial/6*mod(t+5,6):1+TotalTrial/6*mod(t+5,6)+9));
+            MagEtyLt6Ext10t(r,((d-1)*6+mod(t+5,6)+1)) = mean(MagEtyLt6...
+                (r,d+7,1+TotalTrial/6*mod(t+5,6):1+TotalTrial/6*mod(t+5,6)+9));
+        end
+    end
+end
+
+SALMagEtyDur250Ext10t = NaN(numel(SAL),2*6);
+VPAMagEtyDur250Ext10t = NaN(numel(VPA),2*6);
+SALMagEtyLt6Ext10t = NaN(numel(SAL),2*6); % 6 seconds maximum latency 2 sessions and every 10 trials
+VPAMagEtyLt6Ext10t = NaN(numel(VPA),2*6); % 6 seconds maximum latency
+
+for n = 1:numel(SAL)
+    for d = 1:12
+        SALMagEtyDur250Ext10t(n,d) =  MagEtyCt250Ext10t(SAL(n),d);
+        SALMagEtyLt6Ext10t(n,d) = MagEtyLt6Ext10t(SAL(n),d);
+    end
+end
+
+for n = 1:numel(VPA)
+    for d = 1:12
+        VPAMagEtyDur250Ext10t(n,d) =  MagEtyCt250Ext10t(VPA(n),d);
+        VPAMagEtyLt6Ext10t(n,d) = MagEtyLt6Ext10t(VPA(n),d);    
+    end
+end
+
+SALBER250Ext10t = NaN(numel(SAL),2*6);
+VPABER250Ext10t = NaN(numel(VPA),2*6);
+
+for r = 1:numel(SAL)
+    for d = 1:2
+        for t = 1:6
+            SALBER250Ext10t(r,((d-1)*6+mod(t+5,6)+1)) = mean( ...
+                SALBER250(r,d+7,1+TotalTrial/6*mod(t+5,6):1+TotalTrial/6*mod(t+5,6)+9));
+        end
+    end
+end
+
+for r = 1:numel(VPA)
+    for d = 1:2
+        for t = 1:6
+            VPABER250Ext10t(r,((d-1)*6+mod(t+5,6)+1)) = mean( ...
+                VPABER250(r,d+7,1+TotalTrial/6*mod(t+5,6):1+TotalTrial/6*mod(t+5,6)+9));
+        end
+    end
+end
 
 %% Reorganize data and plot
 % Reorganize data by data type

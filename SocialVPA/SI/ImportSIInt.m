@@ -8,9 +8,16 @@
 info_VPA_SI
 
 % preallocate cell spaces for importing social raw data
-SI_TSRaw = cell(height(ratT), numel(sessions), numel(phases));
-SI_TS = cell(height(ratT), numel(sessions), numel(phases));
-% SI_SnfnoErrnoUS =
+
+RatID = [361, 362, 363, 364, 377, 378, 379, 380, 391, 392, 394, ...
+    395, 396, 397, 398, 416, 417, 418, 419];
+Groups = {'VPA';'Saline';'VPA';'Saline';'VPA';'Saline';'VPA';'Saline';...
+    'VPA';'Saline';'Saline';'VPA';'Saline';'VPA';'Saline';'Saline';'VPA';...
+    'Saline';'VPA'};
+
+SI_TSRaw = cell(numel(RatID), numel(sessions), numel(phases));
+SI_TS = cell(numel(RatID), numel(sessions), numel(phases));
+
 %% Import data from spreadsheet
 % Script for importing data from the following spreadsheet:
 %
@@ -26,7 +33,7 @@ for r = 1:size(SI_TSRaw,1)
         for p = 1:size(SI_TSRaw,3)
             [~, ~, raw] = xlsread(['/Users/hurdleman/Google Drive/Lab_Jeffrey/' ...
                 'Experiments/Social interaction test March 2016/' ...
-                '361-380 TIMESTAMPS_4MatLab_170504.xlsx'], [num2str(ratT.ratnums(r)) '_' num2str(sessions(s))]);
+                '361-419 TIMESTAMPS_4MatLab_171009.xlsx'], [int2str(RatID(r)) '_' int2str(s)]);
             raw = raw(3:end,1+9*(p-1):7+9*(p-1));
             raw(cellfun(@(x) ~isempty(x) && isnumeric(x) && isnan(x),raw)) = {''};
             cellVectors = raw(:,[5,6,7]);
@@ -62,7 +69,7 @@ for r = 1:size(SI_TSRaw,1)
 end
 
 %% Remove and Correct errors/unsures
-SI_noErr = cell(height(ratT), numel(sessions), numel(phases));
+SI_noErr = cell(numel(RatID), numel(sessions), numel(phases));
 
 for r = 1:size(SI_TSRaw,1)
     for s = 1:size(SI_TSRaw,2)
@@ -77,7 +84,7 @@ for r = 1:size(SI_TSRaw,1)
 end
 
 %% subset
-SI_TS_tgt = cell(height(ratT), numel(sessions), numel(phases), 4);
+SI_TS_tgt = cell(size(SI_TSRaw,1), numel(sessions), numel(phases), 4);
 % nose in/sniffing L/R box
 % 1: nose in R
 % 2: nose in L
@@ -91,6 +98,12 @@ for r = 1:size(SI_noErr,1)
             indNL = strcmp('Area:Mouse 1 Nose In L Box',SI_noErr{r,s,p}.Event);
             indSR = strcmp('Mouse 1 sniffing On R Box',SI_noErr{r,s,p}.Event);
             indSL = strcmp('Mouse 1 sniffing On L Box',SI_noErr{r,s,p}.Event);
+            if sum(indNR,1) == 0 && sum(indNL,1) == 0
+            indNR = strcmp('Area:Mouse 1 Nose In R BOX',SI_noErr{r,s,p}.Event);
+            indNL = strcmp('Area:Mouse 1 Nose In L BOX',SI_noErr{r,s,p}.Event);
+            indSR = strcmp('Mouse 1 sniffing On R BOX',SI_noErr{r,s,p}.Event);
+            indSL = strcmp('Mouse 1 sniffing On L BOX',SI_noErr{r,s,p}.Event);
+            end
             SI_TS_tgt{r,s,p,1} = SI_noErr{r,s,p}(indNR,:);
             SI_TS_tgt{r,s,p,2} = SI_noErr{r,s,p}(indNL,:);
             SI_TS_tgt{r,s,p,3} = SI_noErr{r,s,p}(indSR,:);
@@ -102,8 +115,8 @@ end
 
 
 %% remove passive events
-SI_TS_tgt_psv = cell(height(ratT), numel(sessions), numel(phases), 4);
-SI_TS_tgt_nopsv = cell(height(ratT), numel(sessions), numel(phases), 4);
+SI_TS_tgt_psv = cell(size(SI_TSRaw,1), numel(sessions), numel(phases), 4);
+SI_TS_tgt_nopsv = cell(size(SI_TSRaw,1), numel(sessions), numel(phases), 4);
 
 for r = 1:size(SI_noErr,1)
     for s = 1:size(SI_noErr,2)
@@ -121,22 +134,106 @@ for r = 1:size(SI_noErr,1)
 end
 
 SI_tgt_clean = SI_TS_tgt_nopsv;
+
+sumSI1 = zeros(size(SI_noErr,1),2);
+sumSI2 = zeros(size(SI_noErr,1),2);
+
+for r = 1:size(SI_noErr,1)
+    for tgt = 1:2
+        sumSI1(r,tgt) = sum(SI_tgt_clean{r,1,2,tgt}{:,4});
+        sumSI2(r,tgt) = sum(SI_tgt_clean{r,2,2,tgt}{:,4});
+        
+    end
+end
+[~, rSide(:,1)] = max(sumSI1,[],2);
+[~, rSide(:,2)] = max(sumSI2,[],2);
+
+TSRatEmpty = cell(size(SI_TSRaw,1), numel(sessions), numel(phases), 2); % 1: rat 2: Empty
+sumTimeRatEmpty = zeros(size(SI_TSRaw,1), numel(sessions), numel(phases), 2);
+for r = 1:size(SI_noErr,1)
+    for s = 1:size(SI_noErr,2)
+        for p = 1:size(SI_noErr,3)
+            TSRatEmpty{r,s,p,1} = SI_tgt_clean{r,s,p,rSide(r,s)}{:,4};
+            TSRatEmpty{r,s,p,2} = SI_tgt_clean{r,s,p,mod(rSide(r,s),2)+1}{:,4};
+            sumTimeRatEmpty(r,s,p,1) = sum(TSRatEmpty{r,s,p,1});
+            sumTimeRatEmpty(r,s,p,2) = sum(TSRatEmpty{r,s,p,2});
+        end
+    end
+end
+
+sumTimeRatEmptySec = sumTimeRatEmpty./30;
+
+Groups = {'VPA';'Saline';'VPA';'Saline';'VPA';'Saline';'VPA';'Saline';...
+    'VPA';'Saline';'Saline';'VPA';'Saline';'VPA';'Saline';'Saline';'VPA';...
+    'Saline';'VPA'};
+
+% Find the index of each group
+SAL = [];
+VPA = [];
+
+for n = 1:numel(RatID)
+    if strcmpi(Groups{n}, 'Saline') == true
+        SAL = [SAL n];
+    end
+end
+
+for n = 1:numel(RatID)
+    if strcmpi(Groups{n}, 'VPA') == true
+        VPA = [VPA n];
+    end
+end
+
+sumVPARatD1Sec = zeros(numel(VPA), numel(phases));
+sumVPAEmptyD1Sec = zeros(numel(VPA), numel(phases));
+
+sumVPARatD2Sec = zeros(numel(VPA), numel(phases));
+sumVPAEmptyD2Sec = zeros(numel(VPA), numel(phases));
+
+sumSALRatD1Sec = zeros(numel(SAL), numel(phases));
+sumSALEmptyD1Sec = zeros(numel(SAL), numel(phases));
+
+sumSALRatD2Sec = zeros(numel(SAL), numel(phases));
+sumSALEmptyD2Sec = zeros(numel(SAL), numel(phases));
+
+for n = 1:numel(VPA)
+    for p = 1:numel(phases)
+        sumVPARatD1Sec(n,p) = sumTimeRatEmptySec(VPA(n),1,p,1);
+        sumVPAEmptyD1Sec(n,p) = sumTimeRatEmptySec(VPA(n),1,p,2);
+        sumVPARatD2Sec(n,p) = sumTimeRatEmptySec(VPA(n),2,p,1);
+        sumVPAEmptyD2Sec(n,p) = sumTimeRatEmptySec(VPA(n),2,p,2);
+    end
+end
+
+for n = 1:numel(SAL)
+    for p = 1:numel(phases)
+        sumSALRatD1Sec(n,p) = sumTimeRatEmptySec(SAL(n),1,p,1);
+        sumSALEmptyD1Sec(n,p) = sumTimeRatEmptySec(SAL(n),1,p,2);
+        sumSALRatD2Sec(n,p) = sumTimeRatEmptySec(SAL(n),2,p,1);
+        sumSALEmptyD2Sec(n,p) = sumTimeRatEmptySec(SAL(n),2,p,2);
+    end
+end
+
+
+
 SItimeStamp = struct;
 SItimeStamp.wPassive = SI_TS_tgt_psv;
 SItimeStamp.woPassive = SI_TS_tgt_clean;
 SItimeStamp.metaInfo = {'Rat#'; 'Day'; 'Phase';'Target'};
-SItimeStamp.rat = ratT{:,1}';
+SItimeStamp.rat = RatID;
 SItimeStamp.day = {1;2};
 SItimeStamp.phase = {'Empty','Interaction','Empty'};
 SItimeStamp.target = {'nose in R';'nose in L';'sniffing on R';'sniffing on L'};
 
-RatName = {'361';'362';'363';'364';'377';'378';'379';'380'};
+RatName = {'361';'362';'363';'364';'377';'378';'379';'380';...
+    '391';'392';'393';'394';'395';'396';'397';'398';'416';'417';'418';'419';};
+
+
 Day1 = {'R';'R';'L';'L';'L';'R';'R';'L'};
 Day2 = {'L';'L';'R';'R';'R';'L';'L';'R'};
 SItimeStamp.intTarget = table(Day1,Day2,'RowNames',RatName);
 
 save([datafolder filesep 'SItimeStamp.mat'], 'SItimeStamp');
-save('361_380_SIts_clean.mat', 'SI_TS_tgt_clean', 'SI_TS_tgt_psv')
+save([datafolder filesep '361_419_SIts_clean.mat'], 'SI_TS_tgt_clean', 'SI_TS_tgt_psv')
 
 %% Calculate Frame Length
 SI_Frms = cell(height(ratT), numel(sessions), numel(phases),4);

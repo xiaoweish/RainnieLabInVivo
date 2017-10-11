@@ -86,7 +86,7 @@ MWA = '16chSocial';
 % RC = food reinforcement conditioning
 ratnums = [361; 362; 363; 364; 377; 378; 379; 380];
 excluded = logical([0; 0; 0; 0; 0; 0; 0; 0]);   % see notes for why
-treatment = {'VPA'; 'SAL'};
+treatment = {'SAL';'VPA'};
 groups = {'VPA';'Saline';'VPA';'Saline';'VPA';'Saline';'VPA';'Saline'};
 side = {'Right';'Left';'Left';'Right';'Right';'Left';'Left';'Right'};
 
@@ -114,18 +114,17 @@ chBLA{8} = 'AD15';
 finalch = false([numel(ratnums),1]);
 ratT = table(ratnums, excluded, side, chNAc, chBLA, finalch, groups);
 
-VPAgroupInd = false(size(groups));
-SALgroupInd = false(size(groups));
+VPAInd = false(size(groups));
+SALInd = false(size(groups));
+
 for r = 1:numel(ratnums)
-    VPAgroupInd(r,1) = strcmp(ratT.groups{r},'VPA');  
+    VPAInd(r,1) = strcmp(ratT.groups{r},'VPA');  
 end
 
 
 for r = 1:numel(ratnums)
-    SALgroupInd(r,1) = strcmp(ratT.groups{r},'Saline');
+    SALInd(r,1) = strcmp(ratT.groups{r},'Saline');
 end
-VPAgroup = ratnums(VPAgroupInd);
-SALgroup = ratnums(SALgroupInd);
 
 clearvars ratnums excluded side chNAc chBLA finalch groups
 
@@ -446,7 +445,7 @@ nexfile{8,9} = [tserver 'PlexonData Backup' filesep '380' filesep ...
   '380_160715_0000-aligned.nex'];
 
 
-clear r p chBLA chNAc treatment VPAgroupInd SALgroupInd TLT BLnexfile ...
+clear r p chBLA chNAc TLT BLnexfile ...
     SALgroup VPAgroup
 %% complete workflow:
 % 0) align original .plx files, save as .nex
