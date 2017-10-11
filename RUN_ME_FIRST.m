@@ -8,7 +8,8 @@ warning('on')               % all warnings on by default
 warning('off','verbose')    % don't offer instructions to disable warning
 warning('on','backtrace')   % link to line where warning was generated
 
-opengl hardware             % doesn't work on remote desktop
+opengl software             % to avoid crashing when I start Matlab locally and 
+                            % try to continue the same session on remote desktop
 
 rng('shuffle')  % seeds the random number generator based on the current time,
 % so it will always be different (default is to reset seed to 0 every time

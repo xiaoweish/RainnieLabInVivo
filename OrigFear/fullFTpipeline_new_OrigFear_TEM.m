@@ -8,32 +8,36 @@ wb = waitbar(0,'Initializing...');   % will display progress through loop
 info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 
 PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
-SigProcSteps = {'piWav'};   %'coarseWav',,'sharpWav','4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
-PostProcSteps = {'tfRidge'};   %'BDAmedian','smoothT','BLnorm',
-StatTestSteps = {};   %'BlkCompare','RidgeVbehav'
+SigProcSteps = {'piWav'};   %'coarseWav','medWav','sharpWav','4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
+PostProcSteps = {'bandBDAmean'};   %'BDAmedian','tfRidge','BLnorm',
+StatTestSteps = {'SpecBSRRegrPhasesNonClust'};   %'SpecFreezeRegrPhasesNonClust','RidgeVbehav','BlkCompare',
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
+inputArgs = {{},{},{}};   % empty for piWav, bandBDAmean, twin & tshift for smoothT, wMult & plt for tfRidge: {1.5,true}
+% {30 30} centers the timebins at -60:30:60 instead of -45:30:45, so use BDA
+% functions instead
 
 % preallocate for error messages, computation time, and completion flags
 % per rat (or group) and step
-errlog = cell(size(ratT,1)+1, numel(AllSteps));
+errlog = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
-% esttime = NaN(1,numel(AllSteps));   % average time/rat for each step
-esttime = [1732, 12333];  % coarse: 1892, sharp: 2021, arbitrary ests for BDAmedian & stats, est for fridge: 12333 based on last 3 rats
-done = false(size(errlog));   done(ratT.excluded,:) = true;   % count as done
-done(size(ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
-done(1,1) = true;   % completed earlier
+% esttime = nanmean(comptime);   % average time/rat for each step
+esttime = [1732, 263, 275];  % coarse: 1892, sharp: 2021
+done = false(size(errlog));   
+done(exptMeta.ratT.excluded,:) = true;   % count as done
+done(size(exptMeta.ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
+done(:,1:2) = true;   % completed earlier
 
-outputs = cell(size(ratT,1)+1, numel(AllSteps));
+outputs = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 
 %% loop through each step for each rat
 
-for r = find(~ratT.excluded)'
+for r = find(~exptMeta.ratT.excluded)'
   for s = 1:numel(AllSteps)
     waitbar(sum(sum(done).*esttime)/(sum(esttime)*size(done,1)), wb, ...
-      ['Performing ' AllSteps{s} ' for rat #' num2str(ratT.ratnums(r)) ...
+      ['Performing ' AllSteps{s} ' for rat #' num2str(exptMeta.ratT.ratnums(r)) ...
       newline 'Est. minutes remaining:  ' num2str(sum(sum(~done).*esttime)/60)])
     
-    outputfolder = [datafolder AllSteps{s} filesep num2str(ratT.ratnums(r)) filesep];
+    outputfolder = [exptMeta.datafolder AllSteps{s} filesep num2str(exptMeta.ratT.ratnums(r)) filesep];
     
     %% check whether step was already completed
     
@@ -53,11 +57,11 @@ for r = find(~ratT.excluded)'
           disp('The 10 most recently modified are:')
         end
         disp([{listing(I).name}', {listing(I).date}'])
-        done(r,s) = strcmp('Yes',questdlg('Is this step complete?'));
-        if done(r,s)
-          errlog{r,s} = ['user marked complete:  ' msg];
-          continue  % to next step
-        end
+%         done(r,s) = strcmp('Yes',questdlg('Is this step complete?'));
+%         if done(r,s)
+%           errlog{r,s} = ['user marked complete:  ' msg];
+%           continue  % to next step
+%         end
       end   % if numel(listing) > 0
     else  % i.e., if ~exist(outputfolder,'dir')
       mkdir(outputfolder)
@@ -69,12 +73,23 @@ for r = find(~ratT.excluded)'
       fun = eval(['@do_' AllSteps{s} '_OrigFear_TEM']);
       steptime = tic;
       if nargout(fun) ~= 0
-        if ismember(AllSteps{s},PostProcSteps)        % post-processing steps
-          outputs{r,s} = cell(numel(SigProcSteps),2); % must be repeated for each
-          for sps = 1:numel(SigProcSteps)             % signal processing step
+        if ismember(AllSteps{s},PostProcSteps)          % post-processing steps
+          outputs{r,s} = cell(numel(SigProcSteps),1);   % must be repeated for
+          for sps = 1:numel(SigProcSteps)          % each signal processing step
             substeptime = tic;
-            outputs{r,s}{sps,1} = fun(SigProcSteps{sps},r);
-            outputs{r,s}{sps,2} = toc(substeptime);
+            outputs{r,s}{sps}.output = fun(SigProcSteps{sps},r,inputArgs{s}{:});
+            outputs{r,s}{sps}.comptime = toc(substeptime);
+          end
+        elseif ismember(AllSteps{s},StatTestSteps)  % stat test steps must be
+          outputs{r,s} = cell(numel(SigProcSteps),numel(PostProcSteps));  % ...
+          for sps = 1:numel(SigProcSteps) % repeated for each signal processing
+            for pps = 1:numel(PostProcSteps)    % and each post-processing step
+              substeptime = tic;
+              outputs{r,s}{sps,pps}.output = fun(SigProcSteps{sps}, r, ...
+                [PostProcSteps(pps), ...
+                inputArgs{ismember(AllSteps,PostProcSteps(pps))}(:)]);
+              outputs{r,s}{sps,pps}.comptime = toc(substeptime);
+            end
           end
         else
           outputs{r,s} = fun(r);
@@ -87,12 +102,12 @@ for r = find(~ratT.excluded)'
       done(r,s) = true;   % mark complete if no errors
 %     catch ME
 %       warning(['error during ' steps{s} ' for rat ' ...
-%         num2str(ratT.ratnums(r)) ':' newline ME.message])
+%         num2str(exptMeta.ratT.ratnums(r)) ':' newline ME.message])
 %       errlog{r,s} = ME;
 %     end
   end   % for s = 1:numel(steps)
   close all   % close any figures produced by the function
-end   % for r = find(~ratT.excluded)'
+end   % for r = find(~exptMeta.ratT.excluded)'
 
 %% aggregate results across rats, run stats, & plot
 
@@ -109,7 +124,7 @@ for s = 1:numel(StatTestSteps)
     continue  % to next step
   end
   
-  if ~all(done(find(~ratT.excluded),sI)) %#ok<FNDSB> different size
+  if ~all(done(find(~exptMeta.ratT.excluded),sI)) %#ok<FNDSB> different size
     errlog{end,sI} = ['not all rats marked complete for ' StatTestSteps{s}];
     warning(errlog{end,sI})
     continue  % to next step
@@ -136,8 +151,8 @@ end   % for s = each step requiring aggregate stats and/or plots
 
 %% save outputs & errlog with time in filenames, to avoid overwriting
 
-save([datafolder 'outputs' datestr(now,30) '_fullFTpipeline_new_OrigFear_TEM'], 'outputs')
-save([datafolder 'errlog' datestr(now,30) '_fullFTpipeline_new_OrigFear_TEM'], 'errlog')
+save([exptMeta.datafolder 'outputs' datestr(now,30) '_fullFTpipeline_new_OrigFear_TEM'], 'outputs')
+save([exptMeta.datafolder 'errlog' datestr(now,30) '_fullFTpipeline_new_OrigFear_TEM'], 'errlog')
 
 waitbar(1, wb, ['Done!  Total time: ' ...
   num2str(toc(starttime)/60) ' minutes']);

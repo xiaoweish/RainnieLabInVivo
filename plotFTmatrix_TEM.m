@@ -70,7 +70,12 @@ assert(isfield(freq, chnames), 'channel name field is not present in freq')
 if ischar(cfg.channel) && strcmp(cfg.channel,'all')
   chsel = 1:size(freq.(chnames),1);
 elseif ~isnumeric(cfg.channel)
-  [~,chsel] = ismember(join(cfg.channel,1), join(freq.(chnames),2));  % join columns into single string per row
+  switch chnames
+    case 'label'
+      [~,chsel] = ismember(cfg.channel, freq.(chnames));
+    case 'labelcmb'   % both members of ch pair must be members of cfg.channel
+      chsel = find(all(ismember(freq.(chnames), cfg.channel),2));
+  end
 else  % assume they're indices
   chsel = cfg.channel;
 end
@@ -217,8 +222,7 @@ if numel(cfg.tticks) < 3
     if ~isfield(cfg,'tlabel')
       cfg.tlabel = 'Time from Tone Onset (s)';
     end
-    t = gcd(round(freq.time(end),3,'significant'), ...
-      round(-freq.time(1),3,'significant'));  % might be stimulus duration
+    t = gcd(round(freq.time(end)), round(-freq.time(1)));  % might be stimulus duration
     if range(freq.time)/t < (nticks(2) - 1)  % should also be a tick
       if range(freq.time)/t < (nticks(1) - 1)
         td = floor(t/(range(freq.time)/(nticks(2) - 1)));
@@ -271,7 +275,7 @@ if numel(cfg.cticks) < 3
     cfg.cticks = [];  % let Matlab decide
     if ischar(cfg.zlim)
       switch cfg.zlim
-        case 'maxmin'
+        case {'maxmin','minmax'}
           cfg.zlim = [min(freq.(cfg.parameter)(:)) max(freq.(cfg.parameter)(:))];
         case 'maxabs'
           cfg.zlim = [-max(abs(freq.(cfg.parameter)(:))) max(freq.(cfg.parameter)(:))];
@@ -287,7 +291,12 @@ if numel(cfg.cticks) < 3
             warning('zlim value not understood, reverting to Matlab''s default')
             cfg.zlim = [];
           else
-            cfg.zlim = quantile(freq.(cfg.parameter)(:),[pct/100 1-pct/100]);
+            if contains(cfg.zlim,'norm')  % based on normal distribution
+              [muhat,sigmahat] = normfit(freq.(cfg.parameter)(:));
+              cfg.zlim = norminv([pct/100 1-pct/100],muhat,sigmahat);
+            else  % based on actual data
+              cfg.zlim = quantile(freq.(cfg.parameter)(:),[pct/100 1-pct/100]);
+            end
           end
       end
     end
