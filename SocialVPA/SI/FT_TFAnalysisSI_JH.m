@@ -18,14 +18,14 @@ t_ftimwin = 2./tapsmofrq;   % for 3 tapers (K=3), T=2/W
 
 % for smoothed visualization & less memory use
 tshift = min(t_ftimwin)/2;
-toi = 0:min(t_ftimwin)/2:910;    % time windows overlap by at least 50%
+SumToI = 0:min(t_ftimwin)/2:900;    % time windows overlap by at least 50%
 
 plt       = true;           % whether or not to plot spec/coherograms
 
 %% use try-catch when running unsupervised batches
 % for r = 1:size(ratT,1)
 for r = 1:6
-    powSum = zeros(numel(sessions), numel(phases), 2, numel(foi), numel(toi));
+    powSum = zeros(numel(sessions), numel(phases), 2, numel(foi), numel(SumToI));
     % 2 channels, 1: NAc, 2: BLA, 3: Coherence
     inputfile = [datafolder filesep 'LFPTrialData_' ...
         int2str(ratT.ratnums(r)) 'Merged.mat'];
@@ -47,6 +47,7 @@ for r = 1:6
             try
                 TrloI = ismember(t,tp);
                 trials = t(TrloI);
+                toi = data.time{1,trials(1)}(1):min(t_ftimwin)/2:data.time{1,trials(end)}(end);
                 if isempty(trials)
                     warning(['No trials found for ' ...
                         num2str(ratT.ratnums(r)) '''s Day' int2str(s) '_P' int2str(p)]);
@@ -64,6 +65,7 @@ for r = 1:6
                     cfg.output      = 'powandcsd';
                     cfg.keeptrials  = 'yes';
                     cfg.trials      = trials;
+                    cfg.taper       = 'hanning';
                     cfg.channel     = channel;
                     cfg.foi         = foi;
                     cfg.tapsmofrq   = tapsmofrq;
@@ -72,7 +74,7 @@ for r = 1:6
                     cfg.pad = 'nextpow2'; % ??assumes longest trial is 500s??
                     cfg.outputfile  = outputfile;
                     
-                    freq = ft_freqanalysis(cfg,data);
+                    freqTestMtmconvol = ft_freqanalysis(cfg,data);
                 end
             catch ME1
                 
@@ -81,14 +83,31 @@ for r = 1:6
                     '! Continuing with next in line.']);
             end
             
-            %             %% calculate coherence
-            %
-            %                 for i = 1:size(freq.crsspctrm,1)
-            %                     freq.coherence(i,:,:) = abs(freq.crsspctrm(i,1,:,:)./ ...
-            %                         sqrt(freq.powspctrm(i,1,:,:).* ...
-            %                         freq.powspctrm(i,2,:,:)));
-            %                 end
-            %
+%             %% calculate coherence
+%             
+%             for i = 1:size(freqTest.crsspctrm,1)
+%                 freqTest.coherence1(i,:,:) = abs(freqTest.crsspctrm(i,1,:,:)./ ...
+%                     sqrt(freqTest.powspctrm(i,1,:,:).* ...
+%                     freqTest.powspctrm(i,2,:,:)));
+%             end
+%             
+%             for i = 1:size(freqTest.crsspctrm,1)
+%                 freqTest.coherence(i,:,:) = (abs(squeeze(freqTest.crsspctrm(i,1,:,:))).^2)./ ...
+%                     ((abs(squeeze(freqTest.powspctrm(i,1,:,:)))).^2).* ...
+%                     ((abs(squeeze(freqTest.powspctrm(i,2,:,:)))).^2);
+%             end
+%             
+%             crsspctrmTest = squeeze(freqTestMtmconvol.crsspctrm(28,1,:,:));
+%             crsspctrmTestReal = real(crsspctrmTest);
+%             crsspctrmTestImag = imag(crsspctrmTest);
+%             powspctrm1Test = squeeze(freqTestMtmconvol.powspctrm(28,1,:,:));
+%             powspctrm2Test = squeeze(freqTestMtmconvol.powspctrm(28,2,:,:));
+% 
+%             crsspctrmTestangle = angle(crsspctrmTest);
+%             coh = abs(crsspctrmTest)./sqrt(powspctrm1Test.*powspctrm2Test);
+% %             (abs(crsspctrmTest).^2)./(powspctrm1Test.*powspctrm2Test);
+%             sqrt(crsspctrmTestReal.^2+crsspctrmTestImag.^2)
+%             powDiff = powspctrm1Test-powspctrm2Test;
             % cfg            = [];
             % cfg.method     = 'coh';
             % cfg.channelcmb = channel;
@@ -97,18 +116,20 @@ for r = 1:6
             %             cohTemp = squeeze(sum(freq.coherence,1,'omitnan'));
             
             %% sum power and save
+            
             [ntrl,nch, nf, nt] = size(freq.powspctrm);
+            timeStart = find(freq.time >0,1);
             
             powTemp = squeeze(sum(freq.powspctrm,1,'omitnan'));
             powTemp = 10.*log10(powTemp);
             
-            powSum(s,p,1:2,:,:) = powTemp;
+            powSum(s,p,1:2,:,:) = powTemp(:,:,timeStart:timeStart+numel(SumToI)-1);
             
             %% plot, if desired
             
             if plt
                 figure(1)
-                imagesc(squeeze(powTemp(1,:,:)),'YData', foi, 'XData', toi)
+                imagesc(powSum(s,p,1,:,:),'YData', foi, 'XData', SumToI)
                 axis xy;
                 colormap(jet); colorbar;
                 xlabel('Time (seconds)');
@@ -116,7 +137,7 @@ for r = 1:6
                 caxis([20 max(max(squeeze(powTemp(1,:,:))))]);
                 colormap(jet); colorbar;
                 set(gca, 'FontName', 'Arial', 'FontSize', 12);
-
+                
                 set(gcf,'PaperUnits','inches','PaperPosition',[0 0 16 12])
                 
                 title(['Rat ' int2str(ratT.ratnums(r)) 'D' int2str(s) ...
@@ -127,7 +148,7 @@ for r = 1:6
                     '_P' int2str(p) '_NAc'],'-dpng');
                 
                 figure(2)
-                imagesc(squeeze(powTemp(2,:,:)),'YData', foi, 'XData', toi)
+                imagesc(powSum(s,p,2,:,:),'YData', foi, 'XData', SumToI)
                 axis xy;
                 colormap(jet); colorbar;
                 xlabel('Time (seconds)');
@@ -135,7 +156,7 @@ for r = 1:6
                 caxis([20 max(max(squeeze(powTemp(2,:,:))))]);
                 colormap(jet); colorbar;
                 set(gca, 'FontName', 'Arial', 'FontSize', 12);
-
+                
                 set(gcf,'PaperUnits','inches','PaperPosition',[0 0 16 12])
                 
                 title(['Rat ' int2str(ratT.ratnums(r)) 'D' int2str(s) ...
@@ -145,7 +166,7 @@ for r = 1:6
                     'Spectrogram_D' int2str(s) ...
                     '_P' int2str(p) '_BLA'],'-dpng');
                 
-
+                
                 %                 %% put back into freq structure
                 %
                 %                 freq.time = toi;
