@@ -24,7 +24,7 @@ plt       = true;           % whether or not to plot spec/coherograms
 
 %% use try-catch when running unsupervised batches
 % for r = 1:size(ratT,1)
-for r = 1:5
+for r = 7:height(ratT)
     powSum = zeros(numel(sessions), numel(phases), 2, numel(foi), numel(toi));
     % 2 channels, 1: NAc, 2: BLA, 3: Coherence
     inputfile = [datafolder filesep 'LFPTrialData_' ...
@@ -223,7 +223,7 @@ for r = 1:5
             
             %% clear variables
             
-            clearvars data cfg freq;
+            clearvars cfg freq;
             
             %   catch ME
             %     warning(['Error (' ME.message ') while processing Rat # ' ...
@@ -232,5 +232,5 @@ for r = 1:5
             %   end
         end
     end
-    save([datafolder filesep 'wavelet_PowSum_' int2str(ratT.ratnums(r)) '.mat'], 'powCohSum', '-v6');
+    save([datafolder filesep 'wavelet_PowSum_' int2str(ratT.ratnums(r)) '.mat'], 'powSum', '-v6');
 end
