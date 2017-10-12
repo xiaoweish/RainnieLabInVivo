@@ -24,7 +24,7 @@ plt       = true;           % whether or not to plot spec/coherograms
 
 %% use try-catch when running unsupervised batches
 % for r = 1:size(ratT,1)
-for r = 7:height(ratT)
+for r = 1:6
     powSum = zeros(numel(sessions), numel(phases), 2, numel(foi), numel(toi));
     % 2 channels, 1: NAc, 2: BLA, 3: Coherence
     inputfile = [datafolder filesep 'LFPTrialData_' ...
@@ -35,9 +35,9 @@ for r = 7:height(ratT)
         
         load(inputfile);
     end
-    for s = 1:size(sessions,2)
+    for s = 2
         for p = 1:3 %numel of phases per day
-            outputfile = [datafolder filesep 'wavelet_Pow_' ...
+            outputfile = [datafolder filesep 'wavelet_powandcsd_' ...
                 int2str(ratT.ratnums(r)) 'D' int2str(s) '_P' int2str(p) '.mat'];
             
             %% calculate baseline spectra & coherence
@@ -61,13 +61,13 @@ for r = 7:height(ratT)
                     cfg             = [];
                     
                     cfg.method      = 'wavelet';
-                    cfg.output      = 'pow';
+                    cfg.output      = 'powandcsd';
                     cfg.keeptrials  = 'yes';
                     cfg.trials      = trials;
                     cfg.channel     = channel;
                     cfg.foi         = foi;
-                    %                     cfg.tapsmofrq   = tapsmofrq;
-                    %                     cfg.t_ftimwin   = t_ftimwin;
+                    cfg.tapsmofrq   = tapsmofrq;
+                    cfg.t_ftimwin   = t_ftimwin;
                     cfg.toi         = toi;
                     cfg.pad = 'nextpow2'; % ??assumes longest trial is 500s??
                     cfg.outputfile  = outputfile;
