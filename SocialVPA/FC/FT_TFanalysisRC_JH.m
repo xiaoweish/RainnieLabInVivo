@@ -4,7 +4,7 @@ close all; clearvars; clc;  % clean slate
 
 info_VPA_RC               % load all background info (filenames, etc)
 
-foi = 1.2.^(-1:28);   % freqs from 0.75-150 Hz progressing up by 20% each
+foi = 2.^(0:0.2:7.6);   % freqs from 0.75-150 Hz progressing up by 20% each
 tapsmofrq = foi/5;             % smooth each band by +/- 20%
 for f = find(tapsmofrq < 0.5)   % don't care about narrower bands than this
   tapsmofrq(f) = 0.5;           % keeps time windows under 4 seconds
@@ -14,8 +14,8 @@ toi = -6:min(t_ftimwin)/2:12;    % time windows overlap by at least 50%
 errcnt = 0;                       % error count
 errloc = [];                      % error location (r,p,t)
 
-bk2cal = [1, 14, 15, 18];
-bk2calD = [1, 7, 8, 9];
+bk2cal = [1,2,3,4,5,6,19,20,21,22,23,24,25,26,27];
+bk2calD = [1,1,1,2,2,2,7,7,7,8,8,8,9,9,9];
 %% use try-catch when running unsupervised batches
 
 for r = 1:size(ratT,1)
@@ -24,12 +24,12 @@ for r = 1:size(ratT,1)
       if ~isempty(nexfile{r})
         % Tone-triggered trials with artifacts removed (except for fake
         % tone on/off artifacts).  Best for spectrograms & coherograms.
-        inputfile = [datafolder 'LFPTrialData_' ...
+        inputfile = [datafolder 'FC' filesep 'LFPTrialData_'  ...
           int2str(ratT.ratnums(r)) 'Merged.mat'];
         % Each tone will have its own output file.  Checking here for one
         % of the last tones.
-        outputfile = [datafolder 'SpecCoherograms_' ...
-          int2str(ratT.ratnums(r)) blocks{bk2cal(b)} '.mat'];
+        outputfile = [datafolder 'FC' filesep 'SpecCoherograms_' ...
+          int2str(ratT.ratnums(r)) '_' blocks{bk2cal(b)} 'of27.mat'];
         
         %% check existing data
         
@@ -92,7 +92,7 @@ for r = 1:size(ratT,1)
           t = find(data.trialinfo(:,2) == bk2calD(b))';
           try
             m = data.trialinfo(t(1):t(end),1);
-            o = find(m > 30*(bk2cal(b)-bk2calD(b)*2+1) & m < (30*(bk2cal(b)-bk2calD(b)*2+2)+1));
+            o = find(m > (mod(bk2cal(b),3)-1)*20 & m < (mod(bk2cal(b),3)*20+1));
             trials = t(o);
             if isempty(trials)
               warning(['No trials found for ' ...
@@ -107,7 +107,7 @@ for r = 1:size(ratT,1)
               channel{2} = ratT.chBLA{r};
               cfg             = [];
               
-              cfg.method      = 'mtmconvol';
+              cfg.method      = 'wavelet';
               cfg.output      = 'powandcsd';
               cfg.keeptrials  = 'no';
               cfg.trials      = trials;
@@ -118,8 +118,7 @@ for r = 1:size(ratT,1)
               cfg.toi         = toi;
               cfg.pad = 'nextpow2'; % assumes longest trial is 500s
               
-              cfg.outputfile  = [datafolder 'SpecCoherograms_' ...
-                int2str(ratT.ratnums(r)) blocks{bk2cal(b)} '.mat'];
+              cfg.outputfile  = outputfile;
               
               freq = ft_freqanalysis(cfg,data);
               
