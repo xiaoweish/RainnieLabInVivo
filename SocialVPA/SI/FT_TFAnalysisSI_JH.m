@@ -24,7 +24,9 @@ plt       = true;           % whether or not to plot spec/coherograms
 
 %% use try-catch when running unsupervised batches
 % for r = 1:size(ratT,1)
-for r = 1:6
+for r = 1:8
+  if r == 6
+  else
     powSum = zeros(numel(sessions), numel(phases), 2, numel(foi), numel(SumToI));
     % 2 channels, 1: NAc, 2: BLA, 3: Coherence
     inputfile = [datafolder filesep 'LFPTrialData_' ...
@@ -35,7 +37,7 @@ for r = 1:6
         
         load(inputfile);
     end
-    for s = 2
+    for s = 1:numel(sessions)
         for p = 1:3 %numel of phases per day
             outputfile = [datafolder filesep 'wavelet_powandcsd_' ...
                 int2str(ratT.ratnums(r)) 'D' int2str(s) '_P' int2str(p) '.mat'];
@@ -65,7 +67,7 @@ for r = 1:6
                     cfg.output      = 'powandcsd';
                     cfg.keeptrials  = 'yes';
                     cfg.trials      = trials;
-                    cfg.taper       = 'hanning';
+%                     cfg.taper       = 'hanning';
                     cfg.channel     = channel;
                     cfg.foi         = foi;
                     cfg.tapsmofrq   = tapsmofrq;
@@ -74,7 +76,7 @@ for r = 1:6
                     cfg.pad = 'nextpow2'; % ??assumes longest trial is 500s??
                     cfg.outputfile  = outputfile;
                     
-                    freqTestMtmconvol = ft_freqanalysis(cfg,data);
+                    freq = ft_freqanalysis(cfg,data);
                 end
             catch ME1
                 
@@ -129,7 +131,7 @@ for r = 1:6
             
             if plt
                 figure(1)
-                imagesc(powSum(s,p,1,:,:),'YData', foi, 'XData', SumToI)
+                imagesc(squeeze(powSum(s,p,1,:,:)),'YData', foi, 'XData', SumToI)
                 axis xy;
                 colormap(jet); colorbar;
                 xlabel('Time (seconds)');
@@ -148,7 +150,7 @@ for r = 1:6
                     '_P' int2str(p) '_NAc'],'-dpng');
                 
                 figure(2)
-                imagesc(powSum(s,p,2,:,:),'YData', foi, 'XData', SumToI)
+                imagesc(squeeze(powSum(s,p,2,:,:)),'YData', foi, 'XData', SumToI)
                 axis xy;
                 colormap(jet); colorbar;
                 xlabel('Time (seconds)');
@@ -254,4 +256,5 @@ for r = 1:6
         end
     end
     save([datafolder filesep 'wavelet_PowSum_' int2str(ratT.ratnums(r)) '.mat'], 'powSum', '-v6');
+  end
 end
