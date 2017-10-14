@@ -178,7 +178,7 @@ for bb = 1:numel(days)
         title(['VPA NAc Power day ' int2str(days(bb)) ', pre-tone normalized'])
         colormap jet
         colorbar
-        caxis([-3 3]);
+        caxis([-2 2]);
         set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
         print([figurefolder 'toi16' filesep 'VPA_NAcNorm_day_' int2str(days(bb))],'-dpng');
     
@@ -188,10 +188,10 @@ for bb = 1:numel(days)
         axis xy
         ylabel('Frequency (Hz)')
         xlabel('seconds')
-        title(['VPA BLA Power block ' int2str(days(bb)) ', pre-tone normalized'])
+        title(['VPA BLA Power day ' int2str(days(bb)) ', pre-tone normalized'])
         colormap jet
         colorbar
-        caxis([-3 3]);
+        caxis([-2 2]);
         set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
         print([figurefolder 'toi16' filesep 'VPA_BLANorm_day_' int2str(days(bb))],'-dpng');
         
@@ -275,7 +275,7 @@ for bb = 1:numel(days)
         title(['SAL NAc Power day ' int2str(days(bb)) ', pre-tone normalized'])
         colormap jet
         colorbar
-        caxis([-3 3]);
+        caxis([-2 2]);
         set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
         print([figurefolder 'toi16' filesep 'SAL_NAcNorm_day_' int2str(days(bb))],'-dpng');
     
@@ -288,7 +288,7 @@ for bb = 1:numel(days)
         title(['SAL BLA Power day ' int2str(days(bb)) ', pre-tone normalized'])
         colormap jet
         colorbar
-        caxis([-3 3]);
+        caxis([-2 2]);
         set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
         print([figurefolder 'toi16' filesep 'SAL_BLANorm_Day ' int2str(days(bb))],'-dpng');
     
