@@ -4,20 +4,20 @@ close all; clearvars; clc;    % clean slate
 
 info_VPA_RC                    % load all background info (filenames, etc)
 
-
 foi       = 1.20.^(-1:28);   % freqs from 1-103 Hz progressing up by 20% each
 toi = -6:0.5:12;  % all tones + before & after times
 plt = true;                  % if plots are desired for each tone and rat
 errcnt = 0;                   % error count
 errloc = [];                  % error location (r,p,t)
 
-bk2cal = [1, 14, 15, 18];       %block numbers to be plotted for each rat
-bk2calD = [1, 7, 8, 9];     %the day of sesstion that assigned block is in
+bk2cal = [1,2,3,4,5,6,7,8,9,10,11,12,19,20,21,22,23,24,25,26,27];
+bk2calD = [1,1,1,2,2,2,3,3,3,4,4,4,7,7,7,8,8,8,9,9,9];
 
 %% use try-catch when running unsupervised batches
 
 for g = 1:size(treatment,1)
-    for tr = 1:numel(eval([treatment{g} 'group']))
+    for tr = 1:sum(eval([treatment{g} 'Ind']))
+        gr = groups
         gr = eval([treatment{g} 'group' '(' int2str(tr) ')']);
         r = find(ratT.ratnums == gr);
         %% gather baseline data

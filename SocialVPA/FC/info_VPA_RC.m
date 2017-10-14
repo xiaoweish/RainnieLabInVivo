@@ -445,8 +445,7 @@ nexfile{8,9} = [tserver 'PlexonData Backup' filesep '380' filesep ...
   '380_160715_0000-aligned.nex'];
 
 
-clear r p chBLA chNAc TLT BLnexfile ...
-    SALgroup VPAgroup
+clear r p chBLA chNAc TLT BLnexfile 
 %% complete workflow:
 % 0) align original .plx files, save as .nex
 % 1) FT_preproc_Fear_TEM - Load all data from -aligned.nex files into
