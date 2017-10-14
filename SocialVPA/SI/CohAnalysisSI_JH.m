@@ -60,7 +60,7 @@ for r = 1:size(ratT,1)
                         nn = nn -1;
                         mm = mm -1;
                         for tt = nn:numel(trials)-mm
-                            if numel(data.time{1,trials(tt)}) <1600
+                            if numel(data.time{1,trials(tt)}) <2000
                             else
                                 [cohTemp9,~,f9,coi9] = wcoherence(data.trial{1,trials(tt)}...
                                     (channel(1),:),data.trial{1,trials(tt)}(channel(2),:),sampFreq,'NumOctaves',9);
