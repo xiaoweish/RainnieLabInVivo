@@ -4,7 +4,7 @@ close all; clearvars; clc;  % clean slate
 
 info_VPA_RC               % load all background info (filenames, etc)
 
-foi = 1.5:0.25:40;   % freqs from 0.75-150 Hz progressing up by 20% each
+foi = 1.5:0.5:120;   % freqs from 0.75-150 Hz progressing up by 20% each
 tapsmofrq = foi/5;             % smooth each band by +/- 20%
 for f = find(tapsmofrq < 0.5)   % don't care about narrower bands than this
     tapsmofrq(f) = 0.5;           % keeps time windows under 4 seconds
@@ -29,7 +29,7 @@ for r = 1:size(ratT,1)
     
     load(inputfile);
     
-    parfor b = 1:numel(day)
+    for b = 9
         
         
         
