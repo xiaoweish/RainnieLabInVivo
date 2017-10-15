@@ -19,13 +19,13 @@ errloc = [];                  % error location (r,p,t)
 
 days = 1:9;
 toiBaseline = find(toi < -0.5 & toi > -1);
-% beta = 
+% beta =
 % bk2cal = 1:27;
 % bk2calD = [1,1,1,2,2,2,3,3,3,4,4,4,5,5,5,6,6,6,7,7,7,8,8,8,9,9,9];
-% 
+%
 SALsize = sum(strcmp(ratT{:,7},'Saline'));
 VPAsize = sum(strcmp(ratT{:,7},'VPA'));
-% 
+%
 % VPAPowNormBeta = NaN(VPAsize,2,numel(bk2cal));
 % VPAPowNormLGamma = NaN(VPAsize,2,numel(bk2cal));
 % VPAPowNormHGamma = NaN(VPAsize,2,numel(bk2cal));
@@ -80,7 +80,7 @@ for bb = 1:numel(days)
             VPAPowbaseline(grID,:,:) = nanmean(freq.powspctrm(:,:,toiBaseline),3);
             VPACoh(grID,:,:) = squeeze(freq.coherence);
             VPACohbaseline(grID,:) = nanmean(squeeze(freq.coherence(:,:,toiBaseline)),2);
-
+            
         elseif strcmp(gr, 'Saline') ==1
             grID = sum(SALInd(1:rr));
             outputfileSAL = [datafolder 'FC' filesep 'SpecCoherograms_' ...
@@ -89,7 +89,7 @@ for bb = 1:numel(days)
             SALPowbaseline(grID,:,:) = nanmean(freq.powspctrm(:,:,toiBaseline),3);
             SALCoh(grID,:,:) = squeeze(freq.coherence);
             SALCohbaseline(grID,:) = nanmean(squeeze(freq.coherence(:,:,toiBaseline)),2);
-
+            
         end
         clear freq
     end
@@ -117,224 +117,265 @@ for bb = 1:numel(days)
     VPAPow = 10.*log10(VPAPow);
     SALPowNorm = 10.*log10(SALPowNorm);
     SALPow = 10.*log10(SALPow);
-%     
-%     VPAPowNormBeta(:,:,bb) = nanmean(nanmean(VPAPowNorm(:,:,23:27,234:458),4),3);
-%     VPAPowNormLGamma(:,:,bb) = nanmean(nanmean(VPAPowNorm(:,:,26:29,234:458),4),3);
-%     VPAPowNormHGamma(:,:,bb) = nanmean(nanmean(VPAPowNorm(:,:,30:33,234:458),4),3);
-%     SALPowNormBeta(:,:,bb) = nanmean(nanmean(SALPowNorm(:,:,23:27,234:458),4),3);
-%     SALPowNormLGamma(:,:,bb) = nanmean(nanmean(SALPowNorm(:,:,26:29,234:458),4),3);
-%     SALPowNormHGamma(:,:,bb) = nanmean(nanmean(SALPowNorm(:,:,30:33,234:458),4),3);
-%     SALCohBeta(:,bb) = nanmean(nanmean(SALCoh(:,23:27,234:458),3),2);
-%     SALCohLGamma(:,bb) = nanmean(nanmean(SALCoh(:,26:29,234:458),3),2);
-%     SALCohHGamma(:,bb) = nanmean(nanmean(SALCoh(:,30:33,234:458),3),2);
-%     VPACohBeta(:,bb) = nanmean(nanmean(VPACoh(:,23:27,234:458),3),2);
-%     VPACohLGamma(:,bb) = nanmean(nanmean(VPACoh(:,26:29,234:458),3),2);
-%     VPACohHGamma(:,bb) = nanmean(nanmean(VPACoh(:,30:33,234:458),3),2);
+    %
+    %     VPAPowNormBeta(:,:,bb) = nanmean(nanmean(VPAPowNorm(:,:,23:27,234:458),4),3);
+    %     VPAPowNormLGamma(:,:,bb) = nanmean(nanmean(VPAPowNorm(:,:,26:29,234:458),4),3);
+    %     VPAPowNormHGamma(:,:,bb) = nanmean(nanmean(VPAPowNorm(:,:,30:33,234:458),4),3);
+    %     SALPowNormBeta(:,:,bb) = nanmean(nanmean(SALPowNorm(:,:,23:27,234:458),4),3);
+    %     SALPowNormLGamma(:,:,bb) = nanmean(nanmean(SALPowNorm(:,:,26:29,234:458),4),3);
+    %     SALPowNormHGamma(:,:,bb) = nanmean(nanmean(SALPowNorm(:,:,30:33,234:458),4),3);
+    %     SALCohBeta(:,bb) = nanmean(nanmean(SALCoh(:,23:27,234:458),3),2);
+    %     SALCohLGamma(:,bb) = nanmean(nanmean(SALCoh(:,26:29,234:458),3),2);
+    %     SALCohHGamma(:,bb) = nanmean(nanmean(SALCoh(:,30:33,234:458),3),2);
+    %     VPACohBeta(:,bb) = nanmean(nanmean(VPACoh(:,23:27,234:458),3),2);
+    %     VPACohLGamma(:,bb) = nanmean(nanmean(VPACoh(:,26:29,234:458),3),2);
+    %     VPACohHGamma(:,bb) = nanmean(nanmean(VPACoh(:,30:33,234:458),3),2);
     
-        VPAPowAvg = squeeze(nanmean(VPAPow,1));
-        VPAPowNormAvg = squeeze(nanmean(VPAPowNorm,1));
-        VPACohAvg = squeeze(nanmean(VPACoh,1));
-        VPACohNormAvg = squeeze(nanmean(VPACohNorm,1));
+    VPAPowAvg = squeeze(nanmean(VPAPow,1));
+    VPAPowNormAvg = squeeze(nanmean(VPAPowNorm,1));
+    VPACohAvg = squeeze(nanmean(VPACoh,1));
+    VPACohNormAvg = squeeze(nanmean(VPACohNorm,1));
+    
+    SALPowAvg = squeeze(nanmean(SALPow,1));
+    SALPowNormAvg = squeeze(nanmean(SALPowNorm,1));
+    SALCohAvg = squeeze(nanmean(SALCoh,1));
+    SALCohNormAvg = squeeze(nanmean(SALCohNorm,1));
+    
+    %         figure(1)
+    %         clf
+    %         imagesc(squeeze(VPAPowAvg(1,:,:)),'YData', foi, 'XData', toi)
+    %         axis xy
+    %         ylabel('Frequency (Hz)')
+    %         xlabel('seconds')
+    %         title(['VPA NAc Power day ' int2str(days(bb))])
+    %         colormap jet
+    %         colorbar
+    %         hcol = colorbar;
+    %         hcol.Label.String = 'dB';
+    %         set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
+    %         print([figurefolder 'toi16' filesep  'VPA_NAc_D_' int2str(days(bb))],'-dpng');
+    %
+    %         figure(2)
+    %         clf
+    %         imagesc(squeeze(VPAPowAvg(2,:,:)),'YData', foi, 'XData', toi)
+    %         axis xy
+    %         ylabel('Frequency (Hz)')
+    %         xlabel('seconds')
+    %         title(['VPA BLA Power day ' int2str(days(bb))])
+    %         colormap jet
+    %         colorbar
+    %         hcol = colorbar;
+    %         hcol.Label.String = 'dB';
+    %         set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
+    %         print([figurefolder 'toi16' filesep 'VPA_BLA_D_' int2str(days(bb))],'-dpng');
+    %
+    %         figure(3)
+    %         clf
+    %         imagesc(squeeze(VPAPowNormAvg(1,:,:)),'YData', foi, 'XData', toi)
+    %         axis xy
+    %         ylabel('Frequency (Hz)')
+    %         xlabel('seconds')
+    %         title(['VPA NAc Power day ' int2str(days(bb)) ', pre-tone normalized'])
+    %         colormap jet
+    %         colorbar
+    %         caxis([-2 2]);
+    %         set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
+    %         print([figurefolder 'toi16' filesep 'VPA_NAcNorm_day_' int2str(days(bb))],'-dpng');
+    %
+    %         figure(4)
+    %         clf
+    %         imagesc(squeeze(VPAPowNormAvg(2,:,:)),'YData', foi, 'XData', toi)
+    %         axis xy
+    %         ylabel('Frequency (Hz)')
+    %         xlabel('seconds')
+    %         title(['VPA BLA Power day ' int2str(days(bb)) ', pre-tone normalized'])
+    %         colormap jet
+    %         colorbar
+    %         caxis([-2 2]);
+    %         set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
+    %         print([figurefolder 'toi16' filesep 'VPA_BLANorm_day_' int2str(days(bb))],'-dpng');
+    %
+    %
+    %
+    %         figure(5)
+    %         clf
+    %         imagesc(VPACohAvg,'YData', foi, 'XData', toi)
+    %         axis xy
+    %         ylabel('Frequency (Hz)')
+    %         xlabel('seconds')
+    %         title(['VPA NAc-BLA coherence day ' int2str(days(bb))])
+    %         colormap jet
+    %         colorbar
+    %         caxis([0 1]);
+    %         set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
+    %         print([figurefolder 'toi16' filesep 'VPA_coherence_day_' int2str(days(bb))],'-dpng');
+    
+    figure(6)
+    clf
+    imagesc(VPACohNormAvg,'YData', foi, 'XData', toi)
+    axis xy
+    ylabel('Frequency (Hz)')
+    xlabel('seconds')
+    title(['VPA NAc-BLA normalized coherence day ' int2str(days(bb))])
+    colormap jet
+    colorbar
+    caxis([-0.2 0.2]);
+    
+    %% choose ticks for freqency axis
+%     cfg.fticks = [9 15];
+    cfg.fticks = 2.^unique(nextpow2(foi));
+    nticks = cfg.fticks;
+    linspc = diff(foi);
+    logspc = foi(2:end)./foi(1:end-1);
+    tol = 0.01;
+    faxis = 1:numel(foi);
+    
+    if ~any(abs(logspc-mean(logspc)) > tol) % log spacing
+        P = unique(nextpow2(foi));
+        while numel(P) < nticks(1)
+            P = unique([P-diff(P(1:2))/2; P]);
+        end
+        while numel(P) > nticks(2)
+            P = P(1:2:end);
+        end
+        cfg.fticks = unique(round(2.^P,3,'significant'));
+    else  % linearly space nticks indices throughout freq.freq
+        ftickI = round(linspace(nearest(foi,1),numel(foi), ...
+            round(mean(nticks))));
+        cfg.fticks = unique(round(foi(ftickI),3,'significant'));
+    end
+    
+    ftickI = zeros(size(cfg.fticks));
+    for f = 1:numel(cfg.fticks)
+        [~,ftickI(f)] = min(abs(foi - cfg.fticks(f)));
+%         ftickI(f) = nearest(foi,cfg.fticks(f));
+    end
+    cfg.fticks = unique(round(foi(ftickI),3,'significant'));
+    ftickI = unique(ftickI);
+    
+    
+    linY = linspace(86/round(1.3^19-1.3^2));
+    fTickI = downsample(1:numel(linY),18,1);
+    fTicks = downsample(foi,18,1);
 
-        SALPowAvg = squeeze(nanmean(SALPow,1));
-        SALPowNormAvg = squeeze(nanmean(SALPowNorm,1));
-        SALCohAvg = squeeze(nanmean(SALCoh,1));
-        SALCohNormAvg = squeeze(nanmean(SALCohNorm,1));
+    yticks(fTickI)
+    yticklabels(cellstr(num2str(fTicks')));
     
-        figure(1)
-        clf
-        imagesc(squeeze(VPAPowAvg(1,:,:)),'YData', foi, 'XData', toi)
-        axis xy
-        ylabel('Frequency (Hz)')
-        xlabel('seconds')
-        title(['VPA NAc Power day ' int2str(days(bb))])
-        colormap jet
-        colorbar
-        hcol = colorbar;
-        hcol.Label.String = 'dB';
-        set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-        print([figurefolder 'toi16' filesep  'VPA_NAc_D_' int2str(days(bb))],'-dpng');
+    set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
+    print([figurefolder 'toi16' filesep 'VPA_coherenceNorm_day_' int2str(days(bb))],'-dpng');
     
-        figure(2)
-        clf
-        imagesc(squeeze(VPAPowAvg(2,:,:)),'YData', foi, 'XData', toi)
-        axis xy
-        ylabel('Frequency (Hz)')
-        xlabel('seconds')
-        title(['VPA BLA Power day ' int2str(days(bb))])
-        colormap jet
-        colorbar
-        hcol = colorbar;
-        hcol.Label.String = 'dB';
-        set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-        print([figurefolder 'toi16' filesep 'VPA_BLA_D_' int2str(days(bb))],'-dpng');
     
-        figure(3)
-        clf
-        imagesc(squeeze(VPAPowNormAvg(1,:,:)),'YData', foi, 'XData', toi)
-        axis xy
-        ylabel('Frequency (Hz)')
-        xlabel('seconds')
-        title(['VPA NAc Power day ' int2str(days(bb)) ', pre-tone normalized'])
-        colormap jet
-        colorbar
-        caxis([-2 2]);
-        set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-        print([figurefolder 'toi16' filesep 'VPA_NAcNorm_day_' int2str(days(bb))],'-dpng');
-    
-        figure(4)
-        clf
-        imagesc(squeeze(VPAPowNormAvg(2,:,:)),'YData', foi, 'XData', toi)
-        axis xy
-        ylabel('Frequency (Hz)')
-        xlabel('seconds')
-        title(['VPA BLA Power day ' int2str(days(bb)) ', pre-tone normalized'])
-        colormap jet
-        colorbar
-        caxis([-2 2]);
-        set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-        print([figurefolder 'toi16' filesep 'VPA_BLANorm_day_' int2str(days(bb))],'-dpng');
-        
-        
-        
-        figure(5)
-        clf
-        imagesc(VPACohAvg,'YData', foi, 'XData', toi)
-        axis xy
-        ylabel('Frequency (Hz)')
-        xlabel('seconds')
-        title(['VPA NAc-BLA coherence day ' int2str(days(bb))])
-        colormap jet
-        colorbar
-        caxis([0 1]);
-        set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-        print([figurefolder 'toi16' filesep 'VPA_coherence_day_' int2str(days(bb))],'-dpng');
-    
-        figure(6)
-        clf
-        imagesc(VPACohNormAvg,'YData', foi, 'XData', toi)
-        axis xy
-        ylabel('Frequency (Hz)')
-        xlabel('seconds')
-        title(['VPA NAc-BLA normalized coherence day ' int2str(days(bb))])
-        colormap jet
-        colorbar
-        caxis([-0.2 0.2]);
-        set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-        print([figurefolder 'toi16' filesep 'VPA_coherenceNorm_day_' int2str(days(bb))],'-dpng');
-        
-        
-        VPACohAvg(VPACohAvg<0.6) = 0;
-        figure(7)
-        clf
-        imagesc(VPACohAvg,'YData', foi, 'XData', toi)
-        axis xy
-        ylabel('Frequency (Hz)')
-        xlabel('seconds')
-        title(['VPA NAc-BLA masked coherence day ' int2str(days(bb))])
-        colormap jet
-        colorbar
-        caxis([0.4 1]);
-        set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-        print([figurefolder 'toi16' filesep 'VPA_coherenceMsk_day_' int2str(days(bb))],'-dpng');
-    
-        figure(1)
-        clf
-        imagesc(squeeze(SALPowAvg(1,:,:)),'YData', foi, 'XData', toi)
-        axis xy
-        ylabel('Frequency (Hz)')
-        xlabel('seconds')
-        title(['SAL NAc Power day ' int2str(days(bb))])
-        colormap jet
-        colorbar
-        hcol = colorbar;
-        hcol.Label.String = 'dB';
-        set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-        print([figurefolder 'toi16' filesep 'SAL_NAc_day_' int2str(days(bb))],'-dpng');
-    
-        figure(2)
-        clf
-        imagesc(squeeze(SALPowAvg(2,:,:)),'YData', foi, 'XData', toi)
-        axis xy
-        ylabel('Frequency (Hz)')
-        xlabel('seconds')
-        title(['SAL BLA Power day ' int2str(days(bb))])
-        colormap jet
-        colorbar
-        hcol = colorbar;
-        hcol.Label.String = 'dB';
-        set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-        print([figurefolder 'toi16' filesep 'SAL_BLA_day_' int2str(days(bb))],'-dpng');
-    
-        figure(3)
-        clf
-        imagesc(squeeze(SALPowNormAvg(1,:,:)),'YData', foi, 'XData', toi)
-        axis xy
-        ylabel('Frequency (Hz)')
-        xlabel('seconds')
-        title(['SAL NAc Power day ' int2str(days(bb)) ', pre-tone normalized'])
-        colormap jet
-        colorbar
-        caxis([-2 2]);
-        set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-        print([figurefolder 'toi16' filesep 'SAL_NAcNorm_day_' int2str(days(bb))],'-dpng');
-    
-        figure(4)
-        clf
-        imagesc(squeeze(SALPowNormAvg(2,:,:)),'YData', foi, 'XData', toi)
-        axis xy
-        ylabel('Frequency (Hz)')
-        xlabel('seconds')
-        title(['SAL BLA Power day ' int2str(days(bb)) ', pre-tone normalized'])
-        colormap jet
-        colorbar
-        caxis([-2 2]);
-        set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-        print([figurefolder 'toi16' filesep 'SAL_BLANorm_Day ' int2str(days(bb))],'-dpng');
-    
-        figure(5)
-        clf
-        imagesc(SALCohAvg,'YData', foi, 'XData', toi)
-        axis xy
-        ylabel('Frequency (Hz)')
-        xlabel('seconds')
-        title(['SAL NAc-BLA coherence Day ' int2str(days(bb))])
-        colormap jet
-        colorbar
-        caxis([0 1]);
-        set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-        print([figurefolder 'toi16' filesep 'SAL_coherence_day_' int2str(days(bb))],'-dpng');
-        
-        figure(6)
-        clf
-        imagesc(SALCohNormAvg,'YData', foi, 'XData', toi)
-        axis xy
-        ylabel('Frequency (Hz)')
-        xlabel('seconds')
-        title(['SAL NAc-BLA normalized coherence day ' int2str(days(bb))])
-        colormap jet
-        colorbar
-        caxis([-0.2 0.2]);
-        set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-        print([figurefolder 'toi16' filesep 'SAL_coherenceNorm_day_' int2str(days(bb))],'-dpng');
-        
-        SALCohAvg(SALCohAvg<0.6) = 0;
-        figure(7)
-        clf
-        imagesc(SALCohAvg,'YData', foi, 'XData', toi)
-        axis xy
-        ylabel('Frequency (Hz)')
-        xlabel('seconds')
-        title(['SAL NAc-BLA masked coherence Day ' int2str(days(bb))])
-        colormap jet
-        colorbar
-        caxis([0.4 1]);
-        set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-        print([figurefolder 'toi16' filesep 'SAL_coherenceMsk_day_' int2str(days(bb))],'-dpng');
+    %         VPACohAvg(VPACohAvg<0.6) = 0;
+    %         figure(7)
+    %         clf
+    %         imagesc(VPACohAvg,'YData', foi, 'XData', toi)
+    %         axis xy
+    %         ylabel('Frequency (Hz)')
+    %         xlabel('seconds')
+    %         title(['VPA NAc-BLA masked coherence day ' int2str(days(bb))])
+    %         colormap jet
+    %         colorbar
+    %         caxis([0.4 1]);
+    %         set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
+    %         print([figurefolder 'toi16' filesep 'VPA_coherenceMsk_day_' int2str(days(bb))],'-dpng');
+    %
+    %         figure(1)
+    %         clf
+    %         imagesc(squeeze(SALPowAvg(1,:,:)),'YData', foi, 'XData', toi)
+    %         axis xy
+    %         ylabel('Frequency (Hz)')
+    %         xlabel('seconds')
+    %         title(['SAL NAc Power day ' int2str(days(bb))])
+    %         colormap jet
+    %         colorbar
+    %         hcol = colorbar;
+    %         hcol.Label.String = 'dB';
+    %         set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
+    %         print([figurefolder 'toi16' filesep 'SAL_NAc_day_' int2str(days(bb))],'-dpng');
+    %
+    %         figure(2)
+    %         clf
+    %         imagesc(squeeze(SALPowAvg(2,:,:)),'YData', foi, 'XData', toi)
+    %         axis xy
+    %         ylabel('Frequency (Hz)')
+    %         xlabel('seconds')
+    %         title(['SAL BLA Power day ' int2str(days(bb))])
+    %         colormap jet
+    %         colorbar
+    %         hcol = colorbar;
+    %         hcol.Label.String = 'dB';
+    %         set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
+    %         print([figurefolder 'toi16' filesep 'SAL_BLA_day_' int2str(days(bb))],'-dpng');
+    %
+    %         figure(3)
+    %         clf
+    %         imagesc(squeeze(SALPowNormAvg(1,:,:)),'YData', foi, 'XData', toi)
+    %         axis xy
+    %         ylabel('Frequency (Hz)')
+    %         xlabel('seconds')
+    %         title(['SAL NAc Power day ' int2str(days(bb)) ', pre-tone normalized'])
+    %         colormap jet
+    %         colorbar
+    %         caxis([-2 2]);
+    %         set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
+    %         print([figurefolder 'toi16' filesep 'SAL_NAcNorm_day_' int2str(days(bb))],'-dpng');
+    %
+    %         figure(4)
+    %         clf
+    %         imagesc(squeeze(SALPowNormAvg(2,:,:)),'YData', foi, 'XData', toi)
+    %         axis xy
+    %         ylabel('Frequency (Hz)')
+    %         xlabel('seconds')
+    %         title(['SAL BLA Power day ' int2str(days(bb)) ', pre-tone normalized'])
+    %         colormap jet
+    %         colorbar
+    %         caxis([-2 2]);
+    %         set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
+    %         print([figurefolder 'toi16' filesep 'SAL_BLANorm_Day ' int2str(days(bb))],'-dpng');
+    %
+    %         figure(5)
+    %         clf
+    %         imagesc(SALCohAvg,'YData', foi, 'XData', toi)
+    %         axis xy
+    %         ylabel('Frequency (Hz)')
+    %         xlabel('seconds')
+    %         title(['SAL NAc-BLA coherence Day ' int2str(days(bb))])
+    %         colormap jet
+    %         colorbar
+    %         caxis([0 1]);
+    %         set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
+    %         print([figurefolder 'toi16' filesep 'SAL_coherence_day_' int2str(days(bb))],'-dpng');
+    %
+    %         figure(6)
+    %         clf
+    %         imagesc(SALCohNormAvg,'YData', foi, 'XData', toi)
+    %         axis xy
+    %         ylabel('Frequency (Hz)')
+    %         xlabel('seconds')
+    %         title(['SAL NAc-BLA normalized coherence day ' int2str(days(bb))])
+    %         colormap jet
+    %         colorbar
+    %         caxis([-0.2 0.2]);
+    %         set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
+    %         print([figurefolder 'toi16' filesep 'SAL_coherenceNorm_day_' int2str(days(bb))],'-dpng');
+    %
+    %         SALCohAvg(SALCohAvg<0.6) = 0;
+    %         figure(7)
+    %         clf
+    %         imagesc(SALCohAvg,'YData', foi, 'XData', toi)
+    %         axis xy
+    %         ylabel('Frequency (Hz)')
+    %         xlabel('seconds')
+    %         title(['SAL NAc-BLA masked coherence Day ' int2str(days(bb))])
+    %         colormap jet
+    %         colorbar
+    %         caxis([0.4 1]);
+    %         set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
+    %         print([figurefolder 'toi16' filesep 'SAL_coherenceMsk_day_' int2str(days(bb))],'-dpng');
     
 end
 
-% 
+%
 % VPAPowNormBetaNAc = squeeze(VPAPowNormBeta(:,1,:,:));
 % VPAPowNormLGammaNAc = squeeze(VPAPowNormLGamma(:,1,:,:));
 % VPAPowNormHGammaNAc = squeeze(VPAPowNormHGamma(:,1,:,:));
@@ -347,8 +388,8 @@ end
 % SALPowNormBetaBLA = squeeze(SALPowNormBeta(:,2,:,:));
 % SALPowNormLGammaBLA = squeeze(SALPowNormLGamma(:,2,:,:));
 % SALPowNormHGammaBLA = squeeze(SALPowNormHGamma(:,2,:,:));
-% 
-% 
+%
+%
 % VPAPowNormBetaNAcD = NaN(VPAsize,7);
 % VPAPowNormLGammaNAcD = NaN(VPAsize,7);
 % VPAPowNormHGammaNAcD = NaN(VPAsize,7);
@@ -361,7 +402,7 @@ end
 % SALPowNormBetaBLAD = NaN(SALsize,7);
 % SALPowNormLGammaBLAD = NaN(SALsize,7);
 % SALPowNormHGammaBLAD = NaN(SALsize,7);
-% 
+%
 % for dd = 1:7
 %     kk = 3*(dd-1)+1:3*(dd-1)+3;
 % VPAPowNormBetaNAcD(:,dd) = squeeze(mean(VPAPowNormBeta(:,1,kk),3));
@@ -377,14 +418,14 @@ end
 % SALPowNormLGammaBLAD(:,dd) = squeeze(mean(SALPowNormLGamma(:,2,kk),3));
 % SALPowNormHGammaBLAD(:,dd) = squeeze(mean(SALPowNormHGamma(:,2,kk),3));
 % end
-% 
+%
 % SALCohBetaD = NaN(SALsize,7);
 % SALCohLGammaD = NaN(SALsize,7);
 % SALCohHGammaD = NaN(SALsize,7);
 % VPACohBetaD = NaN(VPAsize,7);
 % VPACohLGammaD = NaN(VPAsize,7);
 % VPACohHGammaD = NaN(VPAsize,7);
-% 
+%
 % for dd = 1:7
 %     kk = 3*(dd-1)+1:3*(dd-1)+3;
 %     SALCohBetaD(:,dd) = mean(SALCohBeta(:,kk));
@@ -394,4 +435,4 @@ end
 %     VPACohLGammaD(:,dd) = mean(VPACohLGamma(:,kk));
 %     VPACohHGammaD(:,dd) = mean(VPACohHGamma(:,kk));
 % end
-% 
+%

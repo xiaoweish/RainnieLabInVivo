@@ -4,7 +4,7 @@ close all; clearvars; clc;  % clean slate
 
 info_VPA_RC               % load all background info (filenames, etc)
 
-foi = 1.3.^(2:0.2:19);   % freqs from 0.75-150 Hz progressing up by 20% each
+foi = 1.5:0.25:40;   % freqs from 0.75-150 Hz progressing up by 20% each
 tapsmofrq = foi/5;             % smooth each band by +/- 20%
 for f = find(tapsmofrq < 0.5)   % don't care about narrower bands than this
     tapsmofrq(f) = 0.5;           % keeps time windows under 4 seconds
@@ -36,7 +36,7 @@ for r = 1:size(ratT,1)
         % Each tone will have its own output file.  Checking here for one
         % of the last tones.
         outputfile = [datafolder 'FC' filesep 'SpecCoherograms_' ...
-            int2str(ratT.ratnums(r)) '-4to12_D' int2str(day(b)) '.mat'];
+            int2str(ratT.ratnums(r)) '-4to12_linScale_D' int2str(day(b)) '.mat'];
         
         %% check existing data
         
