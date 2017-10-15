@@ -19,6 +19,8 @@ errloc = [];                  % error location (r,p,t)
 
 days = 1:9;
 toiBaseline = find(toi < -0.5 & toi > -1);
+foi2plot = find(foi <40.5 & foi > 1);
+
 % beta =
 % bk2cal = 1:27;
 % bk2calD = [1,1,1,2,2,2,3,3,3,4,4,4,5,5,5,6,6,6,7,7,7,8,8,8,9,9,9];
@@ -46,7 +48,7 @@ VPAsize = sum(strcmp(ratT{:,7},'VPA'));
 
 
 %% use try-catch when running unsupervised batches
-for bb = 9
+for bb = 1:numel(days)
     VPACohbaseline =  NaN(VPAsize,numel(foi));
     VPAPowbaseline = NaN(VPAsize,2,numel(foi));
     VPAPow = NaN(VPAsize,2,numel(foi),numel(toi));
@@ -143,7 +145,7 @@ for bb = 9
     
     figure(1)
     clf
-    imagesc(squeeze(VPAPowAvg(1,:,:)),'YData', foi, 'XData', toi)
+    imagesc(squeeze(VPAPowAvg(1,foi2plot,:)),'YData', foi(foi2plot), 'XData', toi)
     axis xy
     ylabel('Frequency (Hz)')
     xlabel('seconds')
@@ -153,11 +155,11 @@ for bb = 9
     hcol = colorbar;
     hcol.Label.String = 'dB';
     set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-    print([figurefolder 'toi16' filesep  'VPA_NAc_D_' int2str(days(bb))],'-dpng');
+    print([figurefolder 'lowFreq' filesep  'VPA_NAc_D_' int2str(days(bb))],'-dpng');
     
     figure(2)
     clf
-    imagesc(squeeze(VPAPowAvg(2,:,:)),'YData', foi, 'XData', toi)
+    imagesc(squeeze(VPAPowAvg(2,foi2plot,:)),'YData', foi(foi2plot), 'XData', toi)
     axis xy
     ylabel('Frequency (Hz)')
     xlabel('seconds')
@@ -167,11 +169,11 @@ for bb = 9
     hcol = colorbar;
     hcol.Label.String = 'dB';
     set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-    print([figurefolder 'toi16' filesep 'VPA_BLA_D_' int2str(days(bb))],'-dpng');
+    print([figurefolder 'lowFreq' filesep 'VPA_BLA_D_' int2str(days(bb))],'-dpng');
     
     figure(3)
     clf
-    imagesc(squeeze(VPAPowNormAvg(1,:,:)),'YData', foi, 'XData', toi)
+    imagesc(squeeze(VPAPowNormAvg(1,foi2plot,:)),'YData', foi(foi2plot), 'XData', toi)
     axis xy
     ylabel('Frequency (Hz)')
     xlabel('seconds')
@@ -180,11 +182,11 @@ for bb = 9
     colorbar
     caxis([-1 1]);
     set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-    print([figurefolder 'toi16' filesep 'VPA_NAcNorm_day_' int2str(days(bb))],'-dpng');
+    print([figurefolder 'lowFreq' filesep 'VPA_NAcNorm_day_' int2str(days(bb))],'-dpng');
     
     figure(4)
     clf
-    imagesc(squeeze(VPAPowNormAvg(2,:,:)),'YData', foi, 'XData', toi)
+    imagesc(squeeze(VPAPowNormAvg(2,foi2plot,:)),'YData', foi(foi2plot), 'XData', toi)
     axis xy
     ylabel('Frequency (Hz)')
     xlabel('seconds')
@@ -193,13 +195,13 @@ for bb = 9
     colorbar
     caxis([-1 1]);
     set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-    print([figurefolder 'toi16' filesep 'VPA_BLANorm_day_' int2str(days(bb))],'-dpng');
+    print([figurefolder 'lowFreq' filesep 'VPA_BLANorm_day_' int2str(days(bb))],'-dpng');
     
     
     
     figure(5)
     clf
-    imagesc(VPACohAvg,'YData', foi, 'XData', toi)
+    imagesc(VPACohAvg(foi2plot,:),'YData', foi(foi2plot), 'XData', toi)
     axis xy
     ylabel('Frequency (Hz)')
     xlabel('seconds')
@@ -208,11 +210,11 @@ for bb = 9
     colorbar
     caxis([0 1]);
     set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-    print([figurefolder 'toi16' filesep 'VPA_coherence_day_' int2str(days(bb))],'-dpng');
+    print([figurefolder 'lowFreq' filesep 'VPA_coherence_day_' int2str(days(bb))],'-dpng');
     
     figure(6)
     clf
-    imagesc(VPACohNormAvg,'YData', foi, 'XData', toi)
+    imagesc(VPACohNormAvg(foi2plot,:),'YData', foi(foi2plot), 'XData', toi)
     axis xy
     ylabel('Frequency (Hz)')
     xlabel('seconds')
@@ -262,13 +264,13 @@ for bb = 9
     %     yticklabels(cellstr(num2str(fTicks')));
     
     set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-    print([figurefolder 'toi16' filesep 'VPA_coherenceNorm_day_' int2str(days(bb))],'-dpng');
+    print([figurefolder 'lowFreq' filesep 'VPA_coherenceNorm_day_' int2str(days(bb))],'-dpng');
     
     
     VPACohAvg(VPACohAvg<0.6) = 0;
     figure(7)
     clf
-    imagesc(VPACohAvg,'YData', foi, 'XData', toi)
+    imagesc(VPACohAvg(foi2plot,:),'YData', foi(foi2plot), 'XData', toi)
     axis xy
     ylabel('Frequency (Hz)')
     xlabel('seconds')
@@ -277,11 +279,11 @@ for bb = 9
     colorbar
     caxis([0.4 1]);
     set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-    print([figurefolder 'toi16' filesep 'VPA_coherenceMsk_day_' int2str(days(bb))],'-dpng');
+    print([figurefolder 'lowFreq' filesep 'VPA_coherenceMsk_day_' int2str(days(bb))],'-dpng');
     
     figure(1)
     clf
-    imagesc(squeeze(SALPowAvg(1,:,:)),'YData', foi, 'XData', toi)
+    imagesc(squeeze(SALPowAvg(1,foi2plot,:)),'YData', foi(foi2plot), 'XData', toi)
     axis xy
     ylabel('Frequency (Hz)')
     xlabel('seconds')
@@ -291,11 +293,11 @@ for bb = 9
     hcol = colorbar;
     hcol.Label.String = 'dB';
     set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-    print([figurefolder 'toi16' filesep 'SAL_NAc_day_' int2str(days(bb))],'-dpng');
+    print([figurefolder 'lowFreq' filesep 'SAL_NAc_day_' int2str(days(bb))],'-dpng');
     
     figure(2)
     clf
-    imagesc(squeeze(SALPowAvg(2,:,:)),'YData', foi, 'XData', toi)
+    imagesc(squeeze(SALPowAvg(2,foi2plot,:)),'YData', foi(foi2plot), 'XData', toi)
     axis xy
     ylabel('Frequency (Hz)')
     xlabel('seconds')
@@ -305,11 +307,11 @@ for bb = 9
     hcol = colorbar;
     hcol.Label.String = 'dB';
     set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-    print([figurefolder 'toi16' filesep 'SAL_BLA_day_' int2str(days(bb))],'-dpng');
+    print([figurefolder 'lowFreq' filesep 'SAL_BLA_day_' int2str(days(bb))],'-dpng');
     
     figure(3)
     clf
-    imagesc(squeeze(SALPowNormAvg(1,:,:)),'YData', foi, 'XData', toi)
+    imagesc(squeeze(SALPowNormAvg(1,foi2plot,:)),'YData', foi(foi2plot), 'XData', toi)
     axis xy
     ylabel('Frequency (Hz)')
     xlabel('seconds')
@@ -318,11 +320,11 @@ for bb = 9
     colorbar
     caxis([-1 1]);
     set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-    print([figurefolder 'toi16' filesep 'SAL_NAcNorm_day_' int2str(days(bb))],'-dpng');
+    print([figurefolder 'lowFreq' filesep 'SAL_NAcNorm_day_' int2str(days(bb))],'-dpng');
     
     figure(4)
     clf
-    imagesc(squeeze(SALPowNormAvg(2,:,:)),'YData', foi, 'XData', toi)
+    imagesc(squeeze(SALPowNormAvg(2,foi2plot,:)),'YData', foi(foi2plot), 'XData', toi)
     axis xy
     ylabel('Frequency (Hz)')
     xlabel('seconds')
@@ -331,11 +333,11 @@ for bb = 9
     colorbar
     caxis([-1 1]);
     set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-    print([figurefolder 'toi16' filesep 'SAL_BLANorm_Day ' int2str(days(bb))],'-dpng');
+    print([figurefolder 'lowFreq' filesep 'SAL_BLANorm_Day ' int2str(days(bb))],'-dpng');
     
     figure(5)
     clf
-    imagesc(SALCohAvg,'YData', foi, 'XData', toi)
+    imagesc(SALCohAvg(foi2plot,:),'YData', foi(foi2plot), 'XData', toi)
     axis xy
     ylabel('Frequency (Hz)')
     xlabel('seconds')
@@ -344,11 +346,11 @@ for bb = 9
     colorbar
     caxis([0 1]);
     set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-    print([figurefolder 'toi16' filesep 'SAL_coherence_day_' int2str(days(bb))],'-dpng');
+    print([figurefolder 'lowFreq' filesep 'SAL_coherence_day_' int2str(days(bb))],'-dpng');
     
     figure(6)
     clf
-    imagesc(SALCohNormAvg,'YData', foi, 'XData', toi)
+    imagesc(SALCohNormAvg(foi2plot,:),'YData', foi(foi2plot), 'XData', toi)
     axis xy
     ylabel('Frequency (Hz)')
     xlabel('seconds')
@@ -357,12 +359,12 @@ for bb = 9
     colorbar
     caxis([-0.2 0.2]);
     set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-    print([figurefolder 'toi16' filesep 'SAL_coherenceNorm_day_' int2str(days(bb))],'-dpng');
+    print([figurefolder 'lowFreq' filesep 'SAL_coherenceNorm_day_' int2str(days(bb))],'-dpng');
     
     SALCohAvg(SALCohAvg<0.6) = 0;
     figure(7)
     clf
-    imagesc(SALCohAvg,'YData', foi, 'XData', toi)
+    imagesc(SALCohAvg(foi2plot,:),'YData', foi(foi2plot), 'XData', toi)
     axis xy
     ylabel('Frequency (Hz)')
     xlabel('seconds')
@@ -371,7 +373,7 @@ for bb = 9
     colorbar
     caxis([0.4 1]);
     set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-    print([figurefolder 'toi16' filesep 'SAL_coherenceMsk_day_' int2str(days(bb))],'-dpng');
+    print([figurefolder 'lowFreq' filesep 'SAL_coherenceMsk_day_' int2str(days(bb))],'-dpng');
     
 end
 
