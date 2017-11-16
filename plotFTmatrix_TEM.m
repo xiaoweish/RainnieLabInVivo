@@ -9,11 +9,29 @@ function [cfg] = plotFTmatrix_TEM(cfg, freq)
 %   cticks  = color axis values where tick marks should be placed (>= 3 elements)
 %     or any of the above can be replaced by a 1x2 vector of integers
 %     representing the min & max # of tick marks to be generated automatically
-%     (default depends on # of subplots)
+%     (defaults depend on # of subplots)
+%   dBtransform   = boolean flag for whether to transform power into dB
+%                   (default false)
 %
 % written 5/3/17 by Teresa E. Madsen, Ph.D.
 
 %% check inputs / assign defaults
+
+if nargin == 1 || isempty(freq)
+  if isstruct(cfg) 
+    if isfield(cfg,'inputfile')
+      freq = rmvlargefields_TEM(cfg.inputfile);
+    else  % assume freq struct was accidentally given as cfg
+      freq = cfg;
+      cfg = [];
+    end
+  elseif ~isempty(cfg) && isnumeric(cfg)  % assume freq matrix was given as cfg
+    freq.powspctrm = cfg;
+    cfg = [];
+  else
+    error('no freq data to plot')
+  end
+end
 
 if isempty(cfg) || ~isfield(cfg,'channel') || isempty(cfg.channel)
   cfg.channel = 'all';
@@ -37,6 +55,10 @@ if ~isreal(freq.(cfg.parameter))
   freq.(cfg.parameter) = abs(freq.(cfg.parameter));
 end
 
+if isfield(cfg,'dBtransform') && ~isempty(cfg.dBtransform) && cfg.dBtransform
+  freq.(cfg.parameter) = 10*log10(freq.(cfg.parameter));
+end
+
 if ismember(cfg.parameter,{'cohspctrm','crsspctrm'})
   chnames = 'labelcmb';
 else
@@ -48,9 +70,17 @@ assert(isfield(freq, chnames), 'channel name field is not present in freq')
 if ischar(cfg.channel) && strcmp(cfg.channel,'all')
   chsel = 1:size(freq.(chnames),1);
 elseif ~isnumeric(cfg.channel)
-  [~,chsel] = ismember(join(cfg.channel), join(freq.(chnames)));
+  switch chnames
+    case 'label'
+      [~,chsel] = ismember(cfg.channel, freq.(chnames));
+    case 'labelcmb'   % both members of ch pair must be members of cfg.channel
+      chsel = find(all(ismember(freq.(chnames), cfg.channel),2));
+  end
 else  % assume they're indices
   chsel = cfg.channel;
+end
+if isempty(chsel) || all(chsel == 0)
+  error('no channels selected')
 end
 
 %% verify dimord & make data selections
@@ -166,11 +196,11 @@ if numel(cfg.fticks) < 3
       while numel(P) > nticks(2)
         P = P(1:2:end);
       end
-      cfg.fticks = unique(round(2.^P));
+      cfg.fticks = unique(round(2.^P,3,'significant'));
     else  % linearly space nticks indices throughout freq.freq
       ftickI = round(linspace(nearest(freq.freq,1),numel(freq.freq), ...
         round(mean(nticks))));
-      cfg.fticks = unique(round(freq.freq(ftickI)));
+      cfg.fticks = unique(round(freq.freq(ftickI),3,'significant'));
     end
   end
 else  % if ticks have been predefined
@@ -181,7 +211,7 @@ ftickI = zeros(size(cfg.fticks));
 for f = 1:numel(cfg.fticks)
   ftickI(f) = nearest(freq.freq,cfg.fticks(f));
 end
-cfg.fticks = unique(round(freq.freq(ftickI)));
+cfg.fticks = unique(round(freq.freq(ftickI),3,'significant'));
 ftickI = unique(ftickI);
 
 %% choose ticks for time axis
@@ -189,7 +219,10 @@ ftickI = unique(ftickI);
 if numel(cfg.tticks) < 3
   nticks = cfg.tticks;
   if freq.time(1) < 0 && freq.time(end) > 0   % 0 should be a tick
-    t = gcd(round(freq.time(end)),round(-freq.time(1)));  % might be stimulus duration
+    if ~isfield(cfg,'tlabel')
+      cfg.tlabel = 'Time from Tone Onset (s)';
+    end
+    t = gcd(round(freq.time(end)), round(-freq.time(1)));  % might be stimulus duration
     if range(freq.time)/t < (nticks(2) - 1)  % should also be a tick
       if range(freq.time)/t < (nticks(1) - 1)
         td = floor(t/(range(freq.time)/(nticks(2) - 1)));
@@ -200,23 +233,25 @@ if numel(cfg.tticks) < 3
       end
       cfg.tticks = (ceil(freq.time(1)/t):floor(freq.time(end)/t))*t;
     else
-      cfg.tticks = unique(round(linspace(0,round(freq.time(end)), ...
-        round(mean(nticks)*freq.time(end)/range(freq.time)))));
-      cfg.tticks = unique(round([0:-mean(diff(cfg.tticks)):round(freq.time(1)) ...
-        cfg.tticks]));
+      cfg.tticks = unique(round(linspace(0,round(freq.time(end),3,'significant'), ...
+        round(mean(nticks)*freq.time(end)/range(freq.time),3,'significant')), ...
+        3,'significant'));
+      cfg.tticks = unique(round(...
+        [0:-mean(diff(cfg.tticks)):round(freq.time(1),3,'significant') ...
+        cfg.tticks],3,'significant'));
     end
   else
-    trange = round(range(freq.time));
+    trange = round(range(freq.time),3,'significant');
     tfac = unique([1 factor(trange) trange].*[1; factor(trange)'; trange]);
     nt = tfac(tfac >= nticks(1)-1 & tfac < nticks(2));  % need to add one for linspace
-    try
-      nt = nt(rem(trange,nt) == 0);  % #s within ntick range that divide evenly into trange
-      nt = nt(round(median(1:numel(nt))));  % choose the middle #, if multiple
-      cfg.tticks = unique(round(linspace(round(freq.time(1)), ...
-        round(freq.time(end)), nt+1)));
-    catch ME  % in case nothing meets the criteria for nt
+    nt = nt(rem(trange,nt) == 0);  % #s within ntick range that divide evenly into trange
+    if isempty(nt)  % in case nothing meets the criteria for nt
       warning(['unable to select ticks for time axis - ' ME.message])
       cfg.tticks = [];  % let Matlab decide
+    else
+      nt = nt(round(median(1:numel(nt))));  % choose the middle #, if multiple
+      cfg.tticks = unique(round(linspace(round(freq.time(1),3,'significant'), ...
+        round(freq.time(end),3,'significant'), nt+1),3,'significant'));
     end
   end
 end
@@ -238,6 +273,33 @@ if numel(cfg.cticks) < 3
     cfg.cticks = (min(srcr(:,1)):max(srcr(:,2)))*scale;
   else
     cfg.cticks = [];  % let Matlab decide
+    if ischar(cfg.zlim)
+      switch cfg.zlim
+        case {'maxmin','minmax'}
+          cfg.zlim = [min(freq.(cfg.parameter)(:)) max(freq.(cfg.parameter)(:))];
+        case 'maxabs'
+          cfg.zlim = [-max(abs(freq.(cfg.parameter)(:))) max(freq.(cfg.parameter)(:))];
+        case 'zeromax'
+          cfg.zlim = [0 max(freq.(cfg.parameter)(:))];
+        case 'minzero'
+          cfg.zlim = [min(freq.(cfg.parameter)(:)) 0];
+        case 'max-max'  % for when positive values are more interesting than negative skew
+          cfg.zlim = [-max(freq.(cfg.parameter)(:)) max(freq.(cfg.parameter)(:))];
+        otherwise   % percent to trim from each end of distribution
+          pct = str2double(cfg.zlim(1:strfind(cfg.zlim,'%')-1));
+          if isempty(pct)
+            warning('zlim value not understood, reverting to Matlab''s default')
+            cfg.zlim = [];
+          else
+            if contains(cfg.zlim,'norm')  % based on normal distribution
+              [muhat,sigmahat] = normfit(freq.(cfg.parameter)(:));
+              cfg.zlim = norminv([pct/100 1-pct/100],muhat,sigmahat);
+            else  % based on actual data
+              cfg.zlim = quantile(freq.(cfg.parameter)(:),[pct/100 1-pct/100]);
+            end
+          end
+      end
+    end
   end
 end
 
@@ -284,9 +346,16 @@ for ch = 1:numplot
     yticks(ftickI)
     yticklabels(cellstr(num2str(cfg.fticks')));
   end
-  xticks(cfg.tticks); set(gca,'TickDir','out')
+  if ~isempty(cfg.tticks)
+    xticks(cfg.tticks); 
+  end
+  set(gca,'TickDir','out')
   title(strjoin({freq.(chnames){ch,:}},' vs. '))
-  xlabel('Time from Tone Onset (s)')
+  if isfield(cfg,'tlabel')
+    xlabel(cfg.tlabel)
+  else
+    xlabel('Time (s)')
+  end
   ylabel('Frequency (Hz)')
   switch nrows
     case 1;     set(gca,'FontSize',10)

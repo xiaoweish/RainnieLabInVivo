@@ -1,9 +1,9 @@
 function [elec,layout] = MWAlayout_TEM(cfg,MWA,outputloc)
 %MWALAYOUT_TEM Create Sensor Data and Layout for MicroWire Array Configurations
-% Defines 3D stereotaxic coordinates for each electrode (in the format
-% of FT_DATATYPE_SENS), a 2D approximation for plotting (created by
-% FT_PREPARE_LAYOUT), and a neighbour array to define related clusters of
-% electrodes (created by FT_PREPARE_NEIGHBOURS, using distance < 1 mm).
+% Defines 3D stereotaxic coordinates for each electrode (in the format of
+% FT_DATATYPE_SENS), a landscape-oriented 2D approximation for plotting (created
+% by FT_PREPARE_LAYOUT), and a neighbour array to define related clusters of
+% electrodes (created by FT_PREPARE_NEIGHBOURS, using distance < 0.5 mm).
 %
 %   INPUTS
 % cfg         = configuration structure describing N probes implanted in a
@@ -147,112 +147,106 @@ end
 if exist('elecfile','var') && exist(elecfile,'file')
   load(elecfile)
 else
-%% begin creating elec output
-
-elec.dims = {'AP','ML','DV'};  % not part of FieldTrip's expected structure
-
-% Mx1 cell-array with channel labels
-elec.label = cfg.label{1}(:);
-
-for n = 2:N
-  elec.label = [elec.label; cfg.label{n}(:)];
-end
-
-% Mx3 matrix with electrode positions
-elec.elecpos  = zeros(numel(elec.label),3);
-
-%% estimate stereotaxic coordinates of each electrode in each probe
-
-medmult = ones(N,1);    % medial coordinate multiplier (-1 for left side)
-
-for n = 1:N
-  [~,chndx] = ismember(elec.label,cfg.label{n});
-  [R,C] = ind2sub(size(cfg.label{n}),chndx);
+  %% begin creating elec output
   
-  % each AP row's distance from bregmaPt (1st row is most anterior/+)
-  Rdist = (cfg.bregmaPt(n,1) - R)*cfg.elecspac(n,1);
+  elec.dims = {'AP','ML','DV'};  % not part of FieldTrip's expected structure
   
-  % each ML column's distance from bregmaPt
-  switch lower(cfg.side{n}(1))
-    case 'r'  % right (1st column is most medial/-)
-      Cdist = (C - cfg.bregmaPt(n,2))*cfg.elecspac(n,2);
-    case 'l'  % left (1st column is most lateral/+)
-      Cdist = (cfg.bregmaPt(n,2) - C)*cfg.elecspac(n,2);
-      medmult(n) = -1;
-    otherwise
-      error('cfg.side must indicate right or left for each probe')
+  % Mx1 cell-array with channel labels
+  elec.label = cfg.label{1}(:);
+  
+  for n = 2:N
+    elec.label = [elec.label; cfg.label{n}(:)];
   end
   
-  switch cfg.angledim(n,:)
-    case {1, 'AP'}
-      for ch = find(chndx ~= 0)'
-        % AP
-        elec.elecpos(ch,1) = cfg.atlascoord(n,1) + ...
-          Rdist(ch)*cosd(cfg.angle(n)) - ...
-          cfg.shorter{n}(R(ch),C(ch))*sind(cfg.angle(n));
-        % ML (not angled)
-        elec.elecpos(ch,2) = medmult(n)*(cfg.atlascoord(n,2) + Cdist(ch));
-        % DV
-        elec.elecpos(ch,3) = cfg.atlascoord(n,3) + ...
-          cfg.shorter{n}(R(ch),C(ch))*cosd(cfg.angle(n)) + ...
-          Rdist(ch)*sind(cfg.angle(n));
-      end
-    case {2, 'ML'}
-      for ch = find(chndx ~= 0)'
-        % AP (not angled)
-        elec.elecpos(ch,1) = cfg.atlascoord(n,1) + Rdist(ch);
-        % ML
-        elec.elecpos(ch,2) = medmult(n)*(cfg.atlascoord(n,2) + ...
-          Cdist(ch)*cosd(cfg.angle(n)) - ...
-          cfg.shorter{n}(R(ch),C(ch))*sind(cfg.angle(n)));
-        % DV
-        elec.elecpos(ch,3) = cfg.atlascoord(n,3) + ...
-          cfg.shorter{n}(R(ch),C(ch))*cosd(cfg.angle(n)) + ...
-          Cdist(ch)*sind(cfg.angle(n));
-      end
-    otherwise
-      error('angledim must be either 1 (AP) or 2 (ML)')
+  % Mx3 matrix with electrode positions
+  elec.elecpos  = zeros(numel(elec.label),3);
+  
+  %% estimate stereotaxic coordinates of each electrode in each probe
+  
+  medmult = ones(N,1);    % medial coordinate multiplier (-1 for left side)
+  
+  for n = 1:N
+    [~,chndx] = ismember(elec.label,cfg.label{n});
+    [R,C] = ind2sub(size(cfg.label{n}),chndx);
+    
+    % each AP row's distance from bregmaPt (1st row is most anterior/+)
+    Rdist = (cfg.bregmaPt(n,1) - R)*cfg.elecspac(n,1);
+    
+    % each ML column's distance from bregmaPt
+    switch lower(cfg.side{n}(1))
+      case 'r'  % right (1st column is most medial/-)
+        Cdist = (C - cfg.bregmaPt(n,2))*cfg.elecspac(n,2);
+      case 'l'  % left (1st column is most lateral/+)
+        Cdist = (cfg.bregmaPt(n,2) - C)*cfg.elecspac(n,2);
+        medmult(n) = -1;
+      otherwise
+        error('cfg.side must indicate right or left for each probe')
+    end
+    
+    switch cfg.angledim(n,:)
+      case {1, 'AP'}
+        for ch = find(chndx ~= 0)'
+          % AP
+          elec.elecpos(ch,1) = cfg.atlascoord(n,1) + ...
+            Rdist(ch)*cosd(cfg.angle(n)) - ...
+            cfg.shorter{n}(R(ch),C(ch))*sind(cfg.angle(n));
+          % ML (not angled)
+          elec.elecpos(ch,2) = medmult(n)*(cfg.atlascoord(n,2) + Cdist(ch));
+          % DV
+          elec.elecpos(ch,3) = cfg.atlascoord(n,3) + ...
+            cfg.shorter{n}(R(ch),C(ch))*cosd(cfg.angle(n)) + ...
+            Rdist(ch)*sind(cfg.angle(n));
+        end
+      case {2, 'ML'}
+        for ch = find(chndx ~= 0)'
+          % AP (not angled)
+          elec.elecpos(ch,1) = cfg.atlascoord(n,1) + Rdist(ch);
+          % ML
+          elec.elecpos(ch,2) = medmult(n)*(cfg.atlascoord(n,2) + ...
+            Cdist(ch)*cosd(cfg.angle(n)) - ...
+            cfg.shorter{n}(R(ch),C(ch))*sind(cfg.angle(n)));
+          % DV
+          elec.elecpos(ch,3) = cfg.atlascoord(n,3) + ...
+            cfg.shorter{n}(R(ch),C(ch))*cosd(cfg.angle(n)) + ...
+            Cdist(ch)*sind(cfg.angle(n));
+        end
+      otherwise
+        error('angledim must be either 1 (AP) or 2 (ML)')
+    end
   end
-end
-
-%% complete the metadata and check that it matches FieldTrip's expectation
-
-% Mx3 matrix with channel positions (the same as electrode positions)
-elec.chanpos  = elec.elecpos;
-% MxM matrix to combine electrodes into channels
-elec.tra      = diag(ones(1,numel(elec.label)));
-
-elec.type       = 'plexon';
-elec.unit       = 'mm';
-elec.chantype 	= cellstr(repmat('LFP',size(elec.label)));
-elec.chanunit 	= cellstr(repmat('uV',size(elec.label)));
-
-clear ft_datatype_sens  % clears persistent variables so it will recheck
-elec = ft_datatype_sens(elec);  % error check
-
-%% save elec
-
-if exist('elecfile','var')
-  disp(['Saving "elec" to ' elecfile]);
-  save(elecfile,'elec');
-end
+  
+  %% complete the metadata and check that it matches FieldTrip's expectation
+  
+  % Mx3 matrix with channel positions (the same as electrode positions)
+  elec.chanpos  = elec.elecpos;
+  % MxM matrix to combine electrodes into channels
+  elec.tra      = diag(ones(1,numel(elec.label)));
+  
+  elec.type       = 'plexon';
+  elec.unit       = 'mm';
+  elec.chantype 	= cellstr(repmat('LFP',size(elec.label)));
+  elec.chanunit 	= cellstr(repmat('uV',size(elec.label)));
+  
+  clear ft_datatype_sens  % clears persistent variables so it will recheck
+  elec = ft_datatype_sens(elec);  % error check
+  
+  %% save elec
+  
+  if exist('elecfile','var')
+    disp(['Saving "elec" to ' elecfile]);
+    save(elecfile,'elec');
+  end
 end
 
 %% remember min/max of each dimension for each probe
 
 realmin = zeros(N,3);   % actual minimum value for each dimension
 realmax = zeros(N,3);   % actual maximum value for each dimension
-imin = zeros(N,3);      % index of the minimum value for each dimension
-imax = zeros(N,3);      % index of the maximum value for each dimension
 
 for n = 1:N
   [~,chndx] = ismember(elec.label,cfg.label{n});
   realmin(n,:) = min(elec.elecpos(chndx ~= 0,:));
   realmax(n,:) = max(elec.elecpos(chndx ~= 0,:));
-  for d = 1:3   % for each dimension
-    imin(n,d) = find(elec.elecpos(:,d) == realmin(n,d),1,'first');
-    imax(n,d) = find(elec.elecpos(:,d) == realmax(n,d),1,'first');
-  end
 end
 
 %% create simplified coordinates & choose dimensions for plotting
@@ -277,31 +271,35 @@ for n = 1:N
 end
 
 [~, ~, rnw] = unique(mean(arrayconfig)); 	% rank dims by mean # of wires
-worstnw = rnw == 1;                       % worst by mean # of wires
-if sum(worstnw) == 1    % only 1 dim is worst by nw & should be discarded
-  dimord = [find(~worstnw)' find(worstnw)]; % order of 1st 2 doesn't matter
-else                    % there's more than 1 dim that could be discarded
-  [~, ~, ras] = unique(mean(realmax - realmin));  % rank by mean array size
-  worstas = (ras == min(ras(worstnw))) & worstnw; % worst size w/in worstnw
-  if sum(worstas) == 1  % only 1 dim is worst by both nw & mean array size
-    dimord = [find(~worstas)' find(worstas)];
-  else  % not possible to differentiate between worstnw by mean array size
-    [~, ~, rwd] = unique(mean(wiredist));   % rank by mean wire distance
-    worstwd = (rwd == min(rwd(worstas))) & worstas; % worst range w/in worstas
-    if sum(worstwd) == 1   % only 1 dim is worst by all 3 measures
-      dimord = [find(~worstwd)' find(worstwd)];
-    else % not possible to differentiate between worsts by full range
-      button = questdlg('Which dimension should be ignored for 2D plots?', ...
-        'Input Required', 'AP','ML','DV', 'AP');
-      switch button
-        case 'AP'
-          dimord = [2 3 1];   % X = ML, Y = DV
-        case 'ML'
-          dimord = [1 3 2];   % X = AP, Y = DV
-        case 'DV'
-          dimord = [2 1 3];   % X = ML, Y = AP
-        otherwise
-          error('unable to determine which dimension to discard for 2D plots')
+if ismember(rnw',perms([1 2 3]),'rows')
+  dimord = fliplr(rnw');  % keep it simple!  X is biggest, Y is smaller, Z is omitted
+else
+  worstnw = rnw == 1;                       % worst by mean # of wires
+  if sum(worstnw) == 1    % only 1 dim is worst by nw & should be discarded
+    dimord = [find(~worstnw)' find(worstnw)];   % order of 1st 2 may change later
+  else                    % there's more than 1 dim that could be discarded
+    [~, ~, ras] = unique(mean(realmax - realmin));  % rank by mean array size
+    worstas = (ras == min(ras(worstnw))) & worstnw; % worst size w/in worstnw
+    if sum(worstas) == 1  % only 1 dim is worst by both nw & mean array size
+      dimord = [find(~worstas)' find(worstas)];
+    else  % not possible to differentiate between worstnw by mean array size
+      [~, ~, rwd] = unique(mean(wiredist));   % rank by mean wire distance
+      worstwd = (rwd == min(rwd(worstas))) & worstas; % worst range w/in worstas
+      if sum(worstwd) == 1   % only 1 dim is worst by all 3 measures
+        dimord = [find(~worstwd)' find(worstwd)];
+      else % not possible to differentiate between worsts by full range
+        button = questdlg('Which dimension should be ignored for 2D plots?', ...
+          'Input Required', 'AP','ML','DV', 'AP');
+        switch button
+          case 'AP'
+            dimord = [2 3 1];   % X = ML, Y = DV
+          case 'ML'
+            dimord = [1 3 2];   % X = AP, Y = DV
+          case 'DV'
+            dimord = [1 2 3];   % X = AP, Y = ML
+          otherwise
+            error('unable to determine which dimension to discard for 2D plots')
+        end
       end
     end
   end
@@ -316,9 +314,8 @@ dimord = dimord(1:2); 	% keep only the 1st 2 for plotting
 if dimord(1) == 3       % if X is DV, trade with Y
   dimord(1) = dimord(2);
   dimord(2) = 3;
-elseif dimord(2) == 2 	% if Y is ML, trade with X
-  dimord(2) = dimord(1);
-  dimord(1) = 2;
+elseif dimord(2) == 2 	% if Y is ML, flip axis so perspective is from top instead of bottom
+  [~, ~, elecpos(:,2)] = unique(-elec.elecpos(:,2));
 end
 
 %% verify true coordinates by plotting in three 2D axes
@@ -336,61 +333,64 @@ maxrange = max(max(realmax) - min(realmin));
 midrange = mean([min(realmin); max(realmax)]);
 ranges = [midrange - maxrange/2; midrange + maxrange/2];
 
-figure; 
-subplot(1,3,1); 
+figure;
+subplot(1,3,1);
 scatter(elec.elecpos(:,2), elec.elecpos(:,3), ...   % real X & Y values
   (APdepth.*12 + 3).^2, ...  % simplified Z used for size
   colors(co,:));  % a unique color for every electrode (ordered by ch #)
 xlabel('ML'); xlim(ranges(:,2));
 ylabel('DV'); ylim(ranges(:,3));
-axis square; 
+axis square;
 title('Coronal (from behind the rat)');
 
-subplot(1,3,2); 
+subplot(1,3,2);
 scatter(elec.elecpos(:,2), elec.elecpos(:,1), ...   % real X & Y values
   (DVdepth.*12 + 3).^2, ...  % simplified Z used for size
   colors(co,:));  % a unique color for every electrode (ordered by ch #)
 xlabel('ML'); xlim(ranges(:,2));
 ylabel('AP'); ylim(ranges(:,1));
-axis square; 
+axis square;
 title('Horizontal (from above the rat)');
 
-subplot(1,3,3); 
+subplot(1,3,3);
 scatter(elec.elecpos(:,1), elec.elecpos(:,3), ...   % real X & Y values
   (MLdepth.*12 + 3).^2, ...  % simplified Z used for size
   colors(co,:));  % a unique color for every electrode (ordered by ch #)
 xlabel('AP'); xlim(ranges(:,1));
 ylabel('DV'); ylim(ranges(:,3));
-axis square; 
-title('Sagittal (from the rat''s right side)');
+axis square;
+title('Sagittal (from the rat''s side)'); % left if dimord(2)=2 (X=ML), right otherwise
 
 if all(dimord == [2 3])
-    subplot(1,3,1); 
+  subplot(1,3,1);
 elseif all(dimord == [2 1])
-    subplot(1,3,2); 
+  subplot(1,3,2);
 elseif all(dimord == [1 3])
-    subplot(1,3,3); 
+  subplot(1,3,3);
 end
 legend('selected layout')
 
 %% manually create layout for plotting
 
-manlay.label = elec.label;
-manlay.width = repmat(0.8,size(elec.label));
-manlay.height = repmat(0.6,size(elec.label));
+manlay.label = [elec.label; {'SCALE'}; {'COMNT'}];
+manlay.width = repmat(0.8,size(manlay.label));
+manlay.height = repmat(0.6,size(manlay.label));
 manlay.pos = elecpos(:,dimord);   % reorder dimensions in layout
+tophalf = mean(manlay.pos(1:floor(size(manlay.pos,1)/2),:));
+bottomhalf = mean(manlay.pos(ceil(size(manlay.pos,1)/2)+1:end,:));
+manlay.pos = [manlay.pos; tophalf(1), bottomhalf(2); bottomhalf(1), tophalf(2)];
 manlay.dims = elec.dims(dimord); 	% save dimension labels
-
-imin = imin(:,dimord);  % keep track of which electrodes in each reordered-
-imax = imax(:,dimord);  % dimension are the min and max, respectively
 
 % draw outline and mask at +/- 0.5 around each array
 for n = 1:N
-  manlay.mask{n} = [manlay.pos(imin(n,1),1)-1/2 manlay.pos(imin(n,2),2)-1/2; ...
-    manlay.pos(imin(n,1),1)-1/2 manlay.pos(imax(n,2),2)+1/2; ...
-    manlay.pos(imax(n,1),1)+1/2 manlay.pos(imax(n,2),2)+1/2; ...
-    manlay.pos(imax(n,1),1)+1/2 manlay.pos(imin(n,2),2)-1/2; ...
-    manlay.pos(imin(n,1),1)-1/2 manlay.pos(imin(n,2),2)-1/2];
+  [~,chndx] = ismember(cfg.label{n},elec.label);
+  [~,imin] = min(manlay.pos(chndx(:),:));
+  [~,imax] = max(manlay.pos(chndx(:),:));
+  manlay.mask{n} = [manlay.pos(chndx(imin(1)),1)-1/2 manlay.pos(chndx(imin(2)),2)-1/2; ...
+    manlay.pos(chndx(imin(1)),1)-1/2 manlay.pos(chndx(imax(2)),2)+1/2; ...
+    manlay.pos(chndx(imax(1)),1)+1/2 manlay.pos(chndx(imax(2)),2)+1/2; ...
+    manlay.pos(chndx(imax(1)),1)+1/2 manlay.pos(chndx(imin(2)),2)-1/2; ...
+    manlay.pos(chndx(imin(1)),1)-1/2 manlay.pos(chndx(imin(2)),2)-1/2];
 end
 
 manlay.outline = manlay.mask;
@@ -398,10 +398,12 @@ manlay.outline = manlay.mask;
 %% check and save layout
 
 cfg = [];
-cfg.skipscale   = 'yes';
-cfg.skipcomnt   = 'yes';
+cfg.skipscale   = 'no';
+cfg.skipcomnt   = 'no';
 cfg.feedback    = 'yes';
 cfg.style       = '2d';
+% manlay.cfg.box      = 'no';  % these don't seem to work regardless of whether
+% manlay.cfg.labeloffset = 10;    % I make them fields of cfg or cfg.layout.cfg
 cfg.layout      = manlay;
 
 if exist('layoutfile','var')
@@ -414,24 +416,23 @@ layout = ft_prepare_layout(cfg);
 
 cfg = [];
 cfg.method          = 'distance';
-cfg.neighbourdist   = 1;  % mm
+cfg.neighbourdist   = 0.5;  % mm
 cfg.elec            = elec;
 neighbours          = ft_prepare_neighbours(cfg);
 
 %% plot to verify
 
 cfg = [];
-  cfg.neighbours = neighbours;
-  cfg.layout = layout;
-  figure;
-  ft_neighbourplot(cfg)
-  
-  %% save elec
+cfg.neighbours = neighbours;
+cfg.layout = layout;
+ft_neighbourplot(cfg)
+
+%% save elec
 
 if exist('neighbfile','var')
   disp(['Saving "neighbours" to ' neighbfile]);
   save(neighbfile,'neighbours');
 end
-  
+
 end
 

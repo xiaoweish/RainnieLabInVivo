@@ -133,8 +133,7 @@ clearvars ratnums excluded side chNAc chBLA finalch groups
 sessions = {'SIDay1', 'SIDay2'};
 
 
-phases = {'SIDay1_1', 'SIDay1_2', 'SIDay1_3', ...
-   'SIDay2_1', 'SIDay2_2', 'SIDay2_3'};
+phases = {'1', '2', '3'};
 
 abbr = {'SI1_1', 'SI1_2', 'SI1_3', 'SI2_1', 'SI2_2', 'SI2_3'};
   
