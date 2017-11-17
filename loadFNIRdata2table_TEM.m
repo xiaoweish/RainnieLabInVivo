@@ -67,9 +67,9 @@ sizs = vertcat(vars(numv).size);  % sizes of numerical variables
 isdm = sizs(:,2) > 1;   % t/f: is data matrix (of numerical variables)
 matv = numv(isdm);   % row #s of matrix variables (data)
 
-if sum(sizs(isdm,1)) ~= sum(sizs(~isdm,1))
-  error('number of data & time points are not equal')
-end
+% if sum(sizs(isdm,1)) ~= sum(sizs(~isdm,1))
+%   error('number of data & time points are not equal')
+% end
 
 %% loop through each data variable, creating table
 
