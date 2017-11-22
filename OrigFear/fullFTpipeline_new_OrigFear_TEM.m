@@ -8,11 +8,11 @@ wb = waitbar(0,'Initializing...');   % will display progress through loop
 info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 
 PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
-SigProcSteps = {'piWav'};   %'coarseWav','medWav','sharpWav','4s_mtmfft','CFC','SFC'   % cross-frequency coupling & spike-field coherence
-PostProcSteps = {'bandBDAmean'};   %'BDAmedian','tfRidge','BLnorm',
-StatTestSteps = {'SpecBSRRegrPhasesNonClust'};   %'SpecFreezeRegrPhasesNonClust','RidgeVbehav','BlkCompare',
+SigProcSteps = {'piWav'};   %'CFC' = cross-frequency coupling, 'SFC' = spike-field coherence
+PostProcSteps = {'tfRidge'};   %'BDAmean','tfRidge','BLnorm','smoothT'
+StatTestSteps = {'RidgeVbehav'};   %'SpecFreezeRegrPhasesNonClust','RidgeVbehav','BlkCompare',
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
-inputArgs = {{},{},{}};   % empty for piWav, bandBDAmean, twin & tshift for smoothT, wMult & plt for tfRidge: {1.5,true}
+inputArgs = {{},{1.5},{}};   % empty for piWav, bandBDAmean, twin & tshift for smoothT, wMult & plt for tfRidge: {1.5,true}
 % {30 30} centers the timebins at -60:30:60 instead of -45:30:45, so use BDA
 % functions instead
 
@@ -21,7 +21,7 @@ inputArgs = {{},{},{}};   % empty for piWav, bandBDAmean, twin & tshift for smoo
 errlog = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
 % esttime = nanmean(comptime);   % average time/rat for each step
-esttime = [1732, 263, 275];  % coarse: 1892, sharp: 2021
+esttime = [1732, 263, 392];  % coarse: 1892, sharp: 2021
 done = false(size(errlog));   
 done(exptMeta.ratT.excluded,:) = true;   % count as done
 done(size(exptMeta.ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
@@ -124,11 +124,11 @@ for s = 1:numel(StatTestSteps)
     continue  % to next step
   end
   
-  if ~all(done(find(~exptMeta.ratT.excluded),sI)) %#ok<FNDSB> different size
-    errlog{end,sI} = ['not all rats marked complete for ' StatTestSteps{s}];
-    warning(errlog{end,sI})
-    continue  % to next step
-  end
+%   if ~all(done(find(~exptMeta.ratT.excluded),sI)) %#ok<FNDSB> different size
+%     errlog{end,sI} = ['not all rats marked complete for ' StatTestSteps{s}];
+%     warning(errlog{end,sI})
+%     continue  % to next step
+%   end
   
   %% perform the step
   
