@@ -2,6 +2,7 @@
 %#ok<*SNASGU> just provides background info for other analysis protocols
 
 datafolder    = [tserver 'Analyses' filesep 'TempDataVPA' filesep 'SI'];
+datafolderDefault    = [tserver 'Analyses' filesep 'TempDataVPA' filesep];
 configfolder  = [tserver 'Analyses' filesep 'MWAconfigs' filesep];
 
 % put new figures in a folder named by date, in the format 'yyyy-mm-dd'

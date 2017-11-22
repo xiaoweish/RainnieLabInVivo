@@ -9,10 +9,10 @@ plt = 'y';                  % plot CFC
 hx = waitbar(0,'Getting started...');
 
 %% set analysis parameters
-foi_phase = 0.5:0.25:15.0;  % central frequencies for phase modulation
+foi_phase = 2:0.25:15.0;  % central frequencies for phase modulation
 w_phase = 0.5;              % width of phase band (foi +/- w)
-foi_amp = 12:4:130;         % central frequencies for modulated amplitude
-w_amp = 8;                  % width of amplitude band (foi +/- w)
+foi_amp = 12:3:132;         % central frequencies for modulated amplitude
+w_amp = 6;                  % width of amplitude band (foi +/- w)
 
 %% preallocate variables for logging trial info
 trials2Cal = NaN(size(ratT,1),size(abbr,2));
@@ -22,14 +22,14 @@ trialswArt = cell(size(ratT,1),size(abbr,2)); % the ID trials with artifact
 
 for iR = 1:size(ratT,1)
     
-    inputfile = [datafolder filesep 'fcLFPTrialDataPre_clean' ...
-        int2str(ratT.ratnums(iR)) '.mat'];
+    inputfile = [datafolder  'fcLFPTrialData_poststim5sw500msDelay_' ...
+    int2str(ratT.ratnums(iR)) 'Merged.mat'];
     
     if ~exist(inputfile,'file')
         error('inputfile does not exist');
     end
     
-    outputfile = [datafolder 'crossKLMI2dPretone_'...
+    outputfile = [datafolder 'crossKLMI2d_poststim5sw500msDelay'...
         num2str(ratT.ratnums(iR)) '.mat'];
     
     if exist(outputfile,'file')
@@ -218,37 +218,37 @@ for iR = 1:size(ratT,1)
                     num2str(ratT.ratnums(iR)) '_' prlabel 'PhaseMod' ...
                     arlabel 'Amp.png'])
                 
-                %% plot phase preference
-                
-                figure(2*(ar-1)+pr+4);
-                for iDay = 1:numel(abbr)
-                    subplot(3,3,iDay)
-                    imagesc(foi_phase, foi_amp, circ_mean(circ_ang2rad(...
-                        phasePref2dStack{iDay}{pr,ar}(:,:, ...
-                        1:trials2Cal(iR,iDay))),[],3)');
-                    axis xy;
-                    set(gca, 'FontName', 'Arial', 'FontSize', 11);
-                    xlabel('Phase Frequency (Hz)');
-                    ylabel('Envelope Frequency (Hz)');
-                    title([ 'D' int2str(iDay) ', '...
-                        num2str(trials2Cal(iR,iDay)) ' trials']);
-                    caxis([-pi-0.1 pi]); colormap(hsv);
-                    
-                    if iDay == 9
-                        colorbar
-                        cb = get(colorbar,'Position');
-                        cb(3) = 0.01;
-                        set(colorbar,'Position',cb)
-                    end
-                end
-                
-                set(gcf,'WindowStyle','docked');
-                suptitle(['Phase Preference Rat #' num2str(ratT.ratnums(iR)) ', ' ...
-                    prlabel ' phase modulating ' ...
-                    arlabel ' amplitude'])
-                saveas(gcf,[figurefolder 'phaseKL_MI2d_'...
-                    num2str(ratT.ratnums(iR)) '_' prlabel 'PhaseMod' ...
-                    arlabel 'Amp.png'])
+%                 %% plot phase preference
+%                 
+%                 figure(2*(ar-1)+pr+4);
+%                 for iDay = 1:numel(abbr)
+%                     subplot(3,3,iDay)
+%                     imagesc(foi_phase, foi_amp, circ_mean(circ_ang2rad(...
+%                         phasePref2dStack{iDay}{pr,ar}(:,:, ...
+%                         1:trials2Cal(iR,iDay))),[],3)');
+%                     axis xy;
+%                     set(gca, 'FontName', 'Arial', 'FontSize', 11);
+%                     xlabel('Phase Frequency (Hz)');
+%                     ylabel('Envelope Frequency (Hz)');
+%                     title([ 'D' int2str(iDay) ', '...
+%                         num2str(trials2Cal(iR,iDay)) ' trials']);
+%                     caxis([-pi-0.1 pi]); colormap(hsv);
+%                     
+%                     if iDay == 9
+%                         colorbar
+%                         cb = get(colorbar,'Position');
+%                         cb(3) = 0.01;
+%                         set(colorbar,'Position',cb)
+%                     end
+%                 end
+%                 
+%                 set(gcf,'WindowStyle','docked');
+%                 suptitle(['Phase Preference Rat #' num2str(ratT.ratnums(iR)) ', ' ...
+%                     prlabel ' phase modulating ' ...
+%                     arlabel ' amplitude'])
+%                 saveas(gcf,[figurefolder 'phaseKL_MI2d_'...
+%                     num2str(ratT.ratnums(iR)) '_' prlabel 'PhaseMod' ...
+%                     arlabel 'Amp.png'])
             end
         end
     end
