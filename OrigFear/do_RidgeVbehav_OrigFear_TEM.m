@@ -256,14 +256,15 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
         figure('Name', [num2str(exptMeta.ratT.ratnums(r)) ...
           exptMeta.abbr{p} num2str(tn) fields{param} '_skew'])
         [~,~,ic] = unique(change);
-        scatter(skewpre.(fields{param}), skewpost.(fields{param}), ...
+        scatter(skewpre.(fields{param})(:), skewpost.(fields{param})(:), ...
           36.*(numel(change)+2-ic), ...   % bigger change, larger circle
-          1:numel(change));  % channels color coded from blue(AD01) to red(AD16)
-        colormap(jet);  hold all;
+          (1:numel(change))');  % channels color coded from blue(AD01) to red(AD16)
+        colormap(jet);  hold all; 
         plot([0 max(abs([skewpre.(fields{param})(:); skewpost.(fields{param})(:)]))], ...
           [0 -max(abs([skewpre.(fields{param})(:); skewpost.(fields{param})(:)]))])
-        title([strjoin(timelock.label(change > 0.05 & ...   % increased magnitude of skew, resulting in a value far from normal)
-          abs(skewpost.(fields{param})(:)) > 0.5)) ' got worse'])
+        xlabel('skew before');  ylabel('skew after dB conversion');
+        title([strjoin(timelock.label(any(change > 0.05 & ...   % increased magnitude of skew, resulting in a value far from normal)
+          abs(skewpost.(fields{param})) > 0.5, 2))) ' got worse'])
         % keyboard
       end
       change = kurtpost.(fields{param}) - kurtpre.(fields{param});
@@ -273,16 +274,21 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
         figure('Name', [num2str(exptMeta.ratT.ratnums(r)) ...
           exptMeta.abbr{p} num2str(tn) fields{param} '_kurt'])
         [~,~,ic] = unique(change);
-        scatter(kurtpre.(fields{param}), kurtpost.(fields{param}), ...
-          36.*(numel(change)+2-ic), ...   % bigger change, larger circle
-          1:numel(change));  % channels color coded from blue(AD01) to red(AD16)
+        scatter(kurtpre.(fields{param})(:), kurtpost.(fields{param})(:), ...
+          3.6 .* (numel(change)+2-ic), ...   % bigger change, larger circle
+          (1:numel(change))');  % channels color coded from blue(AD01) to red(AD16)
         colormap(jet);  hold all;
-        plot([min([kurtpre.(fields{param})(:); kurtpost.(fields{param})(:)]) max([kurtpre.(fields{param})(:); kurtpost.(fields{param})(:)])], ...
-          [min([kurtpre.(fields{param})(:); kurtpost.(fields{param})(:)]) max([kurtpre.(fields{param})(:); kurtpost.(fields{param})(:)])], ...
-          [min([kurtpre.(fields{param})(:); kurtpost.(fields{param})(:)]) max([kurtpre.(fields{param})(:); kurtpost.(fields{param})(:)])], [3 3], ...
-          [3 3], [min([kurtpre.(fields{param})(:); kurtpost.(fields{param})(:)]) max([kurtpre.(fields{param})(:); kurtpost.(fields{param})(:)])])
-        title([strjoin(timelock.label(change > 0 & ...
-          kurtpost.(fields{param})(:) > 5)) ' got worse'])
+        plot([min([kurtpre.(fields{param})(:); kurtpost.(fields{param})(:)]) ...  % X(1)
+          max([kurtpre.(fields{param})(:); kurtpost.(fields{param})(:)])], ...    % X(2)
+          [min([kurtpre.(fields{param})(:); kurtpost.(fields{param})(:)]) ...     % Y(1)
+          max([kurtpre.(fields{param})(:); kurtpost.(fields{param})(:)])], ...    % Y(2) -> no change from pre to post
+          [min([kurtpre.(fields{param})(:); kurtpost.(fields{param})(:)]) ...     % X(1)
+          max([kurtpre.(fields{param})(:); kurtpost.(fields{param})(:)])], [3 3], ...   % X(2), Y ->
+          [3 3], [min([kurtpre.(fields{param})(:); kurtpost.(fields{param})(:)]) ...    % X, Y(1)
+          max([kurtpre.(fields{param})(:); kurtpost.(fields{param})(:)])])   % Y(2) -> expected values for normal distribution
+        xlabel('kurtosis before');  ylabel('kurtosis after dB conversion');
+        title([strjoin(timelock.label(any(change > 0.05 & ...
+          kurtpost.(fields{param}) > 5))) ' got worse'])
         % keyboard
       end   % if kurtosis increased beyond that of a normal distribution
     end   % for each parameter
@@ -514,7 +520,7 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
   ft_topoplotER(cfg,stat{param});
   
   fig.PaperPositionMode = 'auto';
-  print([exptMeta.figurefolder 'CorrSpectrogram_' stat{param}.cfg.outputfile(...
+  print([exptMeta.figurefolder 'TopoCorr_During_' stat{param}.cfg.outputfile(...
     find(stat{param}.cfg.outputfile == filesep,1,'last')+1:end-4)], '-dpng','-r0')
   %   close(fig)
   end
