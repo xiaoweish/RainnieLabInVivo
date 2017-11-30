@@ -308,8 +308,8 @@ exptMeta.ratT.finalch(13) = true;
 
 %% filenames
 
-exptMeta.LFPfolder = [tserver 'PlexonData Backup' filesep];
-exptMeta.spkfolder = [exptMeta.LFPfolder 'spike sorting-Orig Fear' filesep 'final' filesep];
+exptMeta.LFPfolder = [tserver 'PlexonData Raw' filesep];
+exptMeta.spkfolder = [tserver 'SpikeSorting' filesep 'spike sorting-Orig Fear' filesep 'final' filesep];
 
 % Habituation & Acquisition (fear conditioning)
 exptMeta.nexfile{1,1,1} = {[exptMeta.LFPfolder '200' filesep '200_091003_0000-alignedLFPs.nex']; ...
