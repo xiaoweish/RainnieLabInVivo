@@ -16,14 +16,15 @@ function output = do_preproc_OrigFear_TEM( r )
 
 %% declare global variables
 
-global datafolder configfolder ratT
+global exptMeta
 
 %% Load inputfile
 
 % Raw LFP data divided into long, non-overlapping tone-triggered trials, merged
 % across all recordings for each rat
-inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-  'RawLFPTrialData_' num2str(ratT.ratnums(r)) 'Merged.mat'];
+inputfile = [exptMeta.datafolder 'preproc' filesep ...
+  num2str(exptMeta.ratT.ratnums(r)) filesep 'RawLFPTrialData_' ...
+  num2str(exptMeta.ratT.ratnums(r)) 'Merged.mat'];
 
 data = rmvlargefields_TEM(inputfile);   % strip excess historical metadata
 data = ft_datatype_raw(data,'hassampleinfo','yes');
@@ -56,8 +57,10 @@ end
 
 %% Check whether rough artifact detection has been done
 
-outputfile = [datafolder 'preproc' filesep num2str(ratT.ratnums(r)) filesep ...
-  'AllClean_shockt_clip3_1500z_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
+outputfile = [exptMeta.datafolder 'preproc' filesep ...
+  num2str(exptMeta.ratT.ratnums(r)) filesep ...
+  'AllClean_shockt_clip3_1500z_LFPTrialData_' ...
+  num2str(exptMeta.ratT.ratnums(r)) '.mat'];
 
 if existfile_TEM(outputfile)
   cleandata = rmvlargefields_TEM(outputfile);
@@ -141,8 +144,9 @@ end
 
 %% perform ICA on reduced-artifact data (or load if already done)
 
-outputfile = [datafolder 'preproc' filesep num2str(ratT.ratnums(r)) filesep ...
-  'ICAofCleanLFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
+outputfile = [exptMeta.datafolder 'preproc' filesep ...
+  num2str(exptMeta.ratT.ratnums(r)) filesep 'ICAofCleanLFPTrialData_' ...
+  num2str(exptMeta.ratT.ratnums(r)) '.mat'];
 
 if existfile_TEM(outputfile)
   ic_data = rmvlargefields_TEM(outputfile);
@@ -277,10 +281,11 @@ end
 
 %% save output
 
-outputfile = [datafolder 'preproc' filesep num2str(ratT.ratnums(r)) filesep ...
-  'AllClean_ICA_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
+outputfile = [exptMeta.datafolder 'preproc' filesep ...
+  num2str(exptMeta.ratT.ratnums(r)) filesep 'AllClean_ICA_LFPTrialData_' ...
+  num2str(exptMeta.ratT.ratnums(r)) '.mat'];
 
-disp(['saving data to ' outputfile(numel(datafolder):end)])
+disp(['saving data to ' outputfile(numel(exptMeta.datafolder):end)])
 save(outputfile,'data');
 
 end
