@@ -29,9 +29,10 @@ exptMeta.infotype = {'OrigTrialNum','StimulusType','PhaseNum','Intervals'};
 % each row # here corresponds to the numerical code that will be saved in
 % cfg.trl and data.trialinfo to identify which subtrials correspond to
 % which interval types (0 means no stimulus)
-exptMeta.stimuli = {'CS+'};      % 2nd column of data.trialinfo
-exptMeta.stimstr = {'CSplus'};   % alternate strings for variable names, fieldnames, etc.
+exptMeta.stimuli = {'CS+'};       % 2nd column of data.trialinfo
+exptMeta.stimstr = {'CSplus'};    % alternate strings for variable names, fieldnames, etc.
 exptMeta.intervals = {'Before'; 'During'; 'After'};  % when divided into subtrials relative to tone
+exptMeta.tCenter = [-15 15 45];   % center times for above intervals
 
 % each column # here corresponds to cell column (2nd dim) in other vars.
 % also 3rd column of data.trialinfo
@@ -307,8 +308,8 @@ exptMeta.ratT.finalch(13) = true;
 
 %% filenames
 
-exptMeta.LFPfolder = [tserver 'PlexonData Backup' filesep];
-exptMeta.spkfolder = [exptMeta.LFPfolder 'spike sorting-Orig Fear' filesep 'final' filesep];
+exptMeta.LFPfolder = [tserver 'PlexonData Raw' filesep];
+exptMeta.spkfolder = [tserver 'SpikeSorting' filesep 'spike sorting-Orig Fear' filesep 'final' filesep];
 
 % Habituation & Acquisition (fear conditioning)
 exptMeta.nexfile{1,1,1} = {[exptMeta.LFPfolder '200' filesep '200_091003_0000-alignedLFPs.nex']; ...
