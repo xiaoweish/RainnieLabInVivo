@@ -181,7 +181,7 @@ NAcSALContrast = squeeze(SALNAcPowNormdurtone(:,:,2))...
     +abs(squeeze(SALNAcPowNormdurtone(:,:,1)))++abs(squeeze(SALNAcPowNormdurtone(:,:,3)));
 
 dimOrd2 = {'day','fboi'};
-outputfile3 = [datafolder 'FC' filesep 'NormalizedPowCohdurTone2d.mat'];
+outputfile3 = [datafolder 'FC' filesep 'NormalizedPowCohdurTone2d_Acq10trl.mat'];
 save(outputfile3,'NAc*','BLA*','Coh*','fboi','dimOrd2')
 % 
 % 
