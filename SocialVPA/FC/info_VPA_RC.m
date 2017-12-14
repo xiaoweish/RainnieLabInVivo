@@ -86,7 +86,7 @@ MWA = '16chSocial';
 % RC = food reinforcement conditioning
 ratnums = [361; 362; 363; 364; 377; 378; 379; 380; 391; 394; ...
     395; 396; 397; 398; 416; 417; 418; 419; 458; 459; 460];
-excluded = logical([0; 0; 0; 0; 0; 0; 0; 0; 0; 0; 0; 0; ...
+excluded = logical([0; 0; 0; 0; 0; 0; 0; 0; 0; 0; 0; 0; 0; 0; ...
     0; 0; 0; 0; 0; 0; 0;]);   % see notes for why
 treatment = {'SAL';'VPA'};
 groups = {'VPA';'Saline';'VPA';'Saline';'VPA';'Saline';'VPA';'Saline'; ...
@@ -308,22 +308,22 @@ BLnexfile{15,1} = [tserver 'PlexonData Raw' filesep '416' filesep ...
   '416_170307_0000-aligned.nex'];
 % 0308-0316: 0 0 0 0 [0 1] 2 2 3 [4 5]
 BLnexfile{16,1} = [tserver 'PlexonData Raw' filesep '417' filesep ...
-  '417_170307_0005-aligned.nex'];
+  '417_170307_0005-aligned_sub.nex'];
 % 0308-0316: 1 1 0 1 2 1 1 2 [2 3]
 BLnexfile{17,1} = [tserver 'PlexonData Raw' filesep '418' filesep ...
-  '418_170307_0006-aligned.nex'];
+  '418_170307_0006-aligned_sub.nex'];
 % 0308-0316: 2 2 2 2 [3 4] 0 0 [0 1] [0 1]  
 BLnexfile{18,1} = [tserver 'PlexonData Raw' filesep '419' filesep ...
-  '419_170307_0007-aligned.nex'];
+  '419_170307_0007-aligned_sub.nex'];
 % 0308-0316: 3 3 3 3 5 3 3 4 [6 7]
 BLnexfile{19,1} = [tserver 'PlexonData Raw' filesep '458' filesep ...
-  '458_170606_0009-aligned.nex'];
+  '458_170606_0009-aligned_sub.nex'];
 % 0607-0615: 2 2 2 2 2 2 2 2 [4 5 6]
 BLnexfile{20,1} = [tserver 'PlexonData Raw' filesep '459' filesep ...
-  '459_170606_0008-aligned.nex'];
+  '459_170606_0008-aligned_sub.nex'];
 % 0607-0615: 1 1 1 1 1 1 1 1 [2 3]
 BLnexfile{21,1} = [tserver 'PlexonData Raw' filesep '460' filesep ...
-  '460_170606_0007-aligned.nex'];
+  '460_170606_0007-aligned_sub.nex'];
 % 0607-0615: 0 0 0 0 0 0 0 0 [0 1]
 
 
@@ -367,22 +367,22 @@ nexfile{15,1} = [tserver 'PlexonData Raw' filesep '416' filesep ...
   '416_170308_0000-aligned.nex'];
 % 0309-0316: 0 0 0 [0 1] 2 2 3 [4 5]
 nexfile{16,1} = [tserver 'PlexonData Raw' filesep '417' filesep ...
-  '417_170308_0001-aligned.nex'];
+  '417_170308_0001-aligned_sub.nex'];
 % 0309-0316: 1 0 1 2 1 1 2 [2 3]
 nexfile{17,1} = [tserver 'PlexonData Raw' filesep '418' filesep ...
-  '418_170308_0002-aligned.nex'];
+  '418_170308_0002-aligned_sub.nex'];
 % 0309-0316: 2 2 2 [3 4] 0 0 [0 1] [0 1] 
 nexfile{18,1} = [tserver 'PlexonData Raw' filesep '419' filesep ...
-  '419_170308_0003-aligned.nex'];
+  '419_170308_0003-aligned_sub.nex'];
 % 0309-0316: 3 3 3 5 3 3 4 [6 7]
 nexfile{19,1} = [tserver 'PlexonData Raw' filesep '458' filesep ...
-  '458_170607_0002-aligned.nex'];
+  '458_170607_0002-aligned_sub.nex'];
 % 0608-0615: 2 2 2 2 2 2 2 [4 5 6]
 nexfile{20,1} = [tserver 'PlexonData Raw' filesep '459' filesep ...
-  '459_170607_0001-aligned.nex'];
+  '459_170607_0001-aligned_sub.nex'];
 % 0608-0615: 1 1 1 1 1 1 1 [2 3]
 nexfile{21,1} = [tserver 'PlexonData Raw' filesep '460' filesep ...
-  '460_170607_0000-aligned.nex'];
+  '460_170607_0000-aligned_sub.nex'];
 % 0608-0615: 0 0 0 0 0 0 0 [0 1]
 
 
@@ -427,22 +427,22 @@ nexfile{15,2} = [tserver 'PlexonData Raw' filesep '416' filesep ...
   '416_170309_0000-aligned.nex'];
 % 0310-0316: 0 0 [0 1] 2 2 3 [4 5]
 nexfile{16,2} = [tserver 'PlexonData Raw' filesep '417' filesep ...
-  '417_170309_0001-aligned.nex'];
+  '417_170309_0001-aligned_sub.nex'];
 % 0310-0316: 0 1 2 1 1 2 [2 3]
 nexfile{17,2} = [tserver 'PlexonData Raw' filesep '418' filesep ...
-  '418_170309_0002-aligned.nex'];
+  '418_170309_0002-aligned_sub.nex'];
 % 0310-0316: 2 2 [3 4] 0 0 [0 1] [0 1] 
 nexfile{18,2} = [tserver 'PlexonData Raw' filesep '419' filesep ...
-  '419_170309_0003-aligned.nex'];
+  '419_170309_0003-aligned_sub.nex'];
 % 0310-0316: 3 3 5 3 3 4 [6 7]
 nexfile{19,2} = [tserver 'PlexonData Raw' filesep '458' filesep ...
-  '458_170608_0002-aligned.nex'];
+  '458_170608_0002-aligned_sub.nex'];
 % 0609-0615: 2 2 2 2 2 2 [4 5 6]
 nexfile{20,2} = [tserver 'PlexonData Raw' filesep '459' filesep ...
-  '459_170608_0001-aligned.nex'];
+  '459_170608_0001-aligned_sub.nex'];
 % 0609-0615: 1 1 1 1 1 1 [2 3]
 nexfile{21,2} = [tserver 'PlexonData Raw' filesep '460' filesep ...
-  '460_170608_0000-aligned.nex'];
+  '460_170608_0000-aligned_sub.nex'];
 % 0609-0615: 0 0 0 0 0 0 [0 1]
 
 
@@ -486,22 +486,22 @@ nexfile{15,3} = [tserver 'PlexonData Raw' filesep '416' filesep ...
   '416_170310_0000-aligned.nex'];
 % 0311-0316: 0 [0 1] 2 2 3 [4 5]
 nexfile{16,3} = [tserver 'PlexonData Raw' filesep '417' filesep ...
-  '417_170310_0001-aligned.nex'];
+  '417_170310_0001-aligned_sub.nex'];
 % 0311-0316: 1 2 1 1 2 [2 3]
 nexfile{17,3} = [tserver 'PlexonData Raw' filesep '418' filesep ...
-  '418_170310_0002-aligned.nex'];
+  '418_170310_0002-aligned_sub.nex'];
 % 0311-0316: 2 [3 4] 0 0 [0 1] [0 1] 
 nexfile{18,3} = [tserver 'PlexonData Raw' filesep '419' filesep ...
-  '419_170310_0003-aligned.nex'];
+  '419_170310_0003-aligned_sub.nex'];
 % 0311-0316: 3 5 3 3 4 [6 7]
 nexfile{19,3} = [tserver 'PlexonData Raw' filesep '458' filesep ...
-  '458_170609_0002-aligned.nex'];
+  '458_170609_0002-aligned_sub.nex'];
 % 0610-0615: 2 2 2 2 2 [4 5 6]
 nexfile{20,3} = [tserver 'PlexonData Raw' filesep '459' filesep ...
-  '459_170609_0001-aligned.nex'];
+  '459_170609_0001-aligned_sub.nex'];
 % 0610-0615: 1 1 1 1 1 [2 3]
 nexfile{21,3} = [tserver 'PlexonData Raw' filesep '460' filesep ...
-  '460_170609_0000-aligned.nex'];
+  '460_170609_0000-aligned_sub.nex'];
 % 0610-0615: 0 0 0 0 0 [0 1]
 
 
@@ -532,16 +532,14 @@ nexfile{9,4} = [tserver 'PlexonData Raw' filesep '391' filesep ...
 nexfile{10,4} = [tserver 'PlexonData Raw' filesep '394' filesep ...
   '394_160917_0000-aligned.nex'];
 % 0918-0922: 2 2 3 2 2
-nexfile{11,4} = {[tserver 'PlexonData Raw' filesep '395' filesep ...
-  '395_161130_0001-aligned.nex'];[tserver 'PlexonData Raw' filesep ...
-  '395' filesep '395_161130_0002-aligned.nex']};
+nexfile{11,4} = [tserver 'PlexonData Raw' filesep '395' filesep ...
+  '395_161130_0002-aligned.nex'];
 % 1201-1205: 2 2 1 1 [2 3]
 nexfile{12,4} = [tserver 'PlexonData Raw' filesep '396' filesep ...
   '396_161130_0003-aligned.nex'];
 % 1201-1205: 3 1 2 2 [4 5]
-nexfile{13,4} = {[tserver 'PlexonData Raw' filesep '397' filesep ...
-  '397_161130_0004-aligned.nex'];[tserver 'PlexonData Raw' filesep ...
-  '397' filesep '397_161130_0005-aligned.nex']};
+nexfile{13,4} = [tserver 'PlexonData Raw' filesep '397' filesep ...
+  '397_161130_0005-aligned.nex'];
 % 1201-1205: 4 3 3 3 [6 7]
 nexfile{14,4} = [tserver 'PlexonData Raw' filesep '398' filesep ...
   '398_161130_0000-aligned.nex'];
@@ -550,22 +548,22 @@ nexfile{15,4} = [tserver 'PlexonData Raw' filesep '416' filesep ...
   '416_170311_0000-aligned.nex'];
 % 0312-0316: [0 1] 2 2 3 [4 5]
 nexfile{16,4} = [tserver 'PlexonData Raw' filesep '417' filesep ...
-  '417_170311_0001-aligned.nex'];
+  '417_170311_0001-aligned_sub.nex'];
 % 0312-0316: 2 1 1 2 [2 3]
 nexfile{17,4} = [tserver 'PlexonData Raw' filesep '418' filesep ...
-  '418_170311_0002-aligned.nex'];
+  '418_170311_0002-aligned_sub.nex'];
 % 0312-0316: [3 4] 0 0 [0 1] [0 1] 
 nexfile{18,4} = [tserver 'PlexonData Raw' filesep '419' filesep ...
-  '419_170311_0003-aligned.nex'];
+  '419_170311_0003-aligned_sub.nex'];
 % 0312-0316: 5 3 3 4 [6 7]
 nexfile{19,4} = [tserver 'PlexonData Raw' filesep '458' filesep ...
-  '458_170610_0002-aligned.nex'];
+  '458_170610_0002-aligned_sub.nex'];
 % 0611-0615: 2 2 2 2 [4 5 6]
 nexfile{20,4} = [tserver 'PlexonData Raw' filesep '459' filesep ...
-  '459_170610_0001-aligned.nex'];
+  '459_170610_0001-aligned_sub.nex'];
 % 0611-0615: 1 1 1 1 [2 3]
 nexfile{21,4} = [tserver 'PlexonData Raw' filesep '460' filesep ...
-  '460_170610_0000-aligned.nex'];
+  '460_170610_0000-aligned_sub.nex'];
 % 0611-0615: 0 0 0 0 [0 1]
 
 % Conditioning Day 5
@@ -601,32 +599,30 @@ nexfile{12,5} = [tserver 'PlexonData Raw' filesep '396' filesep ...
 nexfile{13,5} = [tserver 'PlexonData Raw' filesep '397' filesep ...
   '397_161201_0004-aligned.nex'];
 % 1202-1205: 3 3 3 [6 7]
-nexfile{14,5} = {[tserver 'PlexonData Raw' filesep '398' filesep ...
-  '398_161201_0000-aligned.nex'];[tserver 'PlexonData Raw' filesep ...
-  '398' filesep '398_161201_0001-aligned.nex']};
+nexfile{14,5} = [tserver 'PlexonData Raw' filesep '398' filesep ...
+  '398_161201_0001-aligned.nex'];
 % 1202-1205: 0 0 0 [0 1]
 nexfile{15,5} = {[tserver 'PlexonData Raw' filesep '416' filesep ...
-  '416_170312_0000-aligned.nex'];[tserver 'PlexonData Raw' filesep ...
-  '416' filesep '416_170312_0001-aligned.nex']};
+  '416_170312_0000-aligned_sub.nex'];[tserver 'PlexonData Raw' filesep ...
+  '416' filesep '416_170312_0001-aligned_sub.nex']};
 % 0313-0316: 2 2 3 [4 5]
 nexfile{16,5} = [tserver 'PlexonData Raw' filesep '417' filesep ...
-  '417_170312_0002-aligned.nex'];
+  '417_170312_0002-aligned_sub.nex'];
 % 0313-0316: 1 1 2 [2 3]
-nexfile{17,5} = {[tserver 'PlexonData Raw' filesep '418' filesep ...
-  '418_170312_0003-aligned.nex'];[tserver 'PlexonData Raw' filesep ...
-  '418' filesep '418_170312_0004-aligned.nex']};
+nexfile{17,5} = [tserver 'PlexonData Raw' filesep '418' filesep ...
+  '418_170312_0004-aligned_sub.nex'];
 % 0313-0316: [0 0 [0 1] [0 1] 
 nexfile{18,5} = [tserver 'PlexonData Raw' filesep '419' filesep ...
-  '419_170312_0005-aligned.nex'];
+  '419_170312_0005-aligned_sub.nex'];
 % 0313-0316: 3 3 4 [6 7]
 nexfile{19,5} = [tserver 'PlexonData Raw' filesep '458' filesep ...
-  '458_170611_0002-aligned.nex'];
+  '458_170611_0002-aligned_sub.nex'];
 % 0612-0615: 2 2 2 [4 5 6]
 nexfile{20,5} = [tserver 'PlexonData Raw' filesep '459' filesep ...
-  '459_170611_0001-aligned.nex'];
+  '459_170611_0001-aligned_sub.nex'];
 % 0612-0615: 1 1 1 [2 3]
 nexfile{21,5} = [tserver 'PlexonData Raw' filesep '460' filesep ...
-  '460_170611_0000-aligned.nex'];
+  '460_170611_0000-aligned_sub.nex'];
 % 0612-0615: 0 0 0 [0 1]
 
 
@@ -670,25 +666,25 @@ nexfile{14,6} = [tserver 'PlexonData Raw' filesep '398' filesep ...
   '398_161202_0000-aligned.nex'];
 % 1203-1205: 0 0 [0 1]
 nexfile{15,6} = [tserver 'PlexonData Raw' filesep '416' filesep ...
-  '416_170313_0002-aligned.nex'];
+  '416_170313_0002-aligned_sub.nex'];
 % 0314-0316: 2 3 [4 5]
 nexfile{16,6} = [tserver 'PlexonData Raw' filesep '417' filesep ...
-  '417_170313_0001-aligned.nex'];
+  '417_170313_0001-aligned_sub.nex'];
 % 0314-0316: 1 2 [2 3]
 nexfile{17,6} = [tserver 'PlexonData Raw' filesep '418' filesep ...
-  '418_170313_0000-aligned.nex'];
+  '418_170313_0000-aligned_sub.nex'];
 % 0314-0316: 0 [0 1] [0 1] 
 nexfile{18,6} = [tserver 'PlexonData Raw' filesep '419' filesep ...
-  '419_170313_0003-aligned.nex'];
+  '419_170313_0003-aligned_sub.nex'];
 % 0314-0316: 3 4 [6 7]
 nexfile{19,6} = [tserver 'PlexonData Raw' filesep '458' filesep ...
-  '458_170612_0002-aligned.nex'];
+  '458_170612_0002-aligned_sub.nex'];
 % 0613-0615: 2 2 [4 5 6]
 nexfile{20,6} = [tserver 'PlexonData Raw' filesep '459' filesep ...
-  '459_170612_0001-aligned.nex'];
+  '459_170612_0001-aligned_sub.nex'];
 % 0613-0615: 1 1 [2 3]
 nexfile{21,6} = [tserver 'PlexonData Raw' filesep '460' filesep ...
-  '460_170612_0000-aligned.nex'];
+  '460_170612_0000-aligned_sub.nex'];
 % 0613-0615: 0 0 [0 1]
 
 
@@ -731,25 +727,25 @@ nexfile{14,7} = [tserver 'PlexonData Raw' filesep '398' filesep ...
   '398_161203_0000-aligned.nex'];
 % 1204-1205: 0 [0 1]
 nexfile{15,7} = [tserver 'PlexonData Raw' filesep '416' filesep ...
-  '416_170314_0002-aligned.nex'];
+  '416_170314_0002-aligned_sub.nex'];
 % 0315-0316: 3 [4 5]
 nexfile{16,7} = [tserver 'PlexonData Raw' filesep '417' filesep ...
-  '417_170314_0001-aligned.nex'];
+  '417_170314_0001-aligned_sub.nex'];
 % 0315-0316: 2 [2 3]
 nexfile{17,7} = [tserver 'PlexonData Raw' filesep '418' filesep ...
-  '418_170314_0000-aligned.nex'];
+  '418_170314_0000-aligned_sub.nex'];
 % 0315-0316: [0 1] [0 1] 
 nexfile{18,7} = [tserver 'PlexonData Raw' filesep '419' filesep ...
-  '419_170314_0003-aligned.nex'];
+  '419_170314_0003-aligned_sub.nex'];
 % 0315-0316: 4 [6 7]
 nexfile{19,7} = [tserver 'PlexonData Raw' filesep '458' filesep ...
-  '458_170613_0002-aligned.nex'];
+  '458_170613_0002-aligned_sub.nex'];
 % 0614-0615: 2 [4 5 6]
 nexfile{20,7} = [tserver 'PlexonData Raw' filesep '459' filesep ...
-  '459_170613_0001-aligned.nex'];
+  '459_170613_0001-aligned_sub.nex'];
 % 0614-0615: 1 [2 3]
 nexfile{21,7} = [tserver 'PlexonData Raw' filesep '460' filesep ...
-  '460_170613_0000-aligned.nex'];
+  '460_170613_0000-aligned_sub.nex'];
 % 0614-0615: 0 [0 1]
 
 
@@ -789,26 +785,25 @@ nexfile{14,8} = [tserver 'PlexonData Raw' filesep '398' filesep ...
   '398_161204_0000-aligned.nex'];
 % 1205: [0 1]
 nexfile{15,8} = [tserver 'PlexonData Raw' filesep '416' filesep ...
-  '416_170315_0003-aligned.nex'];
+  '416_170315_0003-aligned_sub.nex'];
 % 0316: [4 5]
 nexfile{16,8} = [tserver 'PlexonData Raw' filesep '417' filesep ...
-  '417_170315_0002-aligned.nex'];
+  '417_170315_0002-aligned_sub.nex'];
 % 0316: [2 3]
-nexfile{17,8} = {[tserver 'PlexonData Raw' filesep '418' filesep ...
-  '418_170315_0000-aligned.nex'];[tserver 'PlexonData Raw' filesep ...
-  '418' filesep '418_170315_0001-aligned.nex']};
+nexfile{17,8} = [tserver 'PlexonData Raw' filesep '418' filesep ...
+  '418_170315_0001-aligned_sub.nex']};
 % 0316: [0 1] 
 nexfile{18,8} = [tserver 'PlexonData Raw' filesep '419' filesep ...
-  '419_170315_0004-aligned.nex'];
+  '419_170315_0004-aligned_sub.nex'];
 % 0316: [6 7]
 nexfile{19,8} = [tserver 'PlexonData Raw' filesep '458' filesep ...
-  '458_170614_0002-aligned.nex'];
+  '458_170614_0002-aligned_sub.nex'];
 % 0615: [4 5 6]
 nexfile{20,8} = [tserver 'PlexonData Raw' filesep '459' filesep ...
-  '459_170614_0001-aligned.nex'];
+  '459_170614_0001-aligned_sub.nex'];
 % 0615: [2 3]
 nexfile{21,8} = [tserver 'PlexonData Raw' filesep '460' filesep ...
-  '460_170614_0000-aligned.nex'];
+  '460_170614_0000-aligned_sub.nex'];
 % 0615: [0 1]
 
 % Extinction Day 2
@@ -841,20 +836,20 @@ nexfile{13,8} = [tserver 'PlexonData Raw' filesep '397' filesep ...
 nexfile{14,8} = [tserver 'PlexonData Raw' filesep '398' filesep ...
   '398_161205_0000-aligned.nex'];
 nexfile{15,8} = [tserver 'PlexonData Raw' filesep '416' filesep ...
-  '416_170316_0004-aligned.nex'];
+  '416_170316_0004-aligned_sub.nex'];
 nexfile{16,8} = [tserver 'PlexonData Raw' filesep '417' filesep ...
-  '417_170316_0002-aligned.nex'];
+  '417_170316_0002-aligned_sub.nex'];
 nexfile{17,8} = [tserver 'PlexonData Raw' filesep '418' filesep ...
-  '418_170316_0000-aligned.nex'];
+  '418_170316_0000-aligned_sub.nex'];
 nexfile{18,8} = [tserver 'PlexonData Raw' filesep '419' filesep ...
-  '419_170316_0006-aligned.nex'];
+  '419_170316_0006-aligned_sub.nex'];
 nexfile{19,8} = {[tserver 'PlexonData Raw' filesep '458' filesep ...
-  '458_170615_0004-aligned.nex'];[tserver 'PlexonData Raw' filesep '458' filesep ...
-  '458_170615_0005-aligned.nex']};
+  '458_170615_0004-aligned_sub.nex'];[tserver 'PlexonData Raw' filesep '458' filesep ...
+  '458_170615_0005-aligned_sub.nex']};
 nexfile{20,8} = [tserver 'PlexonData Raw' filesep '459' filesep ...
-  '459_170615_0002-aligned.nex'];
+  '459_170615_0002-aligned_sub.nex'];
 nexfile{21,8} = [tserver 'PlexonData Raw' filesep '460' filesep ...
-  '460_170615_0000-aligned.nex'];
+  '460_170615_0000-aligned_sub.nex'];
 
 
 clear r p chBLA chNAc TLT BLnexfile 
