@@ -2,7 +2,8 @@
 % into 1 dataset per rat, using new trialfun_TEM.m and supporting a cell
 % array of strings for multiple filenames within one phase (to avoid merged
 % NEX files, which are hard to read correctly).
-
+clear all
+clc
 info_VPA_RC   % load all background info (filenames, etc)
 %#ok<*SAGROW> many variables seem to grow when they're preallocated here
 
@@ -11,7 +12,7 @@ info_VPA_RC   % load all background info (filenames, etc)
 for r = 1:size(ratT,1)
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
-  outputfile{2} = [datafolder filesep 'ReAnalysis' filesep 'RawLFPTrialData_' ...
+  outputfile{2} = [datafolder filesep 'FullDataset' filesep 'RawLFPTrialData_' ...
     int2str(ratT.ratnums(r)) 'Merged.mat'];
   
   if exist(outputfile{2},'file')
@@ -29,7 +30,7 @@ for r = 1:size(ratT,1)
           
           % Raw LFP data divided into long, non-overlapping tone-triggered
           % trials, only NaNs removed
-          outputfile{1} = [datafolder filesep 'ReAnalysis' filesep 'RawLFPTrialData_' ...
+          outputfile{1} = [datafolder filesep 'FullDataset' filesep 'RawLFPTrialData_' ...
             int2str(ratT.ratnums(r)) phases{p} num2str(fn) '.mat'];
           
           %% load file if it exists
