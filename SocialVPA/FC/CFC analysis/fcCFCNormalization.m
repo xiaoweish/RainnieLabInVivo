@@ -6,8 +6,13 @@ close all; clearvars; clc;  % clean slate
 
 info_VPA_RC                 % load all background info (filenames, etc)
 
-plt = 'y';                  % plot CFC
+plt = 'n';                  % plot CFC
 
+%% preallocate space
+crossKLMI2DivNorm = cell(height(ratT),1);
+crossKLMI2SubNorm = cell(height(ratT),1);
+
+outputfile = [datafolder 'FC' filesep 'crossKLMI2dNormalized.mat'];
 %% load files
 for ir = 1:size(ratT,1)
     
@@ -101,7 +106,8 @@ for ir = 1:size(ratT,1)
         end
     end
     
-    
+    crossKLMI2DivNorm{ir,1} = MI2dDivideNorm;
+    crossKLMI2DivNorm{ir,1} = MI2dSubtractNorm;
     %% calculate cmax and cmin
     cmaxSub = -100; % an impossible value for MI to start with
     cminSub = 100; % an impossible value for MI to start with
@@ -122,85 +128,88 @@ for ir = 1:size(ratT,1)
         end
     end
     
-    
     %% plot the result
-    for pr = 1:2 % each phase modulating region
-        if pr == 1
-            prlabel = 'NAc';
-        else
-            prlabel = 'BLA';
-        end
-        
-        for ar = 1:2 % each amp modulated region
-            if ar == 1
-                arlabel = 'NAc';
+    if plt == 'y'
+        for pr = 1:2 % each phase modulating region
+            if pr == 1
+                prlabel = 'NAc';
             else
-                arlabel = 'BLA';
+                prlabel = 'BLA';
             end
             
-            figure(2*(ar-1)+pr);
-            set(gcf,'WindowStyle','docked');
-            
-            for iDay = 1:numel(abbr)
-                %% plot KL-MI normalized by substraction
-                subplot(3,3,iDay)
-                imagesc(foi_phase, foi_amp, MI2dSubtractNorm{iDay}{pr,ar});
-                axis xy;
-                set(gca, 'FontName', 'Arial', 'FontSize', 8);
-                xlabel('Phase Frequency (Hz)');
-                ylabel('Envelope Frequency (Hz)');
-                title([ 'D' int2str(iDay)]);
-                caxis([-cmaxSub cmaxSub]);
-                %                     pos = get(gca,'position');
-                %                     pos(3)= 0.23;
-                %                     set(gca,'Position',pos)
-                
-                colormap(jet);
-                if iDay == 9
-                    colorbar
-                    cb = get(colorbar,'Position');
-                    cb(3) = 0.01;
-                    set(colorbar,'Position',cb)
+            for ar = 1:2 % each amp modulated region
+                if ar == 1
+                    arlabel = 'NAc';
+                else
+                    arlabel = 'BLA';
                 end
-            end
-            suptitle({['Rat #' num2str(ratT.ratnums(ir)) ', ' ...
-                prlabel ' phase modulating ' ...
-                arlabel ' amplitude KL-modulation index'], ...
-                'normalized by substarction to pretone'})
-            saveas(gcf,[figurefolder 'KL_MI2d_SubNor'...
-                num2str(ratT.ratnums(ir)) '_' prlabel 'PhaseMod' ...
-                arlabel 'Amp.png'])
-            
-            %% plot KL-MI normalized by division
-            
-            figure(2*(ar-1)+pr+4);
-            for iDay = 1:numel(abbr)
-                subplot(3,3,iDay)
-                imagesc(foi_phase, foi_amp, MI2dDivideNorm{iDay}{pr,ar});
-                axis xy;
-                set(gca, 'FontName', 'Arial', 'FontSize', 11);
-                xlabel('Phase Frequency (Hz)');
-                ylabel('Envelope Frequency (Hz)');
-                title([ 'D' int2str(iDay)]);
-                caxis([0 cmaxDev]);
-                colormap(jet);
                 
-                if iDay == 9
-                    colorbar
-                    cb = get(colorbar,'Position');
-                    cb(3) = 0.01;
-                    set(colorbar,'Position',cb)
+                figure(2*(ar-1)+pr);
+                set(gcf,'WindowStyle','docked');
+                
+                for iDay = 1:numel(abbr)
+                    %% plot KL-MI normalized by substraction
+                    subplot(3,3,iDay)
+                    imagesc(foi_phase, foi_amp, MI2dSubtractNorm{iDay}{pr,ar});
+                    axis xy;
+                    set(gca, 'FontName', 'Arial', 'FontSize', 8);
+                    xlabel('Phase Frequency (Hz)');
+                    ylabel('Envelope Frequency (Hz)');
+                    title([ 'D' int2str(iDay)]);
+                    caxis([-cmaxSub cmaxSub]);
+                    %                     pos = get(gca,'position');
+                    %                     pos(3)= 0.23;
+                    %                     set(gca,'Position',pos)
+                    
+                    colormap(jet);
+                    if iDay == 9
+                        colorbar
+                        cb = get(colorbar,'Position');
+                        cb(3) = 0.01;
+                        set(colorbar,'Position',cb)
+                    end
                 end
+                suptitle({['Rat #' num2str(ratT.ratnums(ir)) ', ' ...
+                    prlabel ' phase modulating ' ...
+                    arlabel ' amplitude KL-modulation index'], ...
+                    'normalized by substarction to pretone'})
+                saveas(gcf,[figurefolder 'KL_MI2d_SubNor'...
+                    num2str(ratT.ratnums(ir)) '_' prlabel 'PhaseMod' ...
+                    arlabel 'Amp.png'])
+                
+                %% plot KL-MI normalized by division
+                
+                figure(2*(ar-1)+pr+4);
+                for iDay = 1:numel(abbr)
+                    subplot(3,3,iDay)
+                    imagesc(foi_phase, foi_amp, MI2dDivideNorm{iDay}{pr,ar});
+                    axis xy;
+                    set(gca, 'FontName', 'Arial', 'FontSize', 11);
+                    xlabel('Phase Frequency (Hz)');
+                    ylabel('Envelope Frequency (Hz)');
+                    title([ 'D' int2str(iDay)]);
+                    caxis([0 cmaxDev]);
+                    colormap(jet);
+                    
+                    if iDay == 9
+                        colorbar
+                        cb = get(colorbar,'Position');
+                        cb(3) = 0.01;
+                        set(colorbar,'Position',cb)
+                    end
+                end
+                
+                set(gcf,'WindowStyle','docked');
+                suptitle({['Rat #' num2str(ratT.ratnums(ir)) ', ' ...
+                    prlabel ' phase modulating ' ...
+                    arlabel ' amplitude KL-modulation index'], ...
+                    'normalized by division to pretone'})
+                saveas(gcf,[figurefolder 'KL_MI2d_DivNor'...
+                    num2str(ratT.ratnums(ir)) '_' prlabel 'PhaseMod' ...
+                    arlabel 'Amp.png'])
             end
-            
-            set(gcf,'WindowStyle','docked');
-            suptitle({['Rat #' num2str(ratT.ratnums(ir)) ', ' ...
-                prlabel ' phase modulating ' ...
-                arlabel ' amplitude KL-modulation index'], ...
-                'normalized by division to pretone'})
-            saveas(gcf,[figurefolder 'KL_MI2d_DivNor'...
-                num2str(ratT.ratnums(ir)) '_' prlabel 'PhaseMod' ...
-                arlabel 'Amp.png'])
         end
     end
 end
+
+save(outputfile,'crossKLMI2DivNorm','crossKLMI2DivNorm')
