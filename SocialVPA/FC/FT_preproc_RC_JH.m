@@ -38,7 +38,7 @@ for r = 1:size(ratT,1)
           if ~exist(outputfile{1},'file')
             disp('starting from scratch');
             bestfile = 0;
-            clearvars data
+%             clearvars data
           else
             disp(['loading file ' outputfile{1}]);
             load(outputfile{1});
@@ -64,7 +64,7 @@ for r = 1:size(ratT,1)
               cfg.trialdef.eventTS      = toneTS{r,p};
             end
             
-            cfg.trialdef.minsep         = 20;   % all in seconds
+            cfg.trialdef.minsep         = 1;   % all in seconds
             cfg.trialdef.prestim        = 9; %change to 12
             cfg.trialdef.poststim       = 15; %change to 18
             cfg.trialdef.expandtrials   = true;
@@ -73,14 +73,14 @@ for r = 1:size(ratT,1)
             
             %% load continuous LFP data, all channels
             
-            cfg.channel     = 'AD*';
+            cfg.channel     = preprocChan{r};
             
             data = ft_preprocessing(cfg);
             
             %% add elec positions
-            elecfile = [configfolder 'elec_' MWA '_' ratT.side{r} '.mat'];
-            load(elecfile);
-            data.elec = elec;
+%             elecfile = [configfolder 'elec_' MWA '_' ratT.side{r} '.mat'];
+%             load(elecfile);
+%             data.elec = elec;
             
             %% mark NaNs as artifacts
             
