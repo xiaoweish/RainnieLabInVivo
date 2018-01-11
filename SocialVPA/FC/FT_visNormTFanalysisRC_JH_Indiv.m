@@ -4,14 +4,14 @@ close all; clearvars; clc;    % clean slate
 
 info_VPA_RC                    % load all background info (filenames, etc)
 
-foi       = 1.20.^(-1:28);   % freqs from 1-103 Hz progressing up by 20% each
+foi = 1.20.^(-1:28);   % freqs from 1-103 Hz progressing up by 20% each
 toi = -6:0.5:12;  % all tones + before & after times
 plt = true;                  % if plots are desired for each tone and rat
 errcnt = 0;                   % error count
 errloc = [];                  % error location (r,p,t)
 
-bk2cal = [1,2,3,4,5,6,7,8,9,10,11,12,19,20,21,22,23,24,25,26,27];
-bk2calD = [1,1,1,2,2,2,3,3,3,4,4,4,7,7,7,8,8,8,9,9,9];
+% bk2cal = [1,2,3,4,5,6,7,8,9,10,11,12,19,20,21,22,23,24,25,26,27];
+% bk2calD = [1,1,1,2,2,2,3,3,3,4,4,4,7,7,7,8,8,8,9,9,9];
 
 %% use try-catch when running unsupervised batches
 
@@ -229,48 +229,48 @@ for g = 1:size(treatment,1)
                         end
                     end
                     
-                    %% display baseline normalized spectrograms & coherograms
-                    
-                    for target = 1:3
-                        cfg                 = [];
-                        cfg.zlim            = 'maxabs';
-                        
-                        if target == 1
-                            cfg.parameter       = 'powspctrm';
-                            cfg.channel         = ratT.chNAc{r};
-                        elseif target == 2
-                            cfg.parameter       = 'powspctrm';
-                            cfg.channel         = ratT.chBLA{r};
-                        else
-                            cfg.parameter       = 'coherence';
-                            cfg.channel         = ratT.chNAc{r};
-                            cfg.refchannel      = ratT.chBLA{r};
-                        end
-                        
-                        if ~strcmp('none',cfg.channel) && ...
-                                (~isfield(cfg,'refchannel') || ~strcmp('none',cfg.refchannel))
-                            figure(target+3);  clf;
-                            ft_singleplotTFR(cfg, BLnormfreq);
-                            colormap(jet);
-                            xlabel('Time from Tone Onset (seconds)');
-                            ylabel('Frequency (Hz)');
-                            if target < 3
-                                title([treatment{g} 'Rat ' ...
-                                    int2str(gr) ...
-                                    blocks{bk2cal(b)} ', ' ...
-                                    regions{target} cfg.channel ' Power(dB change from baseline) ']);
-                                print([figurefolder treatment{g}...
-                                    int2str(gr) ...
-                                    blocks{bk2cal(b)} '_BLnormSpectrogram_'...
-                                    regions{target} cfg.channel],'-dpng');
-                            else
-                                title([treatment{g} 'Rat ' int2str(gr) ...
-                                    blocks{bk2cal(b)} cfg.channel ', Coherence']);
-                                print([figurefolder treatment{g} int2str(gr) ...
-                                    blocks{bk2cal(b)} cfg.channel '_Coherogram (change from baseline)'],'-dpng');
-                            end
-                        end
-                    end
+%                     %% display baseline normalized spectrograms & coherograms
+%                     
+%                     for target = 1:3
+%                         cfg                 = [];
+%                         cfg.zlim            = 'maxabs';
+%                         
+%                         if target == 1
+%                             cfg.parameter       = 'powspctrm';
+%                             cfg.channel         = ratT.chNAc{r};
+%                         elseif target == 2
+%                             cfg.parameter       = 'powspctrm';
+%                             cfg.channel         = ratT.chBLA{r};
+%                         else
+%                             cfg.parameter       = 'coherence';
+%                             cfg.channel         = ratT.chNAc{r};
+%                             cfg.refchannel      = ratT.chBLA{r};
+%                         end
+%                         
+%                         if ~strcmp('none',cfg.channel) && ...
+%                                 (~isfield(cfg,'refchannel') || ~strcmp('none',cfg.refchannel))
+%                             figure(target+3);  clf;
+%                             ft_singleplotTFR(cfg, BLnormfreq);
+%                             colormap(jet);
+%                             xlabel('Time from Tone Onset (seconds)');
+%                             ylabel('Frequency (Hz)');
+%                             if target < 3
+%                                 title([treatment{g} 'Rat ' ...
+%                                     int2str(gr) ...
+%                                     blocks{bk2cal(b)} ', ' ...
+%                                     regions{target} cfg.channel ' Power(dB change from baseline) ']);
+%                                 print([figurefolder treatment{g}...
+%                                     int2str(gr) ...
+%                                     blocks{bk2cal(b)} '_BLnormSpectrogram_'...
+%                                     regions{target} cfg.channel],'-dpng');
+%                             else
+%                                 title([treatment{g} 'Rat ' int2str(gr) ...
+%                                     blocks{bk2cal(b)} cfg.channel ', Coherence']);
+%                                 print([figurefolder treatment{g} int2str(gr) ...
+%                                     blocks{bk2cal(b)} cfg.channel '_Coherogram (change from baseline)'],'-dpng');
+%                             end
+%                         end
+%                     end
                     
                     
                     %% display pre-tone normalized spectrograms & coherograms

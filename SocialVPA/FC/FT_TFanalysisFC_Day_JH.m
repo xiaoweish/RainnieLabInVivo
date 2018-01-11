@@ -21,21 +21,21 @@ day = 1:9;
 for r = 1:size(ratT,1)
     % Tone-triggered trials with artifacts removed (except for fake
     % tone on/off artifacts).  Best for spectrograms & coherograms.
-    inputfile = [datafolder 'FC' filesep 'fcLFPTrialData_extended' ...
-    int2str(ratT.ratnums(r)) '.mat'];
+    inputfile = [datafolder 'FullData' filesep 'FC' filesep 'CleanLFPTrialData_' ...
+    int2str(ratT.ratnums(r)) 'Merged.mat'];
 
 
     %% load data
     
     load(inputfile);
     
-    for b = 9
+    parfor b = 1:numel(day)
         
         
         
         % Each tone will have its own output file.  Checking here for one
         % of the last tones.
-        outputfile = [datafolder 'FC' filesep 'SpecCoherograms_' ...
+        outputfile = [datafolder 'FullData' filesep 'FC' filesep 'SpecCoherograms_' ...
             int2str(ratT.ratnums(r)) '-4to12_linScale_D' int2str(day(b)) '.mat'];
         
         %% check existing data

@@ -120,7 +120,7 @@ preprocChan{11} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';...
 preprocChan{13} = {'AD01';'AD02';'AD03';'AD04';'AD05';'AD06';'AD07';...
     'AD08';'AD09';'AD10';'AD12';'AD13';'AD14';'AD15';'AD16';'AD17';...
     'AD18';'AD19';'AD21';'AD23';'AD24';'AD25';...
-    'AD27';'AD28';'AD29';'AD30';'AD31';'AD32'};
+    'AD27';'AD28';'AD29';'AD30';'AD31'};
 preprocChan{17} = {'AD01';'AD03';'AD04';'AD05';'AD06';'AD07';...
     'AD08';'AD09';'AD10';'AD12';'AD13';'AD14';'AD15';'AD16';'AD17';...
     'AD18';'AD19';'AD21';'AD22';'AD23';'AD24';'AD25';'AD26';...
@@ -132,27 +132,99 @@ preprocChan{20} = {'AD01';'AD02';'AD03';'AD05';'AD06';'AD07';...
 
 chNAc = cell(numel(ratnums),1);    % best channel to use for CFC
 chBLA = cell(numel(ratnums),1);     % best channel to use for CFC
+chNAcsh = cell(numel(ratnums),1);     % best channel to use for CFC
+chHipp = cell(numel(ratnums),1);     % best channel to use for CFC
+% chNAc{1} = 'AD02';
+% chNAc{2} = 'AD13';
+% chNAc{3} = 'AD12';
+% chNAc{4} = 'AD07';
+% chNAc{5} = 'AD06';
+% chNAc{6} = 'AD13';
+% chNAc{7} = 'AD12';
+% chNAc{8} = 'AD07';
+% 
+% chBLA{1} = 'AD12';
+% chBLA{2} = 'AD05';
+% chBLA{3} = 'AD02';
+% chBLA{4} = 'AD13';
+% chBLA{5} = 'AD10';
+% chBLA{6} = 'AD05';
+% chBLA{7} = 'AD05';
+% chBLA{8} = 'AD15';
 
-chNAc{1} = 'AD02';
-chNAc{2} = 'AD13';
-chNAc{3} = 'AD12';
-chNAc{4} = 'AD07';
-chNAc{5} = 'AD06';
+chNAc{1} = 'AD05';
+chNAc{2} = 'AD10';
+chNAc{3} = 'AD13';
+chNAc{4} = 'AD02';
+chNAc{5} = 'AD01';
 chNAc{6} = 'AD13';
-chNAc{7} = 'AD12';
-chNAc{8} = 'AD07';
+chNAc{7} = 'AD13';
+chNAc{8} = 'AD05';
+chNAc{9} = 'AD21';
+chNAc{10} = 'AD05';
+chNAc{11} = 'AD21';
+chNAc{12} = 'AD14';
+chNAc{13} = 'AD03';
+chNAc{14} = 'AD21';
+chNAc{15} = 'AD21';
+chNAc{16} = 'AD21';
+chNAc{17} = 'AD05';
+chNAc{18} = 'AD05';
+chNAc{19} = 'AD18';
+chNAc{20} = 'AD21';
+chNAc{21} = 'AD05';
 
-chBLA{1} = 'AD12';
-chBLA{2} = 'AD05';
-chBLA{3} = 'AD02';
-chBLA{4} = 'AD13';
-chBLA{5} = 'AD10';
+chBLA{1} = 'AD13';
+chBLA{2} = 'AD02';
+chBLA{3} = 'AD05';
+chBLA{4} = 'AD10';
+chBLA{5} = 'AD13';
 chBLA{6} = 'AD05';
 chBLA{7} = 'AD05';
-chBLA{8} = 'AD15';
+chBLA{8} = 'AD13';
+chBLA{9} = 'AD04';
+chBLA{10} = 'AD29';
+chBLA{11} = 'AD06';
+chBLA{12} = 'AD24';
+chBLA{13} = 'AD24';
+chBLA{14} = 'AD04';
+chBLA{15} = 'AD08';
+chBLA{16} = 'AD11';
+chBLA{17} = 'AD22';
+chBLA{18} = 'AD24';
+chBLA{19} = 'AD08';
+chBLA{20} = 'AD08';
+chBLA{21} = 'AD24';
+
+chHipp{9} = 'AD14';
+chHipp{10} = 'AD21';
+chHipp{11} = 'AD14';
+chHipp{12} = 'AD30';
+chHipp{13} = 'AD19';
+chHipp{14} = 'AD05';
+chHipp{15} = 'AD14';
+chHipp{16} = 'AD05';
+chHipp{17} = 'AD23';
+chHipp{18} = 'AD28';
+chHipp{19} = 'AD05';
+chHipp{20} = 'AD14';
+chHipp{21} = 'AD21';
+
+chNAcsh{10} = 'AD01';
+chNAcsh{11} = 'AD23';
+chNAcsh{12} = 'AD11';
+chNAcsh{13} = 'AD07';
+chNAcsh{14} = 'AD20';
+chNAcsh{15} = 'AD20';
+chNAcsh{16} = 'AD20';
+chNAcsh{17} = 'AD01';
+chNAcsh{18} = 'AD16';
+chNAcsh{19} = 'AD26';
+chNAcsh{20} = 'AD20';
+chNAcsh{21} = 'AD10';
 
 finalch = false([numel(ratnums),1]);
-ratT = table(ratnums, excluded, side, chNAc, chBLA, finalch, groups);
+ratT = table(ratnums, excluded, side, chNAc, chBLA,chNAcsh,chHipp, finalch, groups);
 
 VPAInd = false(size(groups));
 SALInd = false(size(groups));
@@ -257,23 +329,6 @@ BLtoneTS{6} = 236000;
 BLtoneTS{7} = 12000;
 BLtoneTS{8} = 28000;
 
-chNAc{1} = 'AD02';
-chNAc{2} = 'AD13';
-chNAc{3} = 'AD12';
-chNAc{4} = 'AD07';
-chNAc{5} = 'AD06';
-chNAc{6} = 'AD13';
-chNAc{7} = 'AD12';
-chNAc{8} = 'AD07';
-
-chBLA{1} = 'AD12';
-chBLA{2} = 'AD05';
-chBLA{3} = 'AD02';
-chBLA{4} = 'AD13';
-chBLA{5} = 'AD10';
-chBLA{6} = 'AD05';
-chBLA{7} = 'AD05';
-chBLA{8} = 'AD12';
 
 %% channels to use for each rat, defaults to 'AD*' if empty
 goodchs{1} = {'AD*'};
@@ -378,7 +433,7 @@ nexfile{6,1} = [tserver 'PlexonData Raw' filesep '378' filesep ...
 nexfile{7,1} = [tserver 'PlexonData Raw' filesep '379' filesep ...
   '379_160707_0002-aligned_TSm.nex'];
 nexfile{8,1} = [tserver 'PlexonData Raw' filesep '380' filesep ...
-  '380_160707_0003-aligned.nex'];
+  '380_160707_4-aligned.nex'];
 nexfile{9,1} = [tserver 'PlexonData Raw' filesep '391' filesep ...
   '391_160914_0000-aligned.nex']; 
 % 0915-0922: 0 0 0 0 0 0 0
@@ -404,7 +459,7 @@ nexfile{16,1} = [tserver 'PlexonData Raw' filesep '417' filesep ...
   '417_170308_0001-aligned_sub.nex'];
 % 0309-0316: 1 0 1 2 1 1 2 [2 3]
 nexfile{17,1} = [tserver 'PlexonData Raw' filesep '418' filesep ...
-  '418_170308_0002-aligned_sub.nex'];
+  '418_170308_0002-aligned.nex'];
 % 0309-0316: 2 2 2 [3 4] 0 0 [0 1] [0 1] 
 nexfile{18,1} = [tserver 'PlexonData Raw' filesep '419' filesep ...
   '419_170308_0003-aligned_sub.nex'];
@@ -520,7 +575,7 @@ nexfile{15,3} = [tserver 'PlexonData Raw' filesep '416' filesep ...
   '416_170310_0000-aligned.nex'];
 % 0311-0316: 0 [0 1] 2 2 3 [4 5]
 nexfile{16,3} = [tserver 'PlexonData Raw' filesep '417' filesep ...
-  '417_170310_0001-aligned_sub.nex'];
+  '417_170310_0000-aligned_sub.nex'];
 % 0311-0316: 1 2 1 1 2 [2 3]
 nexfile{17,3} = [tserver 'PlexonData Raw' filesep '418' filesep ...
   '418_170310_0002-aligned_sub.nex'];
@@ -637,7 +692,7 @@ nexfile{14,5} = [tserver 'PlexonData Raw' filesep '398' filesep ...
   '398_161201_0001-aligned.nex'];
 % 1202-1205: 0 0 0 [0 1]
 nexfile{15,5} = {[tserver 'PlexonData Raw' filesep '416' filesep ...
-  '416_170312_0000-aligned_sub.nex'];[tserver 'PlexonData Raw' filesep ...
+  '416_170312_0000-aligned.nex'];[tserver 'PlexonData Raw' filesep ...
   '416' filesep '416_170312_0001-aligned_sub.nex']};
 % 0313-0316: 2 2 3 [4 5]
 nexfile{16,5} = [tserver 'PlexonData Raw' filesep '417' filesep ...

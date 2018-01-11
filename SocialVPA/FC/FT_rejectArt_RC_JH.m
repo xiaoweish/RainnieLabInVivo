@@ -15,20 +15,23 @@ totaldur = NaN(16,size(ratT,1));
 z = NaN(16,size(ratT,1));
 next = 1;   % figure #
 
-for r = 1:size(ratT,1)
+for r = 9
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
-inputfile = [datafolder filesep 'FullData' filesep 'RawLFPTrialData_' ...
-    int2str(ratT.ratnums(r)) 'Merged.mat'];
-  
+% inputfile = [datafolder filesep 'FullData' filesep 'RawLFPTrialData_' ...
+%     int2str(ratT.ratnums(r)) 'Merged.mat'];
+  inputfile = [datafolder filesep 'FullData' filesep ...
+      'RawLFPTrialData_391ConditioningDay11.mat'];
   %   % merged LFPs with dead channels & clipping artifacts removed
   %   outputfile{1} = [datafolder 'noClipLFPTrialData_' ...
   %     int2str(ratT.ratnums(r)) 'Merged.mat'];
   %
   % merged LFPs with dead channels, large & clipping artifacts removed
-  outputfile = [datafolder 'FullData' filesep 'FC' filesep 'CleanLFPTrialData_' ...
-    int2str(ratT.ratnums(r)) 'Merged.mat'];
-  
+%   outputfile = [datafolder 'FullData'  filesep 'CleanLFPTrialData_' ...
+%     int2str(ratT.ratnums(r)) 'Merged.mat'];
+  outputfile = [datafolder filesep 'FullData' filesep ...
+      'CleanLFPTrialData_391ConditioningDay11.mat'];
+  %filesep 'FC'
   if ~exist(outputfile,'file')
     %       if ~exist(outputfile{1},'file')
     %% check for input data

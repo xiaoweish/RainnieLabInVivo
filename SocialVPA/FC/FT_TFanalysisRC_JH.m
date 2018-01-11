@@ -11,7 +11,7 @@ for f = find(tapsmofrq < 0.5)   % don't care about narrower bands than this
 end
 t_ftimwin = 2./tapsmofrq;         % for 3 tapers (K=3), T=2/W
 toi = -6:min(t_ftimwin)/2:12;    % time windows overlap by at least 50%
-errcnt = 0;                       % error count
+errcnt = 0;                       % erro r count
 errloc = [];                      % error location (r,p,t)
 bk2cal = 1:27;
 bk2calD = [1,1,1,2,2,2,3,3,3,4,4,4,5,5,5,6,6,6,7,7,7,8,8,8,9,9,9];
@@ -21,22 +21,22 @@ bk2calD = [1,1,1,2,2,2,3,3,3,4,4,4,5,5,5,6,6,6,7,7,7,8,8,8,9,9,9];
 for r = 1:size(ratT,1)
     % Tone-triggered trials with artifacts removed (except for fake
     % tone on/off artifacts).  Best for spectrograms & coherograms.
-    inputfile = [datafolder 'FC' filesep 'fcLFPTrialData_extended' ...
-    int2str(ratT.ratnums(r)) '.mat'];
+    inputfile = [datafolder 'FullData' filesep 'FC' filesep 'CleanLFPTrialData_' ...
+    int2str(ratT.ratnums(r)) 'Merged.mat'];
 
 
     %% load data
     
     load(inputfile);
     
-    parfor b = 1:numel(bk2cal)
+    for b = 1:numel(bk2cal)
         
         
         
         % Each tone will have its own output file.  Checking here for one
         % of the last tones.
-        outputfile = [datafolder 'FC' filesep 'SpecCoherograms_' ...
-            int2str(ratT.ratnums(r)) '_' int2str(bk2cal(b)) 'of27_ext.mat'];
+        outputfile = [datafolder 'FullData' filesep 'FC' filesep 'SpecCoherograms_' ...
+            int2str(ratT.ratnums(r)) '_' int2str(bk2cal(b)) 'of27.mat'];
         
         %% check existing data
         
