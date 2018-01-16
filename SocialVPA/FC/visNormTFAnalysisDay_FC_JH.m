@@ -50,3 +50,6 @@ for ii = 1:size(ratT,1)
         end
     end
 end
+
+save(outputfile, 'NAcPowAllBL','BLAPowAllBL','CohAllBL' ...
+    ,'NAcPowAllNorm','BLAPowAllNorm','CohAllNorm')
