@@ -53,3 +53,13 @@ end
 
 save(outputfile, 'NAcPowAllBL','BLAPowAllBL','CohAllBL' ...
     ,'NAcPowAllNorm','BLAPowAllNorm','CohAllNorm')
+
+NAcBLAvg = squeeze(nanmean(NAcPowAllBL,1));
+imagesc(NAcBLAvg(:,1:20))
+
+BLABLAvg = squeeze(nanmean(BLAPowAllBL,1));
+imagesc(BLABLAvg(:,1:20))
+
+CohBLAvg = squeeze(nanmean(CohAllBL,1));
+imagesc(CohBLAvg(:,1:20)')
+axis xy
