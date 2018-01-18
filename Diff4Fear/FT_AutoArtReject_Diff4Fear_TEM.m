@@ -7,7 +7,6 @@ info_diff4fear  % load all background info (filenames, etc)
 
 % chcolor = lines(numel([lftchs; rtchs]));
 nancnt = cell(size(ratT,1), 1);   % restructure to rat-cells with ch x trl matrices
-zthresh = 15;
 
 %% full loop
 
@@ -20,17 +19,16 @@ for r = 1:size(ratT,1)
   % Clean LFP data with individual channel artifacts replaced with NaNs,
   % remerged to include all channels
   outputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-    'AllClean_z' num2str(zthresh) '_LFPTrialData_' ...
-    num2str(ratT.ratnums(r)) 'Merged.mat'];
+    'AllCleanLFPTrialData_' num2str(ratT.ratnums(r)) 'Merged.mat'];
   
 %   next = 1;   % overwrite figures from previous rat
   
   %% check for output file
-  if exist(outputfile,'file')
-    warning(['Skipping rat #' num2str(ratT.ratnums(r)) ' because ' ...
-      outputfile ' already exists.'])
-    continue
-  end
+%   if exist(outputfile,'file')
+%     warning(['Skipping rat #' num2str(ratT.ratnums(r)) ' because ' ...
+%       outputfile ' already exists.'])
+%     continue
+%   end
 
   %% check for input data
   
@@ -77,7 +75,7 @@ for r = 1:size(ratT,1)
     
     cfg                                 = [];
     cfg.artfctdef.zvalue.channel        = 'AD*';
-    cfg.artfctdef.zvalue.cutoff         = zthresh*stdratio;   % converts zthresh based on total variance to one based on cleanest trial's variance
+    cfg.artfctdef.zvalue.cutoff         = 10*stdratio;   % converts z-score of 10 based on total variance to one based on cleanest trial's variance
     cfg.artfctdef.zvalue.trlpadding     = 0;
     cfg.artfctdef.zvalue.fltpadding     = 0;
     cfg.artfctdef.zvalue.artpadding     = 0.1;
@@ -92,7 +90,7 @@ for r = 1:size(ratT,1)
     
     % channel selection, cutoff and padding
     cfg.artfctdef.zvalue.channel        = 'AD*';
-    cfg.artfctdef.zvalue.cutoff         = zthresh;   % this must be closer to normally distributed
+    cfg.artfctdef.zvalue.cutoff         = 10;   % this must be closer to normally distributed
     cfg.artfctdef.zvalue.trlpadding     = 0;
     cfg.artfctdef.zvalue.artpadding     = 0.1;
     cfg.artfctdef.zvalue.fltpadding     = 0;
@@ -154,9 +152,8 @@ for r = 1:size(ratT,1)
     cfg.artfctdef.reject          = 'nan';
     cfg.artfctdef.minaccepttim    = 0.25;
     
-    chfile{ch} = [datafolder num2str(ratT.ratnums(r)) filesep ...
-      'Clean_z' num2str(zthresh) '_' data.label{ch} 'TrialData_' ...
-      num2str(ratT.ratnums(r)) 'Merged.mat'];
+    chfile{ch} = [datafolder num2str(ratT.ratnums(r)) filesep 'Clean' ...
+      data.label{ch} 'TrialData_' num2str(ratT.ratnums(r)) 'Merged.mat'];
     
     cfg.outputfile                = chfile{ch};
     
@@ -166,14 +163,13 @@ for r = 1:size(ratT,1)
       excludech(ch) = true;                       % exclude this channel
     end
     
-    nancnt{r,ch} = sum(isnan([data1ch.trial{:}])); %change made here by JH 10:14 11/2/16
+    nancnt(r,ch) = sum(isnan([data1ch.trial{:}]));
     
     %% parse trials to remove NaNs (for individual channel analyses)
     
     cfg.artfctdef.reject          = 'partial';
-    subfile{ch} = [datafolder num2str(ratT.ratnums(r)) filesep ...
-      'Clean_z' num2str(zthresh) '_' data.label{ch} 'SubTrialData_' ...
-      num2str(ratT.ratnums(r)) 'Merged.mat'];
+    subfile{ch} = [datafolder num2str(ratT.ratnums(r)) filesep 'Clean' ...
+      data.label{ch} 'SubTrialData_' num2str(ratT.ratnums(r)) 'Merged.mat'];
     
     cfg.outputfile                = subfile{ch};
     
@@ -201,4 +197,4 @@ end
 
 %% save count of NaNs by rats & channels
 
-save([datafolder 'Diff4Fear_autoart_z' num2str(zthresh) '_nancnt.mat'],'nancnt');
+save([datafolder 'Diff4Fear_autoart_nancnt.mat'],'nancnt');

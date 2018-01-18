@@ -1,35 +1,37 @@
 %% perform ICA decomposition of old fear data & assess results
 
-info_origfear                   % load all background info (filenames, etc)
+info_fear                   % load all background info (filenames, etc)
+
+% figure; hold all; 	% STOP SCREWING WITH THIS!!!
+% for res = 2:7       % the difference is < 1 Hz already!!
+res = 4;  % resolution of frequencies between powers of 2
+foi = 2.^(-1:(1/res):8);  % ending range is 1-128 Hz
+tapsmofrq = 1.5*mean([diff(foi(res:end-res)); diff(foi(res+1:end-res+1))]);  % smooth f by 1.5x the mean distance to f-1 & f+1
+foi = foi(res+1:end-res);
+% plot([foi-tapsmofrq; foi; foi+tapsmofrq], ...
+%   [1:3:3*numel(foi); 2:3:3*numel(foi); 3:3:3*numel(foi)],'-o')
+% end
+
+for f = find(tapsmofrq < 1/3)   % don't care about narrower bands than this
+  tapsmofrq(f) = 1/3;           % keeps time windows under 6 seconds
+end
+t_ftimwin = 2./tapsmofrq;       % for 3 tapers (K=3), T=2/W
+
+% for smoothed visualization & less memory use
+tshift = max(t_ftimwin)/2;  % shift time windows by tshift
+newtime = -60:tshift:90;  % average powspctrm within +/- tshift of each
 
 %% full loop
 
-for r = find(~ratT.excluded)' 
-  %% define inputfile
-  inputfile = [datafolder num2str(ratT.ratnums(r)) filesep ...
-    'AllClean_z' num2str(zthresh) '_clip' num2str(cthresh) ...
-    '_LFPTrialData_' num2str(ratT.ratnums(r)) '.mat'];
+for r = 8   % 1:size(ratT,1)
+  %% define input & output filenames
   
-  %% check for input data
+  % merged LFPs with dead channels & clipping artifacts removed
+  inputfile = [datafolder 'LFPTrialData_' ...
+    num2str(ratT.ratnums(r)) 'Merged.mat'];
   
-  if ~exist(inputfile,'file')
-    warning(['Skipping rat #' num2str(ratT.ratnums(r)) ...
-      ' because ' inputfile ' was not found.'])
-    continue
-  end
-  
-  %% load input data (all channels, tone trials, artifacts replaced with nans)
-  
-  disp(['Loading allch data for rat #' num2str(ratT.ratnums(r))])
-  S = load(inputfile,'data');
-  data = S.data;
-  S = [];   % use empty set instead of clearvars inside parfor loop
-  
-  %% select channel pairs
-  
-  nancnt = sum(isnan([data.trial{:}]));
-  
-  %% initial ICA components
+  if exist(inputfile,'file')
+    % initial ICA components
     outputfile{1} = [datafolder 'ICAcomp' ...
       num2str(ratT.ratnums(r)) 'Merged.mat'];
     
