@@ -27,8 +27,9 @@ lowfoi2plot = find(foi <40 & foi > 1.5);
 
 %% use try-catch when running unsupervised batches
 for r = 1:size(ratT,1)
-    for dd = 1:numel(day2cal)
+    for ii = 1:numel(day2cal)
         for tt = 1:6 % every 10 trials
+            dd = day2cal(ii);
                 % Tone-triggered trials with artifacts removed (except for fake
                 % tone on/off artifacts).  Best for spectrograms & coherograms.
                 inputfile = [datafolder filesep 'FullData' filesep 'clean' filesep ...
@@ -46,21 +47,21 @@ for r = 1:size(ratT,1)
                         num2str(ratT.ratnums(r)) '''s Day ' int2str(day(dd)) ]);
                     load(inputfile);
                     
-                    trials = find(data.trialinfo < (tt*10+1) & data.trialinfo > ((tt-1)*10));
+                    trials = find(data.trialinfo > ((tt-1)*10) & data.trialinfo < (tt*10+1));
 
                     if isempty(trials)
                         warning(['No trials found for ' ...
-                            num2str(ratT.ratnums(r)) '''s ' int2str(bk2cal(b)) 'block']);
+                            num2str(ratT.ratnums(r)) '''s ' int2str(dd) 'block']);
                     else
                         disp(['Calculating spectrograms & coherograms for trials of '...
-                            num2str(ratT.ratnums(r)) '''s ' int2str(bk2cal(b)) ]);
+                            num2str(ratT.ratnums(r)) '''s ' int2str(dd) ]);
                         
                         %% calculate spectrograms & coherograms
                         channel = cell(2,1);
                         channel{1} = ratT.chNAc{r};
                         channel{2} = ratT.chBLA{r};
                         cfg             = [];
-                        
+                        cfg.trials      = trials;
                         cfg.method      = 'wavelet';
                         cfg.output      = 'powandcsd';
                         cfg.keeptrials  = 'no';
