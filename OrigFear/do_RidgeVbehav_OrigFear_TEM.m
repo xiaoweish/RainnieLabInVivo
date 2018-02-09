@@ -443,7 +443,7 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
   if any(stat{param}.mask)  
     sigT = table(find(stat{param}.mask),'VariableNames',{'I'});
   else % if no significant correlations, just find strongest/closest to significance
-    sigT = table(find(stat{param}.prob == min(stat{param}.prob(:)) | ...  % find lowest probability of significant correlation
+    sigT = table(find(stat{param}.prob == min(stat{param}.prob(:)) | ...  % find lowest probability of null hypothesis
       stat{param}.stat == min(stat{param}.stat(:)) | ...  % or strongest negative correlation
       stat{param}.stat == max(stat{param}.stat(:))), 'VariableNames',{'I'});  % or strongest positive correlation
   end
@@ -515,7 +515,7 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
     [exptMeta.abbr{p} ' ' replace(fields{param},'_',' ') ' During Tones']); 
   clf; fig.WindowStyle = 'docked';
   
-  cfg.xlim            = [0 30];
+  cfg.xlim  = [15 15];  % interpreted using nearest, so [0 30] becomes [-15 15]
   
   ft_topoplotER(cfg,stat{param});
   
