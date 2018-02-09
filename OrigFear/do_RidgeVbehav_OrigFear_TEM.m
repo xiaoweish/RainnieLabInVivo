@@ -259,7 +259,7 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
         scatter(skewpre.(fields{param})(:), skewpost.(fields{param})(:), ...
           36.*(numel(change)+2-ic), ...   % bigger change, larger circle
           (1:numel(change))');  % channels color coded from blue(AD01) to red(AD16)
-        colormap(jet);  hold all; 
+        colormap(jet);  hold all;
         plot([0 max(abs([skewpre.(fields{param})(:); skewpost.(fields{param})(:)]))], ...
           [0 -max(abs([skewpre.(fields{param})(:); skewpost.(fields{param})(:)]))])
         xlabel('skew before');  ylabel('skew after dB conversion');
@@ -300,14 +300,14 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
     
     disp(['saving timelock to ' merged_dB_file])
     save(merged_dB_file,'timelock')
-
+    
   end
   
   %% identify parameters of interest (those that match dimord)
-    
+  
   [ fields, fldoi ] = datafields_TEM( timelock );
   fields = fields(fldoi);
-    
+  
   %% downsample timelock to average +/-std of each measure in 30s BDA windows
   
   timelock_DS = rmfield(timelock,fields);   % copy all except fields of interest
@@ -325,22 +325,22 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
         std(timelock.(fields{param})(:,:, ...
         abs(timelock.time - timelock_DS.time(tp)) < 15), 0, 3, 'omitnan');
     end
-%     fig = figure('Name', [num2str(exptMeta.ratT.ratnums(r)) ...
-%       exptMeta.abbr{p} ' ' replace(fields{param},'_',' ')]);
-%     clf;  fig.WindowStyle = 'docked'; sp = 1;
-%     for ch = 1:numel(timelock.label)
-%       if ismember(timelock.label{ch}, ...
-%           [exptMeta.ratT.mPFC(r) exptMeta.ratT.BLA(r)])
-%         subplot(2,1,sp);
-%         eh = errorbar(squeeze(timelock_DS.rFreq_mean(:,ch,:))', ...
-%           squeeze(timelock_DS.rFreq_std(:,ch,:))');
-%         for tr = 1:numel(eh)
-%           eh(tr).Color = trlclrs(tr,:);
-%         end
-%         axis tight
-%         sp = sp + 1;  % next subplot
-%       end
-%     end
+    %     fig = figure('Name', [num2str(exptMeta.ratT.ratnums(r)) ...
+    %       exptMeta.abbr{p} ' ' replace(fields{param},'_',' ')]);
+    %     clf;  fig.WindowStyle = 'docked'; sp = 1;
+    %     for ch = 1:numel(timelock.label)
+    %       if ismember(timelock.label{ch}, ...
+    %           [exptMeta.ratT.mPFC(r) exptMeta.ratT.BLA(r)])
+    %         subplot(2,1,sp);
+    %         eh = errorbar(squeeze(timelock_DS.rFreq_mean(:,ch,:))', ...
+    %           squeeze(timelock_DS.rFreq_std(:,ch,:))');
+    %         for tr = 1:numel(eh)
+    %           eh(tr).Color = trlclrs(tr,:);
+    %         end
+    %         axis tight
+    %         sp = sp + 1;  % next subplot
+    %       end
+    %     end
   end
   comptime(p,1) = toc(st);
   
@@ -401,18 +401,18 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
     
     %% run stat test
     
-%     if existfile_TEM(cfg.outputfile)
-%       stat{param} = rmvlargefields_TEM(cfg.outputfile);
-%     else
+    if existfile_TEM(cfg.outputfile)
+      stat{param} = rmvlargefields_TEM(cfg.outputfile);
+    else
       waitbar((p-2/3)/(numel(exptMeta.phases)-1), wb, ...
         ['Running ' erase(cfg.statistic,'ft_statfun_') ' on ' exptMeta.abbr{p} ...
         ' ' spectype ' vs. next trial BSR for rat #' num2str(exptMeta.ratT.ratnums(r))]);
       
       stat{param} = ft_timelockstatistics(cfg, timelock);
-%     end
+    end
   end
   comptime(p,2) = toc(st);  % record time only if stats were calculated, not just loaded
-
+  
   %% print & plot (top 10/nearly) significant correlations of tfRidge metrics & next trial BSR
   
   st = tic;
@@ -421,52 +421,52 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
     ' ' spectype ' vs. next trial BSR for rat #' num2str(exptMeta.ratT.ratnums(r))]);
   
   for param = 1:numel(stat)
-  
-  disp([newline 'Found chan/time bins with significant positive (' ...
-    num2str(sum(stat{param}.mask(:) & stat{param}.stat(:) > 0)) ') and negative (' ...
-    num2str(sum(stat{param}.mask(:) & stat{param}.stat(:) < 0)) ')' newline ...
-    'correlations between ' replace(fields{param},'_',' ') ' & next trial BSR within ' exptMeta.abbr{p} newline])
-  
-  cfg =[];
-  cfg.layout = [exptMeta.configfolder 'layout_' exptMeta.ratT.MWA{r} '_' ...
-    exptMeta.ratT.side{r} '.mat'];
-  cfg.parameter       = 'stat';
-  cfg.maskparameter   = 'mask';
-  cfg.zlim            = 'maxabs';
-  cfg.gridscale       = 2*numel(stat{param}.label) + 1;
-  cfg.colormap        = jet;
-  
-  xfit = linspace(min(stat{param}.cfg.design),max(stat{param}.cfg.design),15);
-  
-  %% visualize significant correlations
-  
-  if any(stat{param}.mask)  
-    sigT = table(find(stat{param}.mask),'VariableNames',{'I'});
-  else % if no significant correlations, just find strongest/closest to significance
-    sigT = table(find(stat{param}.prob == min(stat{param}.prob(:)) | ...  % find lowest probability of null hypothesis
-      stat{param}.stat == min(stat{param}.stat(:)) | ...  % or strongest negative correlation
-      stat{param}.stat == max(stat{param}.stat(:))), 'VariableNames',{'I'});  % or strongest positive correlation
-  end
-  [sigT.stat,sortOrd] = sort(stat{param}.stat(sigT.I));  % sort in stat order so colors will reflect red(+) blue(-) correlations
-  sigT.I = sigT.I(sortOrd);
-  sigT.prob = stat{param}.prob(sigT.I);
-  if size(sigT,1) > 30  % only plot the strongest correlations
-    lastneg = find(sigT.stat < 0,1,'last');
-    if isempty(lastneg)
-      lastneg = 1;
-    elseif lastneg > 15
-      lastneg = 15;
-    end
-    firstpos = find(sigT.stat > 0,1,'first');
-    if isempty(firstpos)
-      firstpos = size(sigT,1);
-    elseif firstpos < size(sigT,1)-14
-      firstpos = size(sigT,1)-14;
-    end
-    sigT = sigT([1:lastneg, firstpos:end],:);
-  end
     
-  [sigT.ch,sigT.t] = ind2sub(size(stat{param}.mask),sigT.I);
+    disp([newline 'Found chan/time bins with significant positive (' ...
+      num2str(sum(stat{param}.mask(:) & stat{param}.stat(:) > 0)) ') and negative (' ...
+      num2str(sum(stat{param}.mask(:) & stat{param}.stat(:) < 0)) ')' newline ...
+      'correlations between ' replace(fields{param},'_',' ') ' & next trial BSR within ' exptMeta.abbr{p} newline])
+    
+    cfg =[];
+    cfg.layout = [exptMeta.configfolder 'layout_' exptMeta.ratT.MWA{r} '_' ...
+      exptMeta.ratT.side{r} '.mat'];
+    cfg.parameter       = 'stat';
+    cfg.maskparameter   = 'mask';
+    cfg.zlim            = 'maxabs';
+    cfg.gridscale       = 2*numel(stat{param}.label) + 1;
+    cfg.colormap        = jet;
+    
+    xfit = linspace(min(stat{param}.cfg.design),max(stat{param}.cfg.design),15);
+    
+    %% visualize significant correlations
+    
+    if any(stat{param}.mask)
+      sigT = table(find(stat{param}.mask),'VariableNames',{'I'});
+    else % if no significant correlations, just find strongest/closest to significance
+      sigT = table(find(stat{param}.prob == min(stat{param}.prob(:)) | ...  % find lowest probability of null hypothesis
+        stat{param}.stat == min(stat{param}.stat(:)) | ...  % or strongest negative correlation
+        stat{param}.stat == max(stat{param}.stat(:))), 'VariableNames',{'I'});  % or strongest positive correlation
+    end
+    [sigT.stat,sortOrd] = sort(stat{param}.stat(sigT.I));  % sort in stat order so colors will reflect red(+) blue(-) correlations
+    sigT.I = sigT.I(sortOrd);
+    sigT.prob = stat{param}.prob(sigT.I);
+    if size(sigT,1) > 30  % only plot the strongest correlations
+      lastneg = find(sigT.stat < 0,1,'last');
+      if isempty(lastneg)
+        lastneg = 1;
+      elseif lastneg > 15
+        lastneg = 15;
+      end
+      firstpos = find(sigT.stat > 0,1,'first');
+      if isempty(firstpos)
+        firstpos = size(sigT,1);
+      elseif firstpos < size(sigT,1)-14
+        firstpos = size(sigT,1)-14;
+      end
+      sigT = sigT([1:lastneg, firstpos:end],:);
+    end
+    
+    [sigT.ch,sigT.t] = ind2sub(size(stat{param}.mask),sigT.I);
     sigT.chlabel = stat{param}.label(sigT.ch);
     if isequal(stat{param}.time(:),exptMeta.tCenter(:))
       sigT.tlabel = exptMeta.intervals(sigT.t);
@@ -486,16 +486,16 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
       'InputVariables','valpertrl', 'OutputVariableNames',{'pc','ErrorEst'}); % fit square model
     sigT.pop_fit = cell2mat(rowfun(@(x1,x2) polyval(x1, xfit, x2), fitT, ...
       'InputVariables',{'pc','ErrorEst'}, 'OutputFormat','cell')); % evaluate model at various X values
-
-    fig = figure('Name',[exptMeta.abbr{p} ' ' replace(fields{param},'_',' ') ' Correlations(s)']); 
+    
+    fig = figure('Name',[exptMeta.abbr{p} ' ' replace(fields{param},'_',' ') ' Correlations(s)']);
     clf; fig.WindowStyle = 'docked'; fig.PaperPositionMode = 'auto';
-      % plot next trl BSR vs. val for each chan/freq/time bin
+    % plot next trl BSR vs. val for each chan/freq/time bin
     h = plot(stat{param}.cfg.design(:),sigT.valpertrl','o:', ...
       xfit(:),sigT.pop_fit','-');
     [h(1:size(sigT,1)).Color] = sigT.color{:};
     [h(size(sigT,1)+1:end).Color] = sigT.color{:};
-    axis tight; 
-    xlabel('BSR in response to *NEXT* Tone'); 
+    axis tight;
+    xlabel('BSR in response to *NEXT* Tone');
     ylabel(replace(fields{param},'_',' '));
     legend(join([sigT.chlabel, sigT.tlabel, ...
       strip(cellstr(num2str(sigT.CC,3))), strip(cellstr(num2str(sigT.prob,3)))], ...
@@ -508,22 +508,27 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
       stat{param}.cfg.outputfile(find(stat{param}.cfg.outputfile == filesep,1,'last')+1:end-4)], ...
       '-dpng','-r0')
     %     close(fig)
-  
-  %% plot stat{param}
-  
-  fig = figure('Name',...
-    [exptMeta.abbr{p} ' ' replace(fields{param},'_',' ') ' During Tones']); 
-  clf; fig.WindowStyle = 'docked';
-  
-  cfg.xlim  = [15 15];  % interpreted using nearest, so [0 30] becomes [-15 15]
-  
-  ft_topoplotER(cfg,stat{param});
-  
-  fig.PaperPositionMode = 'auto';
-  print([exptMeta.figurefolder 'TopoCorr_During_' stat{param}.cfg.outputfile(...
-    find(stat{param}.cfg.outputfile == filesep,1,'last')+1:end-4)], '-dpng','-r0')
-  %   close(fig)
-  end
+    
+    %% plot significant stat{param}
+    
+    for tp = 1:numel(stat{param}.time)
+      if any(stat{param}.mask(:,tp))
+        
+        fig = figure('Name',[exptMeta.abbr{p} ' ' replace(fields{param},'_',' ') ...
+          ' ' exptMeta.intervals{tp} ' Tones']);
+        clf; fig.WindowStyle = 'docked';
+        
+        cfg.xlim  = [15 15];  % interpreted using nearest, so [0 30] becomes [-15 15]
+        
+        ft_topoplotER(cfg,stat{param});
+        
+        fig.PaperPositionMode = 'auto';
+        print([exptMeta.figurefolder 'TopoCorr_' exptMeta.intervals{tp} '_' stat{param}.cfg.outputfile(...
+          find(stat{param}.cfg.outputfile == filesep,1,'last')+1:end-4)], '-dpng','-r0')
+        %   close(fig)
+      end   % if any channel is significantly correlated
+    end   % for each time period
+  end   % for each param
   
   comptime(p,3) = toc(st);
 end   % for each block
