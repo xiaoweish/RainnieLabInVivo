@@ -2,7 +2,8 @@
 % into 1 dataset per rat, using new trialfun_TEM.m and supporting a cell
 % array of strings for multiple filenames within one phase (to avoid merged
 % NEX files, which are hard to read correctly).
-
+clearvars; close all force;
+clc
 info_VPA_RC   % load all background info (filenames, etc)
 %#ok<*SAGROW> many variables seem to grow when they're preallocated here
 
@@ -11,8 +12,8 @@ info_VPA_RC   % load all background info (filenames, etc)
 for r = 1:size(ratT,1)
   % Raw LFP data divided into long, non-overlapping tone-triggered
   % trials, merged across all recordings for each rat
-  outputfile{2} = [datafolder filesep 'ReAnalysis' filesep 'RawLFPTrialData_' ...
-    int2str(ratT.ratnums(r)) 'Merged.mat'];
+  outputfile{2} = [datafolder filesep 'FullData' filesep 'RawLFPTrialData_' ...
+    int2str(ratT.ratnums(r)) '_extended_Merged.mat'];
   
   if exist(outputfile{2},'file')
     disp([outputfile{2} ' already exists.  Skipping rat.'])
@@ -29,15 +30,15 @@ for r = 1:size(ratT,1)
           
           % Raw LFP data divided into long, non-overlapping tone-triggered
           % trials, only NaNs removed
-          outputfile{1} = [datafolder filesep 'ReAnalysis' filesep 'RawLFPTrialData_' ...
-            int2str(ratT.ratnums(r)) phases{p} num2str(fn) '.mat'];
+          outputfile{1} = [datafolder filesep 'FullData' filesep 'RawLFPTrialData_' ...
+            int2str(ratT.ratnums(r)) phases{p} num2str(fn) '_extended.mat'];
           
           %% load file if it exists
           
           if ~exist(outputfile{1},'file')
             disp('starting from scratch');
             bestfile = 0;
-            clearvars data
+%             clearvars data
           else
             disp(['loading file ' outputfile{1}]);
             load(outputfile{1});
@@ -63,7 +64,7 @@ for r = 1:size(ratT,1)
               cfg.trialdef.eventTS      = toneTS{r,p};
             end
             
-            cfg.trialdef.minsep         = 20;   % all in seconds
+            cfg.trialdef.minsep         = 1; % all in seconds
             cfg.trialdef.prestim        = 9; %change to 12
             cfg.trialdef.poststim       = 15; %change to 18
             cfg.trialdef.expandtrials   = true;
@@ -72,14 +73,14 @@ for r = 1:size(ratT,1)
             
             %% load continuous LFP data, all channels
             
-            cfg.channel     = 'AD*';
+            cfg.channel     = preprocChan{r};
             
             data = ft_preprocessing(cfg);
             
             %% add elec positions
-            elecfile = [configfolder 'elec_' MWA '_' ratT.side{r} '.mat'];
-            load(elecfile);
-            data.elec = elec;
+%             elecfile = [configfolder 'elec_' MWA '_' ratT.side{r} '.mat'];
+%             load(elecfile);
+%             data.elec = elec;
             
             %% mark NaNs as artifacts
             

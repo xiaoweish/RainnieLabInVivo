@@ -7,7 +7,7 @@ set(0,'DefaultFigureWindowStyle','docked')
 ft_defaults                 % set FieldTrip defaults
 info_VPA_SI                 % load all background info (filenames, etc)
 
-foi       = 2.^(0:0.2:7.2);   % freqs from 1-103 Hz progressing up by 5% each
+foi       = 1.5:0.25:150;   % freqs from 1-103 Hz progressing up by 5% each
 tapsmofrq = foi/10;         % smooth each band by +/- 5%
 
 for f = find(tapsmofrq < 0.5)  % don't care about narrower bands than this
@@ -39,7 +39,7 @@ for r = 1:8
     end
     for s = 1:numel(sessions)
         for p = 1:3 %numel of phases per day
-            outputfile = [datafolder filesep 'wavelet_powandcsd_' ...
+            outputfile = [datafolder filesep 'wavelet_powandcsd_Linspace' ...
                 int2str(ratT.ratnums(r)) 'D' int2str(s) '_P' int2str(p) '.mat'];
             
             %% calculate baseline spectra & coherence

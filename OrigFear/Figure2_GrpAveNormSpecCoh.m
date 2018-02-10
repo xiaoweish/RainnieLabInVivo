@@ -1,2 +1,0 @@
-%% Reproduce Figure 2
-

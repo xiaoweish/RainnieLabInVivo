@@ -1187,6 +1187,61 @@ for r = 1:numel(VPA)
     end
 end
 
+%% look more closely to acquisition
+% calcute average latency, 2 blocks of 30 trials per session(day)
+MagEtyCt250Acq10t = NaN(numel(RatID),24); % 250ms minimum ITI
+MagEtyLt6Acq10t = NaN(numel(RatID),24);
+
+for r = 1:numel(RatID)
+    for d = 1:4
+        for t = 1:6
+            MagEtyCt250Acq10t(r,((d-1)*6+mod(t+5,6)+1)) = mean(MagEtyCt250{r,d,2}...
+                (1+TotalTrial/6*mod(t+5,6):1+TotalTrial/6*mod(t+5,6)+9));
+            MagEtyLt6Acq10t(r,((d-1)*6+mod(t+5,6)+1)) = mean(MagEtyLt6...
+                (r,d,1+TotalTrial/6*mod(t+5,6):1+TotalTrial/6*mod(t+5,6)+9));
+        end
+    end
+end
+
+SALMagEtyDur250Acq10t = NaN(numel(SAL),4*6);
+VPAMagEtyDur250Acq10t = NaN(numel(VPA),4*6);
+SALMagEtyLt6Acq10t = NaN(numel(SAL),4*6); % 6 seconds maximum latency 2 sessions and every 10 trials
+VPAMagEtyLt6Acq10t = NaN(numel(VPA),4*6); % 6 seconds maximum latency
+
+for n = 1:numel(SAL)
+    for d = 1:24
+        SALMagEtyDur250Acq10t(n,d) =  MagEtyCt250Acq10t(SAL(n),d);
+        SALMagEtyLt6Acq10t(n,d) = MagEtyLt6Acq10t(SAL(n),d);
+    end
+end
+
+for n = 1:numel(VPA)
+    for d = 1:24
+        VPAMagEtyDur250Acq10t(n,d) =  MagEtyCt250Acq10t(VPA(n),d);
+        VPAMagEtyLt6Acq10t(n,d) = MagEtyLt6Acq10t(VPA(n),d);    
+    end
+end
+
+SALBER250Acq10t = NaN(numel(SAL),4*6);
+VPABER250Acq10t = NaN(numel(VPA),4*6);
+
+for r = 1:numel(SAL)
+    for d = 1:4
+        for t = 1:6
+            SALBER250Acq10t(r,((d-1)*6+mod(t+5,6)+1)) = mean( ...
+                SALBER250(r,d,1+TotalTrial/6*mod(t+5,6):1+TotalTrial/6*mod(t+5,6)+9));
+        end
+    end
+end
+
+for r = 1:numel(VPA)
+    for d = 1:4
+        for t = 1:6
+            VPABER250Acq10t(r,((d-1)*6+mod(t+5,6)+1)) = mean( ...
+                VPABER250(r,d,1+TotalTrial/6*mod(t+5,6):1+TotalTrial/6*mod(t+5,6)+9));
+        end
+    end
+end
 %% Reorganize data and plot
 % Reorganize data by data type
 % rm = fitrm(t,'t0-t8 ~ Gender','WithinDesign',Time,'WithinModel','orthogonalcontrasts')

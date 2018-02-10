@@ -14,12 +14,12 @@ parfor r = 1:size(ratT,1)
  
 inputfile = [datafolder 'fcLFPTrialData_21s_' ...
     int2str(ratT.ratnums(r)) 'Merged.mat'];
-outputfile = [datafolder filesep 'fcLFPTrialData_prestim_' ...
+outputfile = [datafolder  'fcLFPTrialData_poststim5sw500msDelay_' ...
     int2str(ratT.ratnums(r)) 'Merged.mat'];
 
 
 cfg = [];
-cfg.toilim      = [-6 0];
+cfg.toilim      = [0.5 5.5];
 cfg.inputfile   = inputfile;
 cfg.outputfile  = outputfile;
 % Use as: data = ft_redefinetrial(cfg, data)

@@ -1,7 +1,6 @@
 function [ tdir ] = tserver()
 %TSERVER Returns a string representing the address of Teresa's folder on
-% the shared Rainnie Lab server, as appropriate to a Mac or PC.
-% The S drive should be mapped to \\yrknas.yerkes.emory.edu\yerkes2\drlab
+% the shared Rainnie Lab server, as appropriate to a Mac or PC
 
 if ispc
     tdir = 'S:\Teresa\';
