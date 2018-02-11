@@ -9,9 +9,9 @@ plt = 'y';                  % plot CFC
 hx = waitbar(0,'Getting started...');
 
 %% set analysis parameters
-foi_phase = 2:0.25:15.0;  % central frequencies for phase modulation
+foi_phase = 2:0.25:12.0;  % central frequencies for phase modulation
 w_phase = 0.5;              % width of phase band (foi +/- w)
-foi_amp = 12:3:132;         % central frequencies for modulated amplitude
+foi_amp = 21:3:120;         % central frequencies for modulated amplitude
 w_amp = 6;                  % width of amplitude band (foi +/- w)
 
 %% preallocate variables for logging trial info
@@ -92,7 +92,7 @@ for iR = 1:size(ratT,1)
                     'trial', 'foi_phase', 'foi_amp'};
                 
                 save(outputfile, 'MI2d','phasepref2d','axisLabel')
-                close(hx)
+%                 close(hx)
             end
         end
     end
