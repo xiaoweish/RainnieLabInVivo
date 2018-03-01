@@ -26,20 +26,35 @@ for r = 1:size(ratT,1)
         for fn = 1:size(nexfile{r,dd},1)  % file number w/in a phase
             % Tone-triggered trials with artifacts removed (except for fake
             % tone on/off artifacts).  Best for spectrograms & coherograms.
-            inputfile = [datafolder filesep 'FullData' filesep 'clean' filesep ...
-                'CleanLFPTrialData_' int2str(ratT.ratnums(r)) phases{dd} num2str(fn) '.mat'];
+            inputfile = [datafolder filesep 'FullData' filesep 'clean' filesep 'NonActive' filesep...
+                'CleanLFPTrialData_' int2str(ratT.ratnums(r)) phases{dd} num2str(fn) '_nonActive.mat'];
             
             % Each tone will have its own output file.  Checking here for one
             % of the last tones.
-            outputfile = [datafolder 'FullData' filesep 'FC' filesep 'TFAnalysis' filesep ...
-                'SpecCoherograms_' int2str(ratT.ratnums(r)) phases{dd} num2str(fn) '.mat'];
-            
+            if size(nexfile{r,dd},1) == 1
+                outputfile = [datafolder 'FullData' filesep 'FC' filesep 'TFAnalysis' filesep 'NonActive' filesep ...
+                    'PowCoh_' int2str(ratT.ratnums(r)) phases{dd} 'Full.mat'];
+            else
+                outputfile = [datafolder 'FullData' filesep 'FC' filesep 'TFAnalysis' filesep 'NonActive' filesep ...
+                    'PowCoh_' int2str(ratT.ratnums(r)) phases{dd} num2str(fn) '.mat'];
+            end
             if exist(outputfile,'file')
                 disp([outputfile ' already exists.  Skipping rat.'])
             else
-                disp(['Calculating spectrograms & coherograms for trials of '...
-                    num2str(ratT.ratnums(r)) '''s Day ' int2str(day(dd)) ]);
+                disp(['Calculating spectra & coherence during non-active period for trials of '...
+                    num2str(ratT.ratnums(r)) '''s Day ' int2str(day(dd)) ' file '  int2str(fn)]);
                 load(inputfile);
+                
+                %% find trials that's too short
+                minLen = 3;
+                data.length = (data.sampleinfo(:,2)-data.sampleinfo(:,1))/1000;
+                shortTrlIdx = find(data.length < minLen);
+                
+                cfg                                 = [];
+                cfg.artfctdef.tooShort.artifact     = data.sampleinfo(shortTrlIdx,:);
+                cfg.artfctdef.reject                = 'partial';
+                
+                data = ft_rejectartifact(cfg,data);
                 
                 %% calculate spectrograms & coherograms
                 channel = cell(2,1);
@@ -47,114 +62,111 @@ for r = 1:size(ratT,1)
                 channel{2} = ratT.chBLA{r};
                 cfg             = [];
                 
-                cfg.method      = 'wavelet';
+                cfg.method      = 'mtmfft';
                 cfg.output      = 'powandcsd';
                 cfg.keeptrials  = 'no';
                 cfg.channel     = channel;
                 cfg.foi         = foi;
                 cfg.tapsmofrq   = tapsmofrq;
                 cfg.t_ftimwin   = t_ftimwin;
-                cfg.toi         = toi;
+                cfg.taper      = 'dpss';
                 cfg.pad = 'nextpow2'; % assumes longest trial is 500s
                 
-                cfg.outputfile  = outputfile;
+                %                 cfg.outputfile  = outputfile;
                 
-                freq = ft_freqanalysis(cfg,data);
+                freq = ft_freqanalysis(cfg,data1);
                 
                 if ~any(any(any(~isnan(freq.powspctrm))))
                     error('Only NaNs output from freqanalysis');
                 end
                 
                 freq.coherence      = NaN(size(freq.crsspctrm));
-                freq.coherence(1,:,:) = abs(freq.crsspctrm(1,:,:)./ ...
-                    sqrt(freq.powspctrm(1,:,:).* ...
-                    freq.powspctrm(2,:,:)));
+                freq.coherence(1,:) = abs(freq.crsspctrm(1,:,:)./ ...
+                    sqrt(freq.powspctrm(1,:).* ...
+                    freq.powspctrm(2,:)));
+                
+                freq.totaltrial = data.trialinfo(end,1);
+                
+                save outputfile freq -v7.3
                 
                 %% low freq
-                imagesc(10.*log10(squeeze(freq.powspctrm(1,lowfoi2plot,:))),'YData', foi(lowfoi2plot), 'XData', toi)
-                axis xy
-                ylabel('Frequency (Hz)')
-                xlabel('seconds')
-                colormap jet
-                colorbar
-                title(['Rat # ' int2str(ratT.ratnums(r)) ' NAc Power ' phases{dd}])
-                colormap jet
-                colorbar
-                hcol = colorbar;
-                hcol.Label.String = 'dB';
+                plot(10.*log10(squeeze(freq.powspctrm(1,lowfoi2plot))),'XData', foi(lowfoi2plot))
+                xlabel('Frequency (Hz)')
+                ylabel('dB')
+                title(['Rat # ' int2str(ratT.ratnums(r)) ' NAc Power ' phases{dd} ', Non-Active Period'])
                 set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-                print([figurefolder 'LF_Rat' int2str(ratT.ratnums(r)) '_NAc_D' phases{dd} num2str(fn)],'-dpng');
+                print([figurefolder 'LF_NonActive_Rat' int2str(ratT.ratnums(r)) '_NAc_D' phases{dd} num2str(fn)],'-dpng');
                 
-                imagesc(10.*log10(squeeze(freq.powspctrm(2,lowfoi2plot,:))),'YData', foi(lowfoi2plot), 'XData', toi)
-                axis xy
-                ylabel('Frequency (Hz)')
-                xlabel('seconds')
-                colormap jet
-                colorbar
-                title(['Rat # ' int2str(ratT.ratnums(r)) ' BLA Power ' phases{dd}])
-                colormap jet
-                colorbar
-                hcol = colorbar;
-                hcol.Label.String = 'dB';
+                plot(10.*log10(squeeze(freq.powspctrm(2,lowfoi2plot))),'XData', foi(lowfoi2plot))
+                xlabel('Frequency (Hz)')
+                ylabel('dB')
+                title(['Rat # ' int2str(ratT.ratnums(r)) ' BLA Power ' phases{dd} ', Non-Active Period'])
                 set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-                print([figurefolder 'LF_Rat' int2str(ratT.ratnums(r)) '_BLA_D' phases{dd} num2str(fn)],'-dpng');
+                print([figurefolder 'LF_NonActive_Rat' int2str(ratT.ratnums(r)) '_BLA_D' phases{dd} num2str(fn)],'-dpng')
                 
-                
-                imagesc(squeeze(freq.coherence(1,lowfoi2plot,:)),'YData', foi(lowfoi2plot), 'XData', toi)
-                axis xy
-                ylabel('Frequency (Hz)')
-                xlabel('seconds')
-                colormap jet
-                colorbar
-                title(['Rat # ' int2str(ratT.ratnums(r)) ' Coherence ' phases{dd}])
-                colormap jet
-                colorbar
+                plot(freq.coherence(1,lowfoi2plot),'XData', foi(lowfoi2plot))
+                xlabel('Frequency (Hz)')
+                ylabel('dB')
+                title(['Rat # ' int2str(ratT.ratnums(r)) ' Coherence ' phases{dd} ', Non-Active Period'])
                 set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-                print([figurefolder 'LF_Rat' int2str(ratT.ratnums(r)) '_Coherence_D' phases{dd} num2str(fn)],'-dpng');
+                print([figurefolder 'LF_NonActive_Rat' int2str(ratT.ratnums(r)) '_Coherence_D' phases{dd} num2str(fn)],'-dpng')
                 
                 %% high freq
-                imagesc(10.*log10(squeeze(freq.powspctrm(1,highfoi2plot,:))),'YData', foi(highfoi2plot), 'XData', toi)
-                axis xy
-                ylabel('Frequency (Hz)')
-                xlabel('seconds')
-                colormap jet
-                colorbar
-                title(['Rat # ' int2str(ratT.ratnums(r)) ' NAc Power ' phases{dd}])
-                colormap jet
-                colorbar
-                hcol = colorbar;
-                hcol.Label.String = 'dB';
+                plot(10.*log10(squeeze(freq.powspctrm(1,highfoi2plot))),'XData', foi(highfoi2plot))
+                xlabel('Frequency (Hz)')
+                ylabel('dB')
+                title(['Rat # ' int2str(ratT.ratnums(r)) ' NAc Power ' phases{dd} ', Non-Active Period'])
                 set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-                print([figurefolder 'HF_Rat' int2str(ratT.ratnums(r)) '_NAc_D' phases{dd} num2str(fn)],'-dpng');
+                print([figurefolder 'HF_NonActive_Rat' int2str(ratT.ratnums(r)) '_NAc_D' phases{dd} num2str(fn)],'-dpng');
                 
-                imagesc(10.*log10(squeeze(freq.powspctrm(2,highfoi2plot,:))),'YData', foi(highfoi2plot), 'XData', toi)
-                axis xy
-                ylabel('Frequency (Hz)')
-                xlabel('seconds')
-                colormap jet
-                colorbar
-                title(['Rat # ' int2str(ratT.ratnums(r)) ' BLA Power ' phases{dd}])
-                colormap jet
-                colorbar
-                hcol = colorbar;
-                hcol.Label.String = 'dB';
+                plot(10.*log10(squeeze(freq.powspctrm(2,highfoi2plot))),'XData', foi(highfoi2plot))
+                xlabel('Frequency (Hz)')
+                ylabel('dB')
+                title(['Rat # ' int2str(ratT.ratnums(r)) ' BLA Power ' phases{dd} ', Non-Active Period'])
                 set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-                print([figurefolder 'HF_Rat' int2str(ratT.ratnums(r)) '_BLA_D' phases{dd} num2str(fn)],'-dpng');
+                print([figurefolder 'HF_NonActive_Rat' int2str(ratT.ratnums(r)) '_BLA_D' phases{dd} num2str(fn)],'-dpng')
                 
-                
-                imagesc(squeeze(freq.coherence(1,highfoi2plot,:)),'YData', foi(highfoi2plot), 'XData', toi)
-                axis xy
-                ylabel('Frequency (Hz)')
-                xlabel('seconds')
-                colormap jet
-                colorbar
-                title(['Rat # ' int2str(ratT.ratnums(r)) ' Coherence ' phases{dd}])
-                colormap jet
-                colorbar
+                plot(freq.coherence(1,highfoi2plot),'XData', foi(highfoi2plot))
+                xlabel('Frequency (Hz)')
+                ylabel('dB')
+                title(['Rat # ' int2str(ratT.ratnums(r)) ' Coherence ' phases{dd} ', Non-Active Period'])
                 set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-                print([figurefolder 'HF_Rat' int2str(ratT.ratnums(r)) '_Coherence_D' phases{dd} num2str(fn)],'-dpng');
+                print([figurefolder 'HF_NonActive_Rat' int2str(ratT.ratnums(r)) '_Coherence_D' phases{dd} num2str(fn)],'-dpng')
+                
+                %% append results to freqFull if this session contains multiple recordings
+                if size(nexfile{r,dd},1) > 1 && fn == 1
+                    freqFull = freq;
+                    freqFull.NAcPow = freq.powspctrm (1,:);
+                    freqFull.BLAPow = freq.powspctrm (2,:);
+                elseif size(nexfile{r,dd},1) > 1 && fn == size(nexfile{r,dd},1)
+                    freqFull.NAcPow(fn,:) = freq.powspctrm (1,:);
+                    freqFull.BLAPow(fn,:) = freq.powspctrm (2,:);
+                    freqFull.coherence(fn,:) = freq.coherence(1,:);
+                    freqFull.totaltrial(fn) = freq.totaltrial;
+                    
+                    % compute weighted average
+                    
+                    freqFull.powspctrm(1,:) = sum(freqFull.NAcPow.*freqFull.totaltrial',1)/sum(freqFull.totaltrial);
+                    freqFull.powspctrm(2,:) = sum(freqFull.BLAPow.*freqFull.totaltrial',1)/sum(freqFull.totaltrial);
+                    freqFull.coherence = sum(freqFull.coherence.*freqFull.totaltrial',1)/sum(freqFull.totaltrial);
+                    
+                    freq = freqFull;
+                    
+                    outputfile = [datafolder 'FullData' filesep 'FC' filesep 'TFAnalysis' filesep 'NonActive' filesep ...
+                        'PowCoh_' int2str(ratT.ratnums(r)) phases{dd} 'Full.mat'];
+                    save outputfile freq -v7.3
+                    
+                    clearvars freqFull
+                    
+                elseif size(nexfile{r,dd},1) > 1 && fn > 1
+                    freqFull.NAcPow(fn,:) = freq.powspctrm (1,:);
+                    freqFull.BLAPow(fn,:) = freq.powspctrm (2,:);
+                    freqFull.coherence(fn,:) = freq.coherence(1,:);
+                    freqFull.totaltrial(fn) = freq.totaltrial;
+                end
                 
                 clearvars data cfg freq
+                
             end
         end
     end
