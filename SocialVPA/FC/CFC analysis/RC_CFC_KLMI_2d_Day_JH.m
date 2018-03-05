@@ -33,9 +33,13 @@ for iR = 1:size(ratT,1)
             if ~exist(inputfile,'file')
                 error('inputfile does not exist');
             end
-            
-            outputfile = [datafolder filesep 'FullData' filesep 'clean' filesep ...
+            if numel(nexfile{iR,dd}) == 1
+            outputfile = [datafolder filesep 'FullData' filesep 'CFC' filesep ...
                 'crossKLMI2d_durTone200msTrim_' int2str(ratT.ratnums(iR)) phases{dd} '_Full.mat'];
+            else
+            outputfile = [datafolder filesep 'FullData' filesep 'CFC' filesep ...
+                'crossKLMI2d_durTone200msTrim_' int2str(ratT.ratnums(iR)) phases{dd} num2str(fn) '.mat'];    
+            end
             
             if exist(outputfile,'file')
                 disp(['Data for Rat # ' int2str(ratT.ratnums(iR)) ', ' ...

@@ -10,7 +10,7 @@ info_VPA_RC                       % load all background info (filenames, etc)
 
 %% full loop
 
-parfor r = 1:size(ratT,1)
+for r = 1:size(ratT,1)
     for dd = 1:numel(phases)
         if ~iscell(nexfile{r,dd})  % in case of multiple files per phase
             nexfile{r,dd} = nexfile(r,dd);  % convert to cellstr
@@ -22,7 +22,7 @@ parfor r = 1:size(ratT,1)
                 'CleanLFPTrialData_' int2str(ratT.ratnums(r)) phases{dd} num2str(fn) 'CFCdurTone.mat'];;
             
             cfg = [];
-            cfg.toilim      = [-0.2 5.8];
+            cfg.toilim      = [0.2 5.8];
             cfg.inputfile   = inputfile;
             cfg.outputfile  = outputfile;
             % Use as: data = ft_redefinetrial(cfg, data)

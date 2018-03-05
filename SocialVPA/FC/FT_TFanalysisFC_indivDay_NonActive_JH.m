@@ -6,10 +6,10 @@ set(0,'DefaultFigureWindowStyle','docked') % dock figures
 info_VPA_RC               % load all background info (filenames, etc)
 
 foi = 1.5:0.5:100;   % freqs from 0.75-150 Hz progressing up by 20% each
-tapsmofrq = foi/5;             % smooth each band by +/- 20%
-for f = find(tapsmofrq < 0.5)   % don't care about narrower bands than this
-    tapsmofrq(f) = 0.5;           % keeps time windows under 4 seconds
-end
+% foi = 2:1:30;   % freqs from 0.75-150 Hz progressing up by 20% each
+
+tapsmofrq = 0.5;             % smooth each band by +/- 20%
+
 t_ftimwin = 2./tapsmofrq;         % for 3 tapers (K=3), T=2/W
 toi = -4:min(t_ftimwin)/2:12;    % time windows overlap by at least 50%
 
@@ -57,6 +57,12 @@ for r = 1:size(ratT,1)
                 data = ft_rejectartifact(cfg,data);
                 
                 %% calculate spectrograms & coherograms
+                if mod(numel(data.trialinfo),80) ~= 0
+                    SubSession = floor(numel(data.trialinfo)/80)+1;
+                else
+                    SubSession = floor(numel(data.trialinfo)/80);
+                end
+                for subs = 1:SubSession
                 channel = cell(2,1);
                 channel{1} = ratT.chNAc{r};
                 channel{2} = ratT.chBLA{r};
@@ -67,14 +73,17 @@ for r = 1:size(ratT,1)
                 cfg.keeptrials  = 'no';
                 cfg.channel     = channel;
                 cfg.foi         = foi;
+%                 cfg.trials      = 1:80;
+
                 cfg.tapsmofrq   = tapsmofrq;
                 cfg.t_ftimwin   = t_ftimwin;
                 cfg.taper      = 'dpss';
-                cfg.pad = 'nextpow2'; % assumes longest trial is 500s
+%                 cfg.pad = 'nextpow2'; % assumes longest trial is 500s
                 
                 %                 cfg.outputfile  = outputfile;
                 
-                freq = ft_freqanalysis(cfg,data1);
+                freq = ft_freqanalysis(cfg,data);
+                end
                 
                 if ~any(any(any(~isnan(freq.powspctrm))))
                     error('Only NaNs output from freqanalysis');
@@ -87,7 +96,7 @@ for r = 1:size(ratT,1)
                 
                 freq.totaltrial = data.trialinfo(end,1);
                 
-                save outputfile freq -v7.3
+                save(outputfile,'freq','-v7.3')
                 
                 %% low freq
                 plot(10.*log10(squeeze(freq.powspctrm(1,lowfoi2plot))),'XData', foi(lowfoi2plot))
@@ -95,21 +104,21 @@ for r = 1:size(ratT,1)
                 ylabel('dB')
                 title(['Rat # ' int2str(ratT.ratnums(r)) ' NAc Power ' phases{dd} ', Non-Active Period'])
                 set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-                print([figurefolder 'LF_NonActive_Rat' int2str(ratT.ratnums(r)) '_NAc_D' phases{dd} num2str(fn)],'-dpng');
+                print([figurefolder 'Han_LF_NonActive_Rat' int2str(ratT.ratnums(r)) '_NAc_D' phases{dd} num2str(fn)],'-dpng');
                 
                 plot(10.*log10(squeeze(freq.powspctrm(2,lowfoi2plot))),'XData', foi(lowfoi2plot))
                 xlabel('Frequency (Hz)')
                 ylabel('dB')
                 title(['Rat # ' int2str(ratT.ratnums(r)) ' BLA Power ' phases{dd} ', Non-Active Period'])
                 set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-                print([figurefolder 'LF_NonActive_Rat' int2str(ratT.ratnums(r)) '_BLA_D' phases{dd} num2str(fn)],'-dpng')
+                print([figurefolder 'Han_LF_NonActive_Rat' int2str(ratT.ratnums(r)) '_BLA_D' phases{dd} num2str(fn)],'-dpng')
                 
                 plot(freq.coherence(1,lowfoi2plot),'XData', foi(lowfoi2plot))
                 xlabel('Frequency (Hz)')
-                ylabel('dB')
+                ylabel('coherence')
                 title(['Rat # ' int2str(ratT.ratnums(r)) ' Coherence ' phases{dd} ', Non-Active Period'])
                 set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-                print([figurefolder 'LF_NonActive_Rat' int2str(ratT.ratnums(r)) '_Coherence_D' phases{dd} num2str(fn)],'-dpng')
+                print([figurefolder 'Han_LF_NonActive_Rat' int2str(ratT.ratnums(r)) '_Coherence_D' phases{dd} num2str(fn)],'-dpng')
                 
                 %% high freq
                 plot(10.*log10(squeeze(freq.powspctrm(1,highfoi2plot))),'XData', foi(highfoi2plot))
@@ -117,21 +126,21 @@ for r = 1:size(ratT,1)
                 ylabel('dB')
                 title(['Rat # ' int2str(ratT.ratnums(r)) ' NAc Power ' phases{dd} ', Non-Active Period'])
                 set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-                print([figurefolder 'HF_NonActive_Rat' int2str(ratT.ratnums(r)) '_NAc_D' phases{dd} num2str(fn)],'-dpng');
+                print([figurefolder 'Han_HF_NonActive_Rat' int2str(ratT.ratnums(r)) '_NAc_D' phases{dd} num2str(fn)],'-dpng');
                 
                 plot(10.*log10(squeeze(freq.powspctrm(2,highfoi2plot))),'XData', foi(highfoi2plot))
                 xlabel('Frequency (Hz)')
                 ylabel('dB')
                 title(['Rat # ' int2str(ratT.ratnums(r)) ' BLA Power ' phases{dd} ', Non-Active Period'])
                 set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-                print([figurefolder 'HF_NonActive_Rat' int2str(ratT.ratnums(r)) '_BLA_D' phases{dd} num2str(fn)],'-dpng')
+                print([figurefolder 'Han_HF_NonActive_Rat' int2str(ratT.ratnums(r)) '_BLA_D' phases{dd} num2str(fn)],'-dpng')
                 
                 plot(freq.coherence(1,highfoi2plot),'XData', foi(highfoi2plot))
                 xlabel('Frequency (Hz)')
-                ylabel('dB')
+                ylabel('coherence')
                 title(['Rat # ' int2str(ratT.ratnums(r)) ' Coherence ' phases{dd} ', Non-Active Period'])
                 set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
-                print([figurefolder 'HF_NonActive_Rat' int2str(ratT.ratnums(r)) '_Coherence_D' phases{dd} num2str(fn)],'-dpng')
+                print([figurefolder 'Han_HF_NonActive_Rat' int2str(ratT.ratnums(r)) '_Coherence_D' phases{dd} num2str(fn)],'-dpng')
                 
                 %% append results to freqFull if this session contains multiple recordings
                 if size(nexfile{r,dd},1) > 1 && fn == 1
@@ -154,7 +163,7 @@ for r = 1:size(ratT,1)
                     
                     outputfile = [datafolder 'FullData' filesep 'FC' filesep 'TFAnalysis' filesep 'NonActive' filesep ...
                         'PowCoh_' int2str(ratT.ratnums(r)) phases{dd} 'Full.mat'];
-                    save outputfile freq -v7.3
+                    save(outputfile,'freq','-v7.3')
                     
                     clearvars freqFull
                     
