@@ -9,9 +9,9 @@ plt = 'y';                  % plot CFC
 hx = waitbar(0,'Getting started...');
 
 %% set analysis parameters
-foi_phase = 3:0.25:12.0;  % central frequencies for phase modulation
+foi_phase = 3:0.25:13.0;  % central frequencies for phase modulation
 w_phase = 0.25;              % width of phase band (foi +/- w)
-foi_amp = 9:3:111;         % central frequencies for modulated amplitude
+foi_amp = 9:3:141;         % central frequencies for modulated amplitude
 w_amp = 3;                  % width of amplitude band (foi +/- w)
 
 %% preallocate variables for logging trial info
