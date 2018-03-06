@@ -9,10 +9,10 @@ plt = 'y';                  % plot CFC
 hx = waitbar(0,'Getting started...');
 
 %% set analysis parameters
-foi_phase = 2:0.25:12.0;  % central frequencies for phase modulation
-w_phase = 0.5;              % width of phase band (foi +/- w)
-foi_amp = 21:3:120;         % central frequencies for modulated amplitude
-w_amp = 6;                  % width of amplitude band (foi +/- w)
+foi_phase = 3:0.25:12.0;  % central frequencies for phase modulation
+w_phase = 0.25;              % width of phase band (foi +/- w)
+foi_amp = 9:3:111;         % central frequencies for modulated amplitude
+w_amp = 3;                  % width of amplitude band (foi +/- w)
 
 %% preallocate variables for logging trial info
 trials2Cal = NaN(size(ratT,1),size(abbr,2));
@@ -35,10 +35,10 @@ for iR = 1:size(ratT,1)
             end
             if numel(nexfile{iR,dd}) == 1
             outputfile = [datafolder filesep 'FullData' filesep 'CFC' filesep ...
-                'crossKLMI2d_durTone200msTrim_' int2str(ratT.ratnums(iR)) phases{dd} '_Full.mat'];
+                'crossKLMI2d_durTone200msTrim_NewPar' int2str(ratT.ratnums(iR)) phases{dd} '_Full.mat'];
             else
             outputfile = [datafolder filesep 'FullData' filesep 'CFC' filesep ...
-                'crossKLMI2d_durTone200msTrim_' int2str(ratT.ratnums(iR)) phases{dd} num2str(fn) '.mat'];    
+                'crossKLMI2d_durTone200msTrim_NewPar' int2str(ratT.ratnums(iR)) phases{dd} num2str(fn) '.mat'];    
             end
             
             if exist(outputfile,'file')
@@ -95,7 +95,8 @@ for iR = 1:size(ratT,1)
                 axisLabel = {'phase modulating', 'amp modulated' ...
                     'trial', 'foi_phase', 'foi_amp'};
                 
-                save(outputfile, 'MI2d','phasepref2d','axisLabel')
+                save(outputfile, 'MI2d','phasepref2d','axisLabel',...
+                    'foi_phase','foi_amp','w_amp','w_phase')
 %                 close(hx)
             end
         end

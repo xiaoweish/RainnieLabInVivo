@@ -65,12 +65,12 @@ for i = 1:length(foi_phase)
     end
     % Filter the 1st low freq signal.
     theta{1} = eegfilt(pdata1,Fs,foi_phase(i)-w_phase,...
-        foi_phase(i)+w_phase,epochframes,filtorder,0,'fir1');
+        foi_phase(i)+w_phase,epochframes,filtorder,0,'firls');
     Phase{1} = angle(hilbert(theta{1}));      % Extract the low freq phase.
     Phase{1} = Phase{1}(1+pad(2):end-pad(2)); % Remove padding.
     % Filter the 2nd low freq signal.
     theta{2} = eegfilt(pdata2,Fs,foi_phase(i)-w_phase,...
-        foi_phase(i)+w_phase,epochframes,filtorder,0,'fir1');
+        foi_phase(i)+w_phase,epochframes,filtorder,0,'firls');
     Phase{2} = angle(hilbert(theta{2}));      % Extract the low freq phase.
     Phase{2} = Phase{2}(1+pad(2):end-pad(2)); % Remove padding.
     waitbar(i/length(foi_phase),h);
@@ -85,13 +85,13 @@ for i = 1:length(foi_phase)
         
         % Filter the 1st high freq signal.
         gamma{1} = eegfilt(pdata1,Fs,foi_amp(j)-w_amp,foi_amp(j)+w_amp,...
-            epochframes,filtorder,0,'fir1');
+            epochframes,filtorder,0,'firls');
         Amp{1} = abs(hilbert(gamma{1})); % Extract the high freq amplitude.
         Amp{1} = Amp{1}(1+pad(2):end-pad(2)); % Remove padding.
         
         % Filter the 2nd high freq signal.
         gamma{2} = eegfilt(pdata2,Fs,foi_amp(j)-w_amp,foi_amp(j)+w_amp,...
-            epochframes,filtorder,0,'fir1');
+            epochframes,filtorder,0,'firls');
         Amp{2} = abs(hilbert(gamma{2})); % Extract the high freq amplitude.
         Amp{2} = Amp{2}(1+pad(2):end-pad(2)); % Remove padding.
         
