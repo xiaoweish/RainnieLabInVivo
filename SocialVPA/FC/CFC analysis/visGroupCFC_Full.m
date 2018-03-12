@@ -7,7 +7,7 @@ w_phase = 0.25;              % width of phase band (foi +/- w)
 foi_amp = 9:3:141;         % central frequencies for modulated amplitude
 w_amp = 3;                  % width of amplitude band (foi +/- w)
 
-foiPhase2Plot = find(foi_phase > 6);
+foiPhase2Plot = find(foi_phase > 4);
 foiAmp2Plot = find(foi_amp > 8);
 
 SALsize = sum(strcmp(ratT.groups,'Saline'));
@@ -118,7 +118,7 @@ for group = 1:numel(treatment)
                 axis xy
                 colormap jet
                 colorbar
-                caxis([0 4*10^(-3)]);
+                caxis([0 3*10^(-3)]);
                 
                 set(gca, 'FontName', 'Arial', 'FontSize', 16);
                 xlabel('Phase Frequency (Hz)');
@@ -302,7 +302,7 @@ for group = 1:numel(treatment)
                 axis xy
                 colormap jet
                 colorbar
-                caxis([0 4*10^(-3)]);
+                caxis([0 3*10^(-3)]);
                 
                 set(gca, 'FontName', 'Arial', 'FontSize', 16);
                 xlabel('Phase Frequency (Hz)');
@@ -310,7 +310,7 @@ for group = 1:numel(treatment)
                 
                 title({[grp ' D' int2str(iDay)];[ ...
                     prlabel ' phase modulating ' ...
-                    arlabel ' amplitude, pre-tone Baseline']});
+                    arlabel ' amplitude']; 'pre-tone Baseline'});
                 if pr == 1 && ar == 1
                 saveas(gcf,[figurefolder 'NAcmodNAc' filesep 'BL_KLMI' grp '_D' int2str(iDay) ...
                     prlabel 'mod ' arlabel 'amp.png'])
