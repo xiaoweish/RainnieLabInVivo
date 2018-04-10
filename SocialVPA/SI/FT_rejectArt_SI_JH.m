@@ -4,6 +4,8 @@
 %     of clipping)
 % 2)  remove times containing large, jump, and/or clipping artifacts
 
+clearvars; close all force;
+clc
 info_VPA_SI                   % load all background info (filenames, etc)
 
 %% full loop
@@ -180,11 +182,11 @@ for r = 1:size(ratT,1)
       % or var frequently > var across channels during shock trials
       % or unstable across recordings
       
-      cfg             = [];
-      cfg.method      = 'summary';
+%       cfg             = [];
+%       cfg.method      = 'summary';
       %   cfg.metric      = '1/var';
       %   cfg.trials      = alltrials(~shocktr);
-      cfg.keeptrial   = 'yes';  % won't invalidate trials marked "bad"
+%       cfg.keeptrial   = 'yes';  % won't invalidate trials marked "bad"
       
       %   cfg.layout  = [configfolder 'layout_' MWA '_' ratT.side{r} '.mat'];
       % leave layout out to disable trial plotting because of
@@ -192,7 +194,7 @@ for r = 1:size(ratT,1)
       % http://bugzilla.fieldtriptoolbox.org/show_bug.cgi?id=2978
       
       % d1dat = ft_rejectvisual(cfg,d1dat);
-      data = ft_rejectvisual(cfg,data);
+%       data = ft_rejectvisual(cfg,data);
       
       % BUG IN rejectvisual_summary>redraw (line 279) - DON'T USE MIN
       % http://bugzilla.fieldtriptoolbox.org/show_bug.cgi?id=1474
@@ -201,10 +203,10 @@ for r = 1:size(ratT,1)
       % (same would probably work at line 279)
       % http://bugzilla.fieldtriptoolbox.org/show_bug.cgi?id=3005
       
-      notdeadchs{r} = data.label;  %#ok<*SAGROW>
+%       notdeadchs{r} = data.label;  %#ok<*SAGROW>
       
-      keyboard  % if satisfied, dbcont
-      clearvars data1 d1dat diff* dur ampl ident trltime clip shocktime dw up labels
+%       keyboard  % if satisfied, dbcont
+%       clearvars data1 d1dat diff* dur ampl ident trltime clip shocktime dw up labels
     end
     
     %% select good channels in full dataset & start w/ empty artifact struct
@@ -221,30 +223,30 @@ for r = 1:size(ratT,1)
     % thresholding the 2nd derivative, which is more consistent in clipping
     % artifacts
     
-    cfg = [];
-    cfg.absdiff = 'yes';
-    
-    d1dat = ft_preprocessing(cfg,data);
-    
-    %% define clipping artifacts
-    
-    cfg                                 = [];
-    
-    cfg.artfctdef.clip.channel          = 'AD*';
-    cfg.artfctdef.clip.pretim           = 0.1;
-    cfg.artfctdef.clip.psttim           = 0.1;
-    cfg.artfctdef.clip.timethreshold    = 0.05;   % s
-    cfg.artfctdef.clip.amplthreshold    = 3;      % uV
+%     cfg = [];
+%     cfg.absdiff = 'yes';
+%     
+%     d1dat = ft_preprocessing(cfg,data);
+%     
+%     %% define clipping artifacts
+%     
+%     cfg                                 = [];
+%     
+%     cfg.artfctdef.clip.channel          = 'AD*';
+%     cfg.artfctdef.clip.pretim           = 0.1;
+%     cfg.artfctdef.clip.psttim           = 0.1;
+%     cfg.artfctdef.clip.timethreshold    = 0.05;   % s
+%     cfg.artfctdef.clip.amplthreshold    = 3;      % uV
     %   cfg.artfctdef.clip.blame            = true;
     
-    [~, artifact.clip] = ft_artifact_clip(cfg,d1dat);
+%     [~, artifact.clip] = ft_artifact_clip(cfg,d1dat);
     
     % bug in ft_artifact_clip adds time after end of file, triggers bug in
     % convert_event that breaks ft_databrowser as noted below
-    endsamp = sum(numel([d1dat.time{:}]));
-    if artifact.clip(end,end) > endsamp
-      artifact.clip(end,end) = endsamp;
-    end
+%     endsamp = sum(numel([d1dat.time{:}]));
+%     if artifact.clip(end,end) > endsamp
+%       artifact.clip(end,end) = endsamp;
+%     end
     
     %% identify large artifacts
     

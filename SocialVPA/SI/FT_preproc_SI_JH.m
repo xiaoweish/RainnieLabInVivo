@@ -14,7 +14,7 @@ errLog = {};
 for r = 1:size(ratT,1)
             % Raw LFP data divided into long, non-overlapping tone-triggered
             % trials, merged across all recordings for each rat
-            outputfile{2} = [datafolder filesep 'SI_RawLFPTrialData_' ...
+            outputfile{2} = [datafolder filesep 'SI_RawLFPTrialData900_' ...
                 int2str(ratT.ratnums(r)) 'Merged.mat'];
             
             if exist(outputfile{2},'file')
@@ -32,7 +32,7 @@ for r = 1:size(ratT,1)
                             
                             % Raw LFP data divided into long, non-overlapping tone-triggered
                             % trials, only NaNs removed
-                            outputfile{1} = [datafolder filesep 'SI_RawLFPTrialData_' ...
+                            outputfile{1} = [datafolder filesep 'SI_RawLFPTrialData900_' ...
                                 int2str(ratT.ratnums(r)) phases{p} num2str(fn) '.mat'];
                             
                             %% load file if it exists
@@ -69,7 +69,7 @@ for r = 1:size(ratT,1)
                                 cfg.trialdef.minsep         = 10;   % all in seconds
                                 cfg.trialdef.prestim        = 0; 
                                 cfg.trialdef.poststim       = 900; 
-                                cfg.trialdef.expandtrials   = true;
+                                cfg.trialdef.expandtrials   = false;
                                 
                                 cfg = ft_definetrial(cfg);
                                 

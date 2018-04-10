@@ -23,8 +23,7 @@ SumToI = 0:min(t_ftimwin)/2:900;    % time windows overlap by at least 50%
 plt       = true;           % whether or not to plot spec/coherograms
 
 %% use try-catch when running unsupervised batches
-% for r = 1:size(ratT,1)
-for r = 1:8
+for r = 1:size(ratT,1)
   if r == 6
   else
     powSum = zeros(numel(sessions), numel(phases), 2, numel(foi), numel(SumToI));
