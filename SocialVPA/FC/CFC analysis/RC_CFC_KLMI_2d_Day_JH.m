@@ -9,8 +9,8 @@ plt = 'y';                  % plot CFC
 hx = waitbar(0,'Getting started...');
 
 %% set analysis parameters
-foi_phase = 3:0.25:13.0;  % central frequencies for phase modulation
-w_phase = 0.25;              % width of phase band (foi +/- w)
+foi_phase = 3:0.25:18.0;  % central frequencies for phase modulation
+w_phase = 0.12;              % width of phase band (foi +/- w)
 foi_amp = 9:3:141;         % central frequencies for modulated amplitude
 w_amp = 3;                  % width of amplitude band (foi +/- w)
 
@@ -35,10 +35,10 @@ for iR = 1:size(ratT,1)
             end
             if numel(nexfile{iR,dd}) == 1
             outputfile = [datafolder filesep 'FullData' filesep 'CFC' filesep ...
-                'crossKLMI2d_durTone200msTrim_NewPar' int2str(ratT.ratnums(iR)) phases{dd} '_Full.mat'];
+                'crossKLMI2d_durTone200msTrim_NarrowWidth' int2str(ratT.ratnums(iR)) phases{dd} '_Full.mat'];
             else
             outputfile = [datafolder filesep 'FullData' filesep 'CFC' filesep ...
-                'crossKLMI2d_durTone200msTrim_NewPar' int2str(ratT.ratnums(iR)) phases{dd} num2str(fn) '.mat'];    
+                'crossKLMI2d_durTone200msTrim_NarrowWidth' int2str(ratT.ratnums(iR)) phases{dd} num2str(fn) '.mat'];    
             end
             
             if exist(outputfile,'file')

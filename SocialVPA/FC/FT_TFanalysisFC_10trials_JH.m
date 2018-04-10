@@ -14,7 +14,7 @@ t_ftimwin = 2./tapsmofrq;         % for 3 tapers (K=3), T=2/W
 toi = -4:min(t_ftimwin)/2:12;    % time windows overlap by at least 50%
 
 day = 1:9;
-day2cal = [1;8];
+day2cal = 4:7;
 % bk2cal = 1:9;
 % bk2calD = [1,1,1,2,2,2,3,3,3];
 
@@ -26,8 +26,10 @@ highfoi2plot = find(foi <110 & foi > 30);
 lowfoi2plot = find(foi <40 & foi > 1.5);
 
 %% use try-catch when running unsupervised batches
-for r = 1:size(ratT,1)
-    for ii = 1:numel(day2cal)
+for r = 16:size(ratT,1)
+    if r == 7
+    else
+    for ii = 3:numel(day2cal)
         for tt = 1:6 % every 10 trials
             dd = day2cal(ii);
                 % Tone-triggered trials with artifacts removed (except for fake
@@ -176,6 +178,7 @@ for r = 1:size(ratT,1)
                     clearvars data cfg freq
                 end
         end
+    end
     end
 end
 
