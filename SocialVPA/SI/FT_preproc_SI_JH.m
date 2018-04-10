@@ -2,8 +2,11 @@
 % into 1 dataset per rat, using new trialfun_TEM.m and supporting a cell
 % array of strings for multiple filenames within one phase (to avoid merged
 % NEX files, which are hard to read correctly).
-
+clearvars; close all force;
+clc
 info_VPA_SI   % load all background info (filenames, etc)
+fileErrCount = 1;
+errLog = {};
 %#ok<*SAGROW> many variables seem to grow when they're preallocated here
 
 %% full loop
@@ -16,7 +19,7 @@ for r = 1:size(ratT,1)
             
             if exist(outputfile{2},'file')
                 disp([outputfile{2} ' already exists.  Skipping rat.'])
-            else
+            else 
                 data2merge = cell(1);
                 next = 1;   % put 1st recording's data in 1st cell
                 for p = 1:numel(sessions)
@@ -47,7 +50,9 @@ for r = 1:size(ratT,1)
                             %% no processing done yet
                             if bestfile == 0
                                 if ~exist(nexfile{r,p}{fn},'file')
-                                    error(['Input file ' nexfile{r,p}{fn} ' does not exist.']);
+                                   fileErrCount = fileErrCount + 1;
+                                   errLog{fileErrCount} = ['Input file ' nexfile{r,p}{fn} ' does not exist.'];
+                                   warning(['Input file ' nexfile{r,p}{fn} ' does not exist.']);
                                 end
                                 
                                 %% define long tone-triggered trials that cover whole recording
@@ -62,8 +67,8 @@ for r = 1:size(ratT,1)
                                 
                                 
                                 cfg.trialdef.minsep         = 10;   % all in seconds
-                                cfg.trialdef.prestim        = 0; %change to 12
-                                cfg.trialdef.poststim       = 900; %change to 18
+                                cfg.trialdef.prestim        = 0; 
+                                cfg.trialdef.poststim       = 900; 
                                 cfg.trialdef.expandtrials   = true;
                                 
                                 cfg = ft_definetrial(cfg);
@@ -71,14 +76,16 @@ for r = 1:size(ratT,1)
                                 %% load continuous LFP data, all channels
                                 
                                 cfg.channel     = 'AD*';
-                                
+                                if isstruct(data2merge{1}) == true
+                                    cfg.channel = data2merge{1,1}.label;
+                                end
                                 data = ft_preprocessing(cfg);
                                 
-                                %% add elec positions
-                                elecfile = [configfolder 'elec_' MWA '_' ratT.side{r} '.mat'];
-                                load(elecfile);
-                                data.elec = elec;
-                                
+%                                 %% add elec positions
+%                                 elecfile = [configfolder 'elec_' MWA '_' ratT.side{r} '.mat'];
+%                                 load(elecfile);
+%                                 data.elec = elec;
+%                                 
                                 %% mark NaNs as artifacts
                                 
                                 artifact.nan = [];

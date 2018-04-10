@@ -1,7 +1,8 @@
 %% info needed for analyzing fear data, including all rats filenames
 %#ok<*SNASGU> just provides background info for other analysis protocols
 
-datafolder    = [tserver 'Analyses' filesep 'TempDataVPA' filesep];
+datafolder    = [tserver 'Analyses' filesep 'TempDataVPA' filesep ...
+    'SI_Full' filesep];
 configfolder  = [tserver 'Analyses' filesep 'MWAconfigs' filesep];
 
 % put new figures in a folder named by date, in the format 'yyyy-mm-dd'
@@ -341,7 +342,7 @@ SI_ts{18,1} = [0; 990000; 1960000]; % 419
 SI_ts{18,2} = [0; 965000; 1930000];
 % Scoring of 458-460 is yet checked
 SI_ts{19,1} = [0; 990000; 1955000]; % 458
-SI_ts{19,2} = [];
+SI_ts{19,2} = [0; 960000; 1912000];
 SI_ts{20,1} = [0; 975000; 1955000]; % 459
 SI_ts{20,2} = [0; 975000; 1980000];
 SI_ts{21,1} = [0; 975000; 1935000]; % 460
