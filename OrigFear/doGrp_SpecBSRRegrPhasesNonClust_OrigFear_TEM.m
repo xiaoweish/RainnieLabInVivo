@@ -7,6 +7,11 @@ function [output] = doGrp_SpecBSRRegrPhasesNonClust_OrigFear_TEM(spectype,postpr
 %   This function is for group visualization & stats using
 %   ft_statfun_depsamplesregrT on any spectrograms (specified by input vars)
 %
+% TO DO:
+%   - select & rename channels (as in doGrp_wavSpecRegr_raw_OrigFear_TEM ?)
+%   - verify plotting code (no figures from ^ ?)
+%   - after this function works, convert to doGrp_RidgeVbehav_OrigFear_TEM
+%
 %   Depends on global variables defined in info_origfear.
 %
 % written 9/14/17 by Teresa E. Madsen, Ph.D.
