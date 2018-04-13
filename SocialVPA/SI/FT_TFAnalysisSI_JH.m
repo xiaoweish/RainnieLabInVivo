@@ -38,7 +38,7 @@ for r = 1:size(ratT,1)
             
             load(inputfile);
             for p = 1:3 %numel of phases per day
-                outputfile = [datafolder filesep 'wavelet_powandcsd_Linspace' ...
+                outputfile = [datafolder 'wavelet_powandcsd_Linspace' ...
                     int2str(ratT.ratnums(r)) 'D' int2str(s) '_P' int2str(p) '.mat'];
                 if exist(outputfile,'file')
                     disp(['Outputfile for ' int2str(ratT.ratnums(r)) 'D' ...
@@ -85,6 +85,9 @@ for r = 1:size(ratT,1)
                     end
                     
                     %             %% calculate coherence
+                    
+                    freq.cohspctrm = abs(freq.crsspctrm) ./ ...
+                      sqrt(freq.powspctrm(:,1,:,:) .* freq.powspctrm(:,2,:,:));
                     %
                     %             for i = 1:size(freqTest.crsspctrm,1)
                     %                 freqTest.coherence1(i,:,:) = abs(freqTest.crsspctrm(i,1,:,:)./ ...
