@@ -88,6 +88,8 @@ for r = 1:size(ratT,1)
                     
                     freq.cohspctrm = abs(freq.crsspctrm) ./ ...
                       sqrt(freq.powspctrm(:,1,:,:) .* freq.powspctrm(:,2,:,:));
+                    
+                    temp = squeeze(freq.cohspctrm(10,1,:,:)); % check around col 3715
                     %
                     %             for i = 1:size(freqTest.crsspctrm,1)
                     %                 freqTest.coherence1(i,:,:) = abs(freqTest.crsspctrm(i,1,:,:)./ ...
