@@ -224,7 +224,7 @@ for lbn = find(~devI & ~masterI)'
     [cmdout, statout] = git('merge master -v -s recursive -Xtheirs');
     disp([cmdout newline])
     if statout ~= 0
-      keyboard
+      keyboard  % may need to "git merge --abort" before dbcont
     end
   end
 end
