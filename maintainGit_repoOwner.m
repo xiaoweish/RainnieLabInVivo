@@ -258,7 +258,7 @@ end
 
 serverdir = [tserver 'Software' filesep 'Git' filesep 'userdir' filesep];
 
-if ~isdir(serverdir)
+if ~isfolder(serverdir)
   warning('You may not be connected to the S drive.  Skipping file upload.')
 else
   [status,message] = copyfile('setupGit.m', serverdir(1:end-8));
