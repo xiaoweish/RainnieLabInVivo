@@ -66,8 +66,8 @@ git push origin [branch-name]
 %% after changes have been incorporated in official version of FieldTrip 
 % (or merged into master RainnieLabInVivo repo), delete the branch
 
-% delete bugfix/enhancement branch
-git branch -D [branch-name]  
+% delete bugfix/enhancement branch (big D to force even if it hasn't be merged)
+git branch -d [branch-name]  
 
 % save deletion to remote repository
 git push origin :[branch-name]   
@@ -80,8 +80,8 @@ git status
 % Shows file differences not yet staged
 git diff    
 
-% review all commits made in the last month (better with color in GitBash)
-git log --all --oneline --graph --decorate --since="1 month ago"
+% review all commits made in the last week (better with color in GitBash)
+git log --all --oneline --graph --decorate --since="1 week ago"
 
 %% undo stuff
 
@@ -102,6 +102,20 @@ git rm --cached [file]
 
 % Changes the file name and prepares it for commit
 git mv [file-original] [file-renamed]   
+
+%% in case of merge conflicts
+
+git merge --abort
+
+% to keep the remote changes every time they conflict with yours
+% (or "ours" to prefer the changes made to the local branch)
+git pull -v -s recursive -X theirs
+
+% to change back to the remote version altogether, keeping none of your changes
+% (like if you accidentally make changes to the master branch when you don't
+% have write access, but you may want to create another branch to save these
+% changes first)
+git reset --hard origin/master
 
 %% to fix a repository that is broken by a computer crash
 % http://stackoverflow.com/questions/15317072/git-repository-broken-after-computer-died
