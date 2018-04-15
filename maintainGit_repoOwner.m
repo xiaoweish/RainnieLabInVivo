@@ -224,7 +224,7 @@ for lbn = find(~devI & ~masterI)'
     [cmdout, statout] = git('merge master -v -s recursive -Xtheirs');
     disp([cmdout newline])
     if statout ~= 0
-      keyboard
+      keyboard  % may need to "git merge --abort" before dbcont
     end
   end
 end
@@ -258,7 +258,7 @@ end
 
 serverdir = [tserver 'Software' filesep 'Git' filesep 'userdir' filesep];
 
-if ~isdir(serverdir)
+if ~isfolder(serverdir)
   warning('You may not be connected to the S drive.  Skipping file upload.')
 else
   [status,message] = copyfile('setupGit.m', serverdir(1:end-8));
