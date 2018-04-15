@@ -11,9 +11,9 @@ hx = waitbar(0,'Getting started...');
 
 %% set analysis parameters
 
-foi_phase = 1.5:0.5:16;   % central frequencies for phase modulation
+foi_phase = 1.5:0.5:20;   % central frequencies for phase modulation
 w_phase = 0.5;              % width of phase band (foi +/- w)
-foi_amp = 15:5:130;         % central frequencies for modulated amplitude
+foi_amp = 15:5:180;         % central frequencies for modulated amplitude
 w_amp = 5;                  % width of amplitude band (foi +/- w)
 
 %% make 2d Cross-Frequency Modulation plots for each rat/session/interval
