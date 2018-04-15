@@ -44,6 +44,16 @@ channels{4} = {'AD05','AD13'};
 targets{4} = {'NAc','BLA'};  
 finalch(4) = true;
 
+% phase time stamps
+BLtoneTS{1} = 725000;
+BLtoneTS{2} = 619000;
+BLtoneTS{3} = 741000;
+BLtoneTS{4} = 854000;
+BLtoneTS{5} = 55000;
+BLtoneTS{6} = 236000;
+BLtoneTS{7} = 12000;
+BLtoneTS{8} = 28000;
+
 %% filenames and invalidated trials
 % Session 1
 nexfile{1,1} = 'S:\Teresa\PlexonData Backup\333\social interaction\333_150326_0012_social1-aligned.nex';
