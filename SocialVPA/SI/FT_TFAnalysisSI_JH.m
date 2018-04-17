@@ -31,7 +31,7 @@ for r = 1:size(ratT,1)
         % 2 channels, 1: NAc, 2: BLA, 3: Coherence
     end
     for s = 1:numel(sessions)
-        inputfile = [datafolder filesep 'cleanLFPTrialData_' ...
+        inputfile = [datafolder 'cleanLFPTrialData_' ...
             int2str(ratT.ratnums(r)) int2str(s) 'Merged.mat'];
         if exist(inputfile,'file')
             %% load data
@@ -42,7 +42,7 @@ for r = 1:size(ratT,1)
                     int2str(ratT.ratnums(r)) 'D' int2str(s) '_P' int2str(p) '.mat'];
                 if exist(outputfile,'file')
                     disp(['Outputfile for ' int2str(ratT.ratnums(r)) 'D' ...
-                        int2str(s) '_P' int2str(p) 'already exists. Skip!'])
+                        int2str(s) '_P' int2str(p) ' already exists. Skip!'])
                 else
                     %% calculate baseline spectra & coherence
                     
