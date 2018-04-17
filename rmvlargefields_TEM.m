@@ -1,4 +1,4 @@
-function [dataout] = rmvlargefields_TEM(datain, expected)
+function [dataout] = rmvlargefields_TEM(datain, expected, pausebeforesave)
 % RMVLARGEFIELDS_TEM identifies and removes the largest unexpected subfields of
 %   a nested structure and from all cells, e.g., for use with FieldTrip dataout
 %   with many nested cfg.previous's, including those with multiple inputs.  If
@@ -20,6 +20,12 @@ if ischar(datain)
   toc   % displays time taken to load
   varname = fieldnames(S);
   datain = S.(varname{1});
+  
+  if nargin < 3 || isempty(pausebeforesave)
+    pausebeforesave = true;   % default
+  else
+    pausebeforesave = istrue(pausebeforesave);
+  end
 end
 
 S = whos('datain');
@@ -104,6 +110,9 @@ else 	% success!
   if exist('filename','var') && exist('varname','var')  % if loaded from file
     disp(['Saving ' varname{1} ' to ' filename])      % save back to same file
     eval([varname{1} ' = dataout;'])                  % with same variable name
+    if pausebeforesave
+      keyboard
+    end
     tic
     save(filename, varname{1})
     toc   % displays time taken to save
