@@ -14,7 +14,7 @@ function [uI, prop, nanI] = findnans_TEM(data, cfg)
 %       dimord      = string representing dimension order of matrix, if not
 %                     included as a field of data
 %       plt         = a boolean flag for whether you want a plot or not
-%                     (default = false)
+%                     (default = false), may decimate large matrices
 %
 %   OUTPUTS:
 %     uI    = a cell array of the unique indices containing any NaNs along each
