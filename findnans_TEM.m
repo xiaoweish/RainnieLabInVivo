@@ -14,7 +14,7 @@ function [uI, prop, nanI] = findnans_TEM(data, cfg)
 %       dimord      = string representing dimension order of matrix, if not
 %                     included as a field of data
 %       plt         = a boolean flag for whether you want a plot or not
-%                     (default = false), may decimate large matrices
+%                     (default = false)
 %
 %   OUTPUTS:
 %     uI    = a cell array of the unique indices containing any NaNs along each
@@ -133,25 +133,29 @@ else
 end
 
 if cfg.plt
-  [~,AX,~,~,HAx] = plotmatrix(nanI);
-  drawnow; set(get(handle(gcf),'JavaFrame'),'Maximized',1);
-  dlim = nan(numel(HAx),2);
-  for d = 1:numel(HAx)
-    axis(HAx(d),'tight'); drawnow; dlim(d,:) = HAx(d).XLim;
-    xlabel(AX(end,d),dimord{d})
-    ylabel(AX(d,1),dimord{d})
-  end
-  for x = 1:numel(HAx)
-    for y = 1:numel(HAx)
-      AX(y,x).XLim = dlim(x,:);
-      AX(y,x).YLim = dlim(y,:);
+  if numel(nanI) > 1000000
+    warning('more than 1 million elements in nanI array, skipping plot')
+  else
+    [~,AX,~,~,HAx] = plotmatrix(nanI);
+    drawnow; set(get(handle(gcf),'JavaFrame'),'Maximized',1);
+    dlim = nan(numel(HAx),2);
+    for d = 1:numel(HAx)
+      axis(HAx(d),'tight'); drawnow; dlim(d,:) = HAx(d).XLim;
+      xlabel(AX(end,d),dimord{d})
+      ylabel(AX(d,1),dimord{d})
     end
-  end
-  if exist('logspc','var') && logspc
-    AX(end,fdim).XTickLabel = cellstr(num2str(...
-      round(exp(AX(end,fdim).XTick(:)))));
-    AX(fdim,1).YTickLabel = cellstr(num2str(...
-      round(exp(AX(fdim,1).YTick(:)))));
+    for x = 1:numel(HAx)
+      for y = 1:numel(HAx)
+        AX(y,x).XLim = dlim(x,:);
+        AX(y,x).YLim = dlim(y,:);
+      end
+    end
+    if exist('logspc','var') && logspc
+      AX(end,fdim).XTickLabel = cellstr(num2str(...
+        round(exp(AX(end,fdim).XTick(:)))));
+      AX(fdim,1).YTickLabel = cellstr(num2str(...
+        round(exp(AX(fdim,1).YTick(:)))));
+    end
   end
 end
 
