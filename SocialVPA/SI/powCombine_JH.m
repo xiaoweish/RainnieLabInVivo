@@ -26,7 +26,7 @@ for r = 1:size(ratT,1)
     else
         powSum = zeros(numel(sessions), numel(phases), 2, numel(foi), numel(SumToI));
         % 2 channels, 1: NAc, 2: BLA
-        outputfile = [datafolder int2str(ratT.ratnums(r)) 'CombinedPower.mat'];
+        outputfile = [datafolder int2str(ratT.ratnums(r)) 'CombinedPower_noTime.mat'];
         
     end
     if exist(outputfile,'file')
