@@ -49,6 +49,7 @@ for r = 1:size(ratT,1)
             end
         end
     end
+    powSum = nanmean(powSum,5);
     save(outputfile,'powSum')
     
     for s = 1:numel(sessions)
