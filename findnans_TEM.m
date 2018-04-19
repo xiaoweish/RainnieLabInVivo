@@ -47,6 +47,7 @@ if isstruct(data)
     pI = find(ismember(fclass(bigI),{'double','cell'}),1,'first');
     cfg.parameter = cfg.parameter{bigI(pI)};
   end
+  disp(['searching for NaNs in data.' cfg.parameter])
   mat = data.(cfg.parameter);
 else
   mat = data;
@@ -75,6 +76,8 @@ if iscell(mat)
         error('cells cannot be concatenated due to different numbers of dimensions')
       end
     end
+    disp(['concatenating ' num2str(numel(mat)) ' cells along dim ' ...
+      num2str(catdim)])
     mat = cat(catdim,mat{:});
   end
 end
@@ -96,6 +99,7 @@ nanmat = isnan(mat);                        % whole logical array
 [nanI{:}] = ind2sub(siz, find(nanmat(:)));  % deal indices into cells
 nanI = [nanI{:}];                           % concatenate cells into matrix
 
+% use dimord to convert indices to values
 if isfield(cfg,'dimord') && ~isempty(cfg.dimord)
   dimord = strsplit(cfg.dimord,'_');
   if exist('catdim','var')
@@ -132,33 +136,6 @@ else
   dimord = cell(size(siz));
 end
 
-if cfg.plt
-  if numel(nanI) > 1000000
-    warning('more than 1 million elements in nanI array, skipping plot')
-  else
-    [~,AX,~,~,HAx] = plotmatrix(nanI);
-    drawnow; set(get(handle(gcf),'JavaFrame'),'Maximized',1);
-    dlim = nan(numel(HAx),2);
-    for d = 1:numel(HAx)
-      axis(HAx(d),'tight'); drawnow; dlim(d,:) = HAx(d).XLim;
-      xlabel(AX(end,d),dimord{d})
-      ylabel(AX(d,1),dimord{d})
-    end
-    for x = 1:numel(HAx)
-      for y = 1:numel(HAx)
-        AX(y,x).XLim = dlim(x,:);
-        AX(y,x).YLim = dlim(y,:);
-      end
-    end
-    if exist('logspc','var') && logspc
-      AX(end,fdim).XTickLabel = cellstr(num2str(...
-        round(exp(AX(end,fdim).XTick(:)))));
-      AX(fdim,1).YTickLabel = cellstr(num2str(...
-        round(exp(AX(fdim,1).YTick(:)))));
-    end
-  end
-end
-
 for d = 1:numel(uI)
   uI{d} = unique(nanI(:,d));
   prop(d) = numel(uI{d})/siz(d);
@@ -166,4 +143,65 @@ end
 
 prop(end) = size(nanI,1)/numel(mat);
 
+if ~cfg.plt  % the above is all that's needed
+  return
 end
+
+% downsample any large dimensions for easier plotting
+dsfactor = ceil(siz/100);   % 1 for any dimensions w/ length <=100
+matplt = mat;
+for d = find(dsfactor > 1)
+  switch d
+    case 1
+      matplt = matplt(1:dsfactor(d):end,:,:,:,:);
+    case 2
+      matplt = matplt(:,1:dsfactor(d):end,:,:,:);
+    case 3
+      matplt = matplt(:,:,1:dsfactor(d):end,:,:);
+    case 4
+      matplt = matplt(:,:,:,1:dsfactor(d):end,:);
+    otherwise
+      error('not expecting >4 dimensions!')
+  end
+end
+sizplt = size(matplt);
+nanIplt = cell(size(siz));
+
+nanmatplt = isnan(matplt);                        % whole logical array
+[nanIplt{:}] = ind2sub(sizplt, find(nanmatplt(:)));  % deal indices into cells
+nanIplt = [nanIplt{:}];                           % concatenate cells into matrix
+
+% convert indices to values if possible
+if exist('fdim','var') && isstruct(data) && isfield(data,'freq') && any(fdim)
+  if logspc   % really any nonlinear spacing will trigger this
+    nanIplt(:,fdim) = log(data.freq(nanIplt(:,fdim)));  % use log for clearer plotting
+  else
+    nanIplt(:,fdim) = data.freq(nanIplt(:,fdim));
+  end
+end
+if exist('tdim','var') && isstruct(data) && isfield(data,'time') && any(tdim)
+  nanIplt(:,tdim) = data.time(nanIplt(:,tdim));
+end
+
+[~,AX,~,~,HAx] = plotmatrix(nanIplt);
+drawnow; set(get(handle(gcf),'JavaFrame'),'Maximized',1);
+dlim = nan(numel(HAx),2);
+for d = 1:numel(HAx)
+  axis(HAx(d),'tight'); drawnow; dlim(d,:) = HAx(d).XLim;
+  xlabel(AX(end,d),dimord{d})
+  ylabel(AX(d,1),dimord{d})
+end
+for x = 1:numel(HAx)
+  for y = 1:numel(HAx)
+    AX(y,x).XLim = dlim(x,:);
+    AX(y,x).YLim = dlim(y,:);
+  end
+end
+if exist('logspc','var') && logspc
+  AX(end,fdim).XTickLabel = cellstr(num2str(...
+    round(exp(AX(end,fdim).XTick(:)))));
+  AX(fdim,1).YTickLabel = cellstr(num2str(...
+    round(exp(AX(fdim,1).YTick(:)))));
+end
+
+end   % function
