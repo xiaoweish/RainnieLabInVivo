@@ -47,8 +47,15 @@ for r = 1:size(ratT,1)
                     %% calculate baseline spectra & coherence
                     
                     try
-                        trials = find(data.trialinfo(:,1) == p)';
                         toi = 0:min(t_ftimwin)/2:900;
+                        trials = find(data.trialinfo(:,1) == p)';
+                        for tr = 1:numel(trials)
+                          if data.time{tr}(1) > toi(end) || ...
+                              data.time{tr}(end) < toi(1)
+                            trials(tr) = 0;
+                          end
+                        end
+                        trials = trials(trials > 0);
                         if isempty(trials)
                             warning(['No trials found for ' ...
                                 num2str(ratT.ratnums(r)) '''s Day' int2str(s) '_P' int2str(p)]);
@@ -64,7 +71,7 @@ for r = 1:size(ratT,1)
                             
                             cfg.method      = 'wavelet';
                             cfg.output      = 'powandcsd';
-                            cfg.keeptrials  = 'yes';
+                            cfg.keeptrials  = 'no';   % since these are actually subtrials that don't overlap in time, this just means squash all the time into one spectrogram
                             cfg.trials      = trials;
                             %                     cfg.taper       = 'hanning';
                             cfg.channel     = channel;
@@ -72,7 +79,7 @@ for r = 1:size(ratT,1)
                             cfg.tapsmofrq   = tapsmofrq;
                             cfg.t_ftimwin   = t_ftimwin;
                             cfg.toi         = toi;
-                            cfg.pad = 'nextpow2'; % ??assumes longest trial is 500s??
+                            cfg.pad = 2^nextpow2(toi(end)-toi(1))/data.fsample; % might be more consistent than 'nextpow2' in case of many small chunks
                             cfg.outputfile  = outputfile;
                             
                             freq = ft_freqanalysis(cfg,data);
@@ -87,9 +94,9 @@ for r = 1:size(ratT,1)
                     %             %% calculate coherence
                     
                     freq.cohspctrm = abs(freq.crsspctrm) ./ ...
-                      sqrt(freq.powspctrm(:,1,:,:) .* freq.powspctrm(:,2,:,:));
+                      sqrt(freq.powspctrm(1,:,:) .* freq.powspctrm(2,:,:));
                     
-                    temp = squeeze(freq.cohspctrm(10,1,:,:)); % check around col 3715
+                    temp = squeeze(freq.cohspctrm); % check around col 3715
                     %
                     %             for i = 1:size(freqTest.crsspctrm,1)
                     %                 freqTest.coherence1(i,:,:) = abs(freqTest.crsspctrm(i,1,:,:)./ ...
