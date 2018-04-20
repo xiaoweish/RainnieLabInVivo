@@ -158,12 +158,12 @@ end
 
 SI_tgt_clean = SI_TS_tgt_nopsv;
 
-sumSI1 = zeros(size(SI_noErr,1),2);
-sumSI2 = zeros(size(SI_noErr,1),2);
+sumSI1 = zeros(size(SI_tgt_clean,1),2);
+sumSI2 = zeros(size(SI_tgt_clean,1),2);
 
-for r = 1:size(SI_noErr,1)
+for r = 1:size(SI_tgt_clean,1)
     for tgt = 1:2  % 1: nose in R  % 2: nose in L
-        if r == 20 && s == 2
+        if r == 20 
             sumSI1(r,tgt) = sum(SI_tgt_clean{r,1,2,tgt}{:,4});
         else
             
@@ -177,23 +177,28 @@ end
 rSide(20,2) = 0; % no data for rat #458 (20) session 2
 
 TSRatEmpty = cell(size(SI_TSRaw,1), numel(sessions), numel(phases), 2); % 1: rat 2: Empty
+DurRatEmpty = cell(size(SI_TSRaw,1), numel(sessions), numel(phases), 2); % 1: rat 2: Empty
 sumTimeRatEmpty = zeros(size(SI_TSRaw,1), numel(sessions), numel(phases), 2);
-for r = 1:size(SI_noErr,1)
-    for s = 1:size(SI_noErr,2)
+for r = 1:size(SI_tgt_clean,1)
+    for s = 1:size(SI_tgt_clean,2)
         if r == 20 && s == 2
         else
-            for p = 1:size(SI_noErr,3)
-                TSRatEmpty{r,s,p,1} = SI_tgt_clean{r,s,p,rSide(r,s)}{:,4};
-                TSRatEmpty{r,s,p,2} = SI_tgt_clean{r,s,p,mod(rSide(r,s),2)+1}{:,4};
-                sumTimeRatEmpty(r,s,p,1) = sum(TSRatEmpty{r,s,p,1});
-                sumTimeRatEmpty(r,s,p,2) = sum(TSRatEmpty{r,s,p,2});
+            for p = 1:size(SI_tgt_clean,3)
+                TSRatEmpty{r,s,p,1} = SI_tgt_clean{r,s,p,rSide(r,s)}{:,2:3};
+                TSRatEmpty{r,s,p,2} = SI_tgt_clean{r,s,p,mod(rSide(r,s),2)+1}{:,2:3};
+                DurRatEmpty{r,s,p,1} = SI_tgt_clean{r,s,p,rSide(r,s)}{:,4};
+                DurRatEmpty{r,s,p,2} = SI_tgt_clean{r,s,p,mod(rSide(r,s),2)+1}{:,4};
+                sumTimeRatEmpty(r,s,p,1) = sum(DurRatEmpty{r,s,p,1});
+                sumTimeRatEmpty(r,s,p,2) = sum(DurRatEmpty{r,s,p,2});
             end
         end
     end
 end
 
-sumTimeRatEmptySec = sumTimeRatEmpty./30.003;
 
+TSRatEmpty = TSRatEmpty./30.003;
+sumTimeRatEmptySec = sumTimeRatEmpty./30.003;
+TSRatEmptyNote = '{ratID, day, phase , target} target 1: rat; target 2: empty';
 
 % Find the index of each group
 SAL = [];
@@ -277,7 +282,7 @@ end
         
 SItimeStamp.intTarget = table(Day1,Day2,'RowNames',RatName);
 
-save([datafolder filesep 'SItimeStamp.mat'], 'SItimeStamp');
+save([datafolder filesep 'SItimeStamp.mat'], 'SItimeStamp' , 'TSRatEmpty');
 save([datafolder filesep '361to460_SIts_clean.mat'], 'SI_TS_tgt_nopsv', 'SI_TS_tgt_psv')
 
 %% Calculate Frame Length
