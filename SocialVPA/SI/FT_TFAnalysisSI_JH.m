@@ -20,7 +20,7 @@ t_ftimwin = 2./tapsmofrq;   % for 3 tapers (K=3), T=2/W
 tshift = min(t_ftimwin)/2;
 toi = 0:tshift:900;    % time windows overlap by at least 50%
 
-plt       = true;           % whether or not to plot spec/coherograms
+plt       = false;           % whether or not to plot spec/coherograms
 
 %% use try-catch when running unsupervised batches
 for r = 1:size(ratT,1)
@@ -38,7 +38,7 @@ for r = 1:size(ratT,1)
             
             load(inputfile);
             for p = 1:3 %numel of phases per day
-                outputfile = [datafolder 'wavelet_powandcsd_Linspace' ...
+                outputfile = [datafolder 'mtmconvol_powandcoh_Linspace' ...
                     int2str(ratT.ratnums(r)) 'D' int2str(s) '_P' int2str(p) '.mat'];
                 if exist(outputfile,'file')
                     disp(['Outputfile for ' int2str(ratT.ratnums(r)) 'D' ...
@@ -66,7 +66,7 @@ for r = 1:size(ratT,1)
                             channel{1} = ratT.chNAc{r};
                             channel{2} = ratT.chBLA{r};
                             
-                            cfg             = get_cfg_TEM('mtmconvol','social')
+                            cfg             = get_cfg_TEM('wav','social')
                             
 %                             cfg.method      = 'wavelet';
                             cfg.output      = 'powandcsd';
@@ -90,25 +90,25 @@ for r = 1:size(ratT,1)
                             int2str(ratT.ratnums(r)) ', ' 'Day' int2str(s) '_P' int2str(p) ...
                             '! Continuing with next in line.']);
                     end
-                    figure(1);
-                    ft_multiplotTFR(struct('parameter','powspctrm', 'layout','horizontal'),freq)
-
-                    %             %% calculate coherence
-                    
-                    cfg            = [];
-                    cfg.method     = 'coh';
-                    cfg.channelcmb = freq.labelcmb;
-                    fd             = ft_connectivityanalysis(cfg, freq);
-                    
-                    figure(2);
-                    ft_singleplotTFR(struct('parameter','cohspctrm', 'channel',channel{1}, 'refchannel',channel{2}),fd)
-                    
+%                     figure(2);
+%                     ft_multiplotTFR(struct('parameter','powspctrm', 'layout','horizontal'),freq)
+%                     
+%                     %             %% calculate coherence
+%                     
+%                     cfg            = [];
+%                     cfg.method     = 'coh';
+%                     cfg.channelcmb = freq.labelcmb;
+%                     fd             = ft_connectivityanalysis(cfg, freq);
+%                     
+%                     figure(4);
+%                     ft_singleplotTFR(struct('parameter','cohspctrm', 'channel',channel{1}, 'refchannel',channel{2}),fd)
+%                     
                     freq.cohspctrm = abs(freq.crsspctrm) ./ ...
                       sqrt(freq.powspctrm(1,:,:) .* freq.powspctrm(2,:,:));
                     
-                    temp = squeeze(freq.cohspctrm); % check around col 3715
-                    figure; imagesc(temp);
-                    
+%                     temp = squeeze(freq.cohspctrm); % check around col 3715
+%                     figure; imagesc(temp,'YData',freq.freq);
+                    save(outputfile,'freq')
                     %
                     %             for i = 1:size(freqTest.crsspctrm,1)
                     %                 freqTest.coherence1(i,:,:) = abs(freqTest.crsspctrm(i,1,:,:)./ ...
