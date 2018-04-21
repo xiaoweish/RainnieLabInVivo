@@ -49,8 +49,8 @@ for r = 1:size(ratT,1)
                     try
                         trials = find(data.trialinfo(:,1) == p)';
                         for tr = 1:numel(trials)
-                          if data.time{tr}(1) > toi(end) || ...
-                              data.time{tr}(end) < toi(1)
+                          if data.time{trials(tr)}(1) > toi(end) || ...
+                              data.time{trials(tr)}(end) < toi(1)
                             trials(tr) = 0;
                           end
                         end
