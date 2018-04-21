@@ -66,7 +66,7 @@ for r = 1:size(ratT,1)
                             channel{1} = ratT.chNAc{r};
                             channel{2} = ratT.chBLA{r};
                             
-                            cfg             = get_cfg_TEM('wav','social')
+                            cfg             = get_cfg_TEM('mtmconvol','social')
                             
 %                             cfg.method      = 'wavelet';
                             cfg.output      = 'powandcsd';
