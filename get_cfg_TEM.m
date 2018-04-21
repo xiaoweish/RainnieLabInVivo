@@ -24,6 +24,14 @@ switch expt
     wlim        = [0.7 7];    % Hz, range of preferred bandwidths for 0-60 Hz (f+/-w, for 3 tapers: 2/timwin)
     flogres     = 20;         % log freq resolution in # of bins per power of 2
     fsample     = 1000;       % sampling frequency for LFPs
+  case 'social'
+    toilim      = [0 900];    % time range of interest, in seconds
+    twinlim     = [0.2 29.5]; % min/max length of time windows of analysis
+    foilim      = [1.5 150];  % adjusted later so foi(1) > tapsmofrq(1)
+    linef       = 60;         % line noise frequency, which we don't want included in narrow mid gamma band around 45-60 Hz
+    wlim        = [0.7 7];    % Hz, range of preferred bandwidths for 0-60 Hz (f+/-w, for 3 tapers: 2/timwin)
+    flogres     = 20;         % log freq resolution in # of bins per power of 2
+    fsample     = 1000;       % sampling frequency for LFPs
   otherwise
     error('experiment not yet defined')
 end
@@ -113,8 +121,9 @@ switch analysis
     cfg.tapsmofrq = m.*cfg.foi + b;  % linear increase in smoothing between wlim(1) at DC & linefw(2) at 60 Hz
     omit = cfg.foi - cfg.tapsmofrq <= 0;   % requested smoothing would include DC
     omit = omit | cfg.foi + cfg.tapsmofrq > foilim(end);   % would be smoothed beyond range of interest
-    cfg.t_ftimwin = 4./cfg.tapsmofrq;   % same # of tapers (5) per freq allows saving both trials & tapers
+    cfg.t_ftimwin = 2./cfg.tapsmofrq;   % same # of tapers (3) per freq allows saving both trials & tapers
     omit = omit | cfg.t_ftimwin > twinlim(end);   % would require excessively long time windows
+%     omit = omit | cfg.t_ftimwin < twinlim(1);   % would require excessively short time windows
     if any(omit)
       cfg.foi(omit) = [];
       cfg.tapsmofrq(omit) = [];

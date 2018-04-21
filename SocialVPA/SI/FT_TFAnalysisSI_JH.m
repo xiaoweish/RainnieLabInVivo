@@ -7,27 +7,27 @@ set(0,'DefaultFigureWindowStyle','docked')
 ft_defaults                 % set FieldTrip defaults
 info_VPA_SI                 % load all background info (filenames, etc)
 
-foi       = 1.5:0.25:150;   % freqs from 1-103 Hz progressing up by 5% each
-tapsmofrq = foi/10;         % smooth each band by +/- 5%
+foi       = 1.5:0.25:150;   % freqs of interest
+tapsmofrq = foi/10;         % smooth each band by +/- 10%
 
 for f = find(tapsmofrq < 0.5)  % don't care about narrower bands than this
-    tapsmofrq(f) = 0.5;          % keeps time windows under 8 seconds
+    tapsmofrq(f) = 0.5;          % keeps time windows under 4 seconds
 end
 
 t_ftimwin = 2./tapsmofrq;   % for 3 tapers (K=3), T=2/W
 
 % for smoothed visualization & less memory use
 tshift = min(t_ftimwin)/2;
-SumToI = 0:min(t_ftimwin)/2:900;    % time windows overlap by at least 50%
+toi = 0:tshift:900;    % time windows overlap by at least 50%
 
-plt       = false;           % whether or not to plot spec/coherograms
+plt       = true;           % whether or not to plot spec/coherograms
 
 %% use try-catch when running unsupervised batches
 for r = 1:size(ratT,1)
     if r == 6
     else
         
-        powSum = zeros(numel(sessions), numel(phases), 2, numel(foi), numel(SumToI));
+        powSum = zeros(numel(sessions), numel(phases), 2, numel(foi), numel(toi));
         % 2 channels, 1: NAc, 2: BLA, 3: Coherence
     end
     for s = 1:numel(sessions)
@@ -47,7 +47,6 @@ for r = 1:size(ratT,1)
                     %% calculate baseline spectra & coherence
                     
                     try
-                        toi = 0:min(t_ftimwin)/2:900;
                         trials = find(data.trialinfo(:,1) == p)';
                         for tr = 1:numel(trials)
                           if data.time{tr}(1) > toi(end) || ...
@@ -67,20 +66,21 @@ for r = 1:size(ratT,1)
                             channel{1} = ratT.chNAc{r};
                             channel{2} = ratT.chBLA{r};
                             
-                            cfg             = [];
+                            cfg             = get_cfg_TEM('mtmconvol','social')
                             
-                            cfg.method      = 'wavelet';
+%                             cfg.method      = 'wavelet';
                             cfg.output      = 'powandcsd';
                             cfg.keeptrials  = 'no';   % since these are actually subtrials that don't overlap in time, this just means squash all the time into one spectrogram
                             cfg.trials      = trials;
                             %                     cfg.taper       = 'hanning';
                             cfg.channel     = channel;
-                            cfg.foi         = foi;
-                            cfg.tapsmofrq   = tapsmofrq;
-                            cfg.t_ftimwin   = t_ftimwin;
-                            cfg.toi         = toi;
-                            cfg.pad = 2^nextpow2(toi(end)-toi(1))/data.fsample; % might be more consistent than 'nextpow2' in case of many small chunks
-                            cfg.outputfile  = outputfile;
+%                             cfg.foi         = foi;
+%                             cfg.tapsmofrq   = tapsmofrq;
+%                             cfg.t_ftimwin   = t_ftimwin;
+%                             cfg.toi         = toi;
+%                             cfg.pad = 2^nextpow2( (toi(end)-toi(1))*data.fsample ) ...
+%                               / data.fsample; % might be more consistent than 'nextpow2' in case of many small chunks
+%                             cfg.outputfile  = outputfile;
                             
                             freq = ft_freqanalysis(cfg,data);
                         end
@@ -90,13 +90,25 @@ for r = 1:size(ratT,1)
                             int2str(ratT.ratnums(r)) ', ' 'Day' int2str(s) '_P' int2str(p) ...
                             '! Continuing with next in line.']);
                     end
-                    
+                    figure(1);
+                    ft_multiplotTFR(struct('parameter','powspctrm', 'layout','horizontal'),freq)
+
                     %             %% calculate coherence
+                    
+                    cfg            = [];
+                    cfg.method     = 'coh';
+                    cfg.channelcmb = freq.labelcmb;
+                    fd             = ft_connectivityanalysis(cfg, freq);
+                    
+                    figure(2);
+                    ft_singleplotTFR(struct('parameter','cohspctrm', 'channel',channel{1}, 'refchannel',channel{2}),fd)
                     
                     freq.cohspctrm = abs(freq.crsspctrm) ./ ...
                       sqrt(freq.powspctrm(1,:,:) .* freq.powspctrm(2,:,:));
                     
                     temp = squeeze(freq.cohspctrm); % check around col 3715
+                    figure; imagesc(temp);
+                    
                     %
                     %             for i = 1:size(freqTest.crsspctrm,1)
                     %                 freqTest.coherence1(i,:,:) = abs(freqTest.crsspctrm(i,1,:,:)./ ...
@@ -121,10 +133,6 @@ for r = 1:size(ratT,1)
                     % %             (abs(crsspctrmTest).^2)./(powspctrm1Test.*powspctrm2Test);
                     %             sqrt(crsspctrmTestReal.^2+crsspctrmTestImag.^2)
                     %             powDiff = powspctrm1Test-powspctrm2Test;
-                    % cfg            = [];
-                    % cfg.method     = 'coh';
-                    % cfg.channelcmb = channel;
-                    % fd             = ft_connectivityanalysis(cfg, freq);
                     %
                     %             cohTemp = squeeze(sum(freq.coherence,1,'omitnan'));
                     
@@ -142,7 +150,7 @@ for r = 1:size(ratT,1)
                     
                     if plt
                         figure(1)
-                        imagesc(squeeze(powSum(s,p,1,:,:)),'YData', foi, 'XData', SumToI)
+                        imagesc(squeeze(powSum(s,p,1,:,:)),'YData', foi, 'XData', toi)
                         axis xy;
                         colormap(jet); colorbar;
                         xlabel('Time (seconds)');
@@ -161,7 +169,7 @@ for r = 1:size(ratT,1)
                             '_P' int2str(p) '_NAc'],'-dpng');
                         
                         figure(2)
-                        imagesc(squeeze(powSum(s,p,2,:,:)),'YData', foi, 'XData', SumToI)
+                        imagesc(squeeze(powSum(s,p,2,:,:)),'YData', foi, 'XData', toi)
                         axis xy;
                         colormap(jet); colorbar;
                         xlabel('Time (seconds)');
