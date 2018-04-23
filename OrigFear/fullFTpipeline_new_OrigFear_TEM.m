@@ -8,11 +8,11 @@ wb = waitbar(0,'Initializing...');   % will display progress through loop
 info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 
 PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
-SigProcSteps = {'piWav'};   %'CFC' = cross-frequency coupling, 'SFC' = spike-field coherence
-PostProcSteps = {'tfRidge'};   %'BDAmean','tfRidge','BLnorm','smoothT'
-StatTestSteps = {'RidgeVbehav'};   %'SpecFreezeRegrPhasesNonClust','RidgeVbehav','BlkCompare',
+SigProcSteps = {'piWav'};   %, 'CFC' = cross-frequency coupling, 'SFC' = spike-field coherence
+PostProcSteps = {'bandBDAmean'};   %'tfRidge','tfRidge','BLnorm','smoothT'
+StatTestSteps = {'SpecBSRRegrPhasesNonClust'};   %'SpecFreezeRegrPhasesNonClust','RidgeVbehav','BlkCompare',
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
-inputArgs = {{},{1.5},{}};   % empty for piWav, bandBDAmean, twin & tshift for smoothT, wMult & plt for tfRidge: {1.5,true}
+inputArgs = {{},{},{}};   % empty for piWav, bandBDAmean, twin & tshift for smoothT, wMult & plt for tfRidge: {1.5,true}
 % {30 30} centers the timebins at -60:30:60 instead of -45:30:45, so use BDA
 % functions instead
 
@@ -21,18 +21,19 @@ inputArgs = {{},{1.5},{}};   % empty for piWav, bandBDAmean, twin & tshift for s
 errlog = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 comptime = NaN(size(errlog));
 % esttime = nanmean(comptime);   % average time/rat for each step
-esttime = [1732, 263, 392];  % coarse: 1892, sharp: 2021
+esttime = [1732, 263, 275];  % coarse: 1892, sharp: 2021
 done = false(size(errlog));   
 done(exptMeta.ratT.excluded,:) = true;   % count as done
 done(size(exptMeta.ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
-done(:,1:2) = true;   % completed earlier
+done(:,1:2) = true;   % steps completed earlier
+done(1:end-1,3) = true;   % individual rat stats done earlier
 
 outputs = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 
 %% loop through each step for each rat
 
-for r = find(~exptMeta.ratT.excluded)'
-  for s = 1:numel(AllSteps)
+for r = find(any(~done(1:end-1,:),2))'  % rats with any steps not completed
+  for s = find(~done(r,:))  % steps not completed for that rat
     waitbar(sum(sum(done).*esttime)/(sum(esttime)*size(done,1)), wb, ...
       ['Performing ' AllSteps{s} ' for rat #' num2str(exptMeta.ratT.ratnums(r)) ...
       newline 'Est. minutes remaining:  ' num2str(sum(sum(~done).*esttime)/60)])
@@ -40,11 +41,6 @@ for r = find(~exptMeta.ratT.excluded)'
     outputfolder = [exptMeta.datafolder AllSteps{s} filesep num2str(exptMeta.ratT.ratnums(r)) filesep];
     
     %% check whether step was already completed
-    
-    if done(r,s)
-      errlog{r,s} = 'already marked complete';
-      continue  % to next step
-    end
     
     if exist(outputfolder,'dir')
       listing = dir([outputfolder '*.mat']);
@@ -124,11 +120,11 @@ for s = 1:numel(StatTestSteps)
     continue  % to next step
   end
   
-%   if ~all(done(find(~exptMeta.ratT.excluded),sI)) %#ok<FNDSB> different size
-%     errlog{end,sI} = ['not all rats marked complete for ' StatTestSteps{s}];
-%     warning(errlog{end,sI})
-%     continue  % to next step
-%   end
+  if ~all(done(find(~exptMeta.ratT.excluded),sI)) %#ok<FNDSB> different size
+    errlog{end,sI} = ['not all rats marked complete for ' StatTestSteps{s}];
+    warning(errlog{end,sI})
+    continue  % to next step
+  end
   
   %% perform the step
   

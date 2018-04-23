@@ -73,15 +73,16 @@ for r = find(~exptMeta.ratT.excluded)'
       cfg.maskstyle       = 'outline';
       cfg.showlabels      = 'yes';
       cfg.showoutline     = 'no';
-      cfg.showscale       = 'no';
+      cfg.showscale       = 'no';   % this actually refers to an extra spectrogram that appears to be an average
       cfg.showcomment     = 'yes';
-      cfg.zlim            = [-3 3];
+%       cfg.zlim            = [-3 3];
+      cfg.colormap        = jet;
 
       fig = figure(p); clf; fig.WindowStyle = 'docked';
       ft_multiplotTFR(cfg)
       
   end
-  keyboard  % select channels
+  keyboard  % verify selected channels
 end
 
 %% loop through each recording: prepping data, running stats, & plotting results
