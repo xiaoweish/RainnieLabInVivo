@@ -27,34 +27,6 @@ end
 wb = waitbar(0, ['Preparing to run RidgeVbehav on rat #' ...
   num2str(exptMeta.ratT.ratnums(r))]);
 
-%% prepare_neighbours determines what sensors may form clusters
-
-neighbfile = [exptMeta.configfolder 'neighb_' exptMeta.ratT.MWA{r} '_' ...
-  exptMeta.ratT.side{r} '.mat'];
-
-if existfile_TEM(neighbfile)
-  load(neighbfile)
-else
-  cfg = [];
-  cfg.method        = 'distance';
-  cfg.neighbourdist = 0.5;  % mm
-  cfg.elecfile      = [exptMeta.configfolder 'elec_' exptMeta.ratT.MWA{r} ...
-    '_' exptMeta.ratT.side{r} '.mat'];
-  neighbours        = ft_prepare_neighbours(cfg);
-  save(neighbfile,'neighbours')
-end
-% make sure loaded or calculated version is as expected
-if any(cellfun(@numel,{neighbours(:).neighblabel}) < 3) || ...
-    any(cellfun(@numel,{neighbours(:).neighblabel}) > 5)
-  warning('unexpected # of neighbors')
-  cfg = [];
-  cfg.neighbours = neighbours;
-  cfg.layout = [exptMeta.configfolder 'layout_' exptMeta.ratT.MWA{r} '_' ...
-    exptMeta.ratT.side{r} '.mat'];
-  ft_neighbourplot(cfg)
-  keyboard
-end
-
 %% load operant count BDA tones and convert to BSR
 
 BSRfile = [exptMeta.datafolder 'preprocBehav' filesep 'AllRatsBSR.mat'];
@@ -77,6 +49,54 @@ else
   BSR(BSR < 0) = 0;
   
   save(BSRfile,'BSR')
+end
+
+%% choose best channels based on individual rat stats
+          
+for r = find(~exptMeta.ratT.excluded)'
+  listing = dir([exptMeta.datafolder 'RidgeVBehav' filesep ...
+    num2str(exptMeta.ratT.ratnums(r)) filesep '*stat_indepsamplesregrT*.mat']);
+  for p = 1:numel(listing)
+      cfg = [];
+      cfg.inputfile       = [listing(p).folder filesep listing(p).name];
+      cfg.layout          = [exptMeta.configfolder 'layout_' ...
+                        exptMeta.ratT.MWA{r} '_' exptMeta.ratT.side{r} '.mat'];
+      cfg.parameter       = 'stat';
+      cfg.maskparameter   = 'mask';
+      cfg.maskstyle       = 'outline';
+      cfg.showlabels      = 'yes';
+      cfg.showoutline     = 'yes';  % necessary to view comment when only 1 array is present
+      cfg.showscale       = 'no';   % this actually refers to an extra spectrogram that appears to be an average
+      cfg.showcomment     = 'yes';
+      cfg.comment         = [listing(p).name(1:23) newline ...
+        'Previously selected channels:' newline ...
+        exptMeta.regions{1} ' = ' exptMeta.ratT.(exptMeta.regions{1}){r} ', ' ...
+        exptMeta.regions{2} ' = ' exptMeta.ratT.(exptMeta.regions{2}){r}];
+      cfg.zlim            = 'maxabs';   % [-3 3];
+      cfg.colormap        = jet;
+
+      fig = figure(p); clf; fig.WindowStyle = 'docked';
+      ft_multiplotTFR(cfg)
+      
+%       cfg.fticks = exp(1).^(0:1:5);
+%       cfg.tticks = -30:30:60;
+%       cfg.cticks = -4:2:4;
+%       [cfg] = plotFTmatrix_TEM(cfg)
+  end
+  keyboard  % verify selected channels
+  close all   % some rats lack 3rd phase
+  % 200 - consider 15 for sig in both FC & Ext (none in Rcl)
+  % 202 - consider 5 for only during tone & only delta sig (during FC)
+  % 203 - no significance, no Rcl??
+  % 204 - consider 12 to avoid reverse correlation with delta
+  % 205 - consider 7 & 11 for greater FC significance with similar patterns to
+  % previously selected channels
+  % 210 - consider 4 & 11 for greater FC & Rcl sig
+  % 212 - consider 2 for during FC tone sig
+  % 338 - consider 7 because 4 looks weird on Rcl, similar sig
+  % 342 - consider 7 & 14 for + corr. w/ gamma after FC tone/shocks, no Rcl or
+  % Ext?
+  % 339, 341, 343 - no significance anywhere
 end
 
 %% loop through phases
