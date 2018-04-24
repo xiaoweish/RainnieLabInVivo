@@ -8,7 +8,9 @@ function [output] = doGrp_SpecBSRRegrPhasesNonClust_OrigFear_TEM(spectype,postpr
 %   ft_statfun_depsamplesregrT on any spectrograms (specified by input vars)
 %
 % TO DO:
-%   - select & rename channels (as in doGrp_wavSpecRegr_raw_OrigFear_TEM ?)
+%   - select channels (as in doGrp_wavSpecRegr_raw_OrigFear_TEM ?) here
+%   - re-select channels in doGrp_RidgeVbehav_OrigFear_TEM
+%   - rename channels (as in doGrp_wavSpecRegr_raw_OrigFear_TEM ?)
 %   - verify plotting code (no figures from ^ ?)
 %   - after this function works, convert to doGrp_RidgeVbehav_OrigFear_TEM
 %
@@ -72,17 +74,38 @@ for r = find(~exptMeta.ratT.excluded)'
       cfg.maskparameter   = 'mask';
       cfg.maskstyle       = 'outline';
       cfg.showlabels      = 'yes';
-      cfg.showoutline     = 'no';
+      cfg.showoutline     = 'yes';  % necessary to view comment when only 1 array is present
       cfg.showscale       = 'no';   % this actually refers to an extra spectrogram that appears to be an average
       cfg.showcomment     = 'yes';
-%       cfg.zlim            = [-3 3];
+      cfg.comment         = [listing(p).name(1:23) newline ...
+        'Previously selected channels:' newline ...
+        exptMeta.regions{1} ' = ' exptMeta.ratT.(exptMeta.regions{1}){r} ', ' ...
+        exptMeta.regions{2} ' = ' exptMeta.ratT.(exptMeta.regions{2}){r}];
+      cfg.zlim            = 'maxabs';   % [-3 3];
       cfg.colormap        = jet;
 
       fig = figure(p); clf; fig.WindowStyle = 'docked';
       ft_multiplotTFR(cfg)
       
+%       cfg.fticks = exp(1).^(0:1:5);
+%       cfg.tticks = -30:30:60;
+%       cfg.cticks = -4:2:4;
+%       [cfg] = plotFTmatrix_TEM(cfg)
   end
   keyboard  % verify selected channels
+  close all   % some rats lack 3rd phase
+  % 200 - consider 15 for sig in both FC & Ext (none in Rcl)
+  % 202 - consider 5 for only during tone & only delta sig (during FC)
+  % 203 - no significance, no Rcl??
+  % 204 - consider 12 to avoid reverse correlation with delta
+  % 205 - consider 7 & 11 for greater FC significance with similar patterns to
+  % previously selected channels
+  % 210 - consider 4 & 11 for greater FC & Rcl sig
+  % 212 - consider 2 for during FC tone sig
+  % 338 - consider 7 because 4 looks weird on Rcl, similar sig
+  % 342 - consider 7 & 14 for + corr. w/ gamma after FC tone/shocks, no Rcl or
+  % Ext?
+  % 339, 341, 343 - no significance anywhere
 end
 
 %% loop through each recording: prepping data, running stats, & plotting results

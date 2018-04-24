@@ -26,7 +26,7 @@ done = false(size(errlog));
 done(exptMeta.ratT.excluded,:) = true;   % count as done
 done(size(exptMeta.ratT,1)+1,1:end-numel(StatTestSteps)) = true;   % not needed for group
 done(:,1:2) = true;   % steps completed earlier
-done(1:end-1,3) = true;   % individual rat stats done earlier
+% done(1:end-1,3) = true;   % individual rat stats done earlier
 
 outputs = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 
@@ -53,11 +53,11 @@ for r = find(any(~done(1:end-1,:),2))'  % rats with any steps not completed
           disp('The 10 most recently modified are:')
         end
         disp([{listing(I).name}', {listing(I).date}'])
-%         done(r,s) = strcmp('Yes',questdlg('Is this step complete?'));
-%         if done(r,s)
-%           errlog{r,s} = ['user marked complete:  ' msg];
-%           continue  % to next step
-%         end
+        done(r,s) = strcmp('Yes',questdlg('Is this step complete?'));
+        if done(r,s)
+          errlog{r,s} = ['user marked complete:  ' msg];
+          continue  % to next step
+        end
       end   % if numel(listing) > 0
     else  % i.e., if ~exist(outputfolder,'dir')
       mkdir(outputfolder)
