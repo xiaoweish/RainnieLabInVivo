@@ -1,4 +1,4 @@
-%% Calculate baseline spectrograms and coherograms for each rat
+ %% Calculate baseline spectrograms and coherograms for each rat
 
 close all; clearvars; clc;  % clean slate
 
