@@ -63,7 +63,7 @@ for r = 1:size(ratT,1)
                         for tgt = 1:2 % 1: rat. 2: empty cage
                             clear idx
                             idx = [];
-                            temp = TSRatEmptyNeural{r,s,p,1};
+                            temp = TSRatEmptyNeural{r,s,p,tgt};
                             for ii = 1:size(temp,1)
                                 idx = [idx, find(freq.time >= temp(ii,1) & freq.time <=temp(ii,2))];
                             end
