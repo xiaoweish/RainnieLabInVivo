@@ -15,11 +15,11 @@ if isempty(exptMeta);   info_origfear;   end
 %% check inputs & assign defaults
 
 if nargin == 0  % like when I just hit "Run and Time" in the Editor tab
-  spectype  = 'piWav';  % close to FT default wavelet params, but using pi for integer # of cycles, etc.
+  spectype  = 'piWav';  % like FT default wav params, but using pi for integer # of cycles, etc.
   wMult     = 1.5;      % tfRidge bandwidth multiplier
-else
-  wMult = wMult{2};   % input from fullFTpipeline will be:
-  % {PostProcStep,inputs to PostProcStep};  e.g., {'tfRidge', 1.5, true}
+elseif nargin == 1 && iscell(spectype)  % as input from fullFTpipeline
+  wMult = spectype{2};   
+  spectype = spectype{1};
 end
 
 %% create waitbar

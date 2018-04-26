@@ -1,4 +1,4 @@
-function [output] = do_tfRidge_OrigFear_TEM( spectype, r, wMult, plt )
+function [output] = do_tfRidge_OrigFear_TEM( r, spectype, wMult, plt )
 % DO_TFRIDGE_ORIGFEAR_TEM detects the dynamic peak frequency of any TFA,
 % specified by spectype and rat # (r), smoothed by the freqanalysis method's
 % default w times any wMult (1 if not provided), and plots results if desired
@@ -8,25 +8,22 @@ function [output] = do_tfRidge_OrigFear_TEM( spectype, r, wMult, plt )
 %
 % written 8/17/17 by Teresa E. Madsen, Ph.D.
 
+%% import global metadata structure
+
+global exptMeta
+
+if isempty(exptMeta);   info_origfear;   end
+
 %% check for input
 
 if nargin == 0  % like when I just hit "Run and Time" in the Editor tab
-  info_origfear;  % metadata may not have been already loaded by master script
-  spectype  = 'piWav';   % freq output of do_[spectype]_origfear_TEM
-  r         = 1;            % poster rat
+  r         = 1;        % poster rat
+  spectype  = 'piWav';  % like FT default wav params, but using pi for integer # of cycles, etc.
+  wMult     = 1.5;      % tfRidge bandwidth multiplier
+elseif nargin == 2 && iscell(spectype)  % as input from fullFTpipeline
+  wMult = spectype{2};   
+  spectype = spectype{1};
 end
-
-if nargin < 3
-  wMult = 1;
-end
-
-if nargin < 4
-  plt = false;
-end
-
-%% import global metadata variable
-
-global exptMeta
 
 %% create waitbar
 

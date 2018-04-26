@@ -8,13 +8,21 @@ wb = waitbar(0,'Initializing...');   % will display progress through loop
 info_origfear %#ok<*SAGROW> multiple metadata variables preallocated here
 
 PreProcSteps = {};  %'preproc','preprocBehav','preprocSpikes'   % preproc alone is for LFPs, skip to use raw data (no artifact rejection)
+inputArgs = [];   % empty set for no steps
+
 SigProcSteps = {'piWav'};   %, 'CFC' = cross-frequency coupling, 'SFC' = spike-field coherence
+inputArgs = [inputArgs, {{}}];  % empty cell for step with no inputs (e.g., piWav)
+
 PostProcSteps = {'tfRidge'};   %'bandBDAmean','tfRidge','BLnorm','smoothT'
+inputArgs = [inputArgs, {{'piWav',1.5,true}}];  % cell within cell for multiple inputs to same function
+% twin & tshift for smoothT (note:  {30 30} centers the timebins at -60:30:60
+% instead of -45:30:45, so use BDA functions instead), {spectype,wMult,plt} for
+% tfRidge, e.g., {'piWav',1.5,true}
+
 StatTestSteps = {'RidgeVbehav'};   %'SpecBSRRegrPhasesNonClust','SpecFreezeRegrPhasesNonClust','BlkCompare',
+inputArgs = [inputArgs, {{'piWav',1.5}}];  % simplified subset of prior steps/inputs
+
 AllSteps = [PreProcSteps, SigProcSteps, PostProcSteps, StatTestSteps];
-inputArgs = {{},{1.5,true},{}};   % empty for piWav, bandBDAmean, twin & tshift for smoothT, wMult & plt for tfRidge: {1.5,true}
-% {30 30} centers the timebins at -60:30:60 instead of -45:30:45, so use BDA
-% functions instead
 
 % preallocate for error messages, computation time, and completion flags
 % per rat (or group) and step
@@ -68,33 +76,8 @@ for r = find(any(~done(1:end-1,:),2))'  % rats with any steps not completed
 %     try
       fun = eval(['@do_' AllSteps{s} '_OrigFear_TEM']);
       steptime = tic;
-      if ismember(AllSteps{s},PostProcSteps)          % post-processing steps
-        outputs{r,s} = cell(numel(SigProcSteps),1);   % must be repeated for
-        for sps = 1:numel(SigProcSteps)          % each signal processing step
-          substeptime = tic;
-          outputs{r,s}{sps}.output = fun(r, ...   % inputs to postproc func: rat
-            [SigProcSteps(sps), ...                         % prior sigprocstep
-            inputArgs{ismember(AllSteps,SigProcSteps(sps))}], ...   % inputs to sigprocstep
-            inputArgs{s}{:});               % additional inputs to postproc func
-          outputs{r,s}{sps}.comptime = toc(substeptime);
-        end
-      elseif ismember(AllSteps{s},StatTestSteps)  % stat test steps must be
-        outputs{r,s} = cell(numel(SigProcSteps),numel(PostProcSteps));  % ...
-        for sps = 1:numel(SigProcSteps) % repeated for each signal processing
-          for pps = 1:numel(PostProcSteps)    % and each post-processing step
-            substeptime = tic;
-            outputs{r,s}{sps,pps}.output = fun(r, ... % inputs to stat func: rat
-              [SigProcSteps(sps), ...                       % prior sigprocstep
-              inputArgs{ismember(AllSteps,SigProcSteps(sps))}], ... % inputs to sigprocstep
-              [PostProcSteps(pps), ...                      % prior postprocstep
-              inputArgs{ismember(AllSteps,PostProcSteps(pps))}],... % inputs to postprocstep
-              inputArgs{s}{:});                 % additional inputs to stat func
-            outputs{r,s}{sps,pps}.comptime = toc(substeptime);
-          end
-        end
-      else  % preproc or sigproc steps - only done once
-        outputs{r,s} = fun(r,inputArgs{s}{:});
-      end
+% Just do everything once!  The loops were unnecessarily complicated.
+      outputs{r,s} = fun(r,inputArgs{s}{:});
       comptime(r,s) = toc(steptime);
       esttime(s) = nanmean([esttime(s) comptime(r,s)]);
       done(r,s) = true;   % mark complete if no errors
