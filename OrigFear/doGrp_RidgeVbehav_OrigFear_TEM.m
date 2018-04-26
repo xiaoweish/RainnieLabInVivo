@@ -1,4 +1,4 @@
-function [ output ] = doGrp_RidgeVbehav_OrigFear_TEM( spectype, r, wMult )
+function [ output ] = doGrp_RidgeVbehav_OrigFear_TEM( spectype, wMult )
 % DOGRP_RIDGEVBEHAV_ORIGFEAR_TEM will correlate tfRidge data with behavior
 %   across all rats
 %
@@ -16,10 +16,10 @@ if isempty(exptMeta);   info_origfear;   end
 
 if nargin == 0  % like when I just hit "Run and Time" in the Editor tab
   spectype  = 'piWav';  % close to FT default wavelet params, but using pi for integer # of cycles, etc.
-  r         = 1;        % poster rat
   wMult     = 1.5;      % tfRidge bandwidth multiplier
 else
-  wMult = wMult{2};
+  wMult = wMult{2};   % input from fullFTpipeline will be:
+  % {PostProcStep,inputs to PostProcStep};  e.g., {'tfRidge', 1.5, true}
 end
 
 %% create waitbar

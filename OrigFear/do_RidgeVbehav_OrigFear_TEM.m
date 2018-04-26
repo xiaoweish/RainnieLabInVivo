@@ -31,7 +31,8 @@ if nargin == 0  % like when I just hit "Run and Time" in the Editor tab
   r         = 1;        % poster rat
   wMult     = 1.5;      % tfRidge bandwidth multiplier
 else
-  wMult = wMult{2};
+  wMult = wMult{2};   % input from fullFTpipeline will be:
+  % {PostProcStep,inputs to PostProcStep};  e.g., {'tfRidge', 1.5, true}
 end
 
 %% create waitbar
