@@ -21,6 +21,7 @@ if nargin == 0  % like when I just hit "Run and Time" in the Editor tab
   spectype  = 'piWav';  % like FT default wav params, but using pi for integer # of cycles, etc.
   wMult     = 1.5;      % tfRidge bandwidth multiplier
 elseif nargin == 2 && iscell(spectype)  % as input from fullFTpipeline
+  plt = spectype{3};   
   wMult = spectype{2};   
   spectype = spectype{1};
 end

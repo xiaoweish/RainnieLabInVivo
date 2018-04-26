@@ -326,22 +326,22 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
         std(timelock.(fields{param})(:,:, ...
         abs(timelock.time - timelock_DS.time(tp)) < 15), 0, 3, 'omitnan');
     end
-    %     fig = figure('Name', [num2str(exptMeta.ratT.ratnums(r)) ...
-    %       exptMeta.abbr{p} ' ' replace(fields{param},'_',' ')]);
-    %     clf;  fig.WindowStyle = 'docked'; sp = 1;
-    %     for ch = 1:numel(timelock.label)
-    %       if ismember(timelock.label{ch}, ...
-    %           [exptMeta.ratT.mPFC(r) exptMeta.ratT.BLA(r)])
-    %         subplot(2,1,sp);
-    %         eh = errorbar(squeeze(timelock_DS.rFreq_mean(:,ch,:))', ...
-    %           squeeze(timelock_DS.rFreq_std(:,ch,:))');
-    %         for tr = 1:numel(eh)
-    %           eh(tr).Color = trlclrs(tr,:);
-    %         end
-    %         axis tight
-    %         sp = sp + 1;  % next subplot
-    %       end
-    %     end
+%         fig = figure('Name', [num2str(exptMeta.ratT.ratnums(r)) ...
+%           exptMeta.abbr{p} ' ' replace(fields{param},'_',' ')]);
+%         clf;  fig.WindowStyle = 'docked'; sp = 1;
+%         for ch = 1:numel(timelock.label)
+%           if ismember(timelock.label{ch}, ...
+%               [exptMeta.ratT.mPFC(r) exptMeta.ratT.BLA(r)])
+%             subplot(2,1,sp);
+%             eh = errorbar(squeeze(timelock_DS.([fields{param} '_mean'])(:,ch,:))', ...
+%               squeeze(timelock_DS.([fields{param} '_std'])(:,ch,:))');
+%             for tr = 1:numel(eh)
+%               eh(tr).Color = trlclrs(tr,:);
+%             end
+%             axis tight
+%             sp = sp + 1;  % next subplot
+%           end
+%         end
   end
   comptime(p,1) = toc(st);
   

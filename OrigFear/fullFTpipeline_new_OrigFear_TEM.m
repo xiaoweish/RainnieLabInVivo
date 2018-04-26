@@ -35,6 +35,8 @@ done(exptMeta.ratT.excluded,:) = true;   % count excluded rats as done
 done(end,1:end-numel(StatTestSteps)) = true;   % only stats need to be run on group
 % done(:,1:2) = true;   % steps completed earlier
 % done(1:end-1,3) = true;   % individual rat stats done earlier
+done(1:2,:) = true;
+done(3,1:2) = true;
 
 outputs = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 
