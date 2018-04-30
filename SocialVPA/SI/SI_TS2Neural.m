@@ -22,25 +22,25 @@ SumToI = 0:min(t_ftimwin)/2:900;    % time windows overlap by at least 50%
 
 
 %% converting video frame numeber to seconds with 0 at the begining of the trial
-load([datafolder 'SItimeStamp.mat']);
+load([datafolder 'SItimeStamp04282018.mat']);
 
 % preallocating space
-TSRatEmptyNeural = cell(size(TSRatEmpty));
+TSRatEmptyNeural = cell(size(SItimeStamp.TSRatEmpty));
 TSRatEmptyNeural(1,:,:,:) = [];
 
-TSRatEmpty(10,:,:,:) = []; % no neural recording for rat 392.
+SItimeStamp.TSRatEmpty(10,:,:,:) = []; % no neural recording for rat 392.
 
-for r = 1:size(TSRatEmpty,1)
-    for s = 1:size(TSRatEmpty,2)
-        for p = 1:size(TSRatEmpty,3)
+for r = 1:size(SItimeStamp.TSRatEmpty,1)
+    for s = 1:size(SItimeStamp.TSRatEmpty,2)
+        for p = 1:size(SItimeStamp.TSRatEmpty,3)
             if r == 6
-            elseif r == 20 && s == 2
+            elseif r == 19 && s == 2
             else
-                TSRatEmptyNeural{r,s,p,1} = (TSRatEmpty{r,s,p,1}./30.000030)-(SI_ts{r,s}(p)/1000+0.0314);
-                TSRatEmptyNeural{r,s,p,2} = (TSRatEmpty{r,s,p,2}./30.000030)-(SI_ts{r,s}(p)/1000+0.0314);
+                TSRatEmptyNeural{r,s,p,1} = SItimeStamp.TSRatEmpty{r,s,p,1}-(SI_ts{r,s}(p)/1000+0.0314);
+                TSRatEmptyNeural{r,s,p,2} = SItimeStamp.TSRatEmpty{r,s,p,2}-(SI_ts{r,s}(p)/1000+0.0314);
             end
         end
     end
 end
 
-save([datafolder 'SItimeStamp_Neural.mat'], 'TSRatEmptyNeural', 'SItimeStamp') 
+save([datafolder 'SItimeStamp_Neural04292018.mat'], 'TSRatEmptyNeural', 'SItimeStamp') 
