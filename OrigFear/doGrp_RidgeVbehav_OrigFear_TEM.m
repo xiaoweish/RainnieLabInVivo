@@ -24,8 +24,7 @@ end
 
 %% create waitbar
 
-wb = waitbar(0, ['Preparing to run RidgeVbehav on rat #' ...
-  num2str(exptMeta.ratT.ratnums(r))]);
+wb = waitbar(0, 'Preparing to run group stats for RidgeVbehav');
 
 %% load operant count BDA tones and convert to BSR
 
@@ -76,7 +75,7 @@ for r = find(~exptMeta.ratT.excluded)'
       cfg.colormap        = jet;
 
       fig = figure(p); clf; fig.WindowStyle = 'docked';
-      ft_multiplotTFR(cfg)
+      ft_multiplotER(cfg)   % need a better way to plot these!
       
 %       cfg.fticks = exp(1).^(0:1:5);
 %       cfg.tticks = -30:30:60;
@@ -87,15 +86,15 @@ for r = find(~exptMeta.ratT.excluded)'
   close all   % some rats lack 3rd phase
   % 200 - consider 15 for sig in both FC & Ext (none in Rcl)
   % 202 - consider 5 for only during tone & only delta sig (during FC)
-  % 203 - no significance, no Rcl??
+  % 203 - no significance, no Rcl (because no behavioral variation - BSR == 1)
   % 204 - consider 12 to avoid reverse correlation with delta
   % 205 - consider 7 & 11 for greater FC significance with similar patterns to
   % previously selected channels
   % 210 - consider 4 & 11 for greater FC & Rcl sig
   % 212 - consider 2 for during FC tone sig
   % 338 - consider 7 because 4 looks weird on Rcl, similar sig
-  % 342 - consider 7 & 14 for + corr. w/ gamma after FC tone/shocks, no Rcl or
-  % Ext?
+  % 342 - consider 7 & 14 for + corr. w/ gamma after FC tone/shocks, no Rcl (due
+  % to lack of behavioral variation) or Ext (not recorded)
   % 339, 341, 343 - no significance anywhere
 end
 

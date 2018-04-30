@@ -154,7 +154,7 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
         end
       end
       
-      timelock{tn} = rmvlargefields_TEM(inputfile);
+      timelock{tn} = rmvlargefields_TEM(inputfile,[],false);
       
       %% correct some fields that have changed in powridges since these were calculated
       
@@ -403,7 +403,7 @@ for p = 1:numel(exptMeta.phases)-1  % all but baseline
     %% run stat test
     
     if existfile_TEM(cfg.outputfile)
-      stat{param} = rmvlargefields_TEM(cfg.outputfile);
+      stat{param} = rmvlargefields_TEM(cfg.outputfile,[],false);
     else
       waitbar((p-2/3)/(numel(exptMeta.phases)-1), wb, ...
         ['Running ' erase(cfg.statistic,'ft_statfun_') ' on ' exptMeta.abbr{p} ...
