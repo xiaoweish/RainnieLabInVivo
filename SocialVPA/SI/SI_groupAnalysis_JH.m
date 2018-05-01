@@ -7,7 +7,7 @@ set(0,'DefaultFigureWindowStyle','docked')
 ft_defaults                 % set FieldTrip defaults
 info_VPA_SI                 % load all background info (filenames, etc)
 
-load([datafolder 'FullNeuralPowCoh_dB_tgt.mat'])
+load([datafolder 'NeuralPower04302018.mat'])
 load([datafolder 'TFanalysisFoIToI.mat'])
 target = {'RatSide', 'EmptySide'};
 measurement = {'NAc Power','BLA Power','Coherence'};
@@ -87,24 +87,24 @@ for tt = 1:numel(treatment)
             label = cell(6,1);
             for pp = 1:numel(phases)
                 for tgt = 1:numel(target)
-                    plot(squeeze(data2plot(session,pp,tgt,:)),'XData',cfg.freq)
+                    p1 = plot(squeeze(data2plot(session,pp,tgt,:)),'XData',cfg.freq);
                     label{((pp-1)*2+tgt)} = ['Phase ' int2str(pp) ', ' target{tgt}];
+                    set(p1,'LineWidth',2)
                 end
             end
             hold off
             legend(label)
-            xlabel('Frequency (Hz)')
-            if mm < 2
-               ylabel('dB')
+            xlabel('Frequency (Hz)','FontWeight','bold')
+            if mm < 3
+               ylabel('dB','FontWeight','bold')
             else
-               ylabel('Coherence')
+               ylabel('Coherence','FontWeight','bold')
                ylim([0.5 1])
             end
-            
             title(['Average ' measurement{mm} ' of ' treatment{tt} ...
                 ' group, Day ' int2str(session)])
-            set(gca, 'FontName', 'Arial', 'FontSize', 12);
-            set(gcf,'PaperUnits','inches','PaperPosition',[0 0 16 12])
+            set(gca, 'FontName', 'Arial', 'FontSize', 16,'FontWeight','bold');
+            set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
             print([figurefolder 'Avg ' measurement{mm} '_' treatment{tt} ...
                 '_Day' int2str(session)],'-dpng');
         end
@@ -164,9 +164,9 @@ VPAD1NAcPowThetaEmpty = squeeze(VPANAcPowTheta(:,1,:,2));
 VPAD2NAcPowThetaRat = squeeze(VPANAcPowTheta(:,2,:,1));
 VPAD2NAcPowThetaEmpty = squeeze(VPANAcPowTheta(:,2,:,2));
 
-save([datafolder 'SIgroupThetaTarget_FLAT.mat'], 'SALCohTheta' ,'SALBLAPowTheta' ,'SALNAcPowTheta' ...
-    ,'VPACohTheta','VPABLAPowTheta','VPANAcPowTheta', 'dimord')
-
+% save([datafolder 'SIgroupThetaTarget_FLAT.mat'], 'SALCohTheta' ,'SALBLAPowTheta' ,'SALNAcPowTheta' ...
+%     ,'VPACohTheta','VPABLAPowTheta','VPANAcPowTheta', 'dimord')
+% 
 
 %% Gamma
 
@@ -199,13 +199,13 @@ GammaVPAD1NAcPowRat = squeeze(VPANAcPowGamma(:,1,:,1));
 GammaVPAD1NAcPowEmpty = squeeze(VPANAcPowGamma(:,1,:,2));
 GammaVPAD2NAcPowRat = squeeze(VPANAcPowGamma(:,2,:,1));
 GammaVPAD2NAcPowEmpty = squeeze(VPANAcPowGamma(:,2,:,2));
-
-save([datafolder 'SIgroupGammaTarget_FLAT.mat'], '' ,'' ,'' ...
-    ,'','','',...
-    ,'','','',...
-    ,'','','',...
-    ,'','','',...
-    ,'','','',...
-    ,'','','',...
-    ,'','','')
+% 
+% save([datafolder 'SIgroupGammaTarget_FLAT.mat'], '' ,'' ,'' ...
+%     ,'','','',...
+%     ,'','','',...
+%     ,'','','',...
+%     ,'','','',...
+%     ,'','','',...
+%     ,'','','',...
+%     ,'','','')
 

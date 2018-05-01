@@ -49,7 +49,7 @@ for r = 1:size(ratT,1)
         %         disp(['Outputfile for ' int2str(ratT.ratnums(r)) 'already exists. Skip!'])
         %     else
         for s = 1:numel(sessions)
-            if r == 20 && s == 2
+            if r == 19 && s == 2
             else
                 for p = 1:3 %numel of phases per day
                     
@@ -65,12 +65,12 @@ for r = 1:size(ratT,1)
                                 if mea < 3
                                     figure(mea)
                                     SumbyPhase(r,s,p,mea,:) = 10.*log10(squeeze(nanmean(freq.powspctrm(mea,:,:),3)));
-                                    plot(squeeze(SumbyPhase(r,s,p,mea,:)),'XData',foi)
+                                    plot(squeeze(SumbyPhase(r,s,p,mea,:)),'XData',foi,'LineWidth',2)
                                     xlabel('Frequency (Hz)')
                                     ylabel('dB')
                                     title(['Rat #' int2str(ratT{r,1}) ' ' regions{mea} ' power, Day ' ...
                                         int2str(s) ' Phase ' int2str(p)])
-                                    set(gca, 'FontName', 'Arial', 'FontSize', 12);
+                                    set(gca, 'FontName', 'Arial', 'FontSize', 16,'FontWeight','bold');
                                     set(gcf,'PaperUnits','inches','PaperPosition',[0 0 16 12])
                                     print([figurefolder int2str(ratT.ratnums(r)) ...
                                         'SI_PowerSpectra_' int2str(s) ...
@@ -79,13 +79,13 @@ for r = 1:size(ratT,1)
                                 elseif mea == 3
                                     figure(mea)
                                     SumbyPhase(r,s,p,mea,:) = squeeze(nanmean(freq.cohspctrm(1,:,:),3));
-                                    plot(squeeze(SumbyPhase(r,s,p,mea,:)),'XData',foi)
+                                    plot(squeeze(SumbyPhase(r,s,p,mea,:)),'XData',foi,'LineWidth',2)
                                     xlabel('Frequency (Hz)')
                                     ylabel('Coherence')
                                     ylim([0.5 1])
                                     title(['Rat #' int2str(ratT{r,1}) ' Coherence, Day ' ...
                                         int2str(s) ' Phase ' int2str(p)])
-                                    set(gca, 'FontName', 'Arial', 'FontSize', 12);
+                                    set(gca, 'FontName', 'Arial', 'FontSize', 16,'FontWeight','bold');
                                     set(gcf,'PaperUnits','inches','PaperPosition',[0 0 16 12])
                                     print([figurefolder int2str(ratT.ratnums(r)) ...
                                         'SI_Coherence_' int2str(s) ...
@@ -192,7 +192,7 @@ VPANAcPowAvg = squeeze(nanmean(VPANAcPow,1));
 VPABLAPowAvg = squeeze(nanmean(VPABLAPow,1));
 VPACohAvg = squeeze(nanmean(VPACoh,1));
 for tt = 1:numel(treatment)
-    for mm = 2
+    for mm = 1:3
         if tt == 1 && mm == 1
             data2plot = SALNAcPowAvg;
         elseif tt == 1 && mm == 2
@@ -212,7 +212,7 @@ for tt = 1:numel(treatment)
             hold on
             label = cell(3,1);
             for pp = 1:numel(phases)
-                    plot(squeeze(data2plot(session,pp,:)),'XData',cfg.freq)
+                    plot(squeeze(data2plot(session,pp,:)),'XData',cfg.freq,'LineWidth',2)
                     label{pp} = ['Phase ' int2str(pp)];
             end
             hold off
@@ -227,8 +227,9 @@ for tt = 1:numel(treatment)
             
             title(['Average ' measurement{mm} ' of ' treatment{tt} ...
                 ' group, Day ' int2str(session)])
-            set(gca, 'FontName', 'Arial', 'FontSize', 12);
-            set(gcf,'PaperUnits','inches','PaperPosition',[0 0 16 12])
+            set(gca, 'FontName', 'Arial', 'FontSize', 16,'FontWeight','bold');
+
+            set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
             print([figurefolder 'Avg ' measurement{mm} '_' treatment{tt} ...
                 '_Day' int2str(session) '_noTarget'],'-dpng');
         end

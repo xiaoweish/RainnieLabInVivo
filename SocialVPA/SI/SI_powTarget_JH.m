@@ -9,7 +9,7 @@ info_VPA_SI                 % load all background info (filenames, etc)
 
 target = {'RatSide','EmptySide'};
 
-load([datafolder 'SItimeStamp_Neural.mat'])
+load([datafolder 'SItimeStamp_Neural04292018.mat'])
 load([datafolder 'TFanalysisFoIToI.mat'])
 
 %% find indices that overlap with interaction intervals
@@ -36,7 +36,7 @@ SumTarget = zeros(size(ratT,1), numel(sessions), numel(phases), 3, 2,numel(foi))
 % dimord: [day, phase, brain region, interaction target, foi]
 % brain regions: 1: NAc, 2: BLA, 3: Coherence
 % interaction target: 1: Rat, 2: Empty
-outputfile = [datafolder 'NeuralPower.mat'];
+outputfile = [datafolder 'NeuralPower04302018.mat'];
 
 for r = 1:size(ratT,1)
     if r == 6
@@ -48,7 +48,7 @@ for r = 1:size(ratT,1)
         %         disp(['Outputfile for ' int2str(ratT.ratnums(r)) 'already exists. Skip!'])
         %     else
         for s = 1:numel(sessions)
-            if r == 20 && s == 2
+            if r == 19 && s == 2
             else
                 for p = 1:3 %numel of phases per day
                     
@@ -70,8 +70,8 @@ for r = 1:size(ratT,1)
                             for mea = 1:3
                                 if mea < 3
                                     figure(mea)
-                                    SumTarget(r,s,p,mea,tgt,:) = squeeze(nanmean(freq.powspctrm(mea,:,idx),3));
-                                    plot(10.*log10(squeeze(SumTarget(r,s,p,mea,tgt,:))),'XData',foi)
+                                    SumTarget(r,s,p,mea,tgt,:) = squeeze(10.*log10(nanmean(freq.powspctrm(mea,:,idx),3)));
+                                    plot(squeeze(SumTarget(r,s,p,mea,tgt,:)),'XData',foi)
                                     xlabel('Frequency (Hz)')
                                     ylabel('dB')
                                     title(['Rat #' int2str(ratT{r,1}) ' ' regions{mea} ' power, Day ' ...
