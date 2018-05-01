@@ -39,35 +39,38 @@ end
 
 %% ask to open previous figures
 
-figfile = [fileparts(userpath) filesep 'MATLAB' filesep ...
-  'LastFigures.fig'];
-if exist(figfile,'file')
-  button = questdlg('Open figures from previous session?', ...
+lastfiles = dir([fileparts(userpath) filesep 'MATLAB' filesep 'Last*']);
+if isempty(lastfiles)
+  return  % neither of the next 2 questions will be asked
+end
+
+figfile = find(ismember({lastfiles.name},'LastFigures.fig'));
+
+if numel(figfile) == 1
+  button = questdlg(['Open figures from ' lastfiles(figfile).date ' ?'], ...
     'Open figures?', 'Yes','No', 'No');
   
   if strcmp(button,'Yes')
-    disp(['Opening all figures from ' figfile])
-    openfig(figfile)
+    disp(['Opening all figures from ' lastfiles(figfile).date])
+    openfig([lastfiles(figfile).folder filesep lastfiles(figfile).name])
   end
 end
 
 %% ask to load workspace variables
 
-button = questdlg('Load workspace variables from previous session?', ...
-  'Load workspace?', 'Yes','No', 'Yes');
+wkspcfile = find(ismember({lastfiles.name},'LastWorkspace.mat'));
 
-switch button
-  case 'Yes'
-    wkspcfile = [fileparts(userpath) filesep 'MATLAB' filesep ...
-      'LastWorkspace.mat'];
-    if exist(wkspcfile,'file')
-      disp(['Loading all workspace variables from ' wkspcfile])
-      load(wkspcfile)
-    else
-      uiimport
-    end
-  case 'No'
-    clearvars   % gets rid of any leftover variables from this script
+if numel(wkspcfile) == 1
+  button = questdlg(['Load workspace variables from ' ...
+    lastfiles(wkspcfile).date ' ?'], 'Load workspace?', 'Yes','No', 'No');
+
+  switch button
+    case 'Yes'
+      disp(['Loading all workspace variables from ' lastfiles(wkspcfile).date])
+      load([lastfiles(wkspcfile).folder filesep lastfiles(wkspcfile).name])
+    case 'No'
+      clearvars   % gets rid of any leftover variables from this script
+  end
 end
 
 %% this should be copied into a QuickAccess Shortcut (icon 1)
@@ -75,5 +78,5 @@ end
 % % Execute this file every time Matlab starts
 % % up to set debug defaults and offer to
 % % refresh git and/or load previously saved
-% % workspace variables
+% % workspace variables & figures
 % RUN_ME_FIRST
