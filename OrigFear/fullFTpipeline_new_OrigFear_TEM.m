@@ -35,8 +35,8 @@ done(exptMeta.ratT.excluded,:) = true;   % count excluded rats as done
 done(end,1:end-numel(StatTestSteps)) = true;   % only stats need to be run on group
 done(:,1:2) = true;   % steps completed earlier
 done(1:end-1,3) = true;   % individual rat stats done earlier
-% note: r = 3 only has stats for FC & Ext because BSR == 1 throughout Rcl, so no
-% behavioral variation to correlate with neural
+% note: r = 3 & 12, p = 2 RidgeVbehav stats are missing because BSR == 1
+% throughout Rcl, so no behavioral variation to correlate with neural
 
 outputs = cell(size(exptMeta.ratT,1)+1, numel(AllSteps));
 

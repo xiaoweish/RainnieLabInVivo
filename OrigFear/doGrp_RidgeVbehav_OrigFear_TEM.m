@@ -18,7 +18,7 @@ if nargin == 0  % like when I just hit "Run and Time" in the Editor tab
   spectype  = 'piWav';  % like FT default wav params, but using pi for integer # of cycles, etc.
   wMult     = 1.5;      % tfRidge bandwidth multiplier
 elseif nargin == 1 && iscell(spectype)  % as input from fullFTpipeline
-  wMult = spectype{2};   
+  wMult = spectype{2};
   spectype = spectype{1};
 end
 
@@ -51,37 +51,61 @@ else
 end
 
 %% choose best channels based on individual rat stats
-          
+
+oldFolder = cd;
 for r = find(~exptMeta.ratT.excluded)'
   listing = dir([exptMeta.datafolder 'RidgeVBehav' filesep ...
     num2str(exptMeta.ratT.ratnums(r)) filesep '*stat_indepsamplesregrT*.mat']);
-  for p = 1:numel(listing)
-      cfg = [];
-      cfg.inputfile       = [listing(p).folder filesep listing(p).name];
-      cfg.layout          = [exptMeta.configfolder 'layout_' ...
-                        exptMeta.ratT.MWA{r} '_' exptMeta.ratT.side{r} '.mat'];
-      cfg.parameter       = 'stat';
-      cfg.maskparameter   = 'mask';
-      cfg.maskstyle       = 'outline';
-      cfg.showlabels      = 'yes';
-      cfg.showoutline     = 'yes';  % necessary to view comment when only 1 array is present
-      cfg.showscale       = 'no';   % this actually refers to an extra spectrogram that appears to be an average
-      cfg.showcomment     = 'yes';
-      cfg.comment         = [listing(p).name(1:23) newline ...
-        'Previously selected channels:' newline ...
-        exptMeta.regions{1} ' = ' exptMeta.ratT.(exptMeta.regions{1}){r} ', ' ...
-        exptMeta.regions{2} ' = ' exptMeta.ratT.(exptMeta.regions{2}){r}];
-      cfg.zlim            = 'maxabs';   % [-3 3];
-      cfg.colormap        = jet;
-
-      fig = figure(p); clf; fig.WindowStyle = 'docked';
-      ft_multiplotER(cfg)   % need a better way to plot these!
-      
-%       cfg.fticks = exp(1).^(0:1:5);
-%       cfg.tticks = -30:30:60;
-%       cfg.cticks = -4:2:4;
-%       [cfg] = plotFTmatrix_TEM(cfg)
+  if isempty(listing)
+    warning(['No matching files found for ' num2str(exptMeta.ratT.ratnums(r))]);
+    continue  % to next rat
   end
+  cd(listing(1).folder)   % to avoid full path in dataname
+  parsedfilenames = split(string({listing.name}'),{'_tfRidge_','_vs_'});
+  metrics = unique(parsedfilenames(:,2));
+  for m = 1:numel(metrics)
+    % aggregate results for this metric
+    cfg = [];
+    cfg.inputfile = {};
+%     cfg.dataname = {};  % ignored by ft_multiplotER at line 238
+    for p = 1:numel(exptMeta.phases)-1  % this ensures correct order
+      matchingfile = find(contains({listing.name},metrics(m)) & ...
+        contains({listing.name},exptMeta.abbr(p)));
+      if numel(matchingfile) == 1
+        cfg.inputfile = [cfg.inputfile listing(matchingfile).name];
+%         cfg.dataname = [cfg.dataname exptMeta.abbr(p)];
+      else
+        warning([num2str(numel(matchingfile)) ' files contain both ' ...
+          metrics(m) ' and ' exptMeta.abbr(p)])
+        keyboard  % verify before continuing
+      end
+    end   % for each phase
+    % plot stats for this metric
+    cfg.layout          = [exptMeta.configfolder 'layout_' ...
+      exptMeta.ratT.MWA{r} '_' exptMeta.ratT.side{r} '.mat'];
+    cfg.parameter       = 'stat';
+    cfg.maskparameter   = 'mask';   % only taken from 1st input >:(
+    cfg.maskstyle       = 'thickness';
+    cfg.showlabels      = 'yes';
+    cfg.showoutline     = 'yes';  % necessary to view comment when only 1 array is present
+    cfg.showscale       = 'no';   % this actually refers to an extra spectrogram that appears to be an average
+    cfg.showcomment     = 'yes';
+    cfg.comment         = [num2str(exptMeta.ratT.ratnums(r)) ' ' metrics{m} ...
+      newline 'Previously selected channels:' newline ...
+      exptMeta.regions{1} ' = ' exptMeta.ratT.(exptMeta.regions{1}){r} ', ' ...
+      exptMeta.regions{2} ' = ' exptMeta.ratT.(exptMeta.regions{2}){r}];
+    cfg.zlim            = 'maxabs';   % [-3 3];
+    cfg.colormap        = jet;
+    
+    fig = figure(m); clf; fig.WindowStyle = 'docked';
+    ft_multiplotER(cfg)   % might be easier to revise plotFTmatrix to work with 
+    % this kind of data than to deal with all the bugs in this...  :(
+    
+    %       cfg.fticks = exp(1).^(0:1:5);
+    %       cfg.tticks = -30:30:60;
+    %       cfg.cticks = -4:2:4;
+    %       [cfg] = plotFTmatrix_TEM(cfg)
+  end   % for each metric (each gets its own figure)
   keyboard  % verify selected channels
   close all   % some rats lack 3rd phase
   % 200 - consider 15 for sig in both FC & Ext (none in Rcl)
@@ -96,7 +120,8 @@ for r = find(~exptMeta.ratT.excluded)'
   % 342 - consider 7 & 14 for + corr. w/ gamma after FC tone/shocks, no Rcl (due
   % to lack of behavioral variation) or Ext (not recorded)
   % 339, 341, 343 - no significance anywhere
-end
+end   % for each rat
+cd(oldFolder)   % return to git repo
 
 %% loop through phases
 % run each all the way through stat plots, then clear memory to avoid overload
