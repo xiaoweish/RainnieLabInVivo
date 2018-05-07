@@ -11,7 +11,7 @@ foi = 1.5:0.5:100;   % freqs from 0.75-150 Hz progressing up by 20% each
 tapsmofrq = 0.5;             % smooth each band by +/- 20%
 
 t_ftimwin = 2./tapsmofrq;         % for 3 tapers (K=3), T=2/W
-toi = -4:min(t_ftimwin)/2:12;    % time windows overlap by at least 50%
+toi = 12:min(t_ftimwin)/2:22;    % time windows overlap by at least 50%
 
 day = 1:9;
 
@@ -33,10 +33,10 @@ for r = 1:size(ratT,1)
             % of the last tones.
             if size(nexfile{r,dd},1) == 1
                 outputfile = [datafolder 'FullData' filesep 'FC' filesep 'TFAnalysis' filesep 'NonActive' filesep ...
-                    'PowCoh_' int2str(ratT.ratnums(r)) phases{dd} 'Full.mat'];
+                    'RedoPowCoh_' int2str(ratT.ratnums(r)) phases{dd} 'Full.mat'];
             else
                 outputfile = [datafolder 'FullData' filesep 'FC' filesep 'TFAnalysis' filesep 'NonActive' filesep ...
-                    'PowCoh_' int2str(ratT.ratnums(r)) phases{dd} num2str(fn) '.mat'];
+                    'RedoPowCoh_' int2str(ratT.ratnums(r)) phases{dd} num2str(fn) '.mat'];
             end
             if exist(outputfile,'file')
                 disp([outputfile ' already exists.  Skipping rat.'])
@@ -63,28 +63,38 @@ for r = 1:size(ratT,1)
                     SubSession = floor(numel(data.trialinfo)/80);
                 end
                 for subs = 1:SubSession
-                channel = cell(2,1);
-                channel{1} = ratT.chNAc{r};
-                channel{2} = ratT.chBLA{r};
-                cfg             = [];
-                
-                cfg.method      = 'mtmfft';
-                cfg.output      = 'powandcsd';
-                cfg.keeptrials  = 'no';
-                cfg.channel     = channel;
-                cfg.foi         = foi;
-%                 cfg.trials      = 1:80;
+                    channel = cell(2,1);
+                    channel{1} = ratT.chNAc{r};
+                    channel{2} = ratT.chBLA{r};
+                    cfg                                 = [];
 
-                cfg.tapsmofrq   = tapsmofrq;
-                cfg.t_ftimwin   = t_ftimwin;
-                cfg.taper      = 'dpss';
-%                 cfg.pad = 'nextpow2'; % assumes longest trial is 500s
-                
-                %                 cfg.outputfile  = outputfile;
-                
-                freq = ft_freqanalysis(cfg,data);
+                    cfg             = get_cfg_TEM('mtmconvol','foodNonActive')
+%                     
+%                     
+%                     cfg.method      = 'mtmconvol';
+%                     cfg.output      = 'powandcsd';
+%                     cfg.keeptrials  = 'no';
+                    cfg.channel     = channel;
+%                     cfg.foi         = foi;
+%                     %                 cfg.trials      = 1:80;
+%                     cfg.toi = toi;
+%                     cfg.trial = 1;
+%                     cfg.tapsmofrq   = tapsmofrq;
+%                     cfg.t_ftimwin   = t_ftimwin;
+%                     cfg.taper      = 'dpss';
+%                     cfg.pad = 'nextpow2'; % assumes longest trial is 500s
+%                     
+                    %                 cfg.outputfile  = outputfile;
+                    
+                    freq = ft_freqanalysis(cfg,data);
                 end
-                
+                max = 0;
+                for trls = 1:size(data.time,1)
+                temp = size(data.time{trls},2);
+                if temp > max
+                    max = temp;
+                end
+                end
                 if ~any(any(any(~isnan(freq.powspctrm))))
                     error('Only NaNs output from freqanalysis');
                 end
