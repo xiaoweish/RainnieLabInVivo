@@ -33,7 +33,7 @@ switch expt
         flogres     = 20;         % log freq resolution in # of bins per power of 2
         fsample     = 1000;       % sampling frequency for LFPs
     case 'foodNonActive'
-        toilim      = [-9 40];    % time range of interest, in seconds
+        toilim      = [-9 60];    % time range of interest, in seconds
         twinlim     = [0.2 40]; % min/max length of time windows of analysis
         foilim      = [1.5 20];  % adjusted later so foi(1) > tapsmofrq(1)
         linef       = 60;         % line noise frequency, which we don't want included in narrow mid gamma band around 45-60 Hz

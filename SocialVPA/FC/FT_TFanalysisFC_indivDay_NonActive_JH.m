@@ -5,10 +5,12 @@ set(0,'DefaultFigureWindowStyle','docked') % dock figures
 
 info_VPA_RC               % load all background info (filenames, etc)
 
-foi = 1.5:0.5:100;   % freqs from 0.75-150 Hz progressing up by 20% each
-% foi = 2:1:30;   % freqs from 0.75-150 Hz progressing up by 20% each
+%% old params
 
-tapsmofrq = 0.5;             % smooth each band by +/- 20%
+foi = 1.5:0.5:100;
+% foi = 2:1:30;
+
+tapsmofrq = 0.5;            
 
 t_ftimwin = 2./tapsmofrq;         % for 3 tapers (K=3), T=2/W
 toi = 12:min(t_ftimwin)/2:22;    % time windows overlap by at least 50%
@@ -26,7 +28,7 @@ for r = 1:size(ratT,1)
         for fn = 1:size(nexfile{r,dd},1)  % file number w/in a phase
             % Tone-triggered trials with artifacts removed (except for fake
             % tone on/off artifacts).  Best for spectrograms & coherograms.
-            inputfile = [datafolder filesep 'FullData' filesep 'clean' filesep 'NonActive' filesep...
+            inputfile = [datafolder 'FullData' filesep 'clean' filesep 'NonActive' filesep...
                 'CleanLFPTrialData_' int2str(ratT.ratnums(r)) phases{dd} num2str(fn) '_nonActive.mat'];
             
             % Each tone will have its own output file.  Checking here for one
@@ -48,46 +50,35 @@ for r = 1:size(ratT,1)
                 %% find trials that's too short
                 minLen = 3;
                 data.length = (data.sampleinfo(:,2)-data.sampleinfo(:,1))/1000;
-                shortTrlIdx = find(data.length < minLen);
+                TrlIdx = find(data.length >= minLen);
                 
-                cfg                                 = [];
-                cfg.artfctdef.tooShort.artifact     = data.sampleinfo(shortTrlIdx,:);
-                cfg.artfctdef.reject                = 'partial';
-                
-                data = ft_rejectartifact(cfg,data);
+%                 cfg                                 = [];
+%                 cfg.artfctdef.tooShort.artifact     = data.sampleinfo(shortTrlIdx,:);
+%                 cfg.artfctdef.reject                = 'partial';
+%                 
+%                 data = ft_rejectartifact(cfg,data);
+                    
+cfg = [];
+cfg.channel   = [ratT.chNAc(r) ratT.chBLA(r)];
+cfg.trials    = TrlIdx;
+
+data = ft_selectdata(cfg,data);
                 
                 %% calculate spectrograms & coherograms
-                if mod(numel(data.trialinfo),80) ~= 0
-                    SubSession = floor(numel(data.trialinfo)/80)+1;
-                else
-                    SubSession = floor(numel(data.trialinfo)/80);
-                end
-                for subs = 1:SubSession
-                    channel = cell(2,1);
-                    channel{1} = ratT.chNAc{r};
-                    channel{2} = ratT.chBLA{r};
-                    cfg                                 = [];
-
-                    cfg             = get_cfg_TEM('mtmconvol','foodNonActive')
-%                     
-%                     
-%                     cfg.method      = 'mtmconvol';
-%                     cfg.output      = 'powandcsd';
-%                     cfg.keeptrials  = 'no';
-                    cfg.channel     = channel;
-%                     cfg.foi         = foi;
-%                     %                 cfg.trials      = 1:80;
-%                     cfg.toi = toi;
-%                     cfg.trial = 1;
-%                     cfg.tapsmofrq   = tapsmofrq;
-%                     cfg.t_ftimwin   = t_ftimwin;
-%                     cfg.taper      = 'dpss';
-%                     cfg.pad = 'nextpow2'; % assumes longest trial is 500s
-%                     
-                    %                 cfg.outputfile  = outputfile;
+%                 if mod(numel(data.trialinfo),80) ~= 0
+%                     SubSession = floor(numel(data.trialinfo)/80)+1;
+%                 else
+%                     SubSession = floor(numel(data.trialinfo)/80);
+%                 end
+%                 for subs = 1:SubSession
+                     
+                    cfg = get_cfg_TEM('mtmconvol','foodNonActive');
+cfg.output      = 'powandcsd';
+cfg.keeptrials  = 'yes';
+%                 cfg.outputfile  = outputfile;
                     
                     freq = ft_freqanalysis(cfg,data);
-                end
+%                 end
                 max = 0;
                 for trls = 1:size(data.time,1)
                 temp = size(data.time{trls},2);
