@@ -220,8 +220,21 @@ end
 for r = 1:numel(ratnums)
     SALgroupInd(r,1) = strcmp(ratT.groups{r},'Saline');
 end
+
+VPAInd = false(size(groups));
+SALInd = false(size(groups));
+
+for r = 1:numel(ratnums)
+    VPAInd(r,1) = strcmp(ratT.groups{r},'VPA');  
+end
+
+
+for r = 1:numel(ratnums)
+    SALInd(r,1) = strcmp(ratT.groups{r},'Saline');
+end
 VPAgroup = ratnums(VPAgroupInd);
 SALgroup = ratnums(SALgroupInd);
+
 
 clearvars ratnums excluded side chNAc chBLA finalch groups
 
@@ -247,6 +260,8 @@ intervals = {'Rat'; 'Empty'; 'After'};
 % each row # here corresponds to the numerical code that will represent
 % which region's data is being used for phase or amplitude source data
 regions = {'NAc'; 'BLA'};
+
+
 
 % initialize variables
 goodchs   = cell(size(ratT,1),1);  % cellstr can't fit in 1 cell of a table

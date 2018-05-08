@@ -184,10 +184,12 @@ for r = 1:size(SI_tgt_clean,1)
         if r == 20 && s == 2
         else
             for p = 1:size(SI_tgt_clean,3)
-                TSRatEmpty{r,s,p,1} = SI_tgt_clean{r,s,p,rSide(r,s)}{:,2:3};
-                TSRatEmpty{r,s,p,2} = SI_tgt_clean{r,s,p,mod(rSide(r,s),2)+1}{:,2:3};
-                DurRatEmpty{r,s,p,1} = SI_tgt_clean{r,s,p,rSide(r,s)}{:,4};
-                DurRatEmpty{r,s,p,2} = SI_tgt_clean{r,s,p,mod(rSide(r,s),2)+1}{:,4};
+                TSRatEmpty{r,s,p,1} = SI_tgt_clean{r,s,p,rSide(r,s)}{:,2:3}./30;
+                TSRatEmpty{r,s,p,2} = SI_tgt_clean{r,s,p,mod(rSide(r,s),2)+1}{:,2:3}./30;
+%                 DurRatEmpty{r,s,p,1} = SI_tgt_clean{r,s,p,rSide(r,s)}{:,4}./30;
+%                 DurRatEmpty{r,s,p,2} = SI_tgt_clean{r,s,p,mod(rSide(r,s),2)+1}{:,4}./30;
+                DurRatEmpty{r,s,p,1} = TSRatEmpty{r,s,p,1}(:,2) - TSRatEmpty{r,s,p,1}(:,1);
+                DurRatEmpty{r,s,p,2} = TSRatEmpty{r,s,p,2}(:,2) - TSRatEmpty{r,s,p,2}(:,1);
                 sumTimeRatEmpty(r,s,p,1) = sum(DurRatEmpty{r,s,p,1});
                 sumTimeRatEmpty(r,s,p,2) = sum(DurRatEmpty{r,s,p,2});
             end
@@ -196,8 +198,7 @@ for r = 1:size(SI_tgt_clean,1)
 end
 
 
-TSRatEmpty = TSRatEmpty./30.003;
-sumTimeRatEmptySec = sumTimeRatEmpty./30.003;
+
 TSRatEmptyNote = '{ratID, day, phase , target} target 1: rat; target 2: empty';
 
 % Find the index of each group
@@ -249,13 +250,20 @@ end
 
 
 SItimeStamp = struct;
-SItimeStamp.wPassive = SI_TS_tgt_psv;
-SItimeStamp.woPassive = SI_TS_tgt_nopsv;
+% SItimeStamp.wPassive = SI_TS_tgt_psv;
+% SItimeStamp.woPassive = SI_TS_tgt_nopsv;
 SItimeStamp.metaInfo = {'Rat#'; 'Day'; 'Phase';'Target'};
 SItimeStamp.rat = RatID;
 SItimeStamp.day = {1;2};
+SItimeStamp.ratSide = rSide; % 1 = right % l 
+SItimeStamp.ratSideNote = '1 = right, 2= left';
 SItimeStamp.phase = {'Empty','Interaction','Empty'};
-SItimeStamp.target = {'nose in R';'nose in L';'sniffing on R';'sniffing on L'};
+SItimeStamp.target = {'nose in R';'nose in L'};
+SItimeStamp.TSRatEmpty = TSRatEmpty;
+SItimeStamp.DurRatEmpty = DurRatEmpty;
+SItimeStamp.sumTimeRatEmpty = sumTimeRatEmpty;
+
+
 
 RatName = {'361';'362';'363';'364';'377';'378';'379';'380';'391';'392';...
     '394';'395';'396';'397';'398';'416';'417';'418';'419';'458';'459';'460'};
@@ -282,7 +290,7 @@ end
         
 SItimeStamp.intTarget = table(Day1,Day2,'RowNames',RatName);
 
-save([datafolder filesep 'SItimeStamp.mat'], 'SItimeStamp' , 'TSRatEmpty');
+save([datafolder filesep 'SItimeStamp04282018.mat'], 'SItimeStamp');
 save([datafolder filesep '361to460_SIts_clean.mat'], 'SI_TS_tgt_nopsv', 'SI_TS_tgt_psv')
 
 %% Calculate Frame Length

@@ -5,7 +5,7 @@
 close all force; clearvars; clc;  % clean slate
 
 info_VPA_SI                       % load all background info (filenames, etc)
-load([datafolder filesep 'SI_ts.mat']);
+% load([datafolder filesep 'SI_ts.mat']);
 
 set(0,'DefaultFigureWindowStyle','docked')
 
@@ -26,59 +26,62 @@ for r = 1:height(ratT)
     % data.trialinfo(:,2) = number representing condition
     if r == 6
     else
-        inputfile = [datafolder filesep 'LFPTrialData_4s_' ...
-            int2str(ratT.ratnums(r)) 'Merged.mat'];
-        
-        outputfile = [datafolder 'crossKL_MI2dz_'...
-            num2str(ratT.ratnums(r)) '_4s_noSig_HiRes.mat'];
-        
-        if ~exist(inputfile,'file')
-            error('inputfile does not exist');
-        end
-        
-        if exist(outputfile,'file')
-            disp(['Data for Rat # ' int2str(ratT.ratnums(r)) ', ' ...
-                ' already analyzed!']);
-            if plt == 'y'
-                disp('Loading previous analysis results from file.');
-                load(outputfile);
+        for s = 1:size(sessions,2)
+            
+            %         inputfile = [datafolder filesep 'LFPTrialData_4s_' ...
+            %             int2str(ratT.ratnums(r)) 'Merged.mat'];
+            inputfile = [datafolder 'cleanLFPTrialData_' ...
+                int2str(ratT.ratnums(r)) int2str(s) 'Merged.mat'];
+            
+            outputfile = [datafolder 'crossKL_MI2dz_'...
+                num2str(ratT.ratnums(r)) '_HiRes.mat'];
+            
+            if ~exist(inputfile,'file')
+                error('inputfile does not exist');
             end
             
-        else
-            %% preallocate memory for variables
-            
-            zscore2d = cell(size(sessions,2),numel(phases),1);
-            pval2d = cell(size(sessions,2),numel(phases),1);
-            h2d = cell(size(sessions,2),numel(phases),1);
-            MI2d = cell(size(sessions,2),numel(phases),1);
-            phasepref2d = cell(size(sessions,2),numel(phases),1);
-            
-            cmax = 0;
-            
-            %% load data
-            
-            load(inputfile);
-            
-            chIdx = 1:16;
-            chNAc = chIdx(strcmp(data.label,ratT{r,4}));
-            chBLA = chIdx(strcmp(data.label,ratT{r,5}));
-            
-            %% extract trialinfo
-            
-            info = struct;
-            info.rat = ratT(r,:);
-            info.trialinfo = data.trialinfo;
-            info.time = data.time;
-            info.cfg = data.cfg;
-            info.triallength = data.cfg.length;
-            info.subtrial = cell(size(sessions,2),numel(phases),1);
-            % the starting and end trial number of the first, second and third 5 minute of each phase.
-            
-            info.subtrialts = cell(size(sessions,2),numel(phases),1);
-            
-            %% analyze data
-            
-            for s = 1:size(sessions,2)
+            if exist(outputfile,'file')
+                disp(['Data for Rat # ' int2str(ratT.ratnums(r)) ', ' ...
+                    ' already analyzed!']);
+                if plt == 'y'
+                    disp('Loading previous analysis results from file.');
+                    load(outputfile);
+                end
+                
+            else
+                %% preallocate memory for variables
+                
+                zscore2d = cell(size(sessions,2),numel(phases),1);
+                pval2d = cell(size(sessions,2),numel(phases),1);
+                h2d = cell(size(sessions,2),numel(phases),1);
+                MI2d = cell(size(sessions,2),numel(phases),1);
+                phasepref2d = cell(size(sessions,2),numel(phases),1);
+                
+                cmax = 0;
+                
+                %% load data
+                
+                load(inputfile);
+                
+                chIdx = 1:16;
+                chNAc = chIdx(strcmp(data.label,ratT{r,4}));
+                chBLA = chIdx(strcmp(data.label,ratT{r,5}));
+                
+                %% extract trialinfo
+                
+                info = struct;
+                info.rat = ratT(r,:);
+                info.trialinfo = data.trialinfo;
+                info.time = data.time;
+                info.cfg = data.cfg;
+                info.triallength = data.cfg.length;
+                info.subtrial = cell(size(sessions,2),numel(phases),1);
+                % the starting and end trial number of the first, second and third 5 minute of each phase.
+                
+                info.subtrialts = cell(size(sessions,2),numel(phases),1);
+                
+                %% analyze data
+                
                 for p = 1:numel(phases)
                     trials = find(data.trialinfo(:,2) == s & ...
                         data.trialinfo(:,1) == p);
