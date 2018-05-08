@@ -7,7 +7,7 @@ info_VPA_RC               % load all background info (filenames, etc)
 
 %% old params
 
-foi = 1.5:0.5:100;
+% foi = 1.5:0.5:100;
 % foi = 2:1:30;
 
 tapsmofrq = 0.5;
@@ -17,10 +17,10 @@ toi = 12:min(t_ftimwin)/2:22;    % time windows overlap by at least 50%
 
 day = 1:9;
 
-toiBaseline = find(toi < -0.5 & toi > -1);
-
-highfoi2plot = find(foi <110 & foi > 30);
-lowfoi2plot = find(foi <40 & foi > 1.5);
+% toiBaseline = find(toi < -0.5 & toi > -1);
+% 
+% highfoi2plot = find(foi <110 & foi > 30);
+% lowfoi2plot = find(foi <40 & foi > 1.5);
 
 %% use try-catch when running unsupervised batches
 for r = 1:size(ratT,1)
