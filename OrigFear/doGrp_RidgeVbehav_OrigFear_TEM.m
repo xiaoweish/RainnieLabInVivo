@@ -14,6 +14,8 @@ if isempty(exptMeta);   info_origfear;   end
 
 %% check inputs & assign defaults
 
+initFolder = cd;
+
 if nargin == 0  % like when I just hit "Run and Time" in the Editor tab
   spectype  = 'piWav';  % like FT default wav params, but using pi for integer # of cycles, etc.
   wMult     = 1.5;      % tfRidge bandwidth multiplier
@@ -52,7 +54,6 @@ end
 
 %% choose best channels based on individual rat stats
 
-oldFolder = cd;
 for r = find(~exptMeta.ratT.excluded)'
   listing = dir([exptMeta.datafolder 'RidgeVBehav' filesep ...
     num2str(exptMeta.ratT.ratnums(r)) filesep '*stat_indepsamplesregrT*.mat']);
@@ -60,27 +61,27 @@ for r = find(~exptMeta.ratT.excluded)'
     warning(['No matching files found for ' num2str(exptMeta.ratT.ratnums(r))]);
     continue  % to next rat
   end
-  cd(listing(1).folder)   % to avoid full path in dataname
+%   cd(listing(1).folder)   % to avoid full path in dataname
   parsedfilenames = split(string({listing.name}'),{'_tfRidge_','_vs_'});
-  metrics = unique(parsedfilenames(:,2));
-  for m = 1:numel(metrics)
-    % aggregate results for this metric
-    cfg = [];
-    cfg.inputfile = {};
-%     cfg.dataname = {};  % ignored by ft_multiplotER at line 238
-    for p = 1:numel(exptMeta.phases)-1  % this ensures correct order
-      matchingfile = find(contains({listing.name},metrics(m)) & ...
+  cfg = [];
+  cfg.metrics = unique(parsedfilenames(:,2));
+  cfg.phases = exptMeta.abbr(1:3);
+  cfg.inputfile = cell(numel(cfg.metrics),numel(exptMeta.phases)-1);
+  for m = 1:size(cfg.inputfile,1)
+    for p = 1:size(cfg.inputfile,2)  % this ensures correct order
+      matchingfile = find(contains({listing.name},cfg.metrics(m)) & ...
         contains({listing.name},exptMeta.abbr(p)));
       if numel(matchingfile) == 1
-        cfg.inputfile = [cfg.inputfile listing(matchingfile).name];
-%         cfg.dataname = [cfg.dataname exptMeta.abbr(p)];
+        cfg.inputfile{m,p} = [listing(matchingfile).folder filesep...
+          listing(matchingfile).name];
       else
         warning([num2str(numel(matchingfile)) ' files contain both ' ...
-          metrics(m) ' and ' exptMeta.abbr(p)])
+          cfg.metrics(m) ' and ' exptMeta.abbr(p)])
         keyboard  % verify before continuing
       end
     end   % for each phase
-    % plot stats for this metric
+  end   % for each metric
+    % plot stats
     cfg.layout          = [exptMeta.configfolder 'layout_' ...
       exptMeta.ratT.MWA{r} '_' exptMeta.ratT.side{r} '.mat'];
     cfg.parameter       = 'stat';
@@ -90,16 +91,17 @@ for r = find(~exptMeta.ratT.excluded)'
     cfg.showoutline     = 'yes';  % necessary to view comment when only 1 array is present
     cfg.showscale       = 'no';   % this actually refers to an extra spectrogram that appears to be an average
     cfg.showcomment     = 'yes';
-    cfg.comment         = [num2str(exptMeta.ratT.ratnums(r)) ' ' metrics{m} ...
-      newline 'Previously selected channels:' newline ...
+    cfg.comment         = [num2str(exptMeta.ratT.ratnums(r)) newline ...
+      'Previously selected channels:' newline ...
       exptMeta.regions{1} ' = ' exptMeta.ratT.(exptMeta.regions{1}){r} ', ' ...
       exptMeta.regions{2} ' = ' exptMeta.ratT.(exptMeta.regions{2}){r}];
     cfg.zlim            = 'maxabs';   % [-3 3];
     cfg.colormap        = jet;
     
-    fig = figure(m); clf; fig.WindowStyle = 'docked';
-    ft_multiplotER(cfg)   % might be easier to revise plotFTmatrix to work with 
+    fig = figure(r); clf; fig.WindowStyle = 'docked';
+%     ft_multiplotER(cfg)   % might be easier to revise plotFTmatrix to work with 
     % this kind of data than to deal with all the bugs in this...  :(
+    plotFTstats_TEM(cfg)
     
     %       cfg.fticks = exp(1).^(0:1:5);
     %       cfg.tticks = -30:30:60;
@@ -121,7 +123,7 @@ for r = find(~exptMeta.ratT.excluded)'
   % to lack of behavioral variation) or Ext (not recorded)
   % 339, 341, 343 - no significance anywhere
 end   % for each rat
-cd(oldFolder)   % return to git repo
+cd(initFolder)   % return to git repo
 
 %% loop through phases
 % run each all the way through stat plots, then clear memory to avoid overload
