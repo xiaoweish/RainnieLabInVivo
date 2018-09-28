@@ -11,7 +11,7 @@ info_VPA_SI                 % load all background info (filenames, etc)
 % 
 % load([datafolder 'SItimeStamp_Neural.mat'])
 load([datafolder 'TFanalysisFoIToI.mat'])
-measurement = {'NAc Power','BLA Power','Coherence'};
+measurement = {'Power Spectra of NAc','Power Spectra of BLA','Coherence_[NAc-BLA]'};
 
 %% find indices that overlap with interaction intervals
 % TSRatEmptyNeural;
@@ -206,14 +206,14 @@ for tt = 1:numel(treatment)
         elseif tt == 2 && mm == 3
             data2plot = VPACohAvg;
         end
-        for session = 1:numel(sessions)
+        for session = 1%:numel(sessions)
             figure(session)
             clf
             hold on
-            label = cell(3,1);
+            label = {'Baseline','Interaction','Retention'};
             for pp = 1:numel(phases)
                     plot(squeeze(data2plot(session,pp,:)),'XData',cfg.freq,'LineWidth',2)
-                    label{pp} = ['Phase ' int2str(pp)];
+%                     label{pp} = ['Phase ' int2str(pp)];
             end
             hold off
             legend(label)
@@ -225,11 +225,10 @@ for tt = 1:numel(treatment)
                ylim([0.5 1])
             end
             
-            title(['Average ' measurement{mm} ' of ' treatment{tt} ...
-                ' group, Day ' int2str(session)])
-            set(gca, 'FontName', 'Arial', 'FontSize', 16,'FontWeight','bold');
+            title(['Averaged ' measurement{mm} ', Day ' int2str(session)])
+            set(gca, 'FontName', 'Arial', 'FontSize', 17,'FontWeight','bold');
 
-            set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
+            set(gcf,'PaperUnits','inches','PaperPosition',[0 0 6 6])
             print([figurefolder 'Avg ' measurement{mm} '_' treatment{tt} ...
                 '_Day' int2str(session) '_noTarget'],'-dpng');
         end

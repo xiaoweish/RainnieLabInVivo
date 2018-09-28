@@ -33,7 +33,7 @@ toiTone = find(toi < 5.8 & toi > 0.2);
 SALsize = sum(strcmp(ratT.groups,'Saline'));
 VPAsize = sum(strcmp(ratT.groups,'VPA'));
 
-foiTheta = find(foi < 10 & foi > 4);
+foiTheta = find(foi < 8 & foi > 5);
 foiBeta = find(foi < 30 & foi > 10);
 foiGamma = find(foi < 80 & foi > 30);
 
@@ -66,7 +66,6 @@ for bb = 1:numel(days)
     VPAPow = NaN(VPAsize,2,numel(foi),numel(toi));
     VPACoh = NaN(VPAsize, numel(foi),numel(toi));
     
-    
     SALPow = NaN(SALsize,2,numel(foi),numel(toi));
     SALCoh = NaN(SALsize, numel(foi),numel(toi));
     
@@ -74,7 +73,7 @@ for bb = 1:numel(days)
         gr = ratT{rr,9};
         
         inputfile = [datafolder 'FullData' filesep 'FC' filesep 'SpecCoherograms_' ...
-            int2str(ratT.ratnums(rr)) '-4to12_linScale_D' int2str(day(bb)) '.mat'];
+            int2str(ratT.ratnums(rr)) '-4to12_linScale_D' int2str(bb) '.mat'];
         load(inputfile)
         
         % calculate coherence

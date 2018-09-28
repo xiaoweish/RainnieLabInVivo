@@ -101,32 +101,32 @@ for r = 1:size(ratT,1)
                 
                 d1dat = ft_preprocessing(cfg,data);
                 
-%                 %% define clipping artifacts
-%                 
-%                 cfg                                 = [];
-%                 
-%                 cfg.artfctdef.clip.channel          = 'AD*';
-%                 cfg.artfctdef.clip.pretim           = 0.15;
-%                 cfg.artfctdef.clip.psttim           = 0.15;
-%                 cfg.artfctdef.clip.timethreshold    = 0.05;   % s
-%                 cfg.artfctdef.clip.amplthreshold    = 3;      % uV
-%                 %   cfg.artfctdef.clip.blame            = true;
-%                 
-%                 [~, artifact.clip] = ft_artifact_clip(cfg,d1dat);
-%                 
-%                 % bug in ft_artifact_clip adds time after end of file, triggers bug in
-%                 % convert_event that breaks ft_databrowser as noted below
-%                 endsamp = sum(numel([d1dat.time{:}]));
-%                 if isempty(artifact.clip) == 1
-%                     
-%                 elseif artifact.clip(end,end) > endsamp
-%                     
-%                     artifact.clip(end,end) = endsamp;
-%                 end
-%                 
+                %% define clipping artifacts
+                
+                cfg                                 = [];
+                
+                cfg.artfctdef.clip.channel          = 'AD*';
+                cfg.artfctdef.clip.pretim           = 0.15;
+                cfg.artfctdef.clip.psttim           = 0.15;
+                cfg.artfctdef.clip.timethreshold    = 0.05;   % s
+                cfg.artfctdef.clip.amplthreshold    = 3;      % uV
+                %   cfg.artfctdef.clip.blame            = true;
+                
+                [~, artifact.clip] = ft_artifact_clip(cfg,d1dat);
+                
+                % bug in ft_artifact_clip adds time after end of file, triggers bug in
+                % convert_event that breaks ft_databrowser as noted below
+                endsamp = sum(numel([d1dat.time{:}]));
+                if isempty(artifact.clip) == 1
+                    
+                elseif artifact.clip(end,end) > endsamp
+                    
+                    artifact.clip(end,end) = endsamp;
+                end
+                
                 %% identify large artifacts
                 
-                % set threshold at twice the height of the largest fear-related delta
+                % set threshold at twice the height of the largest delta
                 % oscillation
                 cfg                               = [];
                 cfg.artfctdef.zvalue.channel      = 'AD*';

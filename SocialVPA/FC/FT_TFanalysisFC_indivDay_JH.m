@@ -47,7 +47,9 @@ for r = 1:size(ratT,1)
                 channel{2} = ratT.chBLA{r};
                 cfg             = [];
                 
-                cfg.method      = 'wavelet';
+                cfg.trials = 1;
+                
+                cfg.method      = 'mtmfft';
                 cfg.output      = 'powandcsd';
                 cfg.keeptrials  = 'no';
                 cfg.channel     = channel;
@@ -57,7 +59,7 @@ for r = 1:size(ratT,1)
                 cfg.toi         = toi;
                 cfg.pad = 'nextpow2'; % assumes longest trial is 500s
                 
-                cfg.outputfile  = outputfile;
+%                 cfg.outputfile  = outputfile;
                 
                 freq = ft_freqanalysis(cfg,data);
                 

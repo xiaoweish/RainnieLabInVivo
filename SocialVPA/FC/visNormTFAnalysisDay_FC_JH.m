@@ -18,7 +18,7 @@ for f = find(tapsmofrq < 0.5)   % don't care about narrower bands than this
 end
 t_ftimwin = 2./tapsmofrq;         % for 3 tapers (K=3), T=2/W
 toi = -4:min(t_ftimwin)/2:12;    % time windows overlap by at least 50%
-
+activeToI = toi > 0 & toi < 6;
 day = 1:9;
 
 toiBaseline = find(toi < -0.5 & toi > -1);
@@ -222,18 +222,18 @@ SALcount = 1;
 VPAcount = 1;
 for ii = 1:size(ratT,1)
     if SALInd(ii) == 1
-%         SALNAcPowNorm(SALcount,:,:,:) = NAcPowAllNorm(ii,:,:,:);
-%         SALBLAPowNorm(SALcount,:,:,:) = BLAPowAllNorm(ii,:,:,:);
-%         SALCohNorm(SALcount,:,:,:) = CohAllNorm(ii,:,:,:);
-%         SALCoh(SALcount,:,:,:) = CohAll(ii,:,:,:);
+        SALNAcPowNorm(SALcount,:,:,:) = NAcPowAllNorm(ii,:,:,:);
+        SALBLAPowNorm(SALcount,:,:,:) = BLAPowAllNorm(ii,:,:,:);
+        SALCohNorm(SALcount,:,:,:) = CohAllNorm(ii,:,:,:);
+        SALCoh(SALcount,:,:,:) = CohAll(ii,:,:,:);
         SALNAcPow(SALcount,:,:,:) = NAcPowAll(ii,:,:,:);
         SALBLAPow(SALcount,:,:,:) = BLAPowAll(ii,:,:,:);
         SALcount = SALcount +1;
     elseif VPAInd(ii) ==1
-%         VPANAcPowNorm(VPAcount,:,:,:) = NAcPowAllNorm(ii,:,:,:);
-%         VPABLAPowNorm(VPAcount,:,:,:) = BLAPowAllNorm(ii,:,:,:);
-%         VPACohNorm(VPAcount,:,:,:) = CohAllNorm(ii,:,:,:);
-%         VPACoh(VPAcount,:,:,:) = CohAll(ii,:,:,:);
+        VPANAcPowNorm(VPAcount,:,:,:) = NAcPowAllNorm(ii,:,:,:);
+        VPABLAPowNorm(VPAcount,:,:,:) = BLAPowAllNorm(ii,:,:,:);
+        VPACohNorm(VPAcount,:,:,:) = CohAllNorm(ii,:,:,:);
+        VPACoh(VPAcount,:,:,:) = CohAll(ii,:,:,:);
         VPANAcPow(VPAcount,:,:,:) = NAcPowAll(ii,:,:,:);
         VPABLAPow(VPAcount,:,:,:) = BLAPowAll(ii,:,:,:);
         VPAcount = VPAcount +1;
@@ -269,8 +269,8 @@ for ii = 1:numel(treatment)
         data2plot = VPAAvg;
     end
     for jj = 1:numel(phases)
-        for kk = 1:numel(data2plot)
-            for mm = 1:2 % low and high freq
+        for kk = 3 %1:numel(data2plot)
+            for mm = 1%:2 % low and high freq
                 figure(numel(data2plot)*(kk-1)+mm)
                 clf
                 imagesc(squeeze(data2plot{kk}(jj,foi2plot{mm},:)),'YData', foi(foi2plot{mm}), 'XData', toi)
@@ -281,8 +281,8 @@ for ii = 1:numel(treatment)
                 colorbar
                 
                 if kk == 3
-                    title(['Averaged ' treatment{ii} ' coh ' phases{jj} ', pretone-normalized'])                  
-                    caxis([-0.1 0.1]);
+%                     title(['Averaged ' treatment{ii} ' coh ' phases{jj} ', pretone-normalized'])                  
+                    caxis([-0.15 0.15]);
                 else
                     title(['Averaged ' treatment{ii} ' ' regions{kk} ' Power ' phases{jj} ...
                         ', pretone-normalized'])                  
@@ -291,8 +291,8 @@ for ii = 1:numel(treatment)
                     caxis([-1.5 1.5]); 
                 end
                 
-                set(gca,'fontsize',18)
-                set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
+                set(gca,'fontsize',20)
+                set(gcf,'PaperUnits','inches','PaperPosition',[0 0 5 5])
                 
                 if kk == 3
                 print([figurefolder treatment{ii} foiLabel{mm} 'Freq_Coh_D' ...
@@ -342,11 +342,11 @@ for ii = 1:numel(treatment)
             xlabel('seconds')
             colormap jet
             colorbar
-            title(['Averaged ' treatment{ii} ' Coherence ' phases{jj} ', pretone-normalized'])
-            caxis([-20 20]);
+%             title(['Averaged ' treatment{ii} ' Coherence ' phases{jj} ', pretone-normalized'])
+            caxis([-25 25]);
             hcol = colorbar;
             hcol.Label.String = '% change from baseline';
-            set(gca,'fontsize',18)
+            set(gca,'fontsize',24)
             set(gcf,'PaperUnits','inches','PaperPosition',[0 0 8 8])
             print([figurefolder treatment{ii} foiLabel{mm} 'Freq_Coh_D' ...
                 int2str(jj) '_NormPct'],'-dpng');
@@ -490,3 +490,135 @@ SALBLAPowThetaDur = 10.*log10(SALBLAPowThetaDur);
 
 VPABLAPowThetaBL = 10.*log10(VPABLAPowThetaBL);
 VPABLAPowThetaDur = 10.*log10(VPABLAPowThetaDur);
+
+
+%% extract power and coherece in theta and gamma band during active period
+foiTheta = find(foi >= 5 & foi <= 8);
+foiGamma = find(foi >= 30 & foi <= 100);
+
+NAcPowTheta = squeeze(nanmean(NAcPowAllNorm(:,:,foiTheta,activeToI),3));
+NAcPowGamma = squeeze(nanmean(NAcPowAllNorm(:,:,foiGamma,activeToI),3));
+
+BLAPowTheta = squeeze(nanmean(BLAPowAllNorm(:,:,foiTheta,activeToI),3));
+BLAPowGamma = squeeze(nanmean(BLAPowAllNorm(:,:,foiGamma,activeToI),3));
+
+CohTheta = squeeze(nanmean(CohAllNorm(:,:,foiTheta,activeToI),3));
+CohGamma = squeeze(nanmean(CohAllNorm(:,:,foiGamma,activeToI),3));
+
+
+NAcPowTheta = reshape(NAcPowTheta,size(NAcPowTheta,1)*size(NAcPowTheta,2),size(NAcPowTheta,3));
+NAcPowGamma = reshape(NAcPowGamma,size(NAcPowGamma,1)*size(NAcPowGamma,2),size(NAcPowGamma,3));
+BLAPowTheta = reshape(BLAPowTheta,size(BLAPowTheta,1)*size(BLAPowTheta,2),size(BLAPowTheta,3));
+BLAPowGamma = reshape(BLAPowGamma,size(BLAPowGamma,1)*size(BLAPowGamma,2),size(BLAPowGamma,3));
+CohTheta = reshape(CohTheta,size(CohTheta,1)*size(CohTheta,2),size(CohTheta,3));
+CohGamma = reshape(CohGamma,size(CohGamma,1)*size(CohGamma,2),size(CohGamma,3));
+
+
+NAcPowThetaMax = max(NAcPowTheta,[],2);
+NAcPowThetaMin = min(NAcPowTheta,[],2);
+NAcPowThetaMed = median(NAcPowTheta,2);
+NAcPowThetaAvg = mean(NAcPowTheta,2);
+NAcPowThetaVar = var(NAcPowTheta,0,2);
+
+NAcPowGammaMax = max(NAcPowGamma,[],2);
+NAcPowGammaMin = min(NAcPowGamma,[],2);
+NAcPowGammaMed = median(NAcPowGamma,2);
+NAcPowGammaAvg = mean(NAcPowGamma,2);
+NAcPowGammaVar = var(NAcPowGamma,0,2);
+
+BLAPowThetaMax = max(BLAPowTheta,[],2);
+BLAPowThetaMin = min(BLAPowTheta,[],2);
+BLAPowThetaMed = median(BLAPowTheta,2);
+BLAPowThetaAvg = mean(BLAPowTheta,2);
+BLAPowThetaVar = var(BLAPowTheta,0,2);
+
+BLAPowGammaMax = max(BLAPowGamma,[],2);
+BLAPowGammaMin = min(BLAPowGamma,[],2);
+BLAPowGammaMed = median(BLAPowGamma,2);
+BLAPowGammaAvg = mean(BLAPowGamma,2);
+BLAPowGammaVar = var(BLAPowGamma,0,2);
+
+CohThetaMax = max(CohTheta,[],2);
+CohThetaMin = min(CohTheta,[],2);
+CohThetaMed = median(CohTheta,2);
+CohThetaAvg = mean(CohTheta,2);
+CohThetaVar = var(CohTheta,0,2);
+
+CohGammaMax = max(CohGamma,[],2);
+CohGammaMin = min(CohGamma,[],2);
+CohGammaMed = median(CohGamma,2);
+CohGammaAvg = mean(CohGamma,2);
+CohGammaVar = var(CohGamma,0,2);
+
+% 
+% NAcPowThetaMax = max(NAcPowTheta,[],3);
+% NAcPowThetaMin = min(NAcPowTheta,[],3);
+% NAcPowThetaMed = median(NAcPowTheta,3);
+% NAcPowThetaAvg = mean(NAcPowTheta,3);
+% NAcPowThetaVar = var(NAcPowTheta,0,3);
+% 
+% NAcPowGammaMax = max(NAcPowGamma,[],3);
+% NAcPowGammaMin = min(NAcPowGamma,[],3);
+% NAcPowGammaMed = median(NAcPowGamma,3);
+% NAcPowGammaAvg = mean(NAcPowGamma,3);
+% NAcPowGammaVar = var(NAcPowGamma,0,3);
+% 
+% BLAPowThetaMax = max(BLAPowTheta,[],3);
+% BLAPowThetaMin = min(BLAPowTheta,[],3);
+% BLAPowThetaMed = median(BLAPowTheta,3);
+% BLAPowThetaAvg = mean(BLAPowTheta,3);
+% BLAPowThetaVar = var(BLAPowTheta,0,3);
+% 
+% BLAPowGammaMax = max(BLAPowGamma,[],3);
+% BLAPowGammaMin = min(BLAPowGamma,[],3);
+% BLAPowGammaMed = median(BLAPowGamma,3);
+% BLAPowGammaAvg = mean(BLAPowGamma,3);
+% BLAPowGammaVar = var(BLAPowGamma,0,3);
+% 
+% CohThetaMax = max(CohTheta,[],3);
+% CohThetaMin = min(CohTheta,[],3);
+% CohThetaMed = median(CohTheta,3);
+% CohThetaAvg = mean(CohTheta,3);
+% CohThetaVar = var(CohTheta,0,3);
+% 
+% CohGammaMax = max(CohGamma,[],3);
+% CohGammaMin = min(CohGamma,[],3);
+% CohGammaMed = median(CohGamma,3);
+% CohGammaAvg = mean(CohGamma,3);
+% CohGammaVar = var(CohGamma,0,3);
+
+TFfeatures = table(NAcPowThetaMax,NAcPowThetaMin,NAcPowThetaMed,NAcPowThetaAvg,NAcPowThetaVar,...
+    NAcPowGammaMax,NAcPowGammaMin,NAcPowGammaMed,NAcPowGammaAvg,NAcPowGammaVar,...
+    BLAPowThetaMax,BLAPowThetaMin,BLAPowThetaMed,BLAPowThetaAvg,BLAPowThetaVar,...
+    BLAPowGammaMax,BLAPowGammaMin,BLAPowGammaMed,BLAPowGammaAvg,BLAPowGammaVar,...
+    CohThetaMax,CohThetaMin,CohThetaMed,CohThetaAvg,CohThetaVar,...
+    CohGammaMax,CohGammaMin,CohGammaMed,CohGammaAvg,CohGammaVar);
+
+TFfeatures.label =label;
+
+label = zeros(size(ratT,1),1);
+for ii = 1:numel(label)
+    if strcmp(ratT.groups{ii}, 'VPA') == 1
+        label(ii) = 1;
+    end
+end
+labelTemplate = label;
+for ii = 1:8
+    label = cat(1,label, labelTemplate);
+end
+
+TFfeatures.label =label;
+varnames = TFfeatures.Properties.VariableNames
+    
+    size(TFfeatures,2)
+for features = 1:size(TFfeatures,2)
+    
+end
+size(TFfeatures{:,2})
+
+test = [1,2,3;4,5,6]
+reshape(test,1,6)
+
+function output = splitsessions(input)
+output = reshape(input,size(input,1)*size(input,2),size(input,3));
+end

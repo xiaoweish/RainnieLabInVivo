@@ -32,40 +32,40 @@ for r = 1:size(SI_TSRaw,1)
     for s = 1:size(SI_TSRaw,2)
         if r == 20 && s == 2
         else
-        for p = 1:size(SI_TSRaw,3)
-            [~, ~, raw] = xlsread(['/Users/hurdleman/Google Drive/Lab_Jeffrey/' ...
-                'Experiments/Social interaction test March 2016/' ...
-                '361-460 TIMESTAMPS_4MatLab_180416.xlsx'], [int2str(RatID(r)) '_' int2str(s)]);
-            raw = raw(3:end,1+9*(p-1):7+9*(p-1));
-            raw(cellfun(@(x) ~isempty(x) && isnumeric(x) && isnan(x),raw)) = {''};
-            cellVectors = raw(:,[5,6,7]);
-            raw = raw(:,[1,2,3,4]);
-            
-            %% Replace non-numeric cells with NaN
-            R = cellfun(@(x) ~isnumeric(x) && ~islogical(x),raw); % Find non-numeric cells
-            raw(R) = {NaN}; % Replace non-numeric cells
-            
-            %% Create output variable
-            data = reshape([raw{:}],size(raw));
-            
-            %% Create table
-            SI_INT = table;
-            
-            
-            %% Allocate imported array to column variable names
-            SI_INT.ID = data(:,1);
-            SI_INT.FromFrame = data(:,2);
-            SI_INT.ToFrame = data(:,3);
-            SI_INT.LengthFrame = data(:,4);
-            SI_INT.Event = cellVectors(:,1);
-            SI_INT.Note = cellVectors(:,2);
-            SI_INT.CorrSide = cellVectors(:,3);
-            
-            SI_TSRaw{r,s,p} = SI_INT;
-            
-            %% Clear temporary variables
-            clearvars data raw cellVectors R SI_Int;
-        end
+            for p = 1:size(SI_TSRaw,3)
+                [~, ~, raw] = xlsread(['/Users/hurdleman/Google Drive/Lab_Jeffrey/' ...
+                    'Experiments/Social interaction test March 2016/' ...
+                    '361-460 TIMESTAMPS_4MatLab_180416.xlsx'], [int2str(RatID(r)) '_' int2str(s)]);
+                raw = raw(3:end,1+9*(p-1):7+9*(p-1));
+                raw(cellfun(@(x) ~isempty(x) && isnumeric(x) && isnan(x),raw)) = {''};
+                cellVectors = raw(:,[5,6,7]);
+                raw = raw(:,[1,2,3,4]);
+                
+                %% Replace non-numeric cells with NaN
+                R = cellfun(@(x) ~isnumeric(x) && ~islogical(x),raw); % Find non-numeric cells
+                raw(R) = {NaN}; % Replace non-numeric cells
+                
+                %% Create output variable
+                data = reshape([raw{:}],size(raw));
+                
+                %% Create table
+                SI_INT = table;
+                
+                
+                %% Allocate imported array to column variable names
+                SI_INT.ID = data(:,1);
+                SI_INT.FromFrame = data(:,2);
+                SI_INT.ToFrame = data(:,3);
+                SI_INT.LengthFrame = data(:,4);
+                SI_INT.Event = cellVectors(:,1);
+                SI_INT.Note = cellVectors(:,2);
+                SI_INT.CorrSide = cellVectors(:,3);
+                
+                SI_TSRaw{r,s,p} = SI_INT;
+                
+                %% Clear temporary variables
+                clearvars data raw cellVectors R SI_Int;
+            end
         end
     end
 end
@@ -163,7 +163,7 @@ sumSI2 = zeros(size(SI_tgt_clean,1),2);
 
 for r = 1:size(SI_tgt_clean,1)
     for tgt = 1:2  % 1: nose in R  % 2: nose in L
-        if r == 20 
+        if r == 20
             sumSI1(r,tgt) = sum(SI_tgt_clean{r,1,2,tgt}{:,4});
         else
             
@@ -186,8 +186,8 @@ for r = 1:size(SI_tgt_clean,1)
             for p = 1:size(SI_tgt_clean,3)
                 TSRatEmpty{r,s,p,1} = SI_tgt_clean{r,s,p,rSide(r,s)}{:,2:3}./30;
                 TSRatEmpty{r,s,p,2} = SI_tgt_clean{r,s,p,mod(rSide(r,s),2)+1}{:,2:3}./30;
-%                 DurRatEmpty{r,s,p,1} = SI_tgt_clean{r,s,p,rSide(r,s)}{:,4}./30;
-%                 DurRatEmpty{r,s,p,2} = SI_tgt_clean{r,s,p,mod(rSide(r,s),2)+1}{:,4}./30;
+                %                 DurRatEmpty{r,s,p,1} = SI_tgt_clean{r,s,p,rSide(r,s)}{:,4}./30;
+                %                 DurRatEmpty{r,s,p,2} = SI_tgt_clean{r,s,p,mod(rSide(r,s),2)+1}{:,4}./30;
                 DurRatEmpty{r,s,p,1} = TSRatEmpty{r,s,p,1}(:,2) - TSRatEmpty{r,s,p,1}(:,1);
                 DurRatEmpty{r,s,p,2} = TSRatEmpty{r,s,p,2}(:,2) - TSRatEmpty{r,s,p,2}(:,1);
                 sumTimeRatEmpty(r,s,p,1) = sum(DurRatEmpty{r,s,p,1});
@@ -255,7 +255,7 @@ SItimeStamp = struct;
 SItimeStamp.metaInfo = {'Rat#'; 'Day'; 'Phase';'Target'};
 SItimeStamp.rat = RatID;
 SItimeStamp.day = {1;2};
-SItimeStamp.ratSide = rSide; % 1 = right % l 
+SItimeStamp.ratSide = rSide; % 1 = right % l
 SItimeStamp.ratSideNote = '1 = right, 2= left';
 SItimeStamp.phase = {'Empty','Interaction','Empty'};
 SItimeStamp.target = {'nose in R';'nose in L'};
@@ -268,7 +268,7 @@ SItimeStamp.sumTimeRatEmpty = sumTimeRatEmpty;
 RatName = {'361';'362';'363';'364';'377';'378';'379';'380';'391';'392';...
     '394';'395';'396';'397';'398';'416';'417';'418';'419';'458';'459';'460'};
 
-% 
+%
 % Day1 = {'R';'R';'L';'L';'L';'R';'R';'L'};
 % Day2 = {'L';'L';'R';'R';'R';'L';'L';'R'};
 
@@ -282,28 +282,131 @@ for rr = 1:size(rSide,1)
         Day1{rr} = 'L';
     end
     if rSide(rr,2) == 1
-        Day2{rr} = 'R';        
+        Day2{rr} = 'R';
     elseif rSide(rr,2) == 2
         Day2{rr} = 'L';
     end
 end
-        
+
 SItimeStamp.intTarget = table(Day1,Day2,'RowNames',RatName);
 
 save([datafolder filesep 'SItimeStamp04282018.mat'], 'SItimeStamp');
 save([datafolder filesep '361to460_SIts_clean.mat'], 'SI_TS_tgt_nopsv', 'SI_TS_tgt_psv')
 
-%% Calculate Frame Length
-SI_Frms = cell(height(ratT), numel(sessions), numel(phases),4);
-SI_FL = cell(height(ratT), numel(sessions), numel(phases));
-for r = 1:size(SI_noErr,1)
-    for s = 1:size(SI_noErr,2)
-        for p = 1:size(SI_noErr,3)
-            for tgt = 1:4
-            SI_Frms{r,s,p,tgt} =  table2array(SI_TS_tgt_clean{r,s,p,tgt}(:,2:3));
-            SI_FL{r,s,p} = NaN(4,1);
-            SI_FL{r,s,p}[1] = 
+%% Flatten SItimeStamp.sumTimeRatEmpty
+
+SALgroup = [SALgroup(1:4); 392; SALgroup(5:end)];
+groupSize = [numel(SALgroup); numel(VPAgroup)];
+DimPerRat = size(SItimeStamp.sumTimeRatEmpty);
+DimPerRat(1) = [];
+SALsumTimeTarget = NaN([groupSize(1), DimPerRat]);
+VPAsumTimeTarget = NaN([groupSize(2), DimPerRat]);
+
+%% reorganize data by group
+
+SALcount = 1;
+VPAcount = 1;
+
+for ii = 1:size(SItimeStamp.rat,2)
+    if ismember(SItimeStamp.rat(ii), SALgroup)
+        
+        SALsumTimeTarget(SALcount,:,:,:) = SItimeStamp.sumTimeRatEmpty(ii,:,:,:);
+        SALcount = SALcount +1;
+        
+    elseif ismember(SItimeStamp.rat(ii), VPAgroup)
+        
+        VPAsumTimeTarget(VPAcount,:,:,:) = SItimeStamp.sumTimeRatEmpty(ii,:,:,:);
+        VPAcount = VPAcount +1;
+    else
+        error(["Rat " int2str(ii) " has error on treatment labeling"]);
+    end
+end
+
+SALtargetSumD1 = NaN([groupSize(1), 6]);
+SALtargetSumD2 = NaN([groupSize(1), 6]);
+
+VPAtargetSumD1 = NaN([groupSize(2), 6]);
+VPAtargetSumD2 = NaN([groupSize(2), 6]);
+
+
+
+for day = 1:2
+    for phase = 1:3
+        for target = 1:2
+            if phase == 1 && target == 2
+                idx = 1;
+            elseif phase == 1 && target == 1
+                idx = 2;
+            elseif phase == 2 && target == 2
+                idx = 3;
+            elseif phase == 2 && target == 1
+                idx = 4;
+            elseif phase == 3 && target == 2
+                idx = 5;
+            elseif phase == 3 && target == 1
+                idx = 6;
+            end
+            if day == 1
+                for rat = 1:groupSize(1)                   
+                    SALtargetSumD1(rat,idx) = SALsumTimeTarget(rat,day,phase,target);
+                end
+                for rat = 1:groupSize(2)
+                    VPAtargetSumD1(rat,idx) = VPAsumTimeTarget(rat,day,phase,target);                
+                end
+            else
+                for rat = 1:groupSize(1)                   
+                    SALtargetSumD2(rat,idx) = SALsumTimeTarget(rat,day,phase,target);
+                end
+                for rat = 1:groupSize(2)
+                    VPAtargetSumD2(rat,idx) = VPAsumTimeTarget(rat,day,phase,target);                
+                end
             end
         end
     end
 end
+
+%% D2P1
+
+SALD2P1 = SALtargetSumD2(:,1:2);
+% SALD2P1(10,2) = 186.0667;
+temp = SALD2P1(2,1);
+SALD2P1(2,1) = SALD2P1(2,2);
+SALD2P1(2,2) = temp;
+
+VPAD2P1 = VPAtargetSumD2(:,1:2);
+
+temp = VPAD2P1(6,1);
+VPAD2P1(6,1) = VPAD2P1(6,2);
+VPAD2P1(6,2) = temp;
+
+SALD2P1Ratio = SALD2P1(:,1)./SALD2P1(:,2);
+VPAD2P1Ratio = VPAD2P1(:,1)./VPAD2P1(:,2);
+
+SALD2P1Abs = SALD2P1(:,1)-SALD2P1(:,2);
+VPAD2P1Abs = VPAD2P1(:,1)-VPAD2P1(:,2);
+
+SALD2P1NormRatio = 100*SALD2P1(:,1)./(SALD2P1(:,1)+SALD2P1(:,2));
+VPAD2P1NormRatio = 100*VPAD2P1(:,1)./(VPAD2P1(:,1)+VPAD2P1(:,2));
+
+%% D1P3
+
+SALD1P3 = SALtargetSumD1(:,5:6);
+% SALD1P3(10,2) = 186.0667;
+% temp = SALD1P3(2,1);
+% SALD1P3(2,1) = SALD1P3(2,2);
+% SALD1P3(2,2) = temp;
+
+VPAD1P3 = VPAtargetSumD1(:,5:6);
+
+% temp = VPAD1P3(6,1);
+% VPAD1P3(6,1) = VPAD1P3(6,2);
+% VPAD1P3(6,2) = temp;
+
+SALD1P3Ratio = SALD1P3(:,2)./SALD1P3(:,1);
+VPAD1P3Ratio = VPAD1P3(:,2)./VPAD1P3(:,1);
+
+SALD1P3Abs = SALD1P3(:,2)-SALD1P3(:,1);
+VPAD1P3Abs = VPAD1P3(:,2)-VPAD1P3(:,1);
+
+SALD1P3NormRatio = 100*SALD1P3(:,2)./(SALD1P3(:,2)+SALD1P3(:,1));
+VPAD1P3NormRatio = 100*VPAD1P3(:,2)./(VPAD1P3(:,2)+VPAD1P3(:,1));

@@ -136,33 +136,33 @@ save([datafolder 'SIgroupGammaTarget.mat'], 'SALCohGamma' ,'SALBLAPowGamma' ,'SA
 
 SALD1CohThetaRat = squeeze(SALCohTheta(:,1,:,1));
 SALD1CohThetaEmpty = squeeze(SALCohTheta(:,1,:,2));
-SALD2CohThetaRat = squeeze(SALCohTheta(:,2,:,1));
-SALD2CohThetaEmpty = squeeze(SALCohTheta(:,2,:,2));
+% SALD2CohThetaRat = squeeze(SALCohTheta(:,2,:,1));
+% SALD2CohThetaEmpty = squeeze(SALCohTheta(:,2,:,2));
 
 SALD1BLAPowThetaRat = squeeze(SALBLAPowTheta(:,1,:,1));
 SALD1BLAPowThetaEmpty = squeeze(SALBLAPowTheta(:,1,:,2));
-SALD2BLAPowThetaRat = squeeze(SALBLAPowTheta(:,2,:,1));
-SALD2BLAPowThetaEmpty = squeeze(SALBLAPowTheta(:,2,:,2));
+% SALD2BLAPowThetaRat = squeeze(SALBLAPowTheta(:,2,:,1));
+% SALD2BLAPowThetaEmpty = squeeze(SALBLAPowTheta(:,2,:,2));
 
 SALD1NAcPowThetaRat = squeeze(SALNAcPowTheta(:,1,:,1));
 SALD1NAcPowThetaEmpty = squeeze(SALNAcPowTheta(:,1,:,2));
-SALD2NAcPowThetaRat = squeeze(SALNAcPowTheta(:,2,:,1));
-SALD2NAcPowThetaEmpty = squeeze(SALNAcPowTheta(:,2,:,2));
+% SALD2NAcPowThetaRat = squeeze(SALNAcPowTheta(:,2,:,1));
+% SALD2NAcPowThetaEmpty = squeeze(SALNAcPowTheta(:,2,:,2));
 
 VPAD1CohThetaRat = squeeze(VPACohTheta(:,1,:,1));
 VPAD1CohThetaEmpty = squeeze(VPACohTheta(:,1,:,2));
-VPAD2CohThetaRat = squeeze(VPACohTheta(:,2,:,1));
-VPAD2CohThetaEmpty = squeeze(VPACohTheta(:,2,:,2));
+% VPAD2CohThetaRat = squeeze(VPACohTheta(:,2,:,1));
+% VPAD2CohThetaEmpty = squeeze(VPACohTheta(:,2,:,2));
 
 VPAD1BLAPowThetaRat = squeeze(VPABLAPowTheta(:,1,:,1));
 VPAD1BLAPowThetaEmpty = squeeze(VPABLAPowTheta(:,1,:,2));
-VPAD2BLAPowThetaRat = squeeze(VPABLAPowTheta(:,2,:,1));
-VPAD2BLAPowThetaEmpty = squeeze(VPABLAPowTheta(:,2,:,2));
+% VPAD2BLAPowThetaRat = squeeze(VPABLAPowTheta(:,2,:,1));
+% VPAD2BLAPowThetaEmpty = squeeze(VPABLAPowTheta(:,2,:,2));
 
 VPAD1NAcPowThetaRat = squeeze(VPANAcPowTheta(:,1,:,1));
 VPAD1NAcPowThetaEmpty = squeeze(VPANAcPowTheta(:,1,:,2));
-VPAD2NAcPowThetaRat = squeeze(VPANAcPowTheta(:,2,:,1));
-VPAD2NAcPowThetaEmpty = squeeze(VPANAcPowTheta(:,2,:,2));
+% VPAD2NAcPowThetaRat = squeeze(VPANAcPowTheta(:,2,:,1));
+% VPAD2NAcPowThetaEmpty = squeeze(VPANAcPowTheta(:,2,:,2));
 
 % save([datafolder 'SIgroupThetaTarget_FLAT.mat'], 'SALCohTheta' ,'SALBLAPowTheta' ,'SALNAcPowTheta' ...
 %     ,'VPACohTheta','VPABLAPowTheta','VPANAcPowTheta', 'dimord')
@@ -172,33 +172,33 @@ VPAD2NAcPowThetaEmpty = squeeze(VPANAcPowTheta(:,2,:,2));
 
 GammaSALD1CohRat = squeeze(SALCohGamma(:,1,:,1));
 GammaSALD1CohEmpty = squeeze(SALCohGamma(:,1,:,2));
-GammaSALD2CohRat = squeeze(SALCohGamma(:,2,:,1));
-GammaSALD2CohEmpty = squeeze(SALCohGamma(:,2,:,2));
+% GammaSALD2CohRat = squeeze(SALCohGamma(:,2,:,1));
+% GammaSALD2CohEmpty = squeeze(SALCohGamma(:,2,:,2));
 
 GammaSALD1BLAPowRat = squeeze(SALBLAPowGamma(:,1,:,1));
 GammaSALD1BLAPowEmpty = squeeze(SALBLAPowGamma(:,1,:,2));
-GammaSALD2BLAPowRat = squeeze(SALBLAPowGamma(:,2,:,1));
-GammaSALD2BLAPowEmpty = squeeze(SALBLAPowGamma(:,2,:,2));
+% GammaSALD2BLAPowRat = squeeze(SALBLAPowGamma(:,2,:,1));
+% GammaSALD2BLAPowEmpty = squeeze(SALBLAPowGamma(:,2,:,2));
 
 GammaSALD1NAcPowRat = squeeze(SALNAcPowGamma(:,1,:,1));
 GammaSALD1NAcPowEmpty = squeeze(SALNAcPowGamma(:,1,:,2));
-GammaSALD2NAcPowRat = squeeze(SALNAcPowGamma(:,2,:,1));
-GammaSALD2NAcPowEmpty = squeeze(SALNAcPowGamma(:,2,:,2));
+% GammaSALD2NAcPowRat = squeeze(SALNAcPowGamma(:,2,:,1));
+% GammaSALD2NAcPowEmpty = squeeze(SALNAcPowGamma(:,2,:,2));
 
 GammaVPAD1CohRat = squeeze(VPACohGamma(:,1,:,1));
 GammaVPAD1CohEmpty = squeeze(VPACohGamma(:,1,:,2));
-GammaVPAD2CohRat = squeeze(VPACohGamma(:,2,:,1));
-GammaVPAD2CohEmpty = squeeze(VPACohGamma(:,2,:,2));
+% GammaVPAD2CohRat = squeeze(VPACohGamma(:,2,:,1));
+% GammaVPAD2CohEmpty = squeeze(VPACohGamma(:,2,:,2));
 
 GammaVPAD1BLAPowRat = squeeze(VPABLAPowGamma(:,1,:,1));
 GammaVPAD1BLAPowEmpty = squeeze(VPABLAPowGamma(:,1,:,2));
-GammaVPAD2BLAPowRat = squeeze(VPABLAPowGamma(:,2,:,1));
-GammaVPAD2BLAPowEmpty = squeeze(VPABLAPowGamma(:,2,:,2));
+% GammaVPAD2BLAPowRat = squeeze(VPABLAPowGamma(:,2,:,1));
+% GammaVPAD2BLAPowEmpty = squeeze(VPABLAPowGamma(:,2,:,2));
 
 GammaVPAD1NAcPowRat = squeeze(VPANAcPowGamma(:,1,:,1));
 GammaVPAD1NAcPowEmpty = squeeze(VPANAcPowGamma(:,1,:,2));
-GammaVPAD2NAcPowRat = squeeze(VPANAcPowGamma(:,2,:,1));
-GammaVPAD2NAcPowEmpty = squeeze(VPANAcPowGamma(:,2,:,2));
+% GammaVPAD2NAcPowRat = squeeze(VPANAcPowGamma(:,2,:,1));
+% GammaVPAD2NAcPowEmpty = squeeze(VPANAcPowGamma(:,2,:,2));
 % 
 % save([datafolder 'SIgroupGammaTarget_FLAT.mat'], '' ,'' ,'' ...
 %     ,'','','',...
