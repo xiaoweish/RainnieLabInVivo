@@ -66,9 +66,9 @@ for r = 1:size(ratT,1)
                             channel{1} = ratT.chNAc{r};
                             channel{2} = ratT.chBLA{r};
                             
-                            cfg             = get_cfg_TEM('mtmconvol','social')
+%                             cfg             = get_cfg_TEM('mtmconvol','social')
                             
-%                             cfg.method      = 'wavelet';
+                            cfg.method      = 'wavelet';
                             cfg.output      = 'powandcsd';
                             cfg.keeptrials  = 'no';   % since these are actually subtrials that don't overlap in time, this just means squash all the time into one spectrogram
                             cfg.trials      = trials;
