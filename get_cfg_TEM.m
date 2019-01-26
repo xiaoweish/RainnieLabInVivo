@@ -35,7 +35,7 @@ switch expt
     case 'foodNonActive'
         toilim      = [-9 60];    % time range of interest, in seconds
         twinlim     = [0.2 40]; % min/max length of time windows of analysis
-        foilim      = [1.5 20];  % adjusted later so foi(1) > tapsmofrq(1)
+        foilim      = [4 12];  % adjusted later so foi(1) > tapsmofrq(1)
         linef       = 60;         % line noise frequency, which we don't want included in narrow mid gamma band around 45-60 Hz
         wlim        = [0.7 7];    % Hz, range of preferred bandwidths for 0-60 Hz (f+/-w, for 3 tapers: 2/timwin)
         flogres     = 20;         % log freq resolution in # of bins per power of 2
